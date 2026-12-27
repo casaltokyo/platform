@@ -66,7 +66,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `exchange(request)` sends the request and raises `Unavailable` when another try can help and `Refused` when it cannot. Call a gateway only from a job or a `Claimable` row, which handle both.
 - `on_the_server(stripe_secret_key: "x") { ... }` tests the real class. WebMock stops every call without a prepared answer.
 
-**Mail.** A mailer inherits from `ApplicationMailer` and names its part with `self.part = :newsletter`. Until the public site is on, and always outside the server, mail leaves only to `MAIL_ALLOW_LIST`: addresses, or `@example.com` for a whole domain, with commas between them. A mail whose worker is killed is lost without an incident, so mail that must arrive has a row (see below).
+**Mail.** A mailer inherits from `ApplicationMailer` and names its part with `self.part = :newsletter`. Mail reaches everybody only on the server, with both `public_site` and `mail_to_everybody` on: the board looks at the public site for weeks, with invented people, before it opens. Until then it leaves only to members of the board and to `MAIL_ALLOW_LIST`: addresses, or `@example.com` for a whole domain, with commas between them. A mail whose worker is killed is lost without an incident, so mail that must arrive has a row (see below).
 
 **Work that must happen.** A model that includes `Claimable` has `state`, `attempts`, `due_at` and `claimed_at` (copy the columns of `webhook_events`) and defines `work`, which can run twice without a second effect.
 - Saving the row starts the work. `UnfinishedWorkJob` looks every minute for rows that are due, and for rows claimed more than 10 minutes ago by a worker that died.
@@ -79,6 +79,26 @@ The private list of names is a file outside the repository, one name per line. I
 **Incidents.** A job that fails five times, or once with `Refused`, leaves an incident. So does a failed row. The same failure again adds to the open one, and the incident closes when a new try works. Give every job and every `Claimable` model a name for the board in your part's own file, under `gestio.incidents.what`. Pass records to jobs, not texts: an open incident keeps the arguments. `BoardNotice` records what is worth telling the board.
 
 **Webhooks.** A controller in `app/controllers/hooks/` inherits from `Hooks::BaseController`, is named after the service and defines `authentic?`, with `password?`, `stripe_signature?` or `discord_signature?`, and `outside_id`: the number of the event, not of the message or payment it is about, because the same number again is taken for a repetition. A failed check answers 401 and stores nothing. `WebhookEvent` is `Claimable`, and `StripeWebhook.process(event)` works on the source `stripe`. It only writes rows, in one transaction with the end of the event. The content goes when the work is done, or 30 days after it failed.
+
+**Who is signed in.** An `Identity` is an email address that can sign in, by a code or a passkey. `Member` is somebody of the board, and `Session` is a browser where an identity is signed in.
+- In `Open` and `Gestio` controllers and their views, `Current.identity` is who is signed in, or nil, and `Current.member` is the same person as a member of the board, or nil. `Public` pages are the same for everybody and know neither.
+- A part that keeps somebody's address, and wants that person to be able to come back, has `belongs_to :identity` and sets it with `Identity.for(address)`. Nobody else gets a code. The row alone proves nothing: never show or change what is stored because somebody typed an address. Only `Current.identity` is proof.
+- A page of a participant: `class Open::FamiliesController < Open::BaseController` with `signed_in_only`. It sends others to the form and brings them back. Look records up through `Current.identity`, never by an identifier alone.
+- Every controller of the workspace inherits from `Gestio::BaseController`. Whoever is not signed in gets the form, and a participant gets "not found".
+- `Open` addresses go inside `scope "(:locale)", locale: /ja/` in the routes file. From such a page, give an address of the workspace `locale: nil`, and name the identifier: `passkey_path(id: passkey)`.
+- In tests, `sign_in(members(:anna))` or `sign_in(identities(:carla))`, who is not of the board. In development the seeds add anna@example.com, and the mail with the code is in `log/development.log`.
+
+**Personal links.** For somebody without an account who does one task: `PersonalLink.create!(task: "teacher_sheet", subject: session, person: "Dolors", expires_at: 1.day.from_now)`, made in the workspace, and `teacher_sheet_url(secret: link.secret)`. The controller says `opened_by_personal_link "teacher_sheet"`, has the link in `@personal_link`, and its forms send `secret` again. `link.cancel(by: Current.member)` stops it at once; the page of the workspace where the link is made also shows the button to cancel it. The parameter must be called `secret`, which keeps it out of the log.
+
+**Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
+
+**The first member** comes from the console of the server, `bin/kamal console`:
+
+```ruby
+Member.create! name: "Anna Prova", email_address: "anna@example.com"
+```
+
+The others are added in the workspace, under "Membres".
 
 **Invented data.** A table that can hold invented people, or bookings and payments made with test keys, has `t.boolean :test_data, null: false, default: false`. Everything with that mark is deleted before the platform opens.
 
