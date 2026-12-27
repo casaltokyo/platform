@@ -1,0 +1,95 @@
+import { Controller } from '@hotwired/stimulus'
+
+const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+
+let loading
+
+function load () {
+  loading ??= new Promise((resolve, reject) => {
+    if (window.turnstile) return resolve(window.turnstile)
+
+    const script = document.createElement('script')
+    script.src = SCRIPT
+    script.onload = () => resolve(window.turnstile)
+    script.onerror = () => {
+      script.remove()
+      loading = undefined
+      reject(new Error('Turnstile did not load'))
+    }
+    document.head.append(script)
+  })
+  return loading
+}
+
+// Lets Cloudflare check that a person sends the form. Nothing of Cloudflare is loaded until somebody uses the
+// form, and whoever is quicker than the check waits for it.
+export default class extends Controller {
+  static targets = ['failure', 'widget']
+  static values = { key: String }
+
+  #answered = false
+  #asked = false
+  #held
+  #widget
+
+  disconnect () {
+    this.remove()
+  }
+
+  async ask () {
+    if (!this.keyValue || this.#asked) return
+
+    this.#asked = true
+    try {
+      const turnstile = await load()
+      // The page can have changed, or been stored by Turbo, while the script was on its way.
+      if (this.#asked && this.element.isConnected) this.#widget = turnstile.render(this.widgetTarget, this.#options)
+    } catch {
+      this.#asked = false
+      this.#fail()
+    }
+  }
+
+  hold (event) {
+    if (!this.keyValue || this.#answered) return
+
+    event.preventDefault()
+    this.#held = event.submitter
+    this.failureTarget.hidden = true
+    this.ask()
+  }
+
+  remove () {
+    if (this.#widget) window.turnstile.remove(this.#widget)
+    this.#widget = undefined
+    this.#held = undefined
+    this.#asked = this.#answered = false
+  }
+
+  get #options () {
+    return {
+      sitekey: this.keyValue,
+      appearance: 'interaction-only',
+      size: 'flexible',
+      theme: 'light',
+      callback: () => this.#answer(),
+      'error-callback': () => this.#fail(),
+      'expired-callback': () => { this.#answered = false },
+      'unsupported-callback': () => this.#fail()
+    }
+  }
+
+  #answer () {
+    this.#answered = true
+    this.failureTarget.hidden = true
+    const held = this.#held
+    this.#held = undefined
+    if (held) this.element.requestSubmit(held)
+  }
+
+  // Cloudflare tries again by itself, and then the form that waits is sent.
+  #fail () {
+    if (this.#held) this.failureTarget.hidden = false
+    return true
+  }
+}

@@ -1,0 +1,5 @@
+<div class="mx-auto max-w-md">
+  <%= render "open/shared/heading", title: t("open.subscriptions.form.title") %>
+  <%= render "shared/errors", record: @request %>
+  <div class="mt-4"><%= render "form", question: Consent.question(:newsletter), request: @request %></div>
+</div>

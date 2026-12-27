@@ -1,0 +1,57 @@
+ja:
+  activerecord:
+    attributes:
+      subscription_request:
+        email_address: メールアドレス
+  newsletter:
+    subjects:
+      activities: イベント
+      classes: カタルーニャ語クラス
+      general: 全般のお知らせ
+      patufets: Casal Patufet（子ども向けの活動）
+  newsletter_mailer:
+    confirmation:
+      subject: ニュースレター登録の確認（カザル・東京カタルーニャ会）
+      button: ニュースレターを受け取る
+      intro: カザル・東京カタルーニャ会のニュースレターに、このメールアドレスでお申し込みがありました。登録するには、次のリンクを開いてください。
+      not_you: お心当たりがない場合は、何もする必要はありません。ニュースレターは届きません。
+      valid: リンクの有効期限は7日間です。
+  open:
+    preferences:
+      show:
+        title: 受け取るテーマの選択
+        intro: 受け取りたいテーマを選んで、保存してください。
+        leave: すべての配信を停止する
+        nothing: 現在、受け取っているニュースレターはありません。受け取るには、テーマを選んで保存してください。
+        save: 保存する
+        spent: このリンクは使えません
+        subjects: テーマ
+        why: 最後に届いたメールのリンクを開いてください。それでも開けない場合は、info@casal.tokyo までご連絡ください。こちらで変更します。
+      update:
+        left: 配信を停止しました。今後、ニュースレターは届きません。
+        saved: 変更を保存しました。
+        text_changed: 個人情報についての説明文が変わりました。内容をご確認のうえ、追加するテーマをもう一度選んでください。停止したテーマは、すでに停止しています。
+    spam_guard:
+      refused: 自動送信ではないことを確認できませんでした。もう一度お試しください。それでも送信できない場合は、info@casal.tokyo までご連絡ください。
+      without_javascript: このフォームの送信には JavaScript が必要です。お使いになれない場合は、info@casal.tokyo までご連絡ください。
+    subscription_confirmations:
+      create:
+        done: 登録しました。「全般のお知らせ」をお送りします。ほかのテーマも選べます。
+      show:
+        title: 登録の確認
+        again: もう一度申し込む
+        intro: "%{email} でニュースレターを受け取るには、ボタンを押してください。"
+        spent: このリンクは使えません
+        submit: ニュースレターを受け取る
+        why: リンクの有効期限は7日間です。
+    subscriptions:
+      create:
+        text_changed: 個人情報についての説明文が変わりました。内容をご確認のうえ、もう一度送信してください。
+      form:
+        title: ニュースレターを定期購読する
+        email_address: メールアドレス
+        submit: 登録
+      show:
+        title: メールをご確認ください
+        explanation: 確認用のリンクを記載したメールをお送りしました。リンクを開いて、登録を確認してください。確認が終わるまで、登録は完了しません。
+        nothing_arrived: メールが届かない場合は、迷惑メールフォルダと、入力したアドレスに間違いがないかをご確認ください。

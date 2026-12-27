@@ -153,8 +153,18 @@ The private list of names is a file outside the repository, one name per line. I
 - A list that does not need the names does not read them, or each visit to it counts as opening every child: show `children.count`.
 - The keys are in the credentials, under `active_record_encryption`. Without `config/master.key` nobody can read that data again, not even from a good copy of the database.
 
+**The newsletter.** A `Subscription` is one subject of `Subscription::SUBJECTS` that a contact receives, from when they said so until they left. Coming back is a new row.
+- Send to `contact.subjects`, or to `Subscription.current.where(subject:)` without repeating a contact: after two are joined, one can have the same subject twice. The mail goes to `contact.email_address`.
+- Only the person adds a subject: in the box, which writes a `SubscriptionRequest` that counts when its link is confirmed, or in the page of the subjects. Nothing else calls `subscribe`: buying or attending adds nobody.
+- Every mail of the newsletter carries `preferences_url(secret: contact.identity.newsletter_secret)`. This link has no end, and works while the part is off.
+- `contact.leave_newsletter(because:)` stops all the subjects or those in `subjects:`. `PostmarkWebhook` calls it for a complaint and for an address that does not exist.
+
+**Forms that anybody can send.** The controller includes `SpamGuarded`, says `guarded_against_spam only: :create` and defines `try_again(reason)`, and the view uses `guarded_form_with`. The form must come from a page of ours and pass Turnstile, and one place can send 20 in a minute.
+- A form in a stored page has no token, so its controller also skips the check of the token. It must then not depend on who is signed in.
+- A test sends it with `post_guarded` of `test/support/guarded_forms.rb`. Outside the server nothing of Cloudflare is loaded.
+
 **Legal texts and consents.** `LegalText` holds the four pages of the footer and the sentences of the forms and mails, each with editions. `LegalText.write_missing` writes those that are missing as drafts, from `config/legal_texts/`, at each start of the server: a change in these files does not reach a text that exists. What is in square brackets is a gap, and a text with one cannot be published. A sentence holds only text blocks, which `block_kinds` says.
-- A form asks with `questions = Consent.missing(:data_abroad, contact:, language:)`, shows them with `render "open/consents/fields", questions:`, and keeps them with `Consent.give(contact, questions, answers: params[:consents], form: "sign_up")`, which is false when one is missing or its text has changed. Pass `contact:` only for somebody signed in.
+- A form asks with `questions = Consent.missing(:data_abroad, contact:, language:)`, shows them with `render "open/consents/fields", questions:`, and keeps them with `Consent.give(contact, questions, answers: params[:consents], form: "sign_up")`, which is false when one is missing or its text has changed. A sentence beside a button, without a box, is `Consent.question(:newsletter)`. Ask `Consent.published?` before showing either. Pass `contact:` only for somebody signed in.
 - A consent points at the editions that were read, and counts while these are the published ones. It raises `Consent::NotPublished` while the board has not published the text.
 - A new sentence is a purpose in `LegalText::SENTENCES`, its texts in `sentences.yml` and its name under `gestio.legal_texts.purposes`.
 

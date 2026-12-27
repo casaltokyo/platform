@@ -1,7 +1,7 @@
 <%= turbo_frame_tag "photo_refusal", class: "mx-auto block max-w-md" do %>
   <%= render "heading", title: t(".title") %>
 
-  <%= form_with model: @refusal, url: photo_refusal_path, class: "space-y-4" do |form| %>
+  <%= guarded_form_with model: @refusal, url: photo_refusal_path, class: "space-y-4" do |form| %>
     <p><%= t ".intro" %></p>
     <%= render "shared/errors", record: @refusal %>
     <div>

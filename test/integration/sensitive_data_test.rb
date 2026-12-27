@@ -9,14 +9,14 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
   # Of the models that Assistant::OFF_LIMITS names, those that hold such data. An attendee counts from the day
   # that its model is written.
-  MODELS = %w[AccessRecord Attendee Child Consent Contact Family PhotoRefusal].filter_map(&:safe_constantize)
+  MODELS = %w[AccessRecord Attendee Child Consent Contact Family PhotoRefusal Subscription SubscriptionRequest].filter_map(&:safe_constantize)
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)
   end
 
   test "all of them are encrypted or hold no text about a person, and say so by including Sensitive" do
-    assert_operator MODELS.size, :>=, 6
+    assert_operator MODELS.size, :>=, 8
     MODELS.each { assert_includes it, Sensitive }
     assert_equal %i[allergies birth_date name], Child.encrypted_attributes.sort
   end
@@ -45,7 +45,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       patch gestio_family_child_path(family, children(:pau)), params: {child: {name: "", allergies: "Ametlles"}}
       assert_response :unprocessable_content
       post gestio_contact_search_path, params: {query: "Nil Inventat"}
-      post photo_refusal_path, params: {photo_refusal: {name: "Nil Inventat", email_address: "nil@example.com"}}
+      post photo_refusal_path, params: {:photo_refusal => {name: "Nil Inventat", email_address: "nil@example.com"}, "cf-turnstile-response" => Fake::TurnstileGateway::STAND_IN}, headers: {"Origin" => "http://www.example.com"}
     end
 
     assert_includes log, "Processing by Gestio::Families::ChildrenController#create"

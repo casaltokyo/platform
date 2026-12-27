@@ -3,7 +3,8 @@ welcome:
   name: description
   body: <p>Benvinguts!</p>
 <% {home_ca: "Benvinguts al Casal.", home_ja: "ようこそ。", about_ca: "Som una associació.", calcotada_ca: "Porta un davantal.", calcotada_ja: "エプロンをお持ちください。", only_catalan_ca: "Cuinem junts.", only_japanese_ja: "映画を観ます。", later_ca: "Encara falta.", chestnuts_ca: "Farem castanyes i panellets.", chestnuts_ja: "栗とパネレッツを作ります。",
-  privacy_ca: "Desem les dades.", privacy_ja: "情報を保存します。", data_abroad_ca: "He llegit la <a href='/privacitat'>política de privacitat</a>.", data_abroad_ja: "<a href='/privacitat'>「プライバシーポリシー」</a>を読みました。"}.each do |block, text| %>
+  privacy_ca: "Desem les dades.", privacy_ja: "情報を保存します。", data_abroad_ca: "He llegit la <a href='/privacitat'>política de privacitat</a>.", data_abroad_ja: "<a href='/privacitat'>「プライバシーポリシー」</a>を読みました。",
+  newsletter_ca: "Si us hi apunteu, accepteu la <a href='/privacitat'>política de privacitat</a>.", newsletter_ja: "登録すると、<a href='/privacitat'>「プライバシーポリシー」</a>に同意したことになります。"}.each do |block, text| %>
 <%= block %>:
   record: <%= block %> (Block)
   name: body

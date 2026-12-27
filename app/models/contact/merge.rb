@@ -20,6 +20,7 @@ class Contact::Merge
       @other.update_columns identity_id: nil
       @kept.update! roles: @kept.roles | @other.roles, **left
       @other.reload.destroy!
+      @kept.keep_last_word
     end
     @kept
   end

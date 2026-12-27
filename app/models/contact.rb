@@ -2,6 +2,7 @@
 # where the mail goes.
 class Contact < ApplicationRecord
   include Sensitive
+  include Reader
 
   has_settings :name, :email_address, :phone, :language, :roles
 
