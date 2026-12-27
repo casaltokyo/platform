@@ -129,7 +129,7 @@ class NewsletterMailerTest < ActiveSupport::TestCase
   test "a button of the text stands where the member chose" do
     draft Block::Button::PLACES.map { {kind: "button", label: it, link: "/contacte", colour: "black", place: it} }, "ca"
 
-    assert_equal [["left", nil], ["center", "center"]], page(mail("ca")).css("td.strong-button").first(2).map { [it.text.strip, it.ancestors("table").first["align"]] }
+    assert_equal [["left", nil, "margin:0 0 20px"], ["center", "center", "margin:0 auto 20px"]], page(mail("ca")).css("td.strong-button").first(2).map { [it.text.strip, *it.ancestors("table").first.to_h.values_at("align", "style")] }
   end
 
   private
