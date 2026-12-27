@@ -50,6 +50,7 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     correct expense, receipt: Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg", original_filename: "a.txt")
 
     assert_response :unprocessable_content
+    assert_select "#receipt-errors [role=alert]", 1
     assert_select "#receipt-errors [role=alert]", /no és una foto/
     assert_equal "refused", expense.reload.state
     assert_equal 60, Vips::Image.new_from_buffer(expense.receipt.download, "").width
@@ -235,6 +236,8 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     post outside_expenses_path(locale: "ja"), params: {secret: @link.secret, expense: typed(receipt: Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg", original_filename: "a.txt"))}
     assert_select "#receipt-errors [role=alert]", I18n.t("photos.refusals.other_type", name: "a.txt", locale: :ja)
     expense = @link.expenses.sole
+    patch outside_expense_path(id: expense, locale: "ja"), params: {secret: @link.secret, seen: expense.version, expense: typed(receipt: photo, total: "")}
+    assert_select "#receipt-errors [role=alert]", I18n.t("expenses.refusals.choose_again", locale: :ja)
     2.times { patch outside_expense_path(id: expense, locale: "ja"), params: {secret: @link.secret, seen: 0, expense: typed} }
     follow_redirect!
     assert_select "[role=alert]", I18n.t("open.outside_expenses.changed", locale: :ja)
