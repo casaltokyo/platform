@@ -9,7 +9,7 @@ module FixtureFiles
     root.glob("**/*.yml").map do |file|
       folder, name = file.relative_path_from(root).sub_ext("").split.map(&:to_s)
       next name if folder == "."
-      next if folder == "files"
+      next if folder.split("/").first == "files"
 
       tables.include?(folder) ? folder : "#{folder}/#{name}"
     end.compact.uniq
