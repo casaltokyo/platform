@@ -48,7 +48,7 @@ ja:
       create:
         text_changed: 個人情報についての説明文が変わりました。内容をご確認のうえ、もう一度送信してください。
       form:
-        title: ニュースレターを定期購読する
+        title: "ニュースレターを\n定期購読する"
         email_address: メールアドレス
         submit: 登録
       show:
