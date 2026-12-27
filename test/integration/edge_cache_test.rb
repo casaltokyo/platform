@@ -84,7 +84,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       cookies["_other"] = "1"
       get "/cookie_reader"
 
-      assert_equal "nil", response.body
+      assert_equal "[nil, nil, nil]", response.body
     end
   end
 
@@ -121,6 +121,17 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
     assert_response :not_modified
     assert storable?
+  end
+
+  test "a page is the same whatever format the headers ask for" do
+    get root_path
+    page = response.body
+
+    [{"Accept" => "text/javascript"}, {"Accept" => "application/json"}, {"Accept" => "*/*"}, {"X-Requested-With" => "XMLHttpRequest"}].each do |headers|
+      get(root_path, headers:)
+      assert_equal page, response.body, headers.inspect
+      assert storable?
+    end
   end
 
   test "a page asked for with parameters in the body is not stored" do
@@ -179,6 +190,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     public_addresses.each do |address|
       reads = reads_of { get address.path }
       assert_empty without_purge(reads), address.path
+      assert_empty reads.reject { |_, queries| queries.any?(&:rows?) }.keys, "#{address.path} needs fixtures: what it does with each record was not seen"
     end
   end
 
@@ -190,9 +202,17 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     post = SamplePost.named("a")
 
     with_sample_pages do
-      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/nobody" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
+      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/nobody" => [SamplePost], "/one_and_nobody/#{post.id}" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
         assert_equal noticed, without_purge(reads_of([SamplePost]) { get path }), path
       end
+    end
+  end
+
+  test "a page that read an empty table is noticed" do
+    with_sample_pages do
+      assert_not reads_of([SamplePost]) { get "/posts" }.fetch(SamplePost).any?(&:rows?)
+      SamplePost.named "a"
+      assert reads_of([SamplePost]) { get "/posts" }.fetch(SamplePost).any?(&:rows?)
     end
   end
 
@@ -222,30 +242,34 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   def stranger = open_session.tap { it.cookies["_other"] = "1" }
 
+  Query = Data.define(:sql, :rows) do
+    def rows? = rows.positive?
+  end
+
   # The models that the page just visited read, and whose changes would leave its copy as it is.
   def without_purge(reads)
     tags = response.headers["cache-tag"].split(",")
     reads.reject { |model, queries|
-      model.include?(PubliclyShown) && (model.edge_code == EdgeTags::SITE || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up?(model, it, tags) })
+      model.include?(PubliclyShown) && (model.edge_code == EdgeTags::SITE || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up?(model, it) })
     }.keys
   end
 
-  # A record that was looked up brings its own tag, or was not found and has none. The tags of a piece are
-  # those of its owner.
-  def looks_up?(model, query, tags)
-    return query.match?(/ WHERE .*"(\w+_)?id" (=|IN)/) unless model.edge_code
+  # A record that was looked up brings its own tag, and one that was not found has none. The tags of a
+  # piece are those of its owner.
+  def looks_up?(model, query)
+    return query.sql.match?(/ WHERE .*"(\w+_)?id" (=|IN)/) unless model.edge_code
 
-    query.match?(/\ASELECT "\w+"\.\* FROM "\w+" WHERE ("\w+"\."id" (=|IN)|.* LIMIT 1\z)/) && query.exclude?("ORDER BY") &&
-      tags.any? { it.start_with? "t-#{model.edge_code}-" }
+    query.rows? && query.sql.match?(/\ASELECT "\w+"\.\* FROM "\w+" WHERE ("\w+"\."id" (=|IN)|.* LIMIT 1\z)/) && query.sql.exclude?("ORDER BY")
   end
 
   # Each model with its queries.
-  def reads_of(models = ApplicationRecord.descendants - [SamplePost, SamplePiece])
-    models = models.index_by(&:table_name)
+  def reads_of(models = nil)
+    Rails.application.eager_load!
+    models = (models || ApplicationRecord.descendants - [SamplePost, SamplePiece]).index_by(&:table_name)
     queries = []
-    note = ->(event) { queries << event.payload[:sql].sub("LIMIT ?") { "LIMIT #{event.payload[:binds].last.value}" } }
+    note = ->(event) { queries << Query.new(event.payload[:sql].sub("LIMIT ?") { "LIMIT #{event.payload[:binds].last.value}" }, event.payload[:row_count].to_i) }
     ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
-    queries.flat_map { |sql| sql.scan(/(?:FROM|JOIN) "(\w+)"/i).flatten.map { [models.fetch(it), sql] } }
+    queries.flat_map { |query| query.sql.scan(/(?:FROM|JOIN) "(\w+)"/i).flatten.map { [models.fetch(it), query] } }
       .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
   end
 end

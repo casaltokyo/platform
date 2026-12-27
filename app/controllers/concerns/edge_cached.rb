@@ -17,11 +17,19 @@ module EdgeCached
 
   private
 
+  # Only the address decides the format. A script can ask for another one in a header, which is not in the
+  # key of the copy, and would get the page without its layout.
+  def process_action(*)
+    request.set_header "HTTP_ACCEPT", Mime[:html].to_s
+    super
+  end
+
   # Reading finds nothing, and writing is an error. Without a session Rails also leaves out the token
   # of a form, which in a stored page would be one visitor's token for everybody.
   # The cookies of the request are hidden, because one can also say who is signed in.
   def close_session_and_cookies
     request.session = ActionDispatch::Request::Session.disabled(request)
+    request.delete_header "HTTP_COOKIE"
     request.cookie_jar = ActionDispatch::Cookies::CookieJar.build(request, {})
   end
 

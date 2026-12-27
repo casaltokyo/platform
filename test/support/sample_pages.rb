@@ -24,6 +24,7 @@ class SamplePagesController < Public::BaseController
   def unlisted = render(plain: SamplePost.all.map(&:kind).join(","))
   def some = render(plain: SamplePost.where(subject_type: "Part").limit(3).map(&:kind).join(","))
   def nobody = render(plain: SamplePost.find_by(kind: "nobody").inspect)
+  def one_and_nobody = render(plain: [SamplePost.find(params[:id]).kind, SamplePost.find_by(kind: "nobody").inspect].join(","))
   def by_kind = render(plain: SamplePost.find_by!(kind: "a").kind)
   def pieces = render(plain: SamplePiece.where(params.permit(:subject_id)).count.to_s)
   def one_and_kinds = render(plain: [SamplePost.find(params[:id]).kind, *SamplePost.pluck(:kind)].join(","))
@@ -33,7 +34,7 @@ class SamplePagesController < Public::BaseController
   def moved = redirect_to("/")
   def refused = render(plain: "No", status: :unprocessable_entity)
   def limited = head(:too_many_requests)
-  def cookie_reader = render(plain: cookies[:_other].inspect)
+  def cookie_reader = render(plain: [cookies[:_other], request.cookies["_other"], request.headers["Cookie"]].inspect)
   def session_writer = session[:seen] = true
   def session_reader = render(plain: session[:seen].inspect)
 end
@@ -48,6 +49,7 @@ module SamplePages
         get "posts/:id", to: "sample_pages#show"
         get "pieces(/:subject_id)", to: "sample_pages#pieces"
         get "one_and_kinds/:id", to: "sample_pages#one_and_kinds"
+        get "one_and_nobody/:id", to: "sample_pages#one_and_nobody"
         scope("(:locale)", locale: /ja/) do
           root to: "sample_pages#index"
           get "address", to: "sample_pages#address"
