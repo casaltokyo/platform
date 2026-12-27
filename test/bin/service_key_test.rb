@@ -84,7 +84,7 @@ class ServiceKeyTest < ActiveSupport::TestCase
   end
 
   test "a key that is pasted before a refusal is not left for the shell" do
-    command = "bin/service_key a-wrong-name; echo ended; head --lines 1"
+    command = "bin/service_key a-wrong-name; echo ended; head -n 1"
     PTY.spawn(environment, "bash", "-c", command, chdir: @folder.to_s) do |screen, keyboard, pid|
       Timeout.timeout(30) { sleep 0.01 while screen.echo? }
       keyboard.write "early-secret\n"
