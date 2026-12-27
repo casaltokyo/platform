@@ -1,0 +1,27 @@
+ca:
+  activerecord:
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              changed_meanwhile: Aquesta inscripció ha canviat mentrestant. Torna-la a obrir per veure com està.
+              closed: Ara mateix la inscripció no està oberta.
+              full: Ja no queden prou places.
+              nobody: Digues quantes persones vindreu.
+              nobody_left: No es poden deixar només els productes. Si no ha de venir ningú, cancel·la tota la inscripció.
+              not_on_offer: Una de les entrades o dels productes ja no es pot demanar. Torna a triar-los.
+              offer_ended: S'ha acabat el termini per acceptar les places.
+              too_late: S'ha acabat el temps per confirmar la inscripció. Torna a començar.
+              too_many: En aquesta activitat no hi ha lloc per a tantes persones, o no hi ha tants productes.
+              way_to_pay: Tria com vols pagar.
+  gestio:
+    activities:
+      refusals:
+        booked: "No es pot esborrar: hi ha inscripcions. Si no es fa, anul·la-la."
+        ordered: "Algú ha demanat un dels productes que has tret, i no es pot esborrar. Perquè ningú més el demani, posa un 0 a «Quants n'hi ha»."
+    contacts:
+      booked: Aquesta persona té una inscripció en una activitat que encara no s'ha fet. Cancel·la-la primer.
+    incidents:
+      what:
+        booking_hold: Unes places reservades que no s'han pogut alliberar

@@ -10,6 +10,7 @@ class Activity < ApplicationRecord
   include HasPoster
   include Phase
   include SignUp
+  include Places
   include Duplication
 
   # The two of each grant year that have no date, for what belongs to no activity.

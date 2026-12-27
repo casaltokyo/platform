@@ -10,6 +10,8 @@ class Contact < ApplicationRecord
   self.ignored_columns += ["lock_version"]
 
   ROLES = %w[creator institution pupil speaker teacher volunteer]
+  TIDY = -> { it.unicode_normalize(:nfkc).squish.presence }
+  PHONE = /\A\+?[\d ()-]{6,30}\z/
 
   belongs_to :family, optional: true
   belongs_to :identity, optional: true, autosave: true
@@ -17,10 +19,11 @@ class Contact < ApplicationRecord
   has_many :consents, dependent: :destroy
   has_many :photo_refusals
   has_many :access_records
+  has_many :bookings
 
   encrypts :name, :phone
 
-  normalizes :name, :phone, with: -> { it.unicode_normalize(:nfkc).squish.presence }
+  normalizes :name, :phone, with: TIDY
   normalizes :language, with: -> { it.presence }
   normalizes :roles, with: -> { it.compact_blank.uniq.sort }
 
@@ -28,12 +31,13 @@ class Contact < ApplicationRecord
 
   validates :name, length: {maximum: 100}
   validates :name, presence: true, unless: :address_left?
-  validates :phone, format: /\A\+?[\d ()-]{6,30}\z/, allow_nil: true
+  validates :phone, format: PHONE, allow_nil: true
   validates :language, inclusion: Edition::LANGUAGES, allow_nil: true
   validate -> { errors.add :roles, :inclusion if (roles - ROLES).any? }
   validate -> { errors.add :email_address, :taken if identity&.contact_id && identity.contact_id != id }
 
   before_destroy :leave_behind, prepend: true
+  before_destroy :stay_with_pending_bookings, prepend: true
   after_destroy :leave_addresses_and_family
   after_save :keep_address
 
@@ -129,7 +133,16 @@ class Contact < ApplicationRecord
     leave_newsletter because: :no_address if identity.nil?
   end
 
+  # Somebody who still has to come would be on the list without a name or an address.
+  def stay_with_pending_bookings
+    return if bookings.pending.none?
+
+    errors.add :base, :booked, message: I18n.t("gestio.contacts.booked", locale: :ca)
+    throw :abort
+  end
+
   def leave_behind
+    bookings.each(&:forget_person)
     @_addresses = identities.to_a
     access_records.update_all person: nil
     standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)

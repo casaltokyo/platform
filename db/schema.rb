@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_150200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -98,6 +98,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_150200) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "bands_without_place", default: [], null: false
+    t.integer "most_adults"
+    t.integer "most_minors"
+    t.integer "most_infants"
+    t.json "asks", default: [], null: false
+    t.json "pay_later", default: [], null: false
+    t.string "availability", default: "places", null: false
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -142,6 +149,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_150200) do
     t.index ["created_at"], name: "index_assistant_calls_on_created_at"
   end
 
+  create_table "attendees", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.string "category", null: false
+    t.text "name"
+    t.text "allergies"
+    t.integer "age"
+    t.boolean "photos_allowed"
+    t.integer "amount", default: 0, null: false
+    t.datetime "cancelled_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["booking_id"], name: "index_attendees_on_booking_id"
+  end
+
   create_table "blocks", id: :string, force: :cascade do |t|
     t.string "edition_id", null: false
     t.string "type", null: false
@@ -162,6 +184,53 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_150200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["subject_type", "subject_id"], name: "index_board_notices_on_subject"
+  end
+
+  create_table "booking_holds", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.datetime "ends_at", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["booking_id"], name: "index_booking_holds_on_booking_id", unique: true
+    t.index ["state", "due_at"], name: "index_booking_holds_on_state_and_due_at"
+  end
+
+  create_table "booking_products", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.string "rate_id", null: false
+    t.integer "amount", default: 0, null: false
+    t.datetime "cancelled_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["booking_id"], name: "index_booking_products_on_booking_id"
+    t.index ["rate_id"], name: "index_booking_products_on_rate_id"
+  end
+
+  create_table "bookings", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "contact_id"
+    t.string "state", null: false
+    t.text "name"
+    t.text "phone"
+    t.string "email_address"
+    t.string "language", null: false
+    t.string "way_to_pay"
+    t.datetime "waiting_since"
+    t.datetime "offer_ends_at"
+    t.datetime "confirmed_at"
+    t.datetime "cancelled_at"
+    t.string "cancelled_by_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "state", "waiting_since"], name: "index_bookings_on_activity_id_and_state_and_waiting_since"
+    t.index ["cancelled_by_id"], name: "index_bookings_on_cancelled_by_id"
+    t.index ["contact_id"], name: "index_bookings_on_contact_id"
   end
 
   create_table "children", id: :string, force: :cascade do |t|
@@ -674,7 +743,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_150200) do
   add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "venues"
+  add_foreign_key "attendees", "bookings"
   add_foreign_key "blocks", "editions"
+  add_foreign_key "booking_holds", "bookings"
+  add_foreign_key "booking_products", "bookings"
+  add_foreign_key "booking_products", "rates"
+  add_foreign_key "bookings", "activities"
+  add_foreign_key "bookings", "contacts"
+  add_foreign_key "bookings", "members", column: "cancelled_by_id"
   add_foreign_key "children", "families"
   add_foreign_key "consents", "contacts"
   add_foreign_key "consents", "editions"

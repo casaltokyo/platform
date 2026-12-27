@@ -1,24 +1,25 @@
 require "test_helper"
+require "support/sample_bookings"
 require "support/sample_pages"
 
 # The ways out of the workspace that the data of a child must not find: the assistant, the log, an incident,
 # an error report, the subject of a mail, and the copies at the edge.
 class SensitiveDataTest < ActionDispatch::IntegrationTest
+  include SampleBookings
   include SamplePages
 
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
-  # Of the models that Assistant::OFF_LIMITS names, those that hold such data. An attendee counts from the day
-  # that its model is written.
-  MODELS = %w[AccessRecord Attendee Child Consent Contact Family PhotoRefusal Subscription SubscriptionRequest].filter_map(&:safe_constantize)
+  MODELS = [AccessRecord, Attendee, Booking, Booking::Product, Child, Consent, Contact, Family, PhotoRefusal, Subscription, SubscriptionRequest]
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)
   end
 
   test "all of them are encrypted or hold no text about a person, and say so by including Sensitive" do
-    assert_operator MODELS.size, :>=, 8
     MODELS.each { assert_includes it, Sensitive }
     assert_equal %i[allergies birth_date name], Child.encrypted_attributes.sort
+    assert_equal %i[allergies name], Attendee.encrypted_attributes.sort
+    assert_equal %i[name phone], Booking.encrypted_attributes.sort
   end
 
   test "the assistant refuses the record, its data as fields, and any text written where a child was read" do
@@ -82,8 +83,8 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   end
 
   test "a public page that reads one of them fails, and is not stored" do
-    ready = MODELS & [Child, Contact, Family, PhotoRefusal]
-    assert_equal 4, ready.size
+    booking.take_places
+    ready = [Attendee, Booking, Child, Contact, Family, PhotoRefusal]
 
     with_routing do |routes|
       routes.draw { get "people/:model", to: "sensitive_data_test/children_pages#show" }
