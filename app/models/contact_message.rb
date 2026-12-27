@@ -5,6 +5,8 @@ class ContactMessage < ApplicationRecord
   include Sensitive
 
   LONGEST = 10_000
+  # Two of them with a space fit in the name of a contact.
+  LONGEST_NAME = 49
 
   # The form asks for it, and the database too.
   belongs_to :contact, optional: true
@@ -19,7 +21,7 @@ class ContactMessage < ApplicationRecord
   normalizes :body, with: Message::TIDY
 
   with_options on: :create do
-    validates :given_name, :family_name, presence: true, length: {maximum: 50}
+    validates :given_name, :family_name, presence: true, length: {maximum: LONGEST_NAME}
     validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: Identity::LONGEST_ADDRESS}
     validates :body, presence: true, length: {maximum: LONGEST}
   end

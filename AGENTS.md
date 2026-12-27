@@ -190,11 +190,11 @@ The private list of names is a file outside the repository, one name per line. I
 - `contact.refuses_photos?` asks for a refusal of that person or of any of their addresses. `PhotoRefusal` holds it with a `source`, and it stays when the contact is deleted.
 
 **The inbox.** A `Conversation` is what somebody from outside and the Casal write to each other, with its `messages`. It is `waiting` while the Casal owes an answer, and then `answered` or `no_answer`.
-- `Conversation.begin_with(text, email_address:, contact:, name:, language:)` opens one, and `conversation.receive(text)` adds what the person writes next, which makes it wait again. Both leave a `BoardNotice` of the kind `message`, without a word of the text.
+- `Conversation.begin_with(text, email_address:, contact:, name:, language:)` opens one, and `conversation.receive(text)` adds what the person writes next, which makes it wait again. Each time that it begins to wait it leaves a `BoardNotice` of the kind `message`, without a word of the text.
 - `answer(text, by:, seen:)` and `settle(as, by:, seen:)` close it, and `reopen` undoes that. `seen` is the `mark` that the member had read: another one by now raises `Conversation::Conflict`. `answer` is false when the text is empty or too long.
 - `conversation.responsible` is who has to answer, or nil: read it instead of `member`, which can have left the board. Whoever answers one of nobody becomes its responsible.
 - It is late after three working days, which `WorkingTime.after` counts without weekends and the holidays of Japan. An answer that could not leave does not begin that time again.
-- The mail of an answer is a `Message::Dispatch`. When it fails for good, the conversation waits again and shows why.
+- The mail of an answer is a `Message::Dispatch`. When it fails for good, the conversation waits again and shows why. Closing it in another way, or with another answer, gives that mail up.
 - Texts are plain, also those of the answers. Show them as text, never as HTML.
 - `/contacte` is the `Page` of the purpose `contact`, and its form comes in a frame. A `ContactMessage` holds what was typed until it is in the inbox or, while the part is off, in a mail to info@, and is deleted then. The form shows only that address while the board has not published the sentence `data_abroad`.
 - `RetentionJob` deletes a conversation three years after its last message, and deleting the contact deletes theirs.

@@ -23,7 +23,9 @@ class Conversation < ApplicationRecord
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   # no_answer is for what needs none, such as an advertisement.
-  enum :state, %w[waiting answered no_answer].index_by(&:itself), validate: true, scopes: false
+  WAYS_TO_SETTLE = %w[answered no_answer]
+
+  enum :state, ["waiting", *WAYS_TO_SETTLE].index_by(&:itself), validate: true, scopes: false
 
   encrypts :name, :subject
 
@@ -66,7 +68,7 @@ class Conversation < ApplicationRecord
 
   # The person has no answer after all. How late it is counts from the message, not from now.
   def answer_lost(message) = with_lock { update! state: "waiting" if answered? && messages.last == message }
-  def answer_left(message) = with_lock { update! state: "answered" if waiting? && messages.last == message }
+  def answer_sent_again(message) = with_lock { update! state: "answered" if waiting? && messages.last == message }
 
   def assign(member) = update!(member:)
 
@@ -92,6 +94,7 @@ class Conversation < ApplicationRecord
   end
 
   def settled(state, by:)
+    messages.answer.includes(:dispatch).map(&:dispatch).select(&:failed?).each(&:give_up)
     update! state:, settled_by: by, settled_at: Time.current, member: responsible || by
   end
 

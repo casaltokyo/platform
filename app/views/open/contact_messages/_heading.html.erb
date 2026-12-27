@@ -1,7 +1,0 @@
-<%# locals: (title:) -%>
-<%# In the frame, the page has its title already. %>
-<% if turbo_frame_request? %>
-  <%= render "shared/flash" %>
-<% else %>
-  <%= render "open/shared/heading", title: %>
-<% end %>

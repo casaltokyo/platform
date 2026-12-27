@@ -96,6 +96,41 @@ class ContactFormTest < ActionDispatch::IntegrationTest
     assert_empty Conversation.all
   end
 
+  test "the longest names fit, also for an address that is new" do
+    get new_contact_message_path
+    perform_enqueued_jobs { send_form given_name: "N" * 49, family_name: "I" * 49 }
+    assert_equal 99, Conversation.sole.contact.name.size
+    send_form given_name: "N" * 50
+    assert_response :unprocessable_content
+  end
+
+  test "the links of the text open beside the form, which keeps what was typed" do
+    get new_contact_message_path
+    assert_select "[id^=consent-text] a[href]:not([target=_blank])", 0
+    assert_select "[id^=consent-text] a[target=_blank]"
+  end
+
+  test "a message that cannot get into the inbox is kept, and leaves no half conversation" do
+    get new_contact_message_path
+    ActiveRecord::Base.connection.execute "CREATE TRIGGER refuse_messages BEFORE INSERT ON messages BEGIN SELECT RAISE(ABORT, 'refused'); END"
+    perform_enqueued_jobs(only: CarryOutJob) { send_form }
+    assert_empty Conversation.all
+    assert ContactMessage.sole.pending?
+  end
+
+  test "a message that could never leave goes three years later" do
+    parts(:inbox).switch_off
+    get new_contact_message_path
+    perform_enqueued_jobs { send_form }
+
+    travel 3.years - 1.day
+    RetentionJob.perform_now
+    assert_equal 1, ContactMessage.count
+    travel 2.days
+    RetentionJob.perform_now
+    assert_empty ContactMessage.all
+  end
+
   test "nothing is sent when something is missing" do
     get new_contact_message_path
     {given_name: " ", family_name: "", email_address: "nuria", body: "\n"}.each do |field, wrong|

@@ -6,19 +6,20 @@ class Message::Dispatch < ApplicationRecord
 
   delegate :conversation, to: :message
 
-  def finish!(**)
-    transaction do
-      super
-      conversation.answer_left message
-    end
-  end
-
   def give_back(error)
     transaction do
       super
       conversation.answer_lost message if failed?
     end
   end
+
+  # The conversation is answered from now, so that nobody else answers it while this one is on its way.
+  def try_again
+    transaction { super.tap { |restarted| conversation.answer_sent_again message if restarted } }
+  end
+
+  # Another answer takes its place, so nobody can send this one any more.
+  def give_up = Incident.solve(key: incident_key)
 
   private
 

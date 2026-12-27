@@ -64,10 +64,12 @@ class FirstContentTest < ActiveSupport::TestCase
     page = Page.create!
     page.save_draft("ca", seen: nil, by: members(:anna), title: "Escriu-nos", blocks: [{kind: "text", body: "<p>Hola</p>"}]).publish(by: members(:anna))
     page.reload.move_to("/contacte")
+    page.update! hidden_at: Time.current
 
     assert_no_difference(-> { Page.count }) { FirstContent.create }
     assert_equal page, Page.contact.sole
-    assert_equal ["Escriu-nos"], page.reload.live_editions.map(&:title)
+    assert_nil page.reload.hidden_at
+    assert_equal ["Escriu-nos"], page.live_editions.map(&:title)
   end
 
   test "what the board changed or took out stays so" do

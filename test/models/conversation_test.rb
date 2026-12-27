@@ -120,6 +120,45 @@ class ConversationTest < ActiveSupport::TestCase
     assert_empty Incident.unsolved
   end
 
+  test "a failed answer is not sent any more once another one was given, or the conversation was closed" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
+    perform_enqueued_jobs { answer "Diumenge." }
+    incident = Incident.unsolved.sole
+    Fake::PostmarkGateway.fail_with nil
+    perform_enqueued_jobs { answer "Dissabte." }
+
+    assert_not_nil incident.reload.closed_at
+    perform_enqueued_jobs { assert_not incident.try_again }
+    assert_equal ["Dissabte."], ActionMailer::Base.deliveries.map { it.body.decoded.lines.first.strip }
+  end
+
+  test "nobody answers while a failed answer is tried again" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
+    perform_enqueued_jobs { answer "Diumenge." }
+    seen = @conversation.reload.mark
+    Incident.unsolved.sole.try_again
+
+    assert @conversation.reload.answered?
+    assert_raises(Conversation::Conflict) { @conversation.answer "Dissabte.", by: @bernat, seen: }
+    perform_enqueued_jobs
+    assert @conversation.reload.waiting?
+  end
+
+  test "an answer that will be tried again by itself keeps the conversation answered" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Unavailable.new("Postmark: 503")
+    perform_enqueued_jobs(only: CarryOutJob) { answer "Diumenge." }
+    assert @conversation.messages.last.dispatch.pending?
+    assert @conversation.reload.answered?
+  end
+
+  test "one that is opened again while its answer is on its way stays open" do
+    answer "Diumenge."
+    @conversation.reopen
+    perform_enqueued_jobs
+    assert @conversation.messages.last.dispatch.reload.done?
+    assert @conversation.reload.waiting?
+  end
+
   test "an answer that fails after another one has left changes nothing" do
     answer "Diumenge."
     first = @conversation.messages.last
@@ -143,6 +182,7 @@ class ConversationTest < ActiveSupport::TestCase
   end
 
   test "it goes three years after its last message, with everything" do
+    travel 1.year
     answer "Diumenge."
     travel_to 3.years.from_now - 1.day
     RetentionJob.perform_now
@@ -163,5 +203,5 @@ class ConversationTest < ActiveSupport::TestCase
 
   private
 
-  def answer(text) = @conversation.answer(text, by: @anna, seen: @conversation.mark)
+  def answer(text) = @conversation.answer(text, by: @anna, seen: @conversation.reload.mark)
 end

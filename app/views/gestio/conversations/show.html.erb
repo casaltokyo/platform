@@ -58,7 +58,7 @@
 
 <% if @conversation.waiting? %>
   <div id="settle" class="mt-8 flex flex-wrap gap-2">
-    <% %w[answered no_answer].each do |way| %>
+    <% Conversation::WAYS_TO_SETTLE.each do |way| %>
       <%= gestio_button_to t(way, scope: "gestio.conversations.show.settle"), gestio_conversation_settlement_path(@conversation), params: { as: way, seen: @conversation.mark } %>
     <% end %>
   </div>

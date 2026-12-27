@@ -98,6 +98,7 @@ ca:
         last_of_family: "Ara és l'últim adult de la seva família, i amb aquest contacte també s'esborrarien les dades de les criatures. No s'ha esborrat res. Si ho vols, torna-ho a demanar."
       show:
         accepted: "Acceptat el %{time}. És el text que es veu ara."
+        not_proven: "Ho va acceptar algú que va escriure aquesta adreça sense entrar al seu compte. Si hi entra, li ho tornarem a demanar."
         accepted_before: "Acceptat el %{time}. El text ha canviat des de llavors: la pròxima vegada li ho tornarem a demanar."
         add_address: Afegeix
         addresses: Altres adreces de correu

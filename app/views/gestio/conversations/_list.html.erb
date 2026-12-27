@@ -11,8 +11,8 @@
         <% if conversation.late? %>
           <p class="text-sm font-bold text-red-900"><%= t "gestio.conversations.late" %></p>
         <% end %>
-        <% if show_member && conversation.member %>
-          <p class="text-sm text-quiet"><%= conversation.member.name %></p>
+        <% if show_member && (member = conversation.waiting? ? conversation.responsible : conversation.member) %>
+          <p class="text-sm text-quiet"><%= member.name %></p>
         <% end %>
       <% end %>
     </li>
