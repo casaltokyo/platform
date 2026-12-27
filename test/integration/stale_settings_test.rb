@@ -88,6 +88,15 @@ class StaleSettingsTest < ActionDispatch::IntegrationTest
     assert_equal [[], [], [], nil, nil], @activity.reload.values_at(:asks, :bands_without_place, :pay_later, :refund_until, :most_minors)
   end
 
+  test "a form that is refused shows its page also when it empties a price" do
+    get gestio_activity_text_path(@activity, "ca")
+    change @activity, places: 9
+    save_activity rates_attributes: {"0" => {id: rates(:chestnuts_adult).id, category: "adult", price: ""}}
+
+    assert_response :unprocessable_content
+    assert_select "form [role=alert]", /No s'ha desat/
+  end
+
   test "prices count by what they say, and one that both took away is no difference" do
     get gestio_activity_text_path(@activity, "ca")
     adult, minor = rates(:chestnuts_adult, :chestnuts_minor)

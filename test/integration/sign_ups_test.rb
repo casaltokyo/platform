@@ -27,6 +27,15 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "select[name='places[adult]'] option", 11
   end
 
+  test "the first step says no number where places are not counted, or only products are sold" do
+    [-> { @activity.update! places: nil }, -> { only_aprons_few_left }].each do |change|
+      change.call
+      get "/activitats/castanyada-2126/inscripcio"
+      assert_select "select[name^='places['], select[name^='products[']"
+      assert_select "main p", {text: /Queden|Queda/, count: 0}
+    end
+  end
+
   test "somebody signs up in each language, with the six things that the law wants on the last screen" do
     {"ca" => ["Adult (18+) × 2: 6.000 ¥", "Total, impostos inclosos", "7.200 ¥", "Confirma la inscripció (7.200 ¥ a pagar)", "29 d'octubre de 2126, 23:59", /Fins al 25 d'octubre de 2126, 16:00 pots cancel·lar/],
      "ja" => ["大人（18歳以上） × 2: 6,000円", "合計金額（税込）", "7,200円", "お申し込みを確定する（お支払い額 7,200円）", "2126年10月29日 23:59", /2126年10月25日 16:00までは/]}.each do |language, (people, total, amount, button, closing, rule)|
@@ -36,6 +45,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
       assert_select "dt", total
       assert_select "dd", /\A#{amount}\z/
       assert_select "dd", /Efectiu|現金/
+      assert_select "dd", {text: /número de compte|振込先/, count: 0}
       assert_select "dd", closing
       assert_select "dd", rule
       assert_select "dd", (language == "ca") ? "Un cop lliurats, no acceptem devolucions per canvi d'opinió. Si el producte té algun problema, escriu-nos i te'l canviem o et tornem els diners." : /返品はお受けしていません/
@@ -578,6 +588,8 @@ class SignUpsTest < ActionDispatch::IntegrationTest
 
   test "a booking keeps its page and its mails while a text is withdrawn, and none of them shows a gap" do
     @activity.update! pay_later: %w[cash transfer]
+    sign_up_and_pay_with "transfer", email_address: "merce@example.com"
+    reset!
     send_answers
     %w[contact_phone bank_account].each do |purpose|
       text = legal_texts(purpose)
@@ -594,8 +606,14 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     confirm
     deliver_mail
 
-    assert_equal "Inscripció confirmada: Castanyada", mails.last.subject
-    [mails.last.text_part, mails.last.html_part].each { assert_no_match(/\[|buit/, it.body.decoded) }
+    {"merce@example.com" => "Transferència bancària", "nora@example.com" => "Efectiu"}.each do |address, way|
+      mail = mails.find { it.to == [address] }
+      assert_equal "Inscripció confirmada: Castanyada", mail.subject
+      [mail.text_part, mail.html_part].map { CGI.unescapeHTML it.body.decoded }.each do |body|
+        assert_includes body, way
+        assert_no_match(/\[|buit/, body)
+      end
+    end
   end
 
   test "whoever waits when the sign-up closes reads that no place will come" do
@@ -830,6 +848,12 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   def consents_of(email_address) = Identity.find_by!(email_address:).contact.consents.map { it.sentence.purpose }.sort
 
   def who_comes(*fields) = booked.attendees.sort_by(&:category).map { |attendee| [attendee.category, *fields.map { attendee[it] }] }
+
+  def only_aprons_few_left
+    rates(:chestnuts_apron).update! stock: 3
+    @activity.reload.update! most_adults: 0, most_minors: 0, most_infants: 0
+    held adults: 0, aprons: 2
+  end
 
   def make_free = @activity.rates.each { it.update! price: 0 }
 
