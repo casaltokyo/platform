@@ -1,0 +1,148 @@
+require "test_helper"
+require_relative "../../support/old_site"
+require_relative "../../support/sample_photos"
+
+class Wix::MediaTest < ActiveSupport::TestCase
+  include SamplePhotos
+  include OldSite
+
+  FILM = "\0\0\0\x18ftypisom\0\0\0\0isom".b
+
+  setup { ImportedRecord.delete_all }
+
+  test "a picture inside a text shows at once, from the only copy of its file, which stays when the photo goes" do
+    bring_all posts: [old_post("una", "Una", picture("a.jpg"))], originals: pictures("a.jpg", "b.jpg")
+    photo = blocks_of("una").sole.photos.sole
+    archived = ArchivedFile.find_by!(outside_id: "a.jpg")
+
+    assert_equal [archived.file.blob, 1200, "Web antiga, 2021"], [photo.original.blob, photo.width, photo.album.name]
+    assert photo.ready?
+    assert_not ImportedRecord.exists?(outside_id: "b.jpg")
+
+    perform_enqueued_jobs { photo.destroy! }
+    assert_equal Fake::WixGateway.originals["a.jpg"], archived.reload.file.download
+  end
+
+  test "a gallery that nobody has looked through has nothing public, and the text leaves it out until somebody has" do
+    bring_all posts: [old_post("una", "Una", paragraph("Hola"), gallery("a.jpg", "b.jpg"))], originals: pictures("a.jpg", "b.jpg")
+    album = Photo.find(ours("a.jpg")).album
+
+    assert_equal ["Una", 2], [album.name, album.photos.held.count]
+    assert_empty public_files
+    assert_empty Photo.choosable.where(album:)
+    assert_equal [["text", []], ["gallery", []]], blocks_of("una").map { [it.kind, it.photos.to_a] }
+    assert blocks_of("una").last.nothing_to_show?
+
+    perform_enqueued_jobs { album.look_through shown: album.photo_ids, refused: [ours("b.jpg")] }
+
+    assert_equal [ours("a.jpg")], blocks_of("una").last.photos.map(&:id)
+    assert_equal keys_of(Photo.find(ours("a.jpg"))).sort, public_files.sort
+    assert_not blocks_of("una").last.nothing_to_show?
+  end
+
+  test "photos that a later import adds to a gallery wait, and those that were approved stay public" do
+    originals = pictures("a.jpg", "b.jpg", "c.jpg", "d.jpg")
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg"))], originals: originals.first(2).to_h
+    album = Photo.find(ours("a.jpg")).album
+    perform_enqueued_jobs { album.look_through shown: album.photo_ids, refused: [] }
+
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg", "c.jpg", "d.jpg"))], originals: originals
+    here("una").record.draft_edition("ca").publish by: members(:anna)
+
+    assert_equal [ours("a.jpg"), ours("b.jpg")], blocks_of("una").sole.photos.map(&:id)
+    assert_equal [ours("c.jpg"), ours("d.jpg")].sort, album.photos.held.ids.sort
+  end
+
+  test "a picture that a later import brings waits for a member too, also the one of a cover" do
+    bring_all posts: [old_post("una", "Una")]
+    cover = {media: {wixMedia: {image: {id: "b.jpg"}}, displayed: true}}
+    bring_all posts: [old_post("una", "Una"), old_post("dues", "Dues", picture("a.jpg"), **cover)], originals: pictures("a.jpg", "b.jpg")
+
+    assert_equal [ours("a.jpg"), ours("b.jpg")].sort, Photo.held.where(id: [ours("a.jpg"), ours("b.jpg")]).ids.sort
+    assert_equal ours("b.jpg"), here("dues").record.poster_id
+  end
+
+  test "an editor who saves a text before anybody looked at its photos does not lose them" do
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg"))], originals: pictures("a.jpg")
+    helper = ApplicationController.helpers
+    form = ActionView::Helpers::FormBuilder.new("block", blocks_of("una").sole, helper, {})
+
+    assert_includes ApplicationController.render(inline: "<%= photo_picker form, :photo_ids, label: 'Fotos' %>", locals: {form:}), "value=\"#{ours("a.jpg")}\""
+  end
+
+  test "a photo that was deleted here does not come back, and neither does its album" do
+    site = {posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg")), old_post("dues", "Dues", picture("c.jpg"))], originals: pictures("a.jpg", "b.jpg", "c.jpg")}
+    bring_all(**site)
+    Photo.find(ours("a.jpg")).destroy!
+    Photo.find(ours("c.jpg")).album.destroy!
+
+    assert_no_difference(-> { Photo.count + Album.count }) { bring_all(**site) }
+    changed = {**site, posts: [old_post("una", "Una nova", gallery("a.jpg", "b.jpg")), old_post("dues", "Dues noves", picture("c.jpg"))]}
+    assert_no_difference(-> { Photo.count + Album.count }) { bring_all(**changed) }
+    assert_equal [true, nil], ImportedRecord.where(outside_id: %w[a.jpg b.jpg]).order(:outside_id).map { it.deleted_at&.present? }
+  end
+
+  test "a second import asks for no original and makes no second photo" do
+    site = {posts: [old_post("una", "Una", gallery("a.jpg"), picture("b.jpg"))], originals: pictures("a.jpg", "b.jpg")}
+    bring_all(**site)
+    Fake::WixGateway.sent.clear
+
+    assert_no_difference(-> { [Photo, Album, ArchivedFile, ActiveStorage::Blob].sum(&:count) }) { bring_all(**site) }
+    assert_not_includes Fake::WixGateway.sent.pluck(:call), :original
+  end
+
+  test "an import whose texts stop keeps the photos, and the next one uses them" do
+    originals = pictures("a.jpg", "b.jpg")
+    assert_raises(Wix::Importer::Stopped) { import posts: [old_post("una", "Una", gallery("a.jpg")), old_post("dues", "Dues", picture("lost.jpg"))], originals: }
+    photo = ours("a.jpg")
+    assert_not ImportedRecord.exists?(outside_id: "una")
+
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg"), picture("b.jpg"))], originals: originals
+    assert_equal [photo, ours("b.jpg")], blocks_of("una").flat_map(&:photo_ids)
+    assert_not Photo.find(ours("b.jpg")).held_at
+  end
+
+  test "the gallery of a page goes into the album that its file names, and a gallery with another number of pictures stops" do
+    page = {"pages/fotos.yml" => "{address: /fotos-prova, title: {ca: Fotos, ja: 写真}, blocks: [{kind: columns, count: '2', columns: [[{kind: gallery, layout: whole, album: Festa 2024, gallery: g1}], []]}]}"}
+    site = {files: page, galleries: {"g1" => %w[a.jpg b.jpg]}, originals: pictures("a.jpg", "b.jpg")}
+    Fake::WixGateway.totals = {gallery: 3}
+    assert_match(/The gallery g1 has 3 pictures and gave 2/, assert_raises(Wix::Importer::Stopped) { import(**site) }.message)
+
+    Fake::WixGateway.totals = {}
+    bring_all(**site)
+    assert_equal [[ours("a.jpg"), ours("b.jpg")]] * 2, %w[ca ja].map { here("#{it} /fotos-prova").record.live_edition(it).blocks.last.photo_ids }
+    assert_equal ["Festa 2024", 2], Photo.find(ours("a.jpg")).album.then { [it.name, it.photos.held.count] }
+  end
+
+  test "only the videos and files of a text are public, and the others stay in the archive" do
+    video = node("VIDEO", videoData: {video: {src: {id: "video/film/720p/mp4/file.mp4"}}})
+    file = node("FILE", fileData: {name: "Programa", src: {id: "p.pdf"}})
+    assert_difference(-> { SiteFile.count }, 2) { bring_all posts: [old_post("una", "Una", video, file)], originals: {"film" => FILM, "other" => FILM, "p.pdf" => "%PDF-1.4\n%%EOF\n"} }
+
+    assert_equal [ours("film"), ours("p.pdf")], blocks_of("una").map(&:site_file_id)
+    assert_equal ["Foto film.mp4", FILM], SiteFile.find(ours("film")).then { [it.name, it.file.download] }
+    assert_equal SiteFile.where(id: [ours("film"), ours("p.pdf")]).pluck(:key).sort, public_files.sort
+    assert_equal 3, ArchivedFile.count
+  end
+
+  test "what the site cannot take stops with the way out, and the one of the folder is used instead" do
+    video = node("VIDEO", videoData: {video: {src: {id: "video/film/720p/mp4/file.mp4"}}})
+    site = {posts: [old_post("una", "Una", video, picture("a~mv2.gif"))], originals: {"film" => "\x1A\x45\xDF\xA3".b, "a~mv2.gif" => "GIF89a"}}
+    assert_match(%r{\AUna: a~mv2.gif cannot be used\. .*files/a~mv2 with}, assert_raises(Wix::Importer::Stopped) { import(**site) }.message)
+
+    smaller = {"files/a~mv2.jpg" => Fake::WixGateway.drawn("a")}
+    assert_match(%r{\AUna: film cannot be used\. .*files/film with}, assert_raises(Wix::Importer::Stopped) { import(**site, files: smaller) }.message)
+
+    bring_all(**site, files: {**smaller, "files/film.mp4" => FILM})
+    assert_equal [ours("film"), [ours("a~mv2.gif")]], blocks_of("una").then { [it.first.site_file_id, it.last.photo_ids] }
+    assert_equal ["GIF89a", FILM], [ArchivedFile.find_by!(outside_id: "a~mv2.gif").file.download, SiteFile.find(ours("film")).file.download]
+  end
+
+  private
+
+  def bring_all(**) = perform_enqueued_jobs { import(**) }
+  def pictures(*ids) = ids.to_h { [it, Fake::WixGateway.drawn(it)] }
+  def ours(old) = here(old).record_id
+  def blocks_of(id) = here(id).record.reload.live_edition("ca").blocks
+  def public_files = ActiveStorage::Blob.where(service_name: StoredFile::PUBLIC).pluck(:key)
+end

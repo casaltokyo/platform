@@ -89,8 +89,6 @@ class Wix::ImporterTest < ActiveSupport::TestCase
   end
 
   test "an activity of the past asks for no payment, and nothing leaves: no mail, no work of any part, and one purge for everything" do
-    works = Rails.root.glob("app/models/**/*.rb").filter_map { it.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").delete_prefix("concerns/").camelize.constantize }.select { it.is_a?(Class) && it < ApplicationRecord && it.include?(Claimable) } - [GoogleCalendar]
-    assert_includes works, Photo
     EdgePurge.delete_all
     clear_enqueued_jobs
 
@@ -100,10 +98,8 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal here("caminada").record.then { [it.starts_at, it.ends_at] }, EdgePurge.where.not(id: EdgePurge.due).order(:due_at).pluck(:due_at).uniq
     assert_equal %w[EdgePurgeJob], enqueued_jobs.pluck("job_class").uniq
     assert_equal [false, true, true], enqueued_jobs.map { it[:at].to_f > 1.day.from_now.to_f }.sort_by { it ? 1 : 0 }
-    assert_equal [:posts, :events], Fake::WixGateway.sent.pluck(:call)
-    fakes = Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }
-    assert_includes fakes, Fake::PostmarkGateway
-    (fakes - [Fake::WixGateway]).each { assert_empty it.sent, it }
+    assert_equal [:posts, :events, :files], Fake::WixGateway.sent.pluck(:call)
+    assert_nothing_sent
     here("sopar").record.then { assert_equal [nil, true, false], [it.sign_up_state, it.rates.empty?, it.next_phases.any?] }
   end
 
@@ -117,6 +113,25 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
     assert_equal once, written.grep(/google_calendars/).size
     assert_equal %w[board public], GoogleCalendar.pending.pluck(:name).sort
+  end
+
+  test "a new place, a page of a file and a second import send nothing either" do
+    place = {name: "Sala nova", address: {formattedAddress: "東京都"}}
+    page = {"pages/nomes.yml" => "{address: /nomes, title: {ca: Només}, blocks: [{kind: text, body: {ca: <p>Sol</p>}}]}"}
+    all = {posts: [old_post("una", "Una")], events: [old_event("sopar", "Sopar", location: place)], files: {**ADDRESSES, **page}}
+    changed = {**all, posts: [old_post("una", "Una de nova"), old_post("dues", "Dues")], events: [old_event("sopar", "Sopar llarg", location: place), old_event("altre", "Altre", location: {name: "Una altra", address: {formattedAddress: "大阪府"}})]}
+
+    [all, changed].each do |site|
+      EdgePurge.delete_all
+      clear_enqueued_jobs
+      assert_no_difference(-> { works.sum(&:count) }) { import(**site) }
+
+      assert_equal [EdgeTags::SITE], EdgePurge.pluck(:tag)
+      assert_equal %w[EdgePurgeJob], enqueued_jobs.pluck("job_class")
+      assert_nothing_sent
+    end
+    assert_equal ["Sala nova", "Una altra"], %w[sopar altre].map { here(it).record.venue.name_ca }
+    assert here("ca /nomes").record.visible?
   end
 
   test "an activity to come says its date and takes nobody, and a cancelled one says so" do
@@ -548,6 +563,17 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
   def writes(&)
     [].tap { |seen| ActiveSupport::Notifications.subscribed(->(*, payload) { seen << payload[:sql] if payload[:sql].match?(/\A(INSERT|UPDATE)/) }, "sql.active_record", &) }
+  end
+
+  def works
+    Rails.root.glob("app/models/**/*.rb").filter_map { it.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").delete_prefix("concerns/").camelize.constantize }
+      .select { it.is_a?(Class) && it < ApplicationRecord && it.include?(Claimable) }.excluding(GoogleCalendar).tap { assert_includes it, Photo }
+  end
+
+  def assert_nothing_sent
+    fakes = Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }
+    assert_includes fakes, Fake::PostmarkGateway
+    (fakes - [Fake::WixGateway]).each { assert_empty it.sent, it }
   end
 
   def edit(record, title, body = "<p>Nostre</p>")

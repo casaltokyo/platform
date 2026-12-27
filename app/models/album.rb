@@ -1,5 +1,6 @@
 class Album < ApplicationRecord
   include PubliclyShown
+  include Importable
 
   shown_as "al"
 
@@ -11,6 +12,17 @@ class Album < ApplicationRecord
   normalizes :name, with: -> { it.squish }
 
   validates :name, presence: true, length: {maximum: 100}
+
+  scope :with_held_photos, -> { where(id: Photo.held.select(:album_id)) }
+
+  # shown are the photos that a member had on the screen. One that is refused goes also when somebody else
+  # has let it through meanwhile.
+  def look_through(shown:, refused:)
+    transaction do
+      photos.where(id: refused).find_each(&:destroy!)
+      photos.held.where(id: shown).find_each(&:release)
+    end
+  end
 
   WithCover = Data.define(:album, :cover, :size)
 

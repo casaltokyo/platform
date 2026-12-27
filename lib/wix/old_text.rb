@@ -21,6 +21,14 @@ class Wix::OldText
 
   def counts = Wix::RichContent.counts(document)
 
+  Gallery = Data.define(:name, :pictures)
+
+  # What has to be here before the text is written.
+  def galleries = in_document[:galleries].map { Gallery.new(name: title, pictures: it) }
+  def pictures = [*in_document[:pictures], *cover_id]
+  def files = in_document[:files]
+  def year = nil
+
   def content(media)
     converted = Wix::RichContent.new(document, name: title, photos: media.photos, files: media.files, links: media.links)
     note({reason: :without_text, detail: title}) if converted.blocks.empty?
@@ -33,5 +41,7 @@ class Wix::OldText
 
   def digest(*parts) = Digest::SHA256.hexdigest(parts.to_json)
 
-  def poster(media) = cover && media.photo(cover, name: title)
+  def in_document = @_in_document ||= Wix::RichContent.media_in(document)
+  def cover_id = cover && Wix::RichContent.media_id(cover)
+  def poster(media) = cover && media.poster(cover, name: title)
 end

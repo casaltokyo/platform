@@ -35,6 +35,46 @@ class WixGatewayTest < ActiveSupport::TestCase
     assert_equal [2, 3], wix(&:posts).then { [it.items.size, it.total] }
   end
 
+  test "the files come page after page, without those that were deleted there" do
+    asked = stub_request(:post, "https://www.wixapis.com/site-media/v1/files/query").to_return(
+      {body: {files: [{id: "a", state: "OK"}, {id: "b", state: "DELETED"}], pagingMetadata: {cursors: {next: "more"}}}.to_json},
+      {body: {files: [{id: "c", state: "OK"}], pagingMetadata: {cursors: {next: ""}}}.to_json}
+    )
+
+    assert_equal [%w[a c], nil], wix(&:files).then { [it.items.pluck("id"), it.total] }
+    assert_requested asked, times: 2
+    [{limit: 100}, {limit: 100, cursor: "more"}].each { |paging| assert_requested :post, /files/, body: {query: {cursorPaging: paging}}.to_json }
+  end
+
+  test "the folders are named with those that they are in" do
+    inside = {"media-root" => [{id: "a", displayName: "Festes"}], "a" => [{id: "b", displayName: "2022"}], "b" => []}
+    inside.each do |parent, folders|
+      stub_request(:get, "https://www.wixapis.com/site-media/v1/folders?parentFolderId=#{parent}&paging.limit=100").to_return body: {folders:, nextCursor: {cursors: {}}}.to_json
+    end
+
+    assert_equal({"a" => "Festes", "b" => "Festes / 2022"}, wix(&:folders))
+  end
+
+  test "a gallery of a page comes whole" do
+    {0 => 1..100, 100 => 101..112}.each do |offset, ids|
+      stub_request(:get, "https://www.wixapis.com/progallery/v2/galleries/g?itemLimit=100&itemOffset=#{offset}").to_return body: {gallery: {totalItems: 112, items: ids.map { {id: it} }}}.to_json
+    end
+
+    assert_equal [(1..112).to_a, 112], wix { it.gallery("g") }.then { [it.items.pluck("id"), it.total] }
+  end
+
+  test "an original is asked for at its public address, and the key stays here" do
+    addresses = {"IMAGE" => "https://static.wixstatic.com/media/x", "VIDEO" => "https://video.wixstatic.com/video/x/file", "DOCUMENT" => "https://site.usrfiles.com/ugd/x"}
+    addresses.each do |kind, address|
+      stub_request(:get, address).to_return body: kind
+      file = StringIO.new
+      wix { it.original kind, "x", file }
+
+      assert_equal kind, file.string
+      assert_requested(:get, address) { |request| (request.headers.keys & %w[Authorization Wix-Site-Id]).empty? }
+    end
+  end
+
   private
 
   def wix = on_the_server(wix_api_key: "key", wix_site_id: "site") { yield WixGateway.current(part: nil) }

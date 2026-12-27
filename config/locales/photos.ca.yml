@@ -1,6 +1,7 @@
 ca:
   gestio:
     menu:
+      held_albums: Fotos per mirar
       photos: Fotos
     incidents:
       what:
@@ -25,12 +26,30 @@ ca:
         all: Tots els àlbums
         confirm_deletion: "Vols esborrar l'àlbum «%{name}» amb totes les fotos? Desapareixeran també de la web, i no es podran recuperar."
         delete: Esborra l'àlbum
+        held: Hi ha fotos que encara no es veuen a la web.
+        look_at_them: Mira-les
         name: Nom de l'àlbum
         rename: Canvia'l
       update:
         renamed: Nom canviat.
       destroy:
         deleted: "L'àlbum «%{name}» està esborrat."
+    held_albums:
+      index:
+        intro: "Han arribat de la web antiga i no es veuen a la nova fins que algú les hagi mirat. Ho ha de fer qui sap quines persones no volen sortir a les fotos."
+        none: No hi ha cap foto per mirar.
+        title: Fotos per mirar
+      show:
+        back: Torna a la llista
+        confirm: "Les fotos marcades s'esborraran i no es podran recuperar des d'aquí. Les altres podran sortir a la web. Vols continuar?"
+        done: "Ja està mirat: publica les altres"
+        intro: "Marca les fotos on surt algú que no ho vol. S'esborraran de l'àlbum i no tornaran, encara que es torni a copiar la web antiga."
+        larger: "Obre la foto %{number} més gran"
+        none: Aquest àlbum ja està mirat.
+        refuse: No la publiquis
+        refuse_number: "No publiquis la foto %{number}"
+      update:
+        done: "«%{name}» ja està mirat."
     photos:
       create:
         saved:

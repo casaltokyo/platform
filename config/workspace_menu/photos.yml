@@ -1,2 +1,3 @@
 website:
   photos: gestio_albums_path
+  held_albums: gestio_held_albums_path

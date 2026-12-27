@@ -14,6 +14,9 @@ class Wix::RichContent
 
   def self.media_id(address) = address[%r{(?:\A|/)(?:media|video)/([^/?]+)}, 1] || address
 
+  # In an address such as wix:image://v1/abc~mv2.jpg/name.jpg.
+  def self.id_in(address) = address[%r{\Awix:image://v1/([^/#?]+)}, 1]
+
   # Every node of a document, in the order of reading.
   def self.nodes_in(node) = node.fetch("nodes", []).flat_map { [it, *nodes_in(it)] }
 
@@ -25,6 +28,18 @@ class Wix::RichContent
     {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
      videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
   end
+
+  # What a document shows, by the identifiers of the old site. What has none is refused by the conversion.
+  def self.media_in(document)
+    nodes = nodes_in(document).group_by { it["type"] }
+    {
+      galleries: nodes.fetch("GALLERY", []).map { |gallery| gallery.dig("galleryData", "items").filter_map { old_id it.dig("image", "media") } },
+      pictures: nodes.fetch("IMAGE", []).filter_map { old_id it.dig("imageData", "image") },
+      files: [*nodes.fetch("VIDEO", []).filter_map { it.dig("videoData", "video", "src", "id") }, *nodes.fetch("FILE", []).filter_map { it.dig("fileData", "src", "id") }].map { media_id it }
+    }
+  end
+
+  def self.old_id(picture) = picture.to_h["src"].to_h.values_at("id", "url").compact.first&.then { media_id it }
 
   def initialize(document, name:, photos:, files:, links:)
     @document, @name, @photos, @files = document, name, photos, files
@@ -170,7 +185,7 @@ class Wix::RichContent
     nil
   end
 
-  def photo(picture) = brought(@photos, picture.to_h["src"].to_h.values_at("id", "url").compact.first)
+  def photo(picture) = brought(@photos, self.class.old_id(picture))
 
   def brought(ours, old)
     refuse "a picture, video or file without its identifier" unless old

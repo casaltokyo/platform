@@ -2,6 +2,10 @@
 
 <p class="mb-6"><%= link_to t(".all"), gestio_albums_path, class: "underline" %></p>
 
+<% if @photos.any?(&:held_at) %>
+  <p class="mb-6 border-l-4 border-yellow bg-white px-4 py-3"><%= t ".held" %> <%= link_to t(".look_at_them"), gestio_held_album_path(@album), class: "font-bold underline" %></p>
+<% end %>
+
 <%= render "gestio/photos/upload", album: @album, list: "photos", choosing: false %>
 
 <div data-controller="photo-progress" data-photo-progress-url-value="<%= gestio_photo_thumbnails_path %>">

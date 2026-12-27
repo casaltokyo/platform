@@ -136,6 +136,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "archived_files", id: :string, force: :cascade do |t|
+    t.string "outside_id", null: false
+    t.string "name", null: false
+    t.string "folder"
+    t.integer "byte_size", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["outside_id"], name: "index_archived_files_on_outside_id", unique: true
+  end
+
   create_table "assistant_calls", id: :string, force: :cascade do |t|
     t.string "purpose", null: false
     t.string "kind", null: false

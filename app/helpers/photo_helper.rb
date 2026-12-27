@@ -26,7 +26,7 @@ module PhotoHelper
   def photo_picker(form, attribute, label:, multiple: true)
     name = form.field_name(attribute, multiple:)
     render "gestio/photo_choices/picker", id: form.field_id(attribute), name:, label:, multiple:,
-      photos: Photo.chosen(form.object.public_send(attribute)).for_workspace
+      photos: Photo.kept(form.object.public_send(attribute)).for_workspace
   end
 
   def photo_name(photo) = photo.description_ca || photo.original.filename.to_s
