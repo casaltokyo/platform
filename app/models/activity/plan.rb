@@ -9,6 +9,7 @@ module Activity::Plan
   included do
     after_create -> { take lacking(manual) }, if: :takes_manual?
     after_update -> { tasks.undone.where(kind: nil).find_each(&:follow_activity) }, if: :saved_change_to_starts_at?
+    after_update :forget_manual, if: :saved_change_to_series_id?
   end
 
   def manual = series&.manual
@@ -20,7 +21,7 @@ module Activity::Plan
   def has?(piece)
     case piece
     when ManualTask then tasks.any? { it.manual_task_id == piece.id || piece.same_work?(it) }
-    when Task then takes_manual? && (came_from_manual?(piece) || manual.has?(piece))
+    when Task then takes_manual? && (piece.manual_task_id.present? || manual.has?(piece))
     else super
     end
   end
@@ -36,8 +37,11 @@ module Activity::Plan
 
   private
 
-  # Also when the manual has deleted it since. One of another series was never its own.
-  def came_from_manual?(task) = task.manual_task_id.present? && !ManualTask.where.not(manual:).exists?(task.manual_task_id)
+  # A copy leaves out what came from its manual, and would lose what came from that of another series.
+  def forget_manual
+    tasks.update_all manual_task_id: nil
+    tasks.reset
+  end
 
   def takes_manual? = !!manual && !!starts_at&.future?
 end

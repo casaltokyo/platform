@@ -58,7 +58,9 @@ ca:
             none: El manual té tot el que hi ha a l'activitat.
             take: Afegeix-ho al manual
         update:
-          done: L'activitat ja ho té.
+          activity_has_it: L'activitat ja ho té.
+          gone: "Algú ha esborrat el manual mentre tenies la pàgina oberta. No s'ha desat res."
+          manual_has_it: El manual ja ho té.
       supplies:
         show:
           for_people:

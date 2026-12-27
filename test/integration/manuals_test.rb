@@ -133,16 +133,29 @@ class ManualsTest < ActionDispatch::IntegrationTest
     assert_select "#to_manual li", /Partida: Flors · /
     assert_select "main", /pocs endolls.*Recordatori · 3 dies abans/m
     pieces = css_select("#from_manual input[checked]").pluck("value").first(1)
-    2.times { patch gestio_activity_manual_path(dinner), params: {pieces:} }
+    assert_equal "activity", css_select("#from_manual input[name=to]").sole["value"]
+    assert_equal "manual", css_select("#to_manual input[name=to]").sole["value"]
+    2.times { patch gestio_activity_manual_path(dinner), params: {to: "activity", pieces:} }
     follow_redirect!
     assert_equal [1, 0], [dinner.tasks.where(name: "Comprar espelmes").count, dinner.suppliers.where(name: "Floristeria de prova").count]
     assert_select "#from_manual li", 1
 
     pieces = css_select("#to_manual input[checked]").pluck("value")
-    2.times { post gestio_activity_manual_path(dinner), params: {pieces:} }
+    2.times { patch gestio_activity_manual_path(dinner), params: {to: "manual", pieces:} }
     follow_redirect!
     assert_equal 500, @manual.budget_lines.find_by!(name: "Flors").price
     assert_select "#to_manual", /El manual té tot el que hi ha/
+  end
+
+  test "a manual that was deleted while the page was open is not written again" do
+    dinner = dinner_on("2027-12-12T18:00")
+    @manual.destroy!
+    %w[activity manual].each do |to|
+      patch gestio_activity_manual_path(dinner), params: {to:, pieces: ["task_x"]}
+      follow_redirect!
+      assert_select "[role=alert]", /No s'ha desat res/
+    end
+    assert_not Manual.exists?(series: @manual.series)
   end
 
   test "an activity whose series has no manual begins it, and one without a series says where to choose it" do

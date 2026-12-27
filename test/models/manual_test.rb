@@ -77,6 +77,7 @@ class ManualTest < ActiveSupport::TestCase
   test "a copy keeps the tasks that came from the manual of another series" do
     dinner = dinner_on("2027-02-20T18:00")
     dinner.update! series: Series.create!(name: "Festa de prova", manual: Manual.new)
+    manual_tasks(:cook).destroy!
     copy = dinner.reload.duplicate(by: @anna, starts_at: "2027-12-12T18:00")
     assert_equal ["Donar les gràcies", "Fer el brou", "Reservar la sala"], copy.tasks.map(&:name).sort
   end
@@ -176,6 +177,11 @@ class ManualTest < ActiveSupport::TestCase
     assert_equal [0], load_file.values.uniq
     assert_equal [1, "Corregit"], [manual.budget_lines.reload.sole.price, manual.reload.notes]
     assert_equal({"tasks" => 1, "budget" => 0, "shopping" => 0, "suppliers" => 0, "mails" => 0}, load_file(tasks: [{name: "Escombrar", days_before: 0}]))
+  end
+
+  test "what a file says twice is written once" do
+    added = load_file(tasks: [{name: "Avisar", days_before: 30}, {name: "avisar", days_before: 30}], budget: [{name: "Local"}, {name: "Local"}])
+    assert_equal [1, 1], added.values_at("tasks", "budget")
   end
 
   test "a file with a list or a field that nobody knows writes nothing" do

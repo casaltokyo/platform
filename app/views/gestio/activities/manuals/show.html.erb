@@ -20,11 +20,12 @@
       <%= render "gestio/mail_texts/list", manual: @manual, editable: false %>
     </section>
   <% end %>
-  <% { from_manual: [@activity.lacking(@manual), :patch], to_manual: [@manual.lacking(@activity), :post] }.each do |name, (pieces, method)| %>
+  <% { from_manual: ["activity", @activity.lacking(@manual)], to_manual: ["manual", @manual.lacking(@activity)] }.each do |name, (to, pieces)| %>
     <section id="<%= name %>" class="mb-10">
       <h2 class="mb-3 text-xl font-bold"><%= t ".#{name}.title" %></h2>
       <% if pieces.any? %>
-        <%= form_with url: gestio_activity_manual_path(@activity), method: do |form| %>
+        <%= form_with url: gestio_activity_manual_path(@activity), method: :patch do |form| %>
+          <%= form.hidden_field :to, value: to %>
           <ul class="mb-4">
             <% pieces.each do |piece| %>
               <li><label class="flex items-start gap-3 py-1"><%= check_box_tag "pieces[]", dom_id(piece), true, id: nil, class: "mt-0.5 size-5 shrink-0" %> <span class="min-w-0 wrap-anywhere"><%= piece_in_words piece %></span></label></li>

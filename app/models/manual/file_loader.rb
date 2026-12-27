@@ -38,8 +38,7 @@ class Manual::FileLoader
   private
 
   def add(rows, list)
-    before = list.to_a
-    rows.count { |row| before.none? { same?(it, list.klass.new(row)) } && list.create!(row) }
+    rows.count { |row| list.none? { same?(it, list.klass.new(row)) } && list.create!(row) }
   end
 
   # Two tasks can have one name and different days.
