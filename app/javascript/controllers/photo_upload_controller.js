@@ -52,6 +52,11 @@ export default class extends Controller {
   }
 
   #show (answer, picture) {
+    // What was said before the page was left is not said again.
+    if (!this.element.isConnected && this.#refused === this.refusedTarget) {
+      this.#refused = this.refusedTarget.cloneNode()
+      this.#refused.removeAttribute('id')
+    }
     if (!answer) this.#sayFailed(picture)
     if (this.element.isConnected) {
       if (answer) window.Turbo.renderStreamMessage(answer)
@@ -67,7 +72,6 @@ export default class extends Controller {
     streams.querySelectorAll('turbo-stream[target$=_refused] template').forEach(({ content }) => this.#refused.append(content))
     if (this.#refused.childElementCount === 0) return
 
-    this.#refused.removeAttribute('id')
     document.querySelector('main').prepend(this.#refused)
   }
 

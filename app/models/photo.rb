@@ -27,8 +27,8 @@ class Photo < ApplicationRecord
   scope :held, -> { where.not(held_at: nil) }
   scope :due, -> { pending.where(due_at: ..Time.current, held_at: nil) }
 
-  # Nothing more will happen by itself.
-  scope :settled, -> { where.not(ready_at: nil).or(failed) }
+  # The page has something to say about them: ready, failed or stuck.
+  scope :settled, -> { where.not(ready_at: nil).or(failed).or(done.where(id: WebVersion.where(key: PublicFile.failed.select(:key)).select(:photo_id))) }
 
   scope :in_order, -> { order(:id) }
   scope :with_web_versions, -> { includes(:web_versions) }

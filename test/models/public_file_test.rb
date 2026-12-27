@@ -203,14 +203,28 @@ class PublicFileTest < ActiveSupport::TestCase
     incident = Incident.unsolved.sole
     assert_equal last.poster.key, incident.record.key
 
-    Fake::R2Gateway.fail_with nil
+    incident.update! retried_at: Time.current
     perform_enqueued_jobs { last.destroy! }
-    carry_out_second_removal
     assert_equal first.poster.key, incident.reload.record.key
-    perform_enqueued_jobs { incident.try_again }
+    assert incident.retryable?
 
+    Fake::R2Gateway.fail_with nil
+    perform_enqueued_jobs { incident.try_again }
     assert_equal [first.poster.key], r2.keys
-    assert_empty Incident.unsolved
+    assert_equal ["PublicFile/removal"], Incident.unsolved.pluck(:key)
+  end
+
+  test "the incident of a damaged file is not given to another" do
+    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
+    damaged, = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
+    row = PublicFile.find_by!(key: damaged.poster.key)
+    File.delete public_disk.path_for(row.key)
+    row.try_again
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    incident = Incident.unsolved.find_by!(key: "PublicFile/#{row.id}")
+    perform_enqueued_jobs { damaged.destroy! }
+
+    assert_equal row, incident.reload.record
   end
 
   test "Cloudflare forgets the address after a copy and after a deletion" do

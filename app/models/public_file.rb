@@ -12,7 +12,9 @@ class PublicFile < ApplicationRecord
 
   # Also takes the row from a worker that has it now, whose work may already be out of date.
   def self.look_at(key, at: Time.current)
-    transaction { find_or_initialize_by(key:).update!(state: "pending", attempts: 0, claimed_at: nil, removed_at: nil, due_at: at) }
+    transaction do
+      find_or_initialize_by(key:).tap { it.update!(state: "pending", attempts: 0, claimed_at: nil, removed_at: nil, due_at: at) }.hand_over_incident
+    end
   end
 
   def self.store = ActiveStorage::Blob.services.fetch(STORE)
@@ -32,6 +34,13 @@ class PublicFile < ApplicationRecord
       self.class.failed.where(failed_for: operation).start_again
       blob ? tell_owners : settle_removal
     end
+  end
+
+  # The incident of the copies names one row for all that failed. Without this one the board could not
+  # try the others again.
+  def hand_over_incident
+    other = self.class.failed.where(failed_for: "copy").first
+    incidents.unsolved.where(key: "#{model_name.name}/copy").update_all(record_id: other.id, retried_at: nil) if other
   end
 
   def give_back(error)
@@ -70,12 +79,7 @@ class PublicFile < ApplicationRecord
   # A copy that was on its way can still arrive after the removal, and its worker may have died. So the
   # row stays until a second removal, when no copy can be left.
   def settle_removal
-    if removed_at
-      # The incident of the others that wait must not go with this row.
-      other = self.class.failed.where(failed_for: "copy").first
-      incidents.unsolved.update_all record_id: other.id if other
-      return destroy!
-    end
+    return destroy! if removed_at
 
     update! state: "pending", attempts: 0, claimed_at: nil, removed_at: Time.current, due_at: ABANDONED_AFTER.from_now
   end

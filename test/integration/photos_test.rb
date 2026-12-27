@@ -133,6 +133,8 @@ class PhotosTest < ActionDispatch::IntegrationTest
     photo = ready_photo
     get gestio_album_path(@album)
     assert_select "#photo_#{photo.id} [data-photo-progress-target=waiting]", /No s'ha pogut preparar/
+    get gestio_photo_thumbnails_path(ids: [photo.id]), headers: STREAM
+    assert_select "turbo-stream [data-photo-progress-target=waiting]", text: /No s'ha pogut preparar/, count: 1
 
     Fake::R2Gateway.fail_with nil
     perform_enqueued_jobs { Incident.unsolved.sole.try_again }

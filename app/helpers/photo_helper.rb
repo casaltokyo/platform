@@ -1,7 +1,8 @@
 module PhotoHelper
   # A photo for visitors. sizes says how wide the page shows it, as in the attribute of <img>: the
   # browser needs it to pick a file. eager is for the first picture of a page, which should not wait.
-  # Writes nothing until the photo is ready. Load several with Photo.with_web_versions.
+  # Writes nothing until the photo is ready. Load several with Photo.with_web_versions, and in a
+  # public page with Photo.listed.with_web_versions.
   #
   #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 100vw", class: "w-full"
   def photo_tag(photo, sizes: "100vw", eager: false, **)
