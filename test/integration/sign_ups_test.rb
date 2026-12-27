@@ -16,11 +16,11 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     @activity = activities(:chestnuts)
   end
 
-  test "the first step says how many places are left, and begins with one adult" do
+  test "the first step begins with one adult, and says no number while there are many places" do
     held adults: 3
     get "/activitats/castanyada-2126/inscripcio"
 
-    assert_select "main p", "Queden 22 places."
+    assert_select "main p", {text: /\d/, count: 0}
     assert_select "form[method=get][action='#{FORM}'][data-turbo-frame=_top]"
     assert_select "select[name='places[adult]'] option[selected]", "1"
     assert_select "select[name='places[minor]'] option[selected]", 0
@@ -151,11 +151,11 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     deliver_mail
     assert first.cancel
     deliver_mail
-    offer = mails.find { it.to == ["nora@example.com"] && it.subject.start_with?("お席のご案内") }
+    offer = mails.find { it.to == ["nora@example.com"] && it.subject.start_with?("空きのお知らせ") }
     assert_match(/それまでに確定されない場合は、次の方にご案内します。/, offer.text_part.body.decoded)
 
     get link_of(offer)
-    assert_select "h1", "お席をご用意できます"
+    assert_select "h1", "空きが出ました"
     assert_equal "offered", booked.state
     confirm
     assert_equal "confirmed", booked.state
@@ -286,8 +286,8 @@ class SignUpsTest < ActionDispatch::IntegrationTest
 
   test "the mail says when, where, how to pay, the rule and the link, in the language of the person" do
     @activity.update! pay_later: %w[transfer], refund_until: "2126-10-20T12:00", pay_until: "2126-10-22T12:00"
-    {"ca" => ["Inscripció confirmada: Castanyada", "divendres, 1 de novembre de 2126, 16:00", "Sala del Parc", "A la sortida nord.", "Transferència bancària", "Com a màxim el 22 d'octubre de 2126, 12:00.", "[banc, sucursal", "Fins al 20 d'octubre de 2126, 12:00 pots cancel·lar", "Telèfon de contacte: [telèfon]"],
-     "ja" => [/\Aお申し込み確定のお知らせ：/, "2126年11月1日(金) 16:00", "公園ホール", "北口の改札前。", "銀行振込", "お支払い期限：2126年10月22日 12:00", "振込先：[banc", "2126年10月20日 12:00までは", "連絡先の電話番号：[telèfon]"]}.each do |language, (subject, *words)|
+    {"ca" => ["Inscripció confirmada: Castanyada", "divendres, 1 de novembre de 2126, 16:00", "Sala del Parc", "A la sortida nord.", "Transferència bancària", "Com a màxim el 22 d'octubre de 2126, 12:00.", "Compte per a la transferència, Banc Prova", "Fins al 20 d'octubre de 2126, 12:00 pots cancel·lar", "Telèfon de contacte 03-0000-0000"],
+     "ja" => [/\Aお申し込み確定のお知らせ：/, "2126年11月1日(金) 16:00", "公園ホール", "北口の改札前。", "銀行振込", "お支払い期限：2126年10月22日 12:00", "振込先：見本銀行", "2126年10月20日 12:00までは", "連絡先の電話番号：03-0000-0000"]}.each do |language, (subject, *words)|
       sign_up language:, email_address: "nora-#{language}@example.com"
       deliver_mail
       mail = mails.last
@@ -540,11 +540,12 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   test "whoever goes back in the form keeps the last product" do
     apron = rates(:chestnuts_apron)
     apron.update! stock: 1
+    @activity.update! places: 1
     2.times do
       send_answers products: {apron.id => 1}
       assert_response :see_other
       get "/activitats/castanyada-2126/inscripcio"
-      assert_select "main p", "Queden 25 places."
+      assert_select "main p", "Queda 1 plaça."
       assert_select "select[name='products[#{apron.id}]'] option", 2
     end
     assert_equal 4200, booked.total
@@ -553,7 +554,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   test "a couple for whom one place is not enough is offered the list" do
     @activity.update! places: 2
     get "/activitats/castanyada-2126/inscripcio"
-    assert_select "main p", "Queden 2 places."
+    assert_select "main p", {text: /Queden/, count: 0}
     held
     get "/activitats/castanyada-2126/inscripcio"
     assert_select "main p", /\AQueda 1 plaça\. Si sou més/
@@ -561,6 +562,40 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     get FORM, params: {places: {adult: 2}}
     assert_select "main p", /No queden prou places per a tothom/
     assert_select "input[name=wait]", 1
+  end
+
+  test "when few places are left the number is said, also when a large group still fits" do
+    @activity.update! places: 60
+    49.times { held }
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_select "main p", {text: /Queden/, count: 0}
+    held
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_select "main p", "Queden 10 places."
+    get "/ja/activitats/castanyada-2126/inscripcio"
+    assert_select "main p", "あと10名お申し込みいただけます。"
+  end
+
+  test "a booking keeps its page and its mails while a text is withdrawn, and none of them shows a gap" do
+    @activity.update! pay_later: %w[cash transfer]
+    send_answers
+    %w[contact_phone bank_account].each do |purpose|
+      text = legal_texts(purpose)
+      %w[ca ja].each { text.withdraw it, seen: text.reload.live_edition(it).mark }
+      text.save_draft "ca", seen: nil, by: nil, title: "Buit", blocks: [{kind: "text", body: "<p>[buit]</p>"}]
+    end
+    follow_redirect!
+    assert_select "input[name=way_to_pay][value=cash]", 1
+    assert_select "main", {text: /Transferència/, count: 0}
+    assert_not booked.confirm(way_to_pay: "transfer")
+    @activity.update! pay_later: %w[transfer]
+    assert_equal :closed, booked.obstacle
+    @activity.update! pay_later: %w[cash transfer]
+    confirm
+    deliver_mail
+
+    assert_equal "Inscripció confirmada: Castanyada", mails.last.subject
+    [mails.last.text_part, mails.last.html_part].each { assert_no_match(/\[|buit/, it.body.decoded) }
   end
 
   test "whoever waits when the sign-up closes reads that no place will come" do
@@ -599,7 +634,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
       [mail.text_part, mail.html_part].map { CGI.unescapeHTML it.body.decoded }.each do |body|
         assert_includes body, chosen
         assert_not_includes body, other
-        assert_equal chosen == "Transferència bancària", body.include?("[banc, sucursal")
+        assert_equal chosen == "Transferència bancària", body.include?("Banc Prova")
       end
     end
   end

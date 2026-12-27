@@ -83,7 +83,7 @@ class Booking < ApplicationRecord
       next true if confirmed?
       next refuse(:too_late) unless held? && !hold.over?
       next refuse(:other_total) unless seen.to_i == total
-      next refuse(:way_to_pay) unless free? || activity.pay_later.include?(way_to_pay)
+      next refuse(:way_to_pay) unless free? || activity.ways_on_offer.include?(way_to_pay)
       next refuse(:mail_not_accepted) unless agree_to_mail(consent)
 
       update! state: "confirmed", confirmed_at: Time.current, way_to_pay: (way_to_pay unless free?)

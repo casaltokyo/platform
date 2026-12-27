@@ -248,6 +248,25 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal 25, @activity.reload.places
   end
 
+  test "the settings say what is missing when the sign-up is open and its form is not shown" do
+    settings = -> { get gestio_activity_text_path(@activity, "ca") }
+    settings.call
+    assert_select "legend", "Inscripció"
+    assert_select "#missing", 0
+
+    parts(:sign_ups).switch_off
+    @activity.update! pay_later: []
+    editions(:contact_phone_ca, :contact_phone_ja).each { it.update_columns state: "archived" }
+    settings.call
+    assert_select "#missing", "La inscripció és oberta, però a la pàgina només hi surt l'adreça de correu. Falta: encendre la part «Inscripcions», triar com es pot pagar, publicar «Telèfon de contacte»."
+    assert_equal [gestio_parts_path(anchor: "sign_ups"), "#pay_later", gestio_legal_text_text_path(legal_texts(:contact_phone), "ja")], css_select("#missing a").pluck("href")
+    assert_select "#pay_later input[type=checkbox]"
+
+    @activity.update! sign_up_opens_at: 1.day.from_now
+    settings.call
+    assert_select "#missing", 0
+  end
+
   test "an activity cannot lose its day" do
     save_settings starts_at: "", ends_at: ""
     assert_response :unprocessable_content

@@ -23,8 +23,13 @@ module Booking::Form
       end
     end
 
-    def open_for?(activity, language: I18n.locale)
-      activity.sign_up_state == :open && activity.payable? && sentences(priced: activity.priced?).all? { Consent.published?(it, language:) }
+    def open_for?(activity) = activity.sign_up_state == :open && missing_for(activity).none?
+
+    # What the board has to do before the form can be shown, and before its mails can be complete: a way to pay, or
+    # texts to publish.
+    def missing_for(activity)
+      texts = [:privacy, *sentences(priced: activity.priced?), :contact_phone, *(:bank_account if activity.priced? && activity.pay_later.include?("transfer"))]
+      [*(:way_to_pay if activity.priced? && activity.pay_later.none?), *texts.reject { LegalText.published? it }]
     end
 
     # The law asks for a confirmation on paper of what is paid in advance, unless the person agrees to a mail.
@@ -46,7 +51,7 @@ module Booking::Form
   def obstacle
     return :not_on_offer unless price_now
 
-    can_pay = activity.pay_later.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email))
+    can_pay = activity.ways_on_offer.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email))
     :closed if price_now.positive? && !can_pay
   end
 

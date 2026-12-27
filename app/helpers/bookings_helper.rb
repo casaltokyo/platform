@@ -1,6 +1,18 @@
 module BookingsHelper
   def sign_up_here?(activity) = part_on?(:sign_ups) && Booking.open_for?(activity)
 
+  # For the workspace: what is missing when the dates say that the sign-up is open and the form is not shown.
+  def missing_for_sign_up(activity)
+    # A form that was refused can lack a date.
+    return [] if activity.errors.any? || activity.sign_up_state != :open
+
+    way, texts = Booking.missing_for(activity).partition { it == :way_to_pay }
+    scope = "gestio.activities.missing"
+    [(link_to t("part", scope:), gestio_parts_path(anchor: "sign_ups"), class: "underline", data: {turbo_frame: "_top"} unless part_on?(:sign_ups)),
+      *way.map { link_to t(it, scope:), "#pay_later", class: "underline", data: {turbo: false} },
+      *texts.map { LegalText.of it }.map { link_to t("text", scope:, name: it.label), gestio_legal_text_text_path(it, "ja"), class: "underline", data: {turbo_frame: "_top"} }].compact
+  end
+
   def slug_of(activity) = activity.path.delete_prefix("#{Activity.folder}/")
 
   def places_to_choose(left) = 0..[left, Booking::MOST_OF_ONE].compact.min
@@ -54,7 +66,7 @@ module BookingsHelper
   end
 
   def payment_in_words(booking)
-    ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.pay_later
+    ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.ways_on_offer
     [ways.map { way_to_pay_in_words it }.join(" / "), t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
       (t("bookings.details.account_comes") if !booking.confirmed? && ways.include?("transfer"))].compact
   end

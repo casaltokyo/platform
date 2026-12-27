@@ -41,8 +41,8 @@ module Activity::Places
   def refund_ends_at = refund_until || starts_at - REFUND_DAYS
   def pay_ends_at = pay_until || refund_ends_at
 
-  # Whether somebody can finish a sign-up here. What costs money needs a way to pay.
-  def payable? = !priced? || pay_later.any?
+  # The board can withdraw the account while somebody is about to confirm.
+  def ways_on_offer = pay_later.select { it != "transfer" || LegalText.published?(:bank_account) }
 
   def priced? = rates.any? { it.price.positive? }
 
