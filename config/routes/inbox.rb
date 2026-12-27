@@ -6,6 +6,7 @@ scope "(:locale)", locale: /ja/, module: :open do
 end
 
 namespace :gestio do
+  resource :duty_rota, path: "guardies", only: %i[show update]
   resources :conversations, path: "bustia", only: %i[index show destroy] do
     scope module: :conversations do
       resource :answer, path: "resposta", only: :create
@@ -14,3 +15,5 @@ namespace :gestio do
     end
   end
 end
+
+post "hooks/postmark_inbound", to: "hooks/postmark_inbound#create"

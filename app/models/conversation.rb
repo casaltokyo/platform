@@ -31,23 +31,62 @@ class Conversation < ApplicationRecord
 
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }
+  scope :late, -> { where(state: "waiting", late_from: ..Time.current, reminded_at: nil) }
   scope :for_list, -> { includes(:member, :messages) }
-  scope :for_page, -> { includes(messages: [:member, dispatch: :incidents]) }
+  scope :for_page, -> { includes(messages: [:member, dispatch: :incidents, files_attachments: :blob]) }
 
   class << self
-    def begin_with(text, **)
-      transaction { create!(last_message_at: Time.current, **).tap { it.receive text } }
+    def begin_with(text, message: {}, **)
+      transaction { create!(last_message_at: Time.current, member: DutyTurn.member, **).tap { it.receive text, **message } }
     end
+
+    # A mail that arrives twice is one message.
+    def take_in(mail)
+      return if mail.ours? || Message.exists?(mail_id: mail.id)
+
+      transaction do
+        conversation = answered_by(mail)
+        next conversation.take_in(mail) if conversation
+
+        contact = Identity.find_by(email_address: mail.answer_to)&.contact
+        begin_with mail.text, message: {files: mail.files, mail_id: mail.id, email_address: mail.sender, name: mail.name},
+          email_address: mail.answer_to, name: mail.name, subject: mail.subject, contact:, language: mail.language || contact&.language
+      end
+    end
+
+    # Also those that arrived before the person was among the contacts.
+    def of(contact) = where(contact:).or(where(contact: nil, email_address: contact.identities.map(&:email_address)))
 
     def forget_old = where(last_message_at: ...KEPT_FOR.ago).find_each(&:destroy!)
+
+    private
+
+    # Some mail programs name no mail that we know, so the last one that we wrote to that address counts too.
+    def answered_by(mail)
+      return unless mail.reply?
+
+      Message.of_mails(mail.references).last&.conversation ||
+        joins(:messages).where(email_address: mail.answer_to, messages: {kind: "answer"}).order(last_message_at: :desc).first
+    end
   end
 
-  def receive(text)
+  # waits is false for what needs no answer, such as the one that a mail program gives by itself.
+  def receive(text, waits: true, email_address: nil, name: nil, **)
+    author = {email_address:, name:} unless email_address == self.email_address
     with_lock do
-      messages.create!(kind: "received", body: text)
-      wait unless waiting? && late_from
+      messages.create!(kind: "received", body: text, **author.to_h, **)
+      wait if waits && !(waiting? && late_from)
       update! last_message_at: Time.current
     end
+  end
+
+  # A mail that belongs here. What a member wrote to the person is an answer, and what a member wrote only to the
+  # others is a note.
+  def take_in(mail)
+    member = mail.member
+    return mail.to?(email_address) ? answered_by_mail(mail, member) : note_from(mail, member) if member
+
+    receive mail.text, waits: !mail.automatic_reply?, files: mail.files, mail_id: mail.id, email_address: mail.sender, name: mail.name
   end
 
   # False when the text is empty or too long.
@@ -81,6 +120,23 @@ class Conversation < ApplicationRecord
     with_lock { settled "answered", by: message.member, at: message.created_at if waiting? && messages.last == message }
   end
 
+  # The board is told once each time that it waits for too long.
+  def remind
+    with_lock do
+      next unless late? && reminded_at.nil?
+
+      update! reminded_at: Time.current
+      board_notices.create! kind: "late_message"
+    end
+  end
+
+  # What the person can see of it: what they wrote, and what was answered to them. Somebody else in the thread may not
+  # have written to them.
+  def shared_messages
+    person = messages.received.first.email_address
+    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: person))
+  end
+
   def assign(member) = update!(member:)
 
   # From the messages that are loaded, if they are: those are the ones that the page shows.
@@ -89,14 +145,14 @@ class Conversation < ApplicationRecord
   # An answer closes it at its own time, and a member who marks it does so later.
   def settled_by_answer? = messages.last.answer? && settled_at == messages.last.created_at
 
-  def late? = waiting? && late_from.past?
+  def late? = waiting? && late_from <= Time.current
 
   # Whoever has left the board answers nothing.
   def responsible = (member unless member&.removed_at)
 
   def writer = name || email_address
 
-  def label = subject || messages.first.body.squish.truncate(80)
+  def label = subject || messages.first.body.squish.truncate(80).presence || I18n.t("gestio.conversations.no_text", locale: :ca)
 
   private
 
@@ -108,13 +164,30 @@ class Conversation < ApplicationRecord
     end
   end
 
+  def note_from(mail, member)
+    with_lock do
+      messages.create!(kind: "note", body: mail.text, member:, mail_id: mail.id, files: mail.files)
+      update! last_message_at: Time.current
+    end
+  end
+
+  # It leaves what the person wrote after it waiting. The date of a mail has no fractions of a second.
+  def answered_by_mail(mail, member)
+    with_lock do
+      seen_all = messages.received.where(created_at: mail.sent_at + 1.second..).none?
+      message = messages.create!(kind: "answer", body: mail.text, member:, mail_id: mail.id, files: mail.files)
+      update! last_message_at: Time.current
+      settled "answered", by: member, at: message.created_at if seen_all
+    end
+  end
+
   def settled(state, by:, at: Time.current)
-    messages.answer.includes(:dispatch).map(&:dispatch).select(&:failed?).each(&:give_up)
+    messages.answer.includes(:dispatch).filter_map(&:dispatch).select(&:failed?).each(&:give_up)
     update! state:, settled_by: by, settled_at: at, member: responsible || by
   end
 
   def wait
-    update! state: "waiting", late_from: WorkingTime.after(Time.current, LATE_AFTER), settled_by: nil, settled_at: nil
+    update! state: "waiting", late_from: WorkingTime.after(Time.current, LATE_AFTER), settled_by: nil, settled_at: nil, reminded_at: nil
     board_notices.create! kind: "message"
   end
 end

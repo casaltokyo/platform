@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_223300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -317,12 +317,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223300) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "reminded_at"
     t.index ["contact_id"], name: "index_conversations_on_contact_id"
     t.index ["email_address"], name: "index_conversations_on_email_address"
     t.index ["last_message_at"], name: "index_conversations_on_last_message_at"
     t.index ["member_id"], name: "index_conversations_on_member_id"
     t.index ["settled_by_id"], name: "index_conversations_on_settled_by_id"
     t.index ["state", "member_id"], name: "index_conversations_on_state_and_member_id"
+  end
+
+  create_table "duty_turns", id: :string, force: :cascade do |t|
+    t.string "member_id", null: false
+    t.date "starts_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["member_id"], name: "index_duty_turns_on_member_id"
+    t.index ["starts_on"], name: "index_duty_turns_on_starts_on", unique: true
   end
 
   create_table "edge_purges", id: :string, force: :cascade do |t|
@@ -581,7 +591,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223300) do
     t.text "body", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "email_address"
+    t.text "name"
+    t.string "mail_id"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+    t.index ["mail_id"], name: "index_messages_on_mail_id"
     t.index ["member_id"], name: "index_messages_on_member_id"
   end
 
@@ -913,6 +927,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223300) do
   add_foreign_key "conversations", "contacts"
   add_foreign_key "conversations", "members"
   add_foreign_key "conversations", "members", column: "settled_by_id"
+  add_foreign_key "duty_turns", "members"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
   add_foreign_key "editions", "members", column: "saved_by_id"

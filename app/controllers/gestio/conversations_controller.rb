@@ -1,5 +1,6 @@
 class Gestio::ConversationsController < Gestio::BaseController
   def index
+    @on_duty = DutyTurn.member
     waiting = Conversation.waiting.for_list.to_a
     @mine, others = waiting.partition { it.responsible == Current.member }
     @unassigned, others = others.partition { it.responsible.nil? }

@@ -37,6 +37,9 @@ ca:
         deleted: La conversa s'ha esborrat.
       index:
         title: Bústia
+        on_duty: "De guàrdia: %{name}, fins al %{day}."
+        nobody_on_duty: Ara no hi ha ningú de guàrdia, i els missatges nous no són de ningú.
+        see_rota: Mira els torns
         groups:
           late: Fan tard
           mine: Et toquen a tu
@@ -49,8 +52,13 @@ ca:
       late: Fa tard
       message:
         failed: Aquesta resposta no ha sortit.
+        files: "Fitxers adjunts. Obre'ls només si saps qui els envia:"
+        from_mail: des del seu correu
+        note: nota interna, que la persona no veu
         on_its_way: S'està enviant.
+        quoted: Mostra el text citat
         try_again: Torna-ho a provar des de les incidències.
+      no_text: (sense text)
       responsibilities:
         update:
           given: "Ara ho porta %{name}."
@@ -72,7 +80,7 @@ ca:
         delete: Esborra la conversa
         give: Passa-ho a algú altre
         give_it: Passa-ho
-        language: "Ha escrit des de la pàgina en: %{language}"
+        language: "El correu de resposta surt en: %{language}"
         of: "Ho porta %{name}."
         of_nobody: Encara no ho porta ningú.
         reopen: Torna-la a obrir
@@ -90,11 +98,24 @@ ca:
       show:
         conversations: Missatges
         no_conversations: No ens ha escrit mai.
+    duty_rota:
+      show:
+        title: Torns de guàrdia
+        by_order: Segons l'ordre
+        intro: "Els missatges nous van a qui està de guàrdia. Tria els primers torns: els altres els omple la plataforma repetint l'ordre, i sempre els pots canviar."
+        now: (ara)
+        save: Desa els torns
+      update:
+        conflict: "Algú ha canviat els torns mentre tenies la pàgina oberta. Aquí hi ha el que havies triat tu: repassa-ho i, si és correcte, torna a desar."
+        saved: Torns desats.
     incidents:
       what:
+        duty_rota_job: Els torns de guàrdia de la bústia
+        late_conversations_job: Els recordatoris dels missatges sense resposta
         contact_message: Un missatge del formulari de contacte
         message_dispatch: Una resposta de la bústia
     menu:
       conversations: Bústia
+      duty_rota: Torns de guàrdia
       groups:
         messages: Missatges

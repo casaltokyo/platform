@@ -44,7 +44,7 @@
 
 <section id="conversations" class="mt-10">
   <h2 class="mb-4 text-xl font-bold"><%= t ".conversations" %></h2>
-  <% conversations = @contact.conversations.for_list.order(last_message_at: :desc, id: :desc).to_a %>
+  <% conversations = Conversation.of(@contact).for_list.order(last_message_at: :desc, id: :desc).to_a %>
   <% if conversations.any? %>
     <%= render "gestio/conversations/list", conversations:, show_member: true %>
   <% else %>

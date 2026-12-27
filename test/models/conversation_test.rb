@@ -206,7 +206,7 @@ class ConversationTest < ActiveSupport::TestCase
 
   test "names and texts are encrypted" do
     assert_equal %i[name subject], Conversation.encrypted_attributes.sort
-    assert_equal %i[body], Message.encrypted_attributes.to_a
+    assert_equal %i[body name], Message.encrypted_attributes.sort
     assert_equal %i[body name], ContactMessage.encrypted_attributes.sort
     [Conversation, Message, ContactMessage].each { assert_includes it, Sensitive }
   end

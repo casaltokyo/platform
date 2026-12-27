@@ -1,4 +1,5 @@
-# One text of a conversation: what somebody from outside wrote, or an answer of the Casal. It is always plain text.
+# One text of a conversation: what somebody from outside wrote, an answer of the Casal, or a note among its members,
+# which never leaves in a mail. It is always plain text.
 class Message < ApplicationRecord
   include Sensitive
 
@@ -8,15 +9,34 @@ class Message < ApplicationRecord
   belongs_to :conversation, inverse_of: :messages
   belongs_to :member, optional: true
   has_one :dispatch, dependent: :destroy
+  # Of anybody, so they are only downloaded: PrivateFilesController.
+  has_many_attached :files
 
-  enum :kind, %w[received answer].index_by(&:itself), validate: true
+  enum :kind, %w[received answer note].index_by(&:itself), validate: true
 
-  encrypts :body
+  encrypts :body, :name
   normalizes :body, with: TIDY
 
-  validates :body, presence: true, length: {maximum: LONGEST_ANSWER}, if: :answer?
+  validates :body, presence: true, length: {maximum: LONGEST_ANSWER}, if: -> { answer? && !from_mail? }
+
+  QUOTED = /(?:\n[^\n]*[:：][ \t]*)?(?:\n[ \t]*)*(?:\n>[^\n]*(?:\n[ \t]*)*)+\z/
+
+  # Those that we sent have our own name, and the others the one that they came with.
+  def self.of_mails(mail_ids)
+    ours = mail_ids.filter_map { it.delete_suffix("@casal.tokyo") if it.end_with?("@casal.tokyo") }
+    where(mail_id: mail_ids).or(where(kind: "answer", mail_id: nil, id: ours)).order(:id)
+  end
 
   # The name that mail programs know the answer by. It is the same on each try, so that a mail that leaves twice
   # is one message for most of them.
-  def mail_id = "#{id}@casal.tokyo"
+  def mail_id = super || ("#{id}@casal.tokyo" if answer?)
+
+  # Not written in the workspace.
+  def from_mail? = self[:mail_id].present?
+
+  def writer = name || email_address
+
+  # What the person wrote, and the older mail that their program put below.
+  def new_text = body.sub(QUOTED, "")
+  def quoted_text = body[QUOTED].to_s.strip.presence
 end

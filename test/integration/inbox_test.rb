@@ -34,6 +34,27 @@ class InboxTest < ActionDispatch::IntegrationTest
     assert_select "#unassigned a[href='#{gestio_conversation_path(unassigned)}']"
   end
 
+  test "the board chooses the turns, and the inbox says who is on duty" do
+    travel_to Time.zone.parse("2027-01-15 10:00")
+    sign_in @anna
+    get gestio_conversations_path
+    assert_select "main", /no hi ha ningú de guàrdia/
+
+    get gestio_duty_rota_path
+    assert_select "ol li:first-child label", /desembre de 2026 i gener de 2027.*ara/m
+    seen = css_select("input[name=seen]").first["value"]
+    patch gestio_duty_rota_path, params: {seen:, members: {"2026-12-01" => @bernat.id, "2027-02-01" => @anna.id, "2027-04-01" => ""}}
+    follow_redirect!
+    assert_select "[role=status]", "Torns desats."
+    assert_equal %w[Bernat Anna] * 3, css_select("ol option[selected]").map { it.text.split.first }
+
+    patch gestio_duty_rota_path, params: {seen:, members: {"2026-12-01" => @anna.id}}
+    assert_response :conflict
+    assert_select "ol li:first-child option[selected]", "Anna Prova"
+    get gestio_conversations_path
+    assert_select "main", /De guàrdia: Bernat Prova, fins al 31/
+  end
+
   test "an empty inbox says so" do
     get gestio_conversations_path
     assert_select "#mine p", "No tens cap missatge pendent."
