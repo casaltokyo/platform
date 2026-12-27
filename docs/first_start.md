@@ -42,7 +42,7 @@ It prints names and never values. Keep the file where you keep passwords: the co
 ## 2. Start
 
 1. In GitHub: Actions, "First boot", "Run workflow", on `main`. For "If the server has no database", choose `create`.
-2. It takes 5 to 10 minutes. It ends with "The database has a copy."
+2. It takes 5 to 10 minutes. It ends with "What was written last has a copy."
 3. Open the site's address with `/entra` at the end. The form for signing in answers. The home page says "not found" until the board switches the public site on.
 
 The keys of the outside services can be missing: their parts are off, and no mail leaves.
@@ -104,7 +104,7 @@ Everything can be run again. A step that was done is not done twice, and an exis
 | `kamal-proxy version … is too old` | The proxy of the server is older than Kamal wants | Whoever keeps the server updates it. That stops every site there for some seconds |
 | `Deploy lock already in place` | A run was cut halfway | When no other run is going: `bin/deploy_settings FILE -- bin/kamal lock release` |
 | `target failed to become healthy` | The application did not start | Its last lines are in the run. The version before, if there is one, goes on answering |
-| `After two minutes there is no copy` | The site answers, but nothing is copied | `bin/deploy_settings FILE -- bin/kamal accessory logs litestream`. Enter nothing until this is solved |
+| `After two minutes there is no copy…` | The site answers, but nothing is copied | `bin/deploy_settings FILE -- bin/kamal accessory logs litestream`. Enter nothing until this is solved |
 
 ## Going back
 

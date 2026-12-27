@@ -44,14 +44,16 @@ runs:
         copies=$(litestream ltx -level all -config - "$database")
         if [[ "$copies" == level*$'\n'* && "$NO_DATABASE" = "restore" ]]; then
           # Under another name until it is whole and belongs to the application, so that a restore that
-          # was cut never counts as the database. What is left of the old one is kept.
+          # was cut never counts as the database. What is left of the old one is kept, with
+          # its queue, whose jobs may speak of rows that the copies do not have.
           litestream restore -force -integrity-check quick -o /rails/storage/restored.sqlite3 -config - "$database"
+          ssh server 'docker ps --quiet --filter volume=casal_storage | xargs --no-run-if-empty docker stop'
           ssh server docker run --rm --interactive --user 0:0 --volume casal_storage:/rails/storage "$image" bash -s <<'END'
         set -e
         shopt -s nullglob
         cd /rails/storage
         chown 1000:1000 restored.sqlite3
-        left=(production.sqlite3* .production.sqlite3*)
+        left=(production*.sqlite3* .production*.sqlite3*)
         if [ "${#left[@]}" -gt 0 ]; then
           before="before-$(date +%s)"
           mkdir "$before"
@@ -86,17 +88,24 @@ runs:
       shell: bash
       run: bundle exec kamal deploy --skip-push
 
+    # Copies from before a restore prove nothing, so it writes something without effect and waits for that.
     - name: Check that the database is being copied
       shell: bash
       run: |
+        newest() {
+          ssh server docker exec casal-litestream litestream ltx -level all /rails/storage/production.sqlite3 |
+            awk 'NR > 1 && $3 > newest { newest = $3 } END { print newest }'
+        }
+
+        before=$(newest)
+        bundle exec kamal app exec --primary --reuse \
+          "sqlite3 -cmd '.timeout 5000' /rails/storage/production.sqlite3 'pragma user_version = 0'"
         for _ in $(seq 12); do
-          if copies=$(ssh server docker exec casal-litestream \
-            litestream ltx -level all /rails/storage/production.sqlite3) &&
-            [ "$(wc --lines <<< "$copies")" -gt 1 ]; then
-            echo "The database has a copy."
+          sleep 10
+          if [[ "$(newest)" > "$before" ]]; then
+            echo "What was written last has a copy."
             exit 0
           fi
-          sleep 10
         done
-        echo "::error::After two minutes there is no copy of the database."
+        echo "::error::After two minutes there is no copy of what was written last."
         exit 1

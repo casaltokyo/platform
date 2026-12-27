@@ -156,6 +156,7 @@ jobs:
 
           web=$(docker ps --quiet --filter label=service=casal --filter label=role=web)
           echo "CONTAINER=$web" >> "$GITHUB_ENV"
+          test "$(docker exec "$web" ./bin/rails runner 'puts Page.home.exists?')" = true
           test "$(docker exec "$web" id --user)" = 1000
           test "$(docker exec "$web" stat --format %u /proc/1)" = 1000
 
@@ -220,8 +221,10 @@ jobs:
           test "${{ steps.lost.outcome }}" = failure
           sudo test ! -e "$STORAGE/production.sqlite3"
 
-      - name: Leave something of the old database there
-        run: sudo touch "$STORAGE/production.sqlite3-wal"
+      - name: Leave something of the old database there, and its copies running
+        run: |
+          sudo touch "$STORAGE/production.sqlite3-wal" "$STORAGE/production_queue.sqlite3-wal"
+          docker start casal-litestream
 
       - name: Restore the database and start
         uses: ./.github/actions/first_boot
@@ -233,22 +236,13 @@ jobs:
           curl --fail --silent --show-error --output /dev/null --header "Host: one.example.com" http://localhost/up
           web=$(docker ps --quiet --filter label=service=casal --filter label=role=web)
           test "$(docker exec "$web" ./bin/rails runner 'puts Member.sole.name')" = "Anna Prova"
-          sudo sh -c "ls $STORAGE/before-*/production.sqlite3-wal"
+          sudo sh -c "ls $STORAGE/before-*/production.sqlite3-wal $STORAGE/before-*/production_queue.sqlite3-wal"
 
-      # The copies made before the loss would satisfy the check of the first boot.
-      - name: What is written after the restore is copied too
+      - name: Write something more, and lose the whole server
         run: |
-          newest() { docker exec casal-litestream litestream ltx -level all /rails/storage/production.sqlite3 | awk 'NR > 1 { print $3 }' | sort | tail --lines 1; }
-          before=$(newest)
           web=$(docker ps --quiet --filter label=service=casal --filter label=role=web)
           docker exec "$web" ./bin/rails runner 'Member.create! name: "Berta Prova", email_address: "berta@example.com"'
           sleep 25
-          after=$(newest)
-          echo "$before, then $after"
-          [[ "$after" > "$before" ]]
-
-      - name: Lose the whole server
-        run: |
           bin/kamal app remove
           for name in litestream prometheus-exporter; do bin/kamal accessory remove "$name" --confirmed; done
           docker volume rm casal_storage

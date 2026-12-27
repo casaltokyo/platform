@@ -36,7 +36,7 @@ class FirstBootTest < ActiveSupport::TestCase
     output, status, commands = create_database(tables: "0", copies: "#{TITLES}\n0  1  1", no_database: "restore")
 
     assert_predicate status, :success?, output
-    assert_match(/restore .*-o \/rails\/storage\/restored\.sqlite3.*bash -s$/m, commands)
+    assert_match(/restore .*-o \/rails\/storage\/restored\.sqlite3.*docker stop$.*bash -s$/m, commands)
     assert_not_includes commands, "db:prepare"
   end
 
