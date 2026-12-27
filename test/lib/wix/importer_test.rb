@@ -99,7 +99,9 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal [EdgeTags::SITE], EdgePurge.pluck(:tag)
     assert_equal %w[EdgePurgeJob], enqueued_jobs.pluck("job_class")
     assert_equal [:posts, :events], Fake::WixGateway.sent.pluck(:call)
-    (Fake::Recorder.fakes - [Fake::WixGateway]).each { assert_empty it.sent, it }
+    fakes = Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }
+    assert_includes fakes, Fake::PostmarkGateway
+    (fakes - [Fake::WixGateway]).each { assert_empty it.sent, it }
     here("sopar").record.then { assert_equal [nil, true, false], [it.sign_up_state, it.rates.empty?, it.next_phases.any?] }
   end
 
@@ -338,6 +340,23 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal "Festa major", here("vella").record.draft_edition("ca").title
   end
 
+  test "of two posts at one address, a translation goes with its own, also when the other is deleted here" do
+    list = {"addresses.tsv" => "/single-post/festa\t/blog/festa-2026\n/single-post/festa2026\t/blog/festa-2026\n/ja/single-post/matsuri\t/blog/festa-2026\n"}
+    old = [old_post("vella", "Festa", path: "/single-post/festa", date: "2017-04-23T01:00:00Z", translationId: "t"), old_post("nova", "Festa 2026", path: "/single-post/festa2026", date: "2026-04-07T01:00:00Z")]
+    translation = old_post("matsuri", "祭", language: "ja", translationId: "t")
+    ApplicationRecord.transaction do
+      import posts: [*old, translation], files: list
+      assert_equal [here("vella").record, "/blog/festa-2026"], [here("matsuri").record, here("nova").record.path]
+      raise ActiveRecord::Rollback
+    end
+
+    import posts: old, files: list
+    here("nova").record.destroy!
+    counts = import posts: [*old, translation], files: list
+    assert_equal here("vella").record, here("matsuri").record
+    assert_equal 1, counts[:deleted_here]
+  end
+
   test "a copy that is made after the import does not take the place of the one that is here" do
     list = {"addresses.tsv" => "/event-details/concert\t/activitats/concert\n/event-details/copia\t/activitats/concert\n"}
     import events: [old_event("concert", "Concert")], files: list
@@ -452,6 +471,12 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     hall = venues(:hall)
     import events: [old_event("sopar", "Sopar", location: {name: hall.name_ca, address: {formattedAddress: hall.address}})]
     assert_equal hall, here("sopar").record.venue
+  end
+
+  test "a place without a name has its address for one, and one without an address is counted" do
+    counts = import events: [old_event("sopar", "Sopar", location: {address: {formattedAddress: "東京都千代田区1-1"}}), old_event("altre", "Altre", location: {name: "En línia"})]
+    assert_equal "東京都千代田区1-1", here("sopar").record.venue.name_ca
+    assert_equal [nil, 1], [here("altre").record.venue, counts[:without_place]]
   end
 
   test "a place that was deleted here does not come back with a later activity" do

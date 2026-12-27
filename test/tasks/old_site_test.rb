@@ -37,6 +37,11 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     end
   end
 
+  test "import of a folder that does not exist stops" do
+    assert_raises(ArgumentError) { import "no/such/folder" }
+    assert_empty ImportedRecord.all
+  end
+
   test "import that stops says why, and that nothing was written" do
     Fake::WixGateway.totals = {posts: 4}
     output = capture_io { assert_raises(SystemExit) { import } }
