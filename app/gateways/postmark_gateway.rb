@@ -4,7 +4,7 @@ class PostmarkGateway < ApplicationGateway
   # Returns Postmark's number for the message.
   def deliver(mail)
     strangers = open_to_everybody? ? [] : mail.destinations.reject { allowed? it }
-    raise Refused.because(:not_on_allow_list, addresses: strangers.map { "…#{it[/@[^@]*\z/]}" }.join(", ")) if strangers.any?
+    raise Refused.because(:not_on_allow_list, addresses: strangers.map { "…#{it[/@[\w.-]+\z/]}" }.join(", ")) if strangers.any?
 
     mail.track_opens = false
     mail.track_links = :none

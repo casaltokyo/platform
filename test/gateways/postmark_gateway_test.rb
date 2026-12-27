@@ -28,8 +28,9 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
   end
 
   test "an address that cannot be read is refused" do
-    ["other@example.org, anna@example.com <", "@example.com"].each do |address|
-      assert_raises(ApplicationGateway::Refused) { deliver to: address }
+    ["other@example.org, anna@example.com <", "other@example.org, Anna Prova <", "@example.com"].each do |address|
+      error = assert_raises(ApplicationGateway::Refused) { deliver to: address }
+      assert_no_match(/anna|other/i, error.message)
     end
     assert_empty Fake::PostmarkGateway.sent
   end
