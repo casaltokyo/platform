@@ -852,6 +852,14 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal 2, booking.reload.pieces.size
   end
 
+  test "a product alone can be taken out" do
+    booking = confirmed(aprons: 1)
+    patch booking_change_path, params: {secret: booking.secret, pieces: [booking.products.sole.id]}
+    follow_redirect!
+    assert_select "[role=status]", "Canvis desats."
+    assert_equal booking.attendees.to_a, booking.reload.pieces
+  end
+
   test "whoever reads another price in the last step can still say no to the offer" do
     @activity.update! places: 1
     first = held
@@ -961,9 +969,37 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     travel_to(booked.offer_end + 1.second) { assert_not_predicate offer.reload, :current? }
     booked.accept
     assert_predicate offer.reload, :current?
+    # The half hour of the last step is not the end of the offer.
+    assert_includes BookingMailer.with(booking: booked).offer.text_part.body.decoded, I18n.l(booked.offer_end, format: :long, locale: :ca)
     travel_to booked.offer_end + 1.second
     assert_equal "held", booked.state
     assert_not_predicate offer.reload, :current?
+  end
+
+  test "an offer that was confirmed or declined is not sent any more" do
+    @activity.update! places: 2
+    first = held(adults: 2)
+    2.times { |number| send_answers wait: 1, email_address: "nora#{number}@example.com" }
+    first.cancel
+    confirmed, declined = Booking.offered.to_a
+    offers = [confirmed, declined].map { it.messages.offer.sole }
+    assert offers.all?(&:current?)
+    confirmed.accept && confirmed.confirm(way_to_pay: "cash")
+    declined.cancel
+    assert_equal %w[confirmed cancelled], [confirmed.state, declined.state]
+    assert offers.each(&:reload).none?(&:current?)
+  end
+
+  test "the page of whoever waits for a cancelled activity promises nothing" do
+    @activity.update! places: 1
+    held
+    send_answers wait: 1
+    get booking_path(secret: booked.secret)
+    assert_select "main p", /Si s'allibera lloc/
+    @activity.reload.cancel(by: members(:anna))
+    get booking_path(secret: booked.secret)
+    assert_select "main p", I18n.t("public.activities.status.cancelled", locale: :ca)
+    assert_select "main p", {text: /Si s'allibera lloc/, count: 0}
   end
 
   test "neither the names nor what they are allergic to reach the log" do

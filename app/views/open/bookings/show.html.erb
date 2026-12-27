@@ -3,15 +3,17 @@
     <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>
     <% last_step = @booking.held? || @booking.offered? %>
     <% obstacle = @booking.obstacle if last_step %>
-    <p class="wrap-anywhere">
-      <% if obstacle %>
-        <%= @booking.errors.generate_message :base, obstacle %>
-      <% elsif @booking.waiting? && @booking.activity.sign_up_state == :closed %>
-        <%= t ".list_closed" %>
-      <% else %>
-        <%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(it.ends_at, format: :long) } %>
-      <% end %>
-    </p>
+    <% unless @booking.activity.cancelled? && !@booking.over? %>
+      <p class="wrap-anywhere">
+        <% if obstacle %>
+          <%= @booking.errors.generate_message :base, obstacle %>
+        <% elsif @booking.waiting? && @booking.activity.sign_up_state == :closed %>
+          <%= t ".list_closed" %>
+        <% else %>
+          <%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(it.ends_at, format: :long) } %>
+        <% end %>
+      </p>
+    <% end %>
     <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
     <% if @booking.activity.cancelled? %>
       <p><%= t "public.activities.status.cancelled" %></p>
