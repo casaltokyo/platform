@@ -10,6 +10,3 @@ kamal app exec --primary --reuse "bin/rails edge:purge"
 kamal accessory stop prometheus-exporter
 kamal accessory remove_container prometheus-exporter
 kamal accessory boot prometheus-exporter
-
-# Last, because a setting that Cloudflare refuses ends this file.
-kamal app exec --primary --reuse "bin/rails edge:apply"

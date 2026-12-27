@@ -1,0 +1,111 @@
+name: First boot
+description: >-
+  Creates the database when there never was one, or restores it, starts its copies and then the
+  application. It can run again after a failure. The rehearsal runs these same steps against an
+  invented server.
+
+inputs:
+  no_database:
+    description: "What to do when the server has no database: stop, create or restore"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Build the image and send it to the server
+      shell: bash
+      run: bundle exec kamal build deliver
+
+    - name: Create or restore the database, unless it exists
+      shell: bash
+      env:
+        NO_DATABASE: ${{ inputs.no_database }}
+      run: |
+        image="localhost:$REGISTRY_PORT/casal:$(git rev-parse HEAD)"
+        database=/rails/storage/production.sqlite3
+
+        # The same question as in bin/docker-entrypoint.
+        tables=$(ssh server docker run --rm --volume casal_storage:/rails/storage "$image" \
+          "bash -c '[ ! -e $database ] && echo 0 || sqlite3 -readonly $database \"select count(*) from sqlite_schema\"'")
+        if [ "$tables" != "0" ]; then
+          echo "The database exists."
+          exit 0
+        fi
+
+        litestream() {
+          ruby -pe '$_.gsub!(/\$\{(\w+)\}/) { ENV.fetch($1) }' config/litestream.yml |
+            ssh server docker run --rm --interactive --user 0:0 \
+              --volume casal_storage:/rails/storage \
+              --volume "$LITESTREAM_SSH_KEY_HOST_PATH:/etc/litestream/sftp_key:ro" \
+              "$(grep --only-matching 'litestream/litestream@sha256:[0-9a-f]*' config/deploy.yml)" "$@"
+        }
+
+        # Litestream prints one line of titles, and one line for each file of the copies.
+        copies=$(litestream ltx -level all -config - "$database")
+        if [[ "$copies" == level*$'\n'* && "$NO_DATABASE" = "restore" ]]; then
+          # Under another name until it is whole and belongs to the application, so that a restore that
+          # was cut never counts as the database. What is left of the old one is kept, with
+          # its queue, whose jobs may speak of rows that the copies do not have.
+          litestream restore -force -integrity-check quick -o /rails/storage/restored.sqlite3 -config - "$database"
+          ssh server 'docker ps --quiet --filter volume=casal_storage | xargs --no-run-if-empty docker stop'
+          ssh server docker run --rm --interactive --user 0:0 --volume casal_storage:/rails/storage "$image" bash -s <<'END'
+        set -e
+        shopt -s nullglob
+        cd /rails/storage
+        chown 1000:1000 restored.sqlite3
+        left=(production*.sqlite3* .production*.sqlite3*)
+        if [ "${#left[@]}" -gt 0 ]; then
+          before="before-$(date +%s)"
+          mkdir "$before"
+          mv "${left[@]}" "$before"
+        fi
+        mv restored.sqlite3 production.sqlite3
+        END
+          echo "::notice::The database was restored from its copies."
+          exit 0
+        fi
+        if [[ "$copies" != level* || "$copies" == *$'\n'* ]]; then
+          echo "::error::There is no database, but there may be copies of one. Nothing was done. Choose restore."
+          echo "$copies"
+          exit 1
+        fi
+
+        # The list is also empty when the folder of the copies is missing or its disk is away.
+        if [ "$NO_DATABASE" != "create" ]; then
+          echo "::error::There is no database and there are no copies. Choose create if there never was one."
+          exit 1
+        fi
+
+        printf 'APP_HOSTS=%s\nRAILS_MASTER_KEY=%s\n' "$APP_HOSTS" "$RAILS_MASTER_KEY" |
+          ssh server docker run --rm --interactive --env-file /dev/stdin \
+            --volume casal_storage:/rails/storage "$image" ./bin/rails db:prepare
+
+    - name: Start the copies
+      shell: bash
+      run: bundle exec kamal accessory reboot litestream
+
+    - name: Start the application
+      shell: bash
+      run: bundle exec kamal deploy --skip-push
+
+    # Copies from before a restore prove nothing, so it writes something without effect and waits for a new one.
+    - name: Check that the database is being copied
+      shell: bash
+      run: |
+        newest() {
+          ssh server docker exec casal-litestream litestream ltx -level all /rails/storage/production.sqlite3 |
+            awk 'NR > 1 { print $3 }' | LC_ALL=C sort | tail --lines 1
+        }
+
+        before=$(newest)
+        bundle exec kamal app exec --primary --reuse \
+          "sqlite3 -cmd '.timeout 5000' /rails/storage/production.sqlite3 'pragma user_version = 0'"
+        for _ in $(seq 12); do
+          sleep 10
+          if [[ "$(newest)" > "$before" ]]; then
+            echo "A new copy has arrived."
+            exit 0
+          fi
+        done
+        echo "::error::After two minutes there is no new copy of the database."
+        exit 1

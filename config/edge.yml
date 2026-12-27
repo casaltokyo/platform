@@ -1,5 +1,6 @@
 # What Cloudflare has to know about the zone. `bin/rails edge:apply` sends it on each deploy, so a
-# rule or one of these settings changed by hand there is lost.
+# rule or one of these settings changed by hand there is lost. The key needs these permissions on the
+# zone: Cache Settings Write, Zone Settings Write and Bot Management Write.
 <% site = "http.host in {#{Rails.configuration.x.site_hosts.map(&:to_json).join " "}}" %>
 shared:
   changes:

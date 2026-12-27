@@ -17,6 +17,11 @@ ssh:
   user: deploy
   port: <%= setting["DEPLOY_SSH_PORT"] %>
 
+# Of every container. The journal of the server forgets by age, and Docker's own files only by size, so
+# a quiet month would stay there for a year.
+logging:
+  driver: journald
+
 # Visitors come through a tunnel, which ends their TLS and reaches the proxy over HTTP.
 # No `run:` here: where the proxy listens is set up with the server, not by an application.
 proxy:
