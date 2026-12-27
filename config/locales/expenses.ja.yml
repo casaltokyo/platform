@@ -1,6 +1,7 @@
 ja:
   expenses:
     refusals:
+      choose_again: ファイルは保存されていません。もう一度選択してください。
       decided_meanwhile: このレシートは、すでに確認されています。
       heavy_pdf: "PDFの容量が%{megabytes}MBを超えています。容量を小さくするか、写真をお送りください。"
       in_the_future: 未来の日付は入力できません。

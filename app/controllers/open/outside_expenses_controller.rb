@@ -35,7 +35,7 @@ class Open::OutsideExpensesController < Open::BaseController
 
     @expense.assign_attributes typed
     @expense.errors.add :base, changed
-    render :show, status: :conflict
+    show_again status: :conflict
   end
 
   def destroy
@@ -50,9 +50,15 @@ class Open::OutsideExpensesController < Open::BaseController
   def changed = t("open.outside_expenses.changed")
 
   def send_off(**)
-    return render(:show, status: :unprocessable_content) unless @expense.submit(**, **typed)
+    return show_again(status: :unprocessable_content) unless @expense.submit(**, **typed)
 
     back_to_list notice: t("open.outside_expenses.sent")
+  end
+
+  # A browser does not keep the file that was chosen. The one that began the expense is saved with it.
+  def show_again(**)
+    @expense.errors.add :receipt, Expense.refusal(:choose_again) if action_name == "update" && receipt && @expense.errors.exclude?(:receipt)
+    render(:show, **)
   end
 
   def show_list(**)

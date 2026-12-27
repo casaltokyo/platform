@@ -55,11 +55,29 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     assert_equal 60, Vips::Image.new_from_buffer(expense.receipt.download, "").width
   end
 
+  test "a new file that was not saved with a correction is asked for again" do
+    expense = sent_from_outside(personal_link: @link)
+    expense.refuse by: members(:anna), seen: expense.version, reason: "No es llegeix"
+    correct expense, total: "", receipt: photo(50)
+    assert_response :unprocessable_content
+    assert_select "#receipt-errors [role=alert]", "No s'ha desat. Torna a triar el fitxer."
+
+    correct expense, seen: 0, receipt: photo(50)
+    assert_response :conflict
+    assert_select "#receipt-errors [role=alert]", "No s'ha desat. Torna a triar el fitxer."
+    assert_equal 60, Vips::Image.new_from_buffer(expense.reload.receipt.download, "").width
+
+    correct expense, total: ""
+    assert_select "#total-errors [role=alert]"
+    assert_select "#receipt-errors [role=alert]", 0
+  end
+
   test "a receipt that lacks something is kept, and only what lacks is asked for" do
     send_receipt total: ""
     assert_response :unprocessable_content
     expense = @link.expenses.sole
     assert_select "#total-errors [role=alert]"
+    assert_select "#receipt-errors [role=alert]", 0
     assert_select "form[action='#{outside_expense_path(id: expense)}'] input[name='expense[supplier]'][value='Botiga de prova']"
 
     correct expense, total: "1100"
