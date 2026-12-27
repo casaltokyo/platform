@@ -11,11 +11,13 @@ end
 
 class SamplePagesController < Public::BaseController
   def index = render(plain: SamplePost.listed.map(&:kind).join(","))
+  def kinds = render(plain: SamplePost.pluck(:kind).join(","))
   def show = render(plain: SamplePost.find(params[:id]).kind)
   def form = render(inline: "<%= csrf_meta_tags %><%= form_with(url: '/form') { it.submit } %>")
   def moved = redirect_to("/")
   def refused = render(plain: "No", status: :unprocessable_entity)
   def limited = head(:too_many_requests)
+  def cookie_reader = render(plain: cookies[:_other].inspect)
   def session_writer = session[:seen] = true
   def session_reader = render(plain: session[:seen].inspect)
 end
@@ -28,7 +30,7 @@ module SamplePages
       routes.draw do
         get "posts", to: "sample_pages#index"
         get "posts/:id", to: "sample_pages#show"
-        %w[form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
+        %w[kinds cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
       end
       yield
     end

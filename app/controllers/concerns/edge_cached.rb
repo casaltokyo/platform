@@ -9,7 +9,7 @@ module EdgeCached
   MOST_TAGS = 1000
 
   included do
-    prepend_before_action :close_session
+    prepend_before_action :close_session_and_cookies
     before_action -> { EdgeTags.start }
     after_action :store_at_edge, if: :storable?
   end
@@ -18,7 +18,11 @@ module EdgeCached
 
   # Reading finds nothing, and writing is an error. Without a session Rails also leaves out the token
   # of a form, which in a stored page would be one visitor's token for everybody.
-  def close_session = request.session = ActionDispatch::Request::Session.disabled(request)
+  # The cookies of the request are hidden, because one can also say who is signed in.
+  def close_session_and_cookies
+    request.session = ActionDispatch::Request::Session.disabled(request)
+    request.cookie_jar = ActionDispatch::Cookies::CookieJar.build(request, {})
+  end
 
   # A frame arrives without the layout, and Cloudflare would give it to whoever opens the address.
   def storable? = response.status == 200 && !turbo_frame_request? && EdgeTags.shown.size <= MOST_TAGS

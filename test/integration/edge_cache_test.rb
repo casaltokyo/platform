@@ -79,6 +79,15 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a public page does not see the cookies of the visitor" do
+    with_sample_pages do
+      cookies["_other"] = "1"
+      get "/cookie_reader"
+
+      assert_equal "nil", response.body
+    end
+  end
+
   test "redirects, refusals and pages that are missing are not stored" do
     with_sample_pages do
       {"/moved" => 302, "/refused" => 422, "/limited" => 429, "/posts/none" => 404}.each do |path, status|
@@ -143,11 +152,25 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "every model that a public page reads purges the pages" do
-    public_addresses.each { |address| assert_empty models_read { get address.path }.reject { it.include? PubliclyShown }, address.path }
+    public_addresses.each do |address|
+      models = models_read { get address.path }
+      assert_empty without_purge(models), address.path
+    end
   end
 
   test "a model that does not purge is noticed, also when only a column is read" do
     assert_equal [Part, Incident].to_set, models_read { Part.on?(:newsletter) && Incident.pluck(:id) }.to_set
+  end
+
+  test "a page that shows a model without its tags is noticed" do
+    SamplePost.named "a"
+
+    with_sample_pages do
+      get "/kinds"
+      assert_equal [SamplePost], without_purge([SamplePost])
+      get "/posts"
+      assert_empty without_purge([SamplePost])
+    end
   end
 
   private
@@ -166,9 +189,15 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   def stranger = open_session.tap { it.cookies["_other"] = "1" }
 
+  # The models that the page just visited read, and whose changes would leave its copy as it is.
+  def without_purge(models)
+    tags = response.headers["cache-tag"].split(",")
+    models.reject { |model| model.include?(PubliclyShown) && (model.edge_code.nil? || tags.any? { it.start_with? "t-#{model.edge_code}" }) }
+  end
+
   def models_read
     read = Set.new
-    models = ApplicationRecord.descendants.index_by(&:table_name)
+    models = (ApplicationRecord.descendants - [SamplePost]).index_by(&:table_name)
     note = ->(event) { read.merge event.payload[:sql].scan(/(?:FROM|JOIN) "(\w+)"/i).flatten }
     ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
     read.map { models.fetch it }
