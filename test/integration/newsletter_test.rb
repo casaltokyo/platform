@@ -1,12 +1,12 @@
 require "test_helper"
 require "support/forgery_protection"
-require "support/guarded_forms"
+require "support/subscribing"
 require "support/rate_limits"
 
 class NewsletterTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
   include ForgeryProtection
-  include GuardedForms
+  include Subscribing
   include RateLimits
 
   test "a visitor subscribes from the stored home page, and only the press in the mail counts" do

@@ -1,9 +1,9 @@
 require "application_system_test_case"
-require "support/guarded_forms"
+require "support/subscribing"
 
 class SubscriptionBoxTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
-  include GuardedForms
+  include Subscribing
 
   # Stands for the script of Cloudflare: the test decides when the answer comes.
   CLOUDFLARE = <<~JAVASCRIPT
