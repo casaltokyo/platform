@@ -142,7 +142,7 @@ The private list of names is a file outside the repository, one name per line. I
 - Deleting the record deletes what was asked and answered. Delete it with `destroy`.
 - A test prepares an answer with `Fake::OpenRouterGateway.answers["receipt_reading"] = {...}`, a failure with `fail_with`, and reads what would leave in `sent`.
 - `GlossaryEntry.in_text(text, language: "ca")` gives the words of the glossary that a text has. `bin/rails assistant:load_glossary` adds those of `config/glossary.yml`.
-- `bin/rails assistant:try` asks the real models with invented texts. `bin/rails "assistant:try[/qui-som]"` translates the page that visitors read at that address, and prints it next to what the other language has there today. Both need the key and cost a few cents.
+- `bin/rails assistant:try` asks the real models with invented texts. `bin/rails "assistant:try[/qui-som]"` translates the page that visitors read at that address, with its hidden blocks as the button does, and prints it next to what the other language has there today. Both need the key and cost a few cents.
 
 **Translations.** Every record that includes `Editioned` can be translated: the editor has the button, and nothing has to be added for a new kind of record. `record.ask_for_translation("ja", seen: record.newest_edition("ja")&.mark, by: member)` keeps a `TranslationRequest`, which is what asks the assistant.
 - The answer goes into the draft by itself, on behalf of whoever asked, and publishing the draft is what approves it. The blocks are those of the source, with other words.

@@ -55,11 +55,13 @@ class AssistantTrial
     tasks.map { |title, task| ask(title, task, output)&.tap { output.puts JSON.pretty_generate(it.content), "" }.present? }.all?
   end
 
-  # Translates what visitors read at an address, and prints it next to what the other language has there
+  # Translates the page that visitors read at an address, with its hidden blocks as the editor does, and prints it next to what the other language has there
   # today. Nothing is saved but the cost.
   def self.translate(path, output: $stdout)
     record = Address.leading_from(path)&.owner or raise ArgumentError, "No page at #{path}"
-    source = record.live_editions.find { it.source_id.nil? } || record.live_editions.first or raise ArgumentError, "Nothing is published at #{path}"
+    raise ArgumentError, "Visitors cannot read #{path}" unless record.visible?
+
+    source = record.live_editions.find { it.source_id.nil? } || record.live_editions.first
     into = (Edition::LANGUAGES - [source.language]).sole
     answer = ask("#{path} into #{Assistant::Translation::LANGUAGES[into]}", Assistant::Translation.new(into:, texts: source.texts), output) or return false
 
