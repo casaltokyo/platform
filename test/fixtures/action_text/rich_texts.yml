@@ -2,3 +2,9 @@ welcome:
   record: picture (ActiveStorage::Blob)
   name: description
   body: <p>Benvinguts!</p>
+<% {home_ca: "Benvinguts al Casal.", home_ja: "ようこそ。", about_ca: "Som una associació.", calcotada_ca: "Porta un davantal.", calcotada_ja: "エプロンをお持ちください。", only_catalan_ca: "Cuinem junts.", only_japanese_ja: "映画を観ます。", later_ca: "Encara falta."}.each do |block, text| %>
+<%= block %>:
+  record: <%= block %> (Block)
+  name: body
+  body: <p><%= text %></p>
+<% end %>

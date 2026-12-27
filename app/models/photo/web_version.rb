@@ -60,7 +60,7 @@ class Photo::WebVersion < ApplicationRecord
 
   def address = PublicFile.store.url(key)
 
-  def edge_tags = [Photo.edge_tag(photo_id.last(12))]
+  def edge_tags = [Photo.edge_tag_of(photo_id)]
 
   # PublicFile calls this when the copy is in R2.
   def public_file_arrived = photo.become_ready

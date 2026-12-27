@@ -75,7 +75,7 @@ class SchemaTest < ActiveSupport::TestCase
     size = sample.picture.variant(resize_to_limit: [10, 10]).processed
 
     assert_equal sample, ActiveStorage::Attachment.find_by!(name: "picture").record
-    assert_equal sample, ActionText::RichText.find_by!(name: "body").record
+    assert_equal sample, ActionText::RichText.find_by!(name: "body", record_type: Sample.name).record
     assert_equal sample.picture.blob, ActiveStorage::VariantRecord.sole.blob
     assert_equal ActiveStorage::VariantRecord.sole, size.image.attachment.record
     assert_equal 10, Vips::Image.new_from_buffer(size.download, "").width

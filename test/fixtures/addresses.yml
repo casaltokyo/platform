@@ -1,0 +1,11 @@
+<% {"home (Page)" => "/", "about (Page)" => "/qui-som", "calcotada (Post)" => "/blog/calcotada", "only_catalan (Post)" => "/blog/taller-de-cuina", "only_japanese (Post)" => "/blog/cinema",
+  "later (Post)" => "/blog/encara-no", **12.times.to_h { |number| ["meeting_#{number} (Post)", "/blog/trobada-#{number}"] }}.each do |owner, path| %>
+<%= owner[/\w+/] %>:
+  owner: <%= owner %>
+  path: <%= path %>
+  kind: current
+<% end %>
+poster:
+  owner: calcotada (Post)
+  path: /calcotada2026
+  kind: short

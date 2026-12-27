@@ -1,0 +1,24 @@
+<% texts = {
+  "home (Page)" => {ca: "La comunitat catalana\na Tòquio", ja: "カザル\n東京カタルーニャ会"},
+  "about (Page)" => {ca: "Qui som?"},
+  "calcotada (Post)" => {ca: "Calçotada", ja: "カルソッツパーティー"},
+  "only_catalan (Post)" => {ca: "Taller de cuina"},
+  "only_japanese (Post)" => {ja: "映画の夕べ"},
+  "later (Post)" => {ca: "Encara no", ja: "これから"},
+  **12.times.to_h { |number| ["meeting_#{number} (Post)", {ca: "Trobada #{number}", ja: "集まり #{number}"}] }
+} %>
+<% texts.each do |owner, titles| %>
+<% titles.each do |language, title| %>
+<%= owner[/\w+/] %>_<%= language %>:
+  owner: <%= owner %>
+  language: <%= language %>
+  state: live
+  version: 1
+  title: <%= title.to_json %>
+  published_at: 2025-01-01 12:00
+<% if language == :ja && titles[:ca] %>
+  source: <%= owner[/\w+/] %>_ca
+  source_version: 1
+<% end %>
+<% end %>
+<% end %>

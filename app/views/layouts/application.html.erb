@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="<%= I18n.locale %>">
   <head>
-    <title><%= [content_for(:title), t("public.name")].compact.join(" · ") %></title>
+    <title><%= safe_join [content_for(:title), t("public.name")].compact, " · " %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%# Empty in a public page, which has no session. %>
     <%= csrf_meta_tags %>

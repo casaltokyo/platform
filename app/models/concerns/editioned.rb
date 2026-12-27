@@ -1,0 +1,114 @@
+# A record whose text has editions in each language, such as a page or a post. See Edition.
+module Editioned
+  extend ActiveSupport::Concern
+
+  included do
+    has_many :editions, as: :owner, dependent: :destroy, inverse_of: :owner
+    # What visitors may see. Public pages read only these.
+    has_many :live_editions, -> { live }, as: :owner, class_name: "Edition", inverse_of: :owner
+    has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
+
+    scope :with_live_edition, ->(language = Edition::LANGUAGES) { where(id: Edition.live.where(owner_type: polymorphic_name, language:).select(:owner_id)) }
+  end
+
+  # For a visitor who reads in this language: the text in it, or in the other one. Nil when nothing
+  # was published.
+  def edition_for(language) = live_edition(language) || live_editions.first
+
+  def live_edition(language) = live_editions.find { it.language == language.to_s }
+  def draft_edition(language) = current_editions.find { it.draft? && it.language == language.to_s }
+
+  def newest_edition(language) = draft_edition(language) || current_editions.find { it.language == language.to_s }
+
+  def newest_editions = Edition::LANGUAGES.filter_map { newest_edition it }
+
+  # What a first text in this language is translated from. One that is itself a translation of this
+  # language does not count, or each would be behind the other for ever.
+  def source_in_other_language(language) = newest_editions.find { it.source&.language != language.to_s }
+
+  def published_editions(language) = editions.published.where(language:)
+
+  def name = newest_editions.filter_map(&:name).first
+
+  # Saves what the editor sends. seen is the mark of the edition that it was opened with: another one
+  # by now means that somebody else has saved or published, and raises Edition::Conflict.
+  #
+  # attempt is the same when a save is repeated because its answer was lost, which is no conflict.
+  # translated_from is the reading of the text that a first text in this language was made from.
+  def save_draft(language, seen:, by:, attempt: nil, translated_from: nil, **content)
+    transaction do
+      current_editions.reset
+      newest = newest_edition(language)
+      raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+
+      draft = newest&.draft? ? newest : editions.build(language:, **source_for(newest, language, translated_from))
+      draft.write(by:, save_attempt: attempt, **content)
+      current_editions.reset
+      draft
+    end
+  end
+
+  def discard_draft(language, seen:)
+    transaction do
+      current_editions.reset
+      draft = draft_edition(language) or next
+      raise Edition::Conflict.new(draft) unless draft.mark == seen
+
+      draft.discard
+      current_editions.reset
+    end
+  end
+
+  # Takes a text off the site.
+  def withdraw(language, seen:)
+    transaction do
+      current_editions.reset
+      live = current_editions.find { it.live? && it.language == language.to_s }
+      raise Edition::Conflict.new(live || newest_edition(language)) unless live&.mark == seen
+
+      live.withdraw
+      current_editions.reset
+    end
+  end
+
+  # Somebody has compared the translation with its source, and it is up to date. seen is the mark of the
+  # translation, and source the reading of the other text. False when the source is another by now.
+  def confirm_translation(language, seen:, source:)
+    transaction do
+      current_editions.reset
+      translation = newest_edition(language)
+      raise Edition::Conflict.new(translation) unless translation&.mark == seen
+
+      translation.confirm_translation(source)
+    end
+  end
+
+  # For what an owner does when one of its texts goes live.
+  def edition_published
+  end
+
+  def duplicate(by:)
+    originals = newest_editions.sort_by { it.source_id ? 1 : 0 }
+    transaction do
+      copy = self.class.create!(attributes_to_duplicate)
+      originals.each_with_object({}) do |original, copies|
+        # A translation that is behind stays behind.
+        source = original.source && copies[original.source.language]&.then { {source: it, source_version: original.outdated? ? 0 : 1} }
+        copies[original.language] = original.copy(owner: copy, title: original.name, source: nil, source_version: nil, version: 1, saved_by: by, **source.to_h).tap(&:save!)
+        copies[original.language].blocks.each(&:save!)
+      end
+      copy.reload.tap { it.move_to it.suggested_path if is_a? Addressed }
+    end
+  end
+
+  private
+
+  def attributes_to_duplicate = {test_data:}
+
+  def source_for(newest, language, translated_from)
+    return newest.slice(:source, :source_version) if newest
+
+    other = source_in_other_language(language) or return {}
+    {source: other, source_version: [nil, "", other.reading].include?(translated_from) ? other.version : 0}
+  end
+end

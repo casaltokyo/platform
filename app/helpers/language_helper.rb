@@ -1,13 +1,11 @@
 module LanguageHelper
   # The address of a page, given in Catalan, in another language.
-  def address_in(locale, path)
-    return path if locale == I18n.default_locale
+  def address_in(locale, path) = Address.in_language(locale, path)
 
-    "/#{locale}#{path unless path == "/"}"
-  end
+  def page_of(record) = address_in(I18n.locale, record.path)
 
   # The Catalan address of a page, given in any language.
-  def catalan(path) = path.sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=[/?#]|\z)/?}, "/")
+  def catalan(path) = Address.catalan(path)
 
   # The page that is open, in another language. What follows the question mark stays, because a page
   # that a personal link opens is lost without its secret.
@@ -17,6 +15,5 @@ module LanguageHelper
 
   private
 
-  # The home page also answers at /ja.html.
-  def catalan_path = catalan(request.path.delete_suffix(".html"))
+  def catalan_path = catalan(request.path)
 end

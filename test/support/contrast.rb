@@ -39,7 +39,7 @@ module Contrast
   JS
 
   FRAMES = MEASURE + <<~JS
-    return [...document.querySelectorAll('a[href], button, input')].filter(element => element.checkVisibility()).map(element => {
+    return [...document.querySelectorAll('a[href], button, input')].filter(element => element.checkVisibility() && !element.disabled).map(element => {
       element.focus({ focusVisible: true })
       const style = getComputedStyle(element)
       return [element.textContent.trim() || element.value || element.name, style.outlineStyle === 'none' ? 0 : contrast(style.outlineColor, element.parentElement)]

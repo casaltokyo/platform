@@ -1,5 +1,6 @@
 ca:
   public:
+    only_in_other_language: Aquest text encara no existeix en català. El pots llegir en japonès.
     name: Casal Català Tokyo
     footer:
       follow: Segueix-nos
@@ -9,27 +10,14 @@ ca:
       menu: Menú
       open_menu: Obre el menú
       skip: Ves al contingut
-    home:
-      show:
-        community: La comunitat catalana
-        place: a Tòquio
     languages:
       ca: Català
       ja: 日本語
-    menu:
-      about: Qui som?
-      activities: Activitats
-      classes: Classes de català
-      contact: Contacte
-      donations: Donatius
-      home: Inici
-      news: Notícies
-      patufets: Patufets
-      patufets_about: Qui som?
-      patufets_archive: Arxiu Patufets
-      patufets_booking: Reserva i pagament
-      patufets_programme: Programació
-      photos: Fotos de les activitats
-      privacy: Política de privacitat
-      refunds: Cancel·lacions i devolucions
-      seller: Avís legal de venda en línia
+    pages: Pàgines de la llista
+    posts:
+      index:
+        title: Notícies
+        none: Encara no hi ha cap notícia en català.
+        title_with_page: "Notícies, pàgina %{page}"
+      show:
+        all: Totes les notícies

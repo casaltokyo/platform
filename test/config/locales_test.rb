@@ -18,10 +18,11 @@ class LocalesTest < ActiveSupport::TestCase
     pages.each { |page| %w[ca ja].each { assert_includes page.read, "lang=\"#{it}\"", page.to_s } }
   end
 
+  # The menu that the site begins with. The board can change its own, and these pages stay as they are.
   test "an error page links to every main page, in both languages" do
-    links = SiteMenu::MAIN.flat_map do |entry|
-      path = entry.path || entry.entries.first.path
-      {ca: path, ja: "/ja#{path}".chomp("/")}.map { |locale, address| [address, I18n.t(entry.name, scope: "public.menu", locale:)] }
+    links = FirstContent.texts["menu"].flat_map do |entry|
+      path = entry["link"] || entry["entries"].first["link"]
+      {"ca" => path, "ja" => "/ja#{path}".chomp("/")}.map { |locale, address| [address, entry[locale]] }
     end
 
     Rails.root.glob("public/*.html").each do |page|
