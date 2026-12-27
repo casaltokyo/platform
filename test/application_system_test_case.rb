@@ -22,6 +22,14 @@ module ChromeStorageReset
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend ChromeStorageReset
 
+# While one page takes the place of another, Chrome says "Node with given id does not belong to the
+# document" as an unknown error, and not as an element that is gone, which Capybara looks for again
+# until its time is over.
+module ChromeGoneElements
+  def invalid_element_errors = super | [Selenium::WebDriver::Error::UnknownError]
+end
+Capybara::Selenium::Driver.prepend ChromeGoneElements
+
 # Finds a button that shows only a drawing by its name.
 Capybara.enable_aria_label = true
 

@@ -14,6 +14,8 @@ gem "stimulus-rails"
 gem "tailwindcss-rails"
 gem "turbo-rails"
 
+gem "lexxy"
+
 # Picture sizes. image_processing does not bring its libvips binding along.
 gem "image_processing"
 gem "ruby-vips"

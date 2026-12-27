@@ -1,0 +1,3 @@
+<%= turbo_stream.replace "status", partial: "gestio/texts/status", locals: { edition: @edition } %>
+<%= turbo_stream.replace "text-actions", partial: "gestio/texts/actions", locals: { newest: @edition } %>
+<%= turbo_stream.replace "title-errors", partial: "gestio/texts/errors", locals: { id: "title-errors", messages: @edition.errors[:title] } %>

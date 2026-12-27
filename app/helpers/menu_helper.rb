@@ -1,13 +1,16 @@
 module MenuHelper
-  SOCIAL = {"Instagram" => "https://www.instagram.com/casaltokyo", "X" => "https://x.com/casaltokyo", "Facebook" => "https://www.facebook.com/casaltokyo"}
-
-  def menu_link(entry, **)
-    label = t(entry.name, scope: "public.menu")
-    # An anchor without an address is a link that leads nowhere yet.
-    return tag.a(label, **) unless entry.page?
-
-    link_to label, address_in(I18n.locale, entry.path), aria: {current: ("page" if open_page?(entry))}, **
+  def menu(area)
+    @_menu ||= MenuEntry.at_the_top.shown.in_order.includes(:shown_entries).group_by(&:area)
+    @_menu.fetch(area.to_s, [])
   end
 
-  def open_page?(entry) = entry.path ? open_page_at?(entry.path) : entry.entries.any? { open_page? it }
+  def menu_link(entry, **)
+    # An anchor without an address is a link that leads nowhere yet.
+    return tag.a(entry.name, **) unless entry.leads_somewhere?
+    return link_to(entry.name, entry.link, **) unless entry.of_site?
+
+    link_to entry.name, address_in(I18n.locale, entry.link), aria: {current: ("page" if open_page_at?(entry.link))}, **
+  end
+
+  def open_below?(entry) = entry.list.any? { it.link && open_page_at?(it.link) }
 end

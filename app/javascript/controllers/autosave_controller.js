@@ -1,0 +1,231 @@
+import { Controller } from '@hotwired/stimulus'
+import { Turbo } from '@hotwired/turbo-rails'
+
+// Saves a long form by itself some seconds after a change, one request at a time. A phone closes a tab
+// without asking, so a warning alone would lose what was written.
+//
+// It sends its own requests: Turbo stops the one that is running when anything else is asked for.
+export default class extends Controller {
+  static targets = ['answer', 'failed', 'saving', 'seen', 'undone']
+  static values = {
+    confirm: String,
+    delay: { type: Number, default: 2000 },
+    retryDelay: { type: Number, default: 10000 },
+    state: { type: String, default: 'idle' },
+    // What an answer means when it is more than a failure, by its status.
+    states: Object
+  }
+
+  #renewed
+  #running
+  #saved
+  #timer
+
+  connect () {
+    this.#saved = this.#content
+  }
+
+  disconnect () {
+    clearTimeout(this.#timer)
+  }
+
+  stateValueChanged () {
+    this.savingTarget.hidden = this.stateValue !== 'saving'
+    this.failedTarget.hidden = this.stateValue !== 'failed'
+    this.undoneTarget.hidden = this.stateValue !== 'undone'
+    this.answerTarget.hidden = this.stateValue === 'saving'
+  }
+
+  // An editor writes its text in its own way when it starts, which is not a change of anybody.
+  initialized () {
+    if (this.stateValue !== 'idle' || this.#timer) return
+
+    this.#saved = this.#content
+  }
+
+  change () {
+    if (this.#changed) this.#saveIn(this.delayValue)
+  }
+
+  // Whoever had to sign in in another tab comes back to this one.
+  saveWhenSeenOrHidden () {
+    if ((document.hidden || this.stateValue === 'signedOut') && this.#changed) this.#save()
+  }
+
+  // The button that saves needs no more than this. Any other waits until all is saved, and nothing can
+  // be written from then on, because its answer is another page.
+  async submit (event) {
+    // A button outside the form can still be pressed while another one waits.
+    if (this.element.inert) return event.preventDefault()
+
+    const button = event.submitter
+    if (!button?.hasAttribute('formaction')) {
+      event.preventDefault()
+      return this.#save()
+    }
+
+    if (!this.#running && !this.#changed) return
+
+    event.preventDefault()
+    this.element.inert = true
+    const saved = await this.#saveAll()
+    this.element.inert = false
+    // An answer brings the buttons below the text again.
+    if (saved) this.element.requestSubmit(button.isConnected ? button : document.getElementById(button.id))
+  }
+
+  // Not before: a question that is answered with no ends the submission without any event.
+  start () {
+    this.element.inert = true
+  }
+
+  finish ({ detail: { success, fetchResponse, formSubmission } }) {
+    if (success) return
+
+    this.element.inert = false
+    const response = fetchResponse?.response
+    this.#renewed = this.#renewToken(response) && !this.#renewed
+    if (this.#renewed) return this.element.requestSubmit(formSubmission.submitter)
+
+    // The text itself was saved before.
+    this.#answered(response, 'undone')
+  }
+
+  // Another form of the page, such as the one that makes a copy, works with what is saved.
+  async saveBeforeOthers (event) {
+    const { target: form, submitter } = event
+    if (form !== this.element && this.element.inert) return event.preventDefault()
+    if (form === this.element || this.#stuck || (!this.#running && !this.#changed)) return
+
+    event.preventDefault()
+    form.inert = true
+    const saved = await this.#saveAll()
+    form.inert = false
+    if (saved) form.requestSubmit(submitter)
+  }
+
+  // Any other answer is a whole page, such as an error, and would take the place of the text.
+  keepScreen (event) {
+    const { fetchResponse } = event.detail
+    if (event.target === this.element && !this.#isStream(fetchResponse.response) && !fetchResponse.redirected) event.preventDefault()
+  }
+
+  warn (event) {
+    if (this.#running || this.#changed) event.preventDefault()
+  }
+
+  async saveBeforeLeaving (event) {
+    if (!this.#running && !this.#changed) return
+    if (this.#stuck) {
+      if (!window.confirm(this.confirmValue)) event.preventDefault()
+      return
+    }
+
+    event.preventDefault()
+    const { url } = event.detail
+    if (await this.#save()) Turbo.visit(url)
+  }
+
+  // False when something could not be saved.
+  async #saveAll () {
+    while (this.#running || this.#changed) {
+      if (!await this.#save()) return false
+    }
+    return true
+  }
+
+  #saveIn (delay) {
+    if (this.stateValue === 'conflict' || !this.element.isConnected) return
+
+    clearTimeout(this.#timer)
+    this.#timer = setTimeout(() => {
+      this.#timer = null
+      if (this.#changed) this.#save()
+    }, delay)
+  }
+
+  #save () {
+    if (this.stateValue === 'conflict') return false
+
+    clearTimeout(this.#timer)
+    this.#timer = null
+    this.#running ??= this.#send().finally(() => { this.#running = null })
+    return this.#running
+  }
+
+  async #send () {
+    const sent = this.#content
+    this.stateValue = 'saving'
+    const saved = this.#answered(await this.#request(sent))
+    // After a failure nobody knows which text is stored.
+    this.#saved = saved ? sent : null
+    if (saved && this.#changed) this.#saveIn(this.delayValue)
+    return saved
+  }
+
+  // Nothing when the connection fails, also in the middle of the answer.
+  async #request (content, again = true) {
+    const body = `${content}&${new URLSearchParams({ seen: this.seenTarget.value })}`
+    const response = await fetch(this.element.action, {
+      body,
+      headers: { Accept: 'text/vnd.turbo-stream.html', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': this.#token?.content },
+      // Goes on when the tab is closed. The browser refuses it for more than 64 KiB.
+      keepalive: document.hidden && body.length < 60000,
+      method: 'POST'
+    }).catch(() => null)
+
+    if (this.#renewToken(response) && again) return this.#request(content, false)
+
+    if (!response || !this.#isStream(response)) return response
+
+    const stream = await response.text().catch(() => null)
+    if (stream) Turbo.renderStreamMessage(stream)
+    return stream && response
+  }
+
+  // Refused with a sentence of its own, such as a title that is missing, the text was saved all the same.
+  #answered (response, failure = 'failed') {
+    const mark = response?.headers.get('Text-Mark')
+    if (mark) {
+      this.seenTarget.value = mark
+      this.stateValue = 'saved'
+      return true
+    }
+
+    this.stateValue = this.statesValue[response?.status] ?? failure
+    if (this.stateValue === 'failed') this.#saveIn(this.retryDelayValue)
+    return false
+  }
+
+  // Whoever signs in again in another tab has a new token.
+  #renewToken (response) {
+    const token = response?.headers.get('X-CSRF-Token')
+    if (token) this.#token.content = token
+    return token
+  }
+
+  // Without what each save changes.
+  get #content () {
+    const fields = new FormData(this.element)
+    fields.delete('seen')
+    fields.delete('authenticity_token')
+    return new URLSearchParams(fields).toString()
+  }
+
+  get #changed () {
+    return this.#content !== this.#saved
+  }
+
+  get #stuck () {
+    return ['conflict', 'failed', 'signedOut'].includes(this.stateValue)
+  }
+
+  // The tests of the application have none.
+  get #token () {
+    return document.querySelector('meta[name="csrf-token"]')
+  }
+
+  #isStream (response) {
+    return response.headers.get('Content-Type')?.startsWith('text/vnd.turbo-stream.html')
+  }
+}

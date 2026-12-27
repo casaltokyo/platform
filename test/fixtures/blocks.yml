@@ -1,0 +1,6 @@
+<% %w[home_ca home_ja about_ca calcotada_ca calcotada_ja only_catalan_ca only_japanese_ja later_ca].each do |edition| %>
+<%= edition %>:
+  edition: <%= edition %>
+  type: Block::Text
+  position: 0
+<% end %>

@@ -195,7 +195,7 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   test "every text can be read on its background, with the menus open too" do
-    [root_path, root_path(locale: "ja"), *error_pages].each do |path|
+    [root_path, root_path(locale: "ja"), "/ja/blog/taller-de-cuina", posts_page_path(page: 2), *error_pages].each do |path|
       visit path
       assert_readable
     end
@@ -216,7 +216,7 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   test "the frame around what the keyboard is on can be seen everywhere" do
-    [root_path, *error_pages].each do |path|
+    [root_path, posts_path, *error_pages].each do |path|
       visit path
       assert_frames_seen
     end
@@ -263,7 +263,10 @@ class NavigationTest < ApplicationSystemTestCase
   private
 
   def error_pages = Rails.root.glob("public/*.html").map { "/#{it.basename}" }
-  def pages_of_a_member = [account_path, account_path(locale: "ja"), new_passkey_path, gestio_parts_path, gestio_incidents_path, gestio_members_path]
+
+  def pages_of_a_member = [account_path, account_path(locale: "ja"), new_passkey_path, gestio_parts_path, gestio_incidents_path, gestio_members_path,
+    gestio_pages_path, gestio_page_text_path(pages(:about), "ca"), gestio_post_text_path(posts(:calcotada), "ja"), gestio_post_text_editions_path(posts(:calcotada), "ca"),
+    gestio_menu_entries_path, new_gestio_menu_entry_path(area: "menu")]
 
   def on_pages_for_signing_in
     visit access_link_path(secret: AccessCode.ask("anna@example.com").secret)

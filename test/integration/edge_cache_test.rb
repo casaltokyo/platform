@@ -18,8 +18,20 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_album" => {id: ALBUM},
     "gestio_photo_choice" => {id: ALBUM},
     "private_file" => {id: "none"},
-    "public_file" => {key: "none"}
+    "public_file" => {key: "none"},
+    "page" => {path: "qui-som"},
+    "post" => {slug: "calcotada"},
+    "posts_page" => {page: 2},
+    **[["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
+      text = {"#{kind}_id": ActiveRecord::FixtureSet.identify(name, :string), text_language: "ca"}
+      samples["gestio_#{kind}_text"] = {**text.except(:text_language), language: "ca"}
+      samples["new_gestio_#{kind}_text_block"] = {**text, kind: "text"}
+      samples["gestio_#{kind}_text_editions"] = text
+      samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
+    },
+    "edit_gestio_menu_entry" => {id: ActiveRecord::FixtureSet.identify(:inici, :string)}
   }
+  RICH_TEXT = ActionText::RichText
 
   def self.addresses = SiteAddresses.list(samples: SAMPLES)
 
@@ -28,13 +40,14 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal STORED, response.headers["cache-control"]
-    assert_equal ["t-site"], response.headers["cache-tag"].split(",")
+    assert_equal ["t-site", "t-pg-#{pages(:home).id.last 12}"], response.headers["cache-tag"].split(",")
   end
 
   test "of all addresses, only public pages may be stored, whoever asks" do
     addresses = self.class.addresses
     assert_equal %w[/ /ja], addresses.select(&:public?).map(&:path).first(2)
     assert_empty %w[/entra /ja/entra /compte /ja/compte/claus/nova /gestio /gestio/membres] - addresses.map(&:path)
+    assert_empty %w[/blog /ja/blog/pagina/2 /blog/calcotada /ja/qui-som] - addresses.select(&:public?).map(&:path)
 
     [nil, identities(:carla), members(:anna)].each do |person|
       reset!
@@ -42,7 +55,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       addresses.each do |address|
         get address.path
         assert_equal address.public?, storable?, "#{address.path}: #{response.headers["cache-control"]}"
-        assert_response :success, address.path if address.public?
+        assert_response :success, address.path if address.public? || (person.is_a?(Member) && address.path.start_with?("/gestio") && address.path.exclude?("/none/"))
       end
       # The session was still open at the end.
       get account_path
@@ -353,15 +366,19 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   def without_purge(reads)
     tags = response.headers["cache-tag"].split(",")
     reads.reject { |model, queries|
+      next queries.all? { looks_up_piece?(it) } if model == RICH_TEXT
+
       model.include?(PubliclyShown) && (model.edge_code == EdgeTags::SITE || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up?(model, it) })
     }.keys
   end
 
   # A record that was looked up brings its own tag, and one that was not found has none. The tags of a
-  # piece are those of its owner.
-  def looks_up?(model, query)
-    return query.sql.match?(/ WHERE .*"(\w+_)?id" (=|IN)/) unless model.edge_code
+  # piece are those of its owner, so its owner is enough to find it.
+  def looks_up?(model, query) = finds_one?(model, query) || (!model.edge_code && looks_up_piece?(query))
 
+  def looks_up_piece?(query) = query.sql.match?(/ WHERE .*"(\w+_)?id" (=|IN)/)
+
+  def finds_one?(model, query)
     table = Regexp.escape(model.quoted_table_name)
     query.rows? && query.sql.match?(/\ASELECT #{table}\.\* FROM #{table} WHERE (#{table}\."id" (= \?|IN \([?, ]+\))|.* LIMIT 1)\z/) && query.sql.exclude?("ORDER BY")
   end
@@ -369,7 +386,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   # Each model with its queries.
   def reads_of(models = nil)
     Rails.application.eager_load!
-    models = (models || ApplicationRecord.descendants - [SamplePost, SamplePiece]).index_by(&:table_name)
+    models = (models || ApplicationRecord.descendants.select(&:base_class?) + [RICH_TEXT] - [SamplePost, SamplePiece]).index_by(&:table_name)
     queries = []
     note = ->(event) do
       next if event.payload[:name] == "SCHEMA"

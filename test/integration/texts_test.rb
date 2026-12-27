@@ -1,0 +1,383 @@
+require "test_helper"
+require "support/forgery_protection"
+require "support/query_count"
+
+class TextsTest < ActionDispatch::IntegrationTest
+  include ForgeryProtection
+  include QueryCount
+
+  setup do
+    @page, @post = pages(:about), posts(:calcotada)
+    sign_in members(:anna)
+  end
+
+  test "a new post has a draft, an address made from its title, and nobody sees it" do
+    post gestio_posts_path, params: {edition: {title: "Sant Jordi 2027", language: "ca"}}
+    created = Post.last
+
+    assert_redirected_to gestio_post_text_path(created, "ca")
+    assert_equal "/blog/sant-jordi-2027", created.path
+    follow_redirect!
+    assert_select "h1", "Sant Jordi 2027"
+    assert_select "lexxy-editor", 1
+    get created.path
+    assert_response :not_found
+  end
+
+  test "a new page without a title is refused next to the field" do
+    assert_no_difference -> { Page.count } do
+      post gestio_pages_path, params: {edition: {title: " ", language: "ca"}}
+    end
+    assert_response :unprocessable_content
+    assert_select "#title-errors [role=alert]", "no pot estar en blanc"
+  end
+
+  test "opening the editor of a live text writes nothing" do
+    assert_no_difference(-> { Edition.count }) { get gestio_post_text_path(@post, "ca") }
+
+    assert_select "input[name=title][value='Calçotada']"
+    assert_select "input[name=seen][value='#{editions(:calcotada_ca).mark}']"
+    assert_select "lexxy-editor[value*='Porta un davantal.']"
+  end
+
+  test "saving writes a draft, answers with its new mark, and leaves the web as it was" do
+    save "Calçotada nova", seen: seen_in_editor
+
+    assert_response :success
+    draft = @post.reload.draft_edition("ca")
+    assert_equal draft.mark, response.headers["Text-Mark"]
+    assert_select "turbo-stream[target=text-actions]", /Descarta l'esborrany/
+    assert_equal members(:anna), draft.saved_by
+    get @post.path
+    assert_select "h1", "Calçotada"
+  end
+
+  test "Publica shows on the web what is on the screen, and the version before can come back" do
+    save "Calçotada nova", seen: seen_in_editor, to: gestio_post_text_publication_path(@post, "ca")
+    assert_redirected_to gestio_post_text_path(@post, "ca")
+    follow_redirect!
+    assert_select "[role=status]", "Publicat. A la web es veurà d'aquí a uns segons."
+    get @post.path
+    assert_select "h1", "Calçotada nova"
+
+    get gestio_post_text_editions_path(@post, "ca")
+    assert_equal ["Calçotada nova", "Calçotada"], css_select("main li h2").map(&:text)
+    get gestio_post_text_edition_path(@post, "ca", editions(:calcotada_ca))
+    assert_select "article", /Porta un davantal/
+    post gestio_post_text_edition_return_path(@post, "ca", editions(:calcotada_ca))
+    get @post.path
+    assert_select "h1", "Calçotada"
+  end
+
+  test "every line of the title of the home page is shown" do
+    home = pages(:home)
+    home.save_draft("ca", seen: home.newest_edition("ca").mark, by: members(:anna), title: "Una\nDues\nTres", blocks: []).publish(by: members(:anna))
+    get root_path
+
+    assert_equal "Una Dues Tres", css_select("h1").text.squish
+  end
+
+  test "there is no link to the site while it is off" do
+    get gestio_post_text_path(@post, "ca")
+    assert_select "#text-actions a[href='#{@post.path}']"
+    parts(:public_site).switch_off
+    get gestio_post_text_path(@post, "ca")
+    assert_select "#text-actions"
+    assert_select "#text-actions a[href='#{@post.path}']", count: 0
+  end
+
+  test "Publica without a title saves the rest and says what is missing next to it" do
+    save "", seen: seen_in_editor, to: gestio_post_text_publication_path(@post, "ca")
+
+    assert_response :unprocessable_content
+    assert_select "turbo-stream[target=title-errors]" do
+      assert_includes response.body, "no pot estar en blanc"
+    end
+    assert_equal ["Text nou"], @post.reload.draft_edition("ca").blocks.map { it.body.to_plain_text }
+    assert_equal "Calçotada", @post.live_edition("ca").title
+  end
+
+  test "publishing a post with a date in the future says that it is not seen yet" do
+    @post = posts(:later)
+    save "Encara no", seen: seen_in_editor, to: gestio_post_text_publication_path(@post, "ca")
+    follow_redirect!
+
+    assert_select "[role=status]", "Publicat, però a la web encara no es veu. Més avall diu per què."
+    assert_select "#settings", /Es veurà a partir del 1 de gener de 2126/
+  end
+
+  test "the second member to save is told who saved before, and only the line of the state changes" do
+    seen = seen_in_editor
+    save("De l'Anna", seen:)
+    sign_in members(:bernat)
+    save("Del Bernat", seen:)
+
+    assert_response :conflict
+    assert_select "turbo-stream", 1
+    assert_select "turbo-stream[target=status]", /Anna Prova ha canviat o publicat aquest text/
+    assert_equal "De l'Anna", @post.reload.draft_edition("ca").title
+  end
+
+  test "a session that ended is told without leaving the page, and nothing is saved" do
+    seen = seen_in_editor
+    members(:anna).identity.sessions.destroy_all
+    save("Tard", seen:)
+
+    assert_response :unauthorized
+    assert_select "turbo-stream[target=status]", /la sessió s'ha tancat/
+    assert_nil @post.reload.draft_edition("ca")
+  end
+
+  test "a language without text begins with a copy of the other one" do
+    @post = posts(:only_catalan)
+    get gestio_post_text_path(@post, "ja")
+
+    assert_select "p[role=note]", /Aquí hi ha una còpia del text en Català/
+    assert_select "input[name=title][value='Taller de cuina']"
+    assert_select "lexxy-editor[value*='Cuinem junts.']"
+    fields = css_select("input[name=seen], input[name=translated_from]").to_h { [it["name"], it["value"].to_s] }
+    patch gestio_post_text_path(@post, "ja"), params: {**fields, title: "料理教室"}
+    assert_equal editions(:only_catalan_ca), @post.reload.draft_edition("ja").source
+    assert_not @post.draft_edition("ja").outdated?
+  end
+
+  test "a translation begun from a text that changed meanwhile is behind from the start" do
+    @post = posts(:only_catalan)
+    get gestio_post_text_path(@post, "ja")
+    read = css_select("input[name=translated_from]").first["value"]
+    save "Taller nou", seen: editions(:only_catalan_ca).mark
+    patch gestio_post_text_path(@post, "ja"), params: {seen: "", translated_from: read, title: "料理教室"}
+
+    assert_response :success
+    assert_predicate @post.reload.draft_edition("ja"), :outdated?
+  end
+
+  test "a save repeated by the same screen because its answer was lost is no conflict" do
+    seen = seen_in_editor
+    opened = css_select("input[name=opened]").first["value"]
+    repeat = ->(opened, title) { patch gestio_post_text_path(@post, "ca"), params: {seen:, opened:, title:} }
+    repeat.call opened, "Una"
+    repeat.call opened, "Una i mitja"
+    assert_response :success
+    assert_equal "Una i mitja", @post.reload.draft_edition("ca").title
+
+    repeat.call "another screen", "Altra"
+    assert_response :conflict
+  end
+
+  test "a block whose text is missing is refused, and what is live stays whole" do
+    patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Buida", blocks: {Block.new_id => {kind: "text"}}}
+
+    assert_response :bad_request
+    assert_equal "Calçotada", @post.reload.live_edition("ca").title
+  end
+
+  test "a text that somebody else published is not withdrawn by whoever has not seen it" do
+    seen_in_editor
+    withdraw = css_select("#text-actions button[formaction*=publicacio]").first["formaction"]
+    @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: members(:bernat), title: "Del Bernat", blocks: []).publish(by: members(:bernat))
+    delete withdraw
+
+    assert_response :precondition_failed
+    assert_select "turbo-stream[target=status]", /No s'ha retirat: Bernat Prova/
+    assert_equal "Del Bernat", @post.reload.live_edition("ca").title
+  end
+
+  test "changing one language says that the other is behind, until somebody says that it is not" do
+    save "Calçotada nova", seen: seen_in_editor
+    get gestio_post_text_path(@post, "ja")
+    assert_select "div[role=note]", /El text en Català ha canviat/
+
+    mark = {seen: css_select("input[name=seen]").first["value"], source: css_select("div[role=note] button[name=source]").first["value"]}
+    save "Més nova encara", seen: @post.reload.draft_edition("ca").mark
+    patch gestio_post_text_source_check_path(@post, "ja"), params: mark
+    follow_redirect!
+    assert_select "[role=alert]", /ha tornat a canviar/
+    assert_select "div[role=note]", /El text en Català ha canviat/
+
+    patch gestio_post_text_source_check_path(@post, "ja"), params: {**mark, source: css_select("div[role=note] button[name=source]").first["value"]}
+    follow_redirect!
+    assert_select "div[role=note]", count: 0
+    assert_select "nav a[aria-current=page]", /Publicat\s*\z/
+  end
+
+  test "a draft is given up, and what was live stays" do
+    save "Calçotada nova", seen: seen_in_editor
+    delete gestio_post_text_path(@post, "ca"), params: {seen: "old"}
+    assert_response :conflict
+    delete gestio_post_text_path(@post, "ca"), params: {seen: @post.reload.draft_edition("ca").mark}
+
+    assert_redirected_to gestio_post_text_path(@post, "ca")
+    assert_nil @post.reload.draft_edition("ca")
+    assert_equal "Calçotada", @post.live_edition("ca").title
+  end
+
+  test "giving up the only text of a record leads to the list" do
+    created = Post.create!
+    draft = created.save_draft("ca", seen: nil, by: nil, title: "Sola", blocks: [])
+    delete gestio_post_text_path(created, "ca"), params: {seen: draft.mark}
+
+    assert_redirected_to gestio_posts_path
+  end
+
+  test "the text of the home page is not withdrawn" do
+    delete gestio_page_text_publication_path(pages(:home), "ca")
+    follow_redirect!
+
+    assert_select "[role=alert]", /pàgina d'inici/
+    assert pages(:home).live_edition("ca")
+  end
+
+  test "a page called like a part of the application gets an address with a number" do
+    post gestio_pages_path, params: {edition: {title: "Activitats", language: "ca"}}
+
+    assert_equal "/activitats-2", Page.last.path
+  end
+
+  test "the list shows fifty, first those without a date" do
+    drafts = Array.new(51) { Post.create! }
+    get gestio_posts_path
+    assert_select "main ul > li h2", 50
+    get gestio_posts_path(page: 2)
+    assert_select "main ul > li h2", Post.count - 50
+    assert_select "main ul > li a[href='#{gestio_post_text_path(@post, "ca")}']"
+    assert_select "main ul > li a[href^='#{gestio_post_path(drafts.first)}/']"
+  end
+
+  test "whoever signs in again gets a new token for the page that stayed open" do
+    protect_from_forgery do
+      save "Tard", seen: ""
+      assert_response :forbidden
+      token = response.headers["X-CSRF-Token"]
+      patch gestio_post_text_path(@post, "ca"), params: {seen: editions(:calcotada_ca).mark, title: "A temps"}, headers: {"X-CSRF-Token" => token}
+      assert_response :success
+    end
+    assert_equal "A temps", @post.reload.draft_edition("ca").title
+  end
+
+  test "a text withdrawn from one language leaves the other at its address" do
+    delete gestio_post_text_publication_path(@post, "ja", live: @post.live_edition("ja").mark)
+    get "/ja#{@post.path}"
+
+    assert_select "h1", "Calçotada"
+  end
+
+  test "a page moves, and an address that leads elsewhere asks first" do
+    patch gestio_page_path(@page), params: {path: "nosaltres", text_language: "ca"}
+    assert_redirected_to gestio_page_text_path(@page, "ca")
+    assert_equal "/nosaltres", @page.reload.path
+
+    other = Page.create!
+    other.save_draft("ca", seen: nil, by: nil, title: "Una altra", blocks: [])
+    patch gestio_page_path(other), params: {path: "qui-som", text_language: "ca"}
+    assert_response :unprocessable_content
+    assert_select "#path-errors", /\/qui-som ara porta a «Qui som\?»/
+    assert_select "input[name=take]"
+    patch gestio_page_path(other), params: {path: "qui-som", take: "1", text_language: "ca"}
+    assert_equal "/qui-som", other.reload.path
+  end
+
+  test "the date and the author of a post change together with its address, or none does" do
+    patch gestio_post_path(@post), params: {path: "../entra", record: {author: "Un altre", published_at: "2026-03-01T10:00"}}
+    assert_response :unprocessable_content
+    assert_equal "Anna Prova", @post.reload.author
+
+    patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "Un altre", published_at: "2026-03-01T10:00"}}
+    assert_equal ["Un altre", Time.zone.local(2026, 3, 1, 10)], [@post.reload.author, @post.published_at]
+
+    patch gestio_post_path(@post), params: {path: "calcotada", record: {published_at: ""}}
+    assert_select "#published-at-errors", /no pot estar en blanc/
+  end
+
+  test "a short address is added and taken away, and one that is taken is refused" do
+    post gestio_page_short_addresses_path(@page), params: {short_path: "/junta", text_language: "ca"}
+    get "/junta"
+    assert_redirected_to "/qui-som"
+
+    post gestio_page_short_addresses_path(@page), params: {short_path: "/calcotada2026", text_language: "ca"}
+    assert_response :unprocessable_content
+    assert_select "#short-path-errors", /\/calcotada2026 ara porta a «Calçotada»/
+    assert_select "#path-errors [role=alert]", count: 0
+
+    delete gestio_page_short_address_path(@page, @page.addresses.short.sole, text_language: "ca")
+    get "/junta"
+    assert_response :not_found
+  end
+
+  test "a page is hidden and shown again" do
+    delete gestio_page_visibility_path(@page)
+    get "/qui-som"
+    assert_response :not_found
+    post gestio_page_visibility_path(@page)
+    get "/qui-som"
+    assert_response :success
+  end
+
+  test "the home page cannot be hidden" do
+    delete gestio_page_visibility_path(pages(:home))
+    follow_redirect!
+
+    assert_select "[role=alert]", /pàgina d'inici/
+    get "/"
+    assert_response :success
+  end
+
+  test "a page that the menu needs is not deleted, and says why" do
+    delete gestio_page_path(@page)
+    follow_redirect!
+    assert_select "[role=alert]", /el menú o el peu hi porten/
+
+    delete gestio_post_path(@post)
+    assert_redirected_to gestio_posts_path
+    assert_equal "«Calçotada» s'ha esborrat.", flash[:notice]
+    assert_not Post.exists?(@post.id)
+  end
+
+  test "Duplica opens the copy" do
+    post gestio_post_duplicate_path(@post)
+    follow_redirect!
+
+    assert_select "[role=status]", /S'ha fet una còpia/
+    assert_select "input[name=path][value='calcotada-2']"
+  end
+
+  test "the lists of the workspace ask the database the same for few records and for many" do
+    get gestio_posts_path
+    assert_select "main ul > li h2", Post.count
+    many = queries { get gestio_posts_path }
+    Post.where.not(id: [@post.id, posts(:later).id]).destroy_all
+
+    assert_equal queries { get gestio_posts_path }, many
+  end
+
+  test "a kind of block that does not exist is refused" do
+    path = new_gestio_post_text_block_path(@post, "ca", kind: "text")
+    get path
+    assert_select "turbo-stream[target=blocks] template"
+
+    get path.sub(/text\z/, "edition")
+    assert_response :not_found
+  end
+
+  test "a participant and a visitor find nothing here" do
+    [identities(:carla), nil].each do |person|
+      reset!
+      sign_in person if person
+      get gestio_post_text_path(@post, "ca")
+      assert_response person ? :not_found : :see_other
+      delete gestio_post_path(@post)
+      assert Post.exists?(@post.id)
+    end
+  end
+
+  private
+
+  def seen_in_editor
+    get gestio_post_text_path(@post, "ca")
+    css_select("input[name=seen]").first["value"]
+  end
+
+  def save(title, seen:, to: gestio_post_text_path(@post, "ca"))
+    patch to, params: {seen:, title:, blocks: {Block.new_id => {kind: "text", body: "<p>Text nou</p>"}}}
+  end
+end

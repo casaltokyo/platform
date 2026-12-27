@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_190200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -58,6 +58,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "addresses", id: :string, force: :cascade do |t|
+    t.string "path", null: false
+    t.string "kind", null: false
+    t.string "owner_type"
+    t.string "owner_id"
+    t.string "place"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_addresses_on_owner"
+    t.index ["owner_type", "owner_id"], name: "index_current_addresses_on_owner", unique: true, where: "kind = 'current'"
+    t.index ["path"], name: "index_addresses_on_path", unique: true
+  end
+
   create_table "albums", id: :string, force: :cascade do |t|
     t.string "name", null: false
     t.boolean "test_data", default: false, null: false
@@ -76,6 +89,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["created_at"], name: "index_assistant_calls_on_created_at"
+  end
+
+  create_table "blocks", id: :string, force: :cascade do |t|
+    t.string "edition_id", null: false
+    t.string "type", null: false
+    t.integer "position", null: false
+    t.boolean "hidden", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["edition_id", "position"], name: "index_blocks_on_edition_id_and_position"
   end
 
   create_table "board_notices", id: :string, force: :cascade do |t|
@@ -107,6 +130,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["state", "due_at"], name: "index_edge_requests_on_state_and_due_at"
+  end
+
+  create_table "editions", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "language", null: false
+    t.string "state", default: "draft", null: false
+    t.string "title"
+    t.integer "version", default: 0, null: false
+    t.string "source_id"
+    t.integer "source_version"
+    t.string "saved_by_id"
+    t.string "save_attempt"
+    t.string "published_by_id"
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id", "language"], name: "index_draft_editions_on_owner_and_language", unique: true, where: "state = 'draft'"
+    t.index ["owner_type", "owner_id", "language"], name: "index_live_editions_on_owner_and_language", unique: true, where: "state = 'live'"
+    t.index ["owner_type", "owner_id"], name: "index_editions_on_owner"
+    t.index ["published_by_id"], name: "index_editions_on_published_by_id"
+    t.index ["saved_by_id"], name: "index_editions_on_saved_by_id"
+    t.index ["source_id"], name: "index_editions_on_source_id"
   end
 
   create_table "glossary_entries", id: :string, force: :cascade do |t|
@@ -157,6 +203,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
     t.index ["added_by_id"], name: "index_members_on_added_by_id"
     t.index ["identity_id"], name: "index_current_members_on_identity", unique: true, where: "removed_at IS NULL"
     t.index ["removed_by_id"], name: "index_members_on_removed_by_id"
+  end
+
+  create_table "menu_entries", id: :string, force: :cascade do |t|
+    t.string "area", null: false
+    t.string "parent_id"
+    t.integer "position", null: false
+    t.string "name_ca", null: false
+    t.string "name_ja", null: false
+    t.string "link"
+    t.datetime "reachable_from"
+    t.datetime "hidden_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["parent_id"], name: "index_menu_entries_on_parent_id"
+  end
+
+  create_table "pages", id: :string, force: :cascade do |t|
+    t.string "purpose"
+    t.datetime "hidden_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purpose"], name: "index_pages_on_purpose", unique: true
   end
 
   create_table "parts", id: :string, force: :cascade do |t|
@@ -234,6 +303,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
     t.index ["state", "due_at"], name: "index_photos_on_state_and_due_at"
   end
 
+  create_table "posts", id: :string, force: :cascade do |t|
+    t.string "author"
+    t.datetime "published_at"
+    t.datetime "hidden_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["published_at"], name: "index_posts_on_published_at"
+  end
+
   create_table "proposals", id: :string, force: :cascade do |t|
     t.string "record_type", null: false
     t.string "record_id", null: false
@@ -298,9 +377,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
   add_foreign_key "access_codes", "identities"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "blocks", "editions"
+  add_foreign_key "editions", "editions", column: "source_id"
+  add_foreign_key "editions", "members", column: "published_by_id"
+  add_foreign_key "editions", "members", column: "saved_by_id"
   add_foreign_key "members", "identities"
   add_foreign_key "members", "members", column: "added_by_id"
   add_foreign_key "members", "members", column: "removed_by_id"
+  add_foreign_key "menu_entries", "menu_entries", column: "parent_id"
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"

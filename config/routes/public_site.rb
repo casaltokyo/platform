@@ -1,5 +1,40 @@
 part :public_site do
-  scope "(:locale)", locale: /ja/ do
-    root "public/home#show"
+  scope "(:locale)", locale: /ja/, format: false do
+    root "public/pages#show"
+
+    get "blog", to: "public/posts#index", as: :posts
+    # The first page has one address, without a number.
+    get "blog/pagina/:page", to: "public/posts#index", as: :posts_page, page: /[2-9]|[1-9]\d{1,3}/
+    get "blog/:slug", to: "public/posts#show", as: :post
+  end
+end
+
+namespace :gestio do
+  # For every record with texts in each language. The controllers find it by the parameter in front:
+  # page_id, post_id.
+  concern :with_texts do
+    resource :duplicate, path: "duplicat", only: :create
+    resource :visibility, path: "visibilitat", only: %i[create destroy]
+    resources :short_addresses, path: "adreces-curtes", only: %i[create destroy]
+    resources :texts, path: "textos", only: %i[show update destroy], param: :language, language: Regexp.union(Edition::LANGUAGES) do
+      scope module: :texts do
+        resource :publication, path: "publicacio", only: %i[update destroy]
+        resource :source_check, path: "revisio", only: :update
+        resources :blocks, path: "blocs", path_names: {new: "nou/:kind"}, only: :new, constraints: {kind: Regexp.union(Block::KINDS)}
+        resources :editions, path: "versions", only: %i[index show] do
+          resource :return, path: "tornada", only: :create
+        end
+      end
+    end
+  end
+
+  with_options only: %i[index create update destroy], concerns: :with_texts do
+    resources :pages, path: "pagines"
+    resources :posts, path: "noticies"
+  end
+
+  resources :menu_entries, path: "menu", path_names: {new: "nova", edit: "canvis"}, except: :show do
+    resource :position, path: "lloc", only: :update, module: :menu_entries
+    resource :visibility, path: "visibilitat", only: %i[create destroy], module: :menu_entries
   end
 end

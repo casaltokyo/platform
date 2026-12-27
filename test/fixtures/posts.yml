@@ -1,0 +1,15 @@
+# In both languages, and the newest of those that can be seen.
+calcotada:
+  author: Anna Prova
+  published_at: 2026-02-01 12:00
+only_catalan:
+  published_at: 2026-01-20 12:00
+only_japanese:
+  published_at: 2026-01-10 12:00
+later:
+  published_at: 2126-01-01 12:00
+# Enough for a second page of the list.
+<% 12.times do |number| %>
+meeting_<%= number %>:
+  published_at: 2025-<%= number + 1 %>-15 12:00
+<% end %>

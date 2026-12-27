@@ -1,0 +1,225 @@
+ca:
+  gestio:
+    menu:
+      menu_entries: Menú
+      pages: Pàgines
+      posts: Notícies
+    refusals:
+      in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
+      needed: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
+      address:
+        home: La pàgina d'inici no pot canviar d'adreça.
+        invalid: "Fes servir només lletres sense accents, xifres i guions, com ara «calcotada-2027»."
+        leads_elsewhere: "%{path} ara porta a «%{name}»."
+        taken: "%{path} ja és l'adreça de «%{name}». Tria'n una altra."
+        used_by_application: "%{path} no es pot fer servir: la web ja la necessita per a una altra cosa. Tria'n una altra."
+    records:
+      deleted: "«%{name}» s'ha esborrat."
+      saved: Desat.
+      untitled: Sense títol
+      states:
+        hidden: Amagada
+        not_published: No es veu
+        scheduled: "Es veurà a partir del %{time}"
+      pages:
+        title: Pàgines
+        create: Crea la pàgina
+        new_title: Títol d'una pàgina nova
+        none: Encara no hi ha cap pàgina.
+      posts:
+        title: Notícies
+        create: Crea la notícia
+        new_title: Títol d'una notícia nova
+        none: Encara no hi ha cap notícia.
+    duplicates:
+      create:
+        made: S'ha fet una còpia. És aquesta, i encara no la veu ningú.
+    visibilities:
+      create:
+        done: Ja no està amagada.
+      destroy:
+        done: S'ha amagat. A la web, la seva adreça ja no es troba.
+    short_addresses:
+      create:
+        added: Adreça afegida.
+      destroy:
+        removed: Adreça treta.
+    texts:
+      back: Torna al text
+      language: Idioma
+      languages:
+        ca: Català
+        ja: Japonès
+      states:
+        draft: Esborrany
+        live: Publicat
+        missing: No hi ha text
+        none_live: Sense publicar
+        outdated: Endarrerit
+      status:
+        draft: "Esborrany desat el %{time}. A la web encara no es veu."
+        live: "Publicat el %{time}."
+      refused:
+        changed: "No s'ha retirat: %{name} ha canviat o publicat aquest text mentre el tenies obert. Mira la versió nova abans de retirar-la."
+        conflict: "No s'ha desat: %{name} ha canviat o publicat aquest text mentre l'escrivies. El que has escrit continua en aquesta pantalla. Obre la versió nova en una altra pestanya i copia-hi el que hi falti."
+        open: Obre la versió nova
+        sign_in: Entra
+        signed_out: "No s'ha desat: la sessió s'ha tancat. Deixa aquesta pestanya oberta, entra en una altra, i torna aquí."
+        somebody: algú
+      show:
+        add:
+          text: Afegeix un text
+        failed: "No s'ha pogut desar. Ho tornarem a provar d'aquí a uns segons. No tanquis aquesta pestanya. Si continua passant, copia el text en un document."
+        leave_anyway: Hi ha canvis que no s'han desat i es perdran. Vols sortir igualment?
+        outdated: "El text en %{language} ha canviat des que es va fer aquest. Compara'ls i posa'l al dia."
+        publish: Publica
+        publishing: S'està publicant…
+        save: Desa l'esborrany
+        saving: S'està desant…
+        title: Títol
+        to_translate: "Encara no hi ha text en aquest idioma. Aquí hi ha una còpia del text en %{language}: tradueix-la al damunt."
+        undone: No s'ha pogut fer. El text està desat. Torna-ho a provar.
+        up_to_date: Ja està al dia
+      actions:
+        confirm_discard: "Vols descartar l'esborrany en %{language}? El que està publicat no canvia. L'esborrany no es podrà recuperar."
+        confirm_withdrawal: "Vols retirar de la web el text en %{language}? El trobaràs a les versions anteriors."
+        discard: Descarta l'esborrany
+        editions: Versions anteriors
+        open: Mira-ho a la web
+        withdraw: Retira de la web
+      settings:
+        add: Afegeix
+        author: Autor
+        confirm_deletion: "Vols esborrar «%{name}» i totes les seves versions? No es podrà recuperar. Si només vols que no es vegi, amaga-la."
+        confirm_removal: "Vols treure %{path}? Els cartells i enllaços que la fan servir deixaran de funcionar."
+        delete: Esborra
+        duplicate: Duplica
+        hide: Amaga
+        home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
+        new_short_address: Una adreça curta nova
+        path: Adreça
+        path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
+        published_at: Data de publicació
+        published_at_help: Amb una data futura, la notícia no es veu fins llavors, encara que la publiquis avui. Hora de Tòquio.
+        remove: Treu
+        save: Desa
+        short_addresses: Adreces curtes
+        short_addresses_help: Per a cartells i missatges. Porten a aquesta pàgina.
+        show: Torna-la a mostrar
+        take: Fes-la servir aquí igualment. Deixarà de portar allà on porta ara.
+        title:
+          page: La pàgina
+          post: La notícia
+      publications:
+        update:
+          published: Publicat. A la web es veurà d'aquí a uns segons.
+          published_unseen: Publicat, però a la web encara no es veu. Més avall diu per què.
+        destroy:
+          withdrawn: El text s'ha retirat de la web.
+      source_checks:
+        update:
+          changed_again: "L'altre text ha tornat a canviar. Compara'ls abans de marcar aquest com a posat al dia."
+          done: Marcat com a posat al dia.
+      editions:
+        index:
+          title: "Versions de «%{name}» en %{language}"
+          live: és la que es veu ara
+          published: "Publicada el %{time}"
+          published_by: "Publicada el %{time} per %{name}"
+        show:
+          title: "Versió del %{time}"
+          archived: Aquesta versió ja no es veu a la web.
+          confirm: Vols tornar a publicar aquesta versió? Substituirà la que es veu ara, que quedarà guardada a les versions anteriors.
+          live: És la que es veu ara a la web.
+          return: Torna a aquesta versió
+      returns:
+        create:
+          done: S'ha tornat a publicar aquella versió. Si hi havia un esborrany, continua igual.
+      destroy:
+        done: S'ha descartat l'esborrany.
+    blocks:
+      delete: Esborra
+      deleted: S'ha esborrat aquest bloc.
+      down: Baixa el bloc
+      hidden: Amagat
+      undo: Desfés
+      up: Puja el bloc
+      kinds:
+        text: Text
+      table_tools:
+        column: columna
+        columns: columnes
+        delete_column: Treu la columna
+        delete_row: Treu la fila
+        delete_table: Esborra la taula
+        insert_column_after: Afegeix una columna després
+        insert_column_before: Afegeix una columna abans
+        insert_row_after: Afegeix una fila a sota
+        insert_row_before: Afegeix una fila a sobre
+        row: fila
+        rows: files
+        toggle_column: Columna de títols, sí o no
+        toggle_row: Fila de títols, sí o no
+      toolbar:
+        bold: Negreta
+        divider: Línia
+        heading: Títol
+        italic: Cursiva
+        link: Enllaç
+        link_address: Adreça de l'enllaç
+        link_help: Una adreça sencera, com https://example.com, o d'aquesta web, com /contacte
+        name: Format del text
+        ordered_list: "1. Llista"
+        paragraph: Normal
+        quote: Cita
+        redo: Refés
+        remove_link: Treu l'enllaç
+        set_link: Posa l'enllaç
+        subheading: Subtítol
+        table: Taula
+        underline: Subratllat
+        undo: Desfés
+        unordered_list: "• Llista"
+    menu_entries:
+      saved: "«%{name}» s'ha desat."
+      areas:
+        footer: Peu, a l'esquerra
+        legal: Peu, a baix
+        menu: Menú
+        social: Xarxes socials
+      index:
+        title: Menú i peu
+        add: Afegeix un enllaç
+        intro: "Són els enllaços de dalt i de baix de cada pàgina. Els que porten a una pàgina que encara no es veu surten sense enllaç."
+      entry:
+        add_below: "Afegeix un enllaç dins de «%{name}»"
+        confirm: "Vols treure «%{name}»? La pàgina continua existint."
+        confirm_with_entries: "Vols treure «%{name}» i tots els enllaços que té a dins? Les pàgines continuen existint."
+        delete: Treu
+        down: "Baixa «%{name}»"
+        edit: Canvia
+        edit_name: "Canvia «%{name}»"
+        hidden: amagat
+        hide: Amaga
+        no_link: Sense enllaç
+        no_page: la pàgina encara no es veu
+        show: Mostra
+        up: "Puja «%{name}»"
+      form:
+        below: "Dins de «%{name}»."
+        cancel: Deixa-ho estar
+        link: On porta
+        lists: Llistes
+        name_ca: Nom en català
+        name_ja: Nom en japonès
+        nowhere: Enlloc
+        other_link: O bé una altra adreça
+        other_link_help: Si l'omples, compta aquesta i no la de la llista.
+        pages: Pàgines
+        save: Desa
+      new:
+        title: Un enllaç nou
+      edit:
+        title: Canvia l'enllaç
+      destroy:
+        deleted: "«%{name}» s'ha tret."

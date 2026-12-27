@@ -1,0 +1,16 @@
+<% existing = {"/" => "2025-01-01", "/qui-som" => "2025-01-01"} %>
+<% add = ->(area, entries, parent) { entries.each.with_index(1) do |entry, position| %>
+<% label = [parent, entry["ca"]].compact.join(" ").parameterize(separator: "_") %>
+<%= area == "menu" ? label : "#{area}_#{label}" %>:
+  area: <%= area %>
+  position: <%= position %>
+  link: <%= entry["link"].to_json %>
+  name_ca: <%= entry["ca"].to_json %>
+  name_ja: <%= entry["ja"].to_json %>
+  reachable_from: <%= existing[entry["link"]] %>
+<% if parent %>
+  parent: <%= parent %>
+<% end %>
+<% add.call(area, entry.fetch("entries", []), label) %>
+<% end } %>
+<% FirstContent.texts.slice("menu", "footer", "legal", "social").each { |area, entries| add.call(area, entries, nil) } %>

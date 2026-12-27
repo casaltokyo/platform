@@ -1,0 +1,38 @@
+# What a new site begins with. It is written once, when the home page does not exist yet, and from then
+# on the board changes it in the workspace. A page that does not exist yet has its place in the menu.
+home:
+  ca: |
+    La comunitat catalana
+    a Tòquio
+  ja: |
+    カザル
+    東京カタルーニャ会
+
+menu:
+  - { link: /, ca: Inici, ja: ホーム }
+  - { link: /classes-de-catala, ca: Classes de català, ja: カタルーニャ語コース }
+  - ca: Patufets
+    ja: 子供のカザル
+    entries:
+      - { link: /patufets, ca: Qui som?, ja: 子供のカザルとは？ }
+      - { link: /patufets/programacio, ca: Programació, ja: プログラム }
+      - { link: /patufets/arxiu, ca: Arxiu Patufets, ja: 過去のセッション }
+      - { link: /patufets/reserva, ca: Reserva i pagament, ja: 予約と支払い }
+  - { link: /contacte, ca: Contacte, ja: 連絡先 }
+  - { link: /donatius, ca: Donatius, ja: 寄付 }
+  - { link: /activitats, ca: Activitats, ja: イベント }
+  - { link: /blog, ca: Notícies, ja: お知らせ }
+
+footer:
+  - { link: /qui-som, ca: Qui som?, ja: 私たちについて }
+
+legal:
+  - { link: /privacitat, ca: Política de privacitat, ja: プライバシーポリシー }
+  - { link: /avis-legal, ca: Avís legal de venda en línia, ja: 特定商取引法に基づく表記 }
+  - { link: /devolucions, ca: Cancel·lacions i devolucions, ja: キャンセルと返金について }
+  - { link: /fotos-de-les-activitats, ca: Fotos de les activitats, ja: 写真の撮影と掲載について }
+
+social:
+  - { link: "https://www.instagram.com/casaltokyo", ca: Instagram, ja: Instagram }
+  - { link: "https://x.com/casaltokyo", ca: X, ja: X }
+  - { link: "https://www.facebook.com/casaltokyo", ca: Facebook, ja: Facebook }

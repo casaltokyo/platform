@@ -1,0 +1,69 @@
+<%# locals: () -%>
+<%= turbo_frame_tag "settings", class: "mt-10 block border-t border-line pt-6" do %>
+  <h2 class="mb-4 text-xl font-bold"><%= t ".title.#{@record.model_name.param_key}" %></h2>
+  <% if turbo_frame_request? && notice %>
+    <p role="status" class="mb-4 bg-green-100 px-4 py-3 text-green-900"><%= notice %></p>
+  <% end %>
+  <% if (state = record_state(@record)) %>
+    <p class="mb-4"><%= state %></p>
+  <% end %>
+
+  <%= form_with url: url_for([:gestio, @record]), method: :patch, class: "flex flex-col gap-4 sm:max-w-xl" do |form| %>
+    <%= hidden_field_tag :text_language, language, id: nil %>
+    <% if @record.home? %>
+      <p class="text-quiet"><%= t ".home" %></p>
+    <% else %>
+      <div>
+        <%= form.label :path, t(".path"), class: "mb-1 block font-bold" %>
+        <div class="flex items-center gap-1">
+          <span class="text-quiet"><%= @record.folder %>/</span>
+          <%= form.text_field :path, value: (params[:path] || @record.path&.delete_prefix("#{@record.folder}/")), required: true, autocomplete: "off", autocapitalize: "off", spellcheck: false, class: "field", aria: { describedby: "path-errors path-help" } %>
+        </div>
+        <%= render "gestio/texts/errors", id: "path-errors", messages: params[:path] ? @record.errors[:path] : [] %>
+        <% if params[:path] && @record.errors.of_kind?(:path, :leads_elsewhere) %>
+          <label class="mt-2 flex items-center gap-2"><%= form.check_box :take, class: "size-5" %> <%= t ".take" %></label>
+        <% end %>
+        <p id="path-help" class="mt-1 text-sm text-quiet"><%= t ".path_help" %></p>
+      </div>
+    <% end %>
+    <%= render "gestio/#{@record.model_name.plural}/settings_fields", form: %>
+    <% unless @record.home? %>
+      <%= form.submit t(".save"), class: "button-quiet self-start" %>
+    <% end %>
+  <% end %>
+
+  <h3 class="mt-8 mb-2 font-bold"><%= t ".short_addresses" %></h3>
+  <p class="mb-3 text-sm text-quiet"><%= t ".short_addresses_help" %></p>
+  <% short = @record.addresses.short.order(:path).to_a %>
+  <% if short.any? %>
+    <ul class="mb-3 divide-y divide-line border border-line sm:max-w-xl">
+      <% short.each do |address| %>
+        <li class="flex items-center justify-between gap-4 px-4 py-2">
+          <span class="wrap-anywhere"><%= address.path %></span>
+          <%= gestio_button_to t(".remove"), polymorphic_path([:gestio, @record, :short_address], id: address, text_language: language), method: :delete,
+                form: { data: { turbo_confirm: t(".confirm_removal", path: address.path) } } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with url: polymorphic_path([:gestio, @record, :short_addresses], text_language: language), class: "flex flex-wrap items-end gap-2" do |form| %>
+    <div>
+      <%= form.label :short_path, t(".new_short_address"), class: "mb-1 block font-bold" %>
+      <%= form.text_field :short_path, value: @short_path, required: true, placeholder: "/calcotada", autocomplete: "off", autocapitalize: "off", spellcheck: false, class: "field", aria: { describedby: "short-path-errors" } %>
+      <%= render "gestio/texts/errors", id: "short-path-errors", messages: @short_path ? @record.errors[:path] : [] %>
+    </div>
+    <%= form.submit t(".add"), class: "button-quiet" %>
+  <% end %>
+
+  <div class="mt-8 flex flex-wrap gap-2">
+    <%= gestio_button_to t(".duplicate"), polymorphic_path([:gestio, @record, :duplicate]), form: { data: { turbo_frame: "_top" } } %>
+    <% unless @record.home? %>
+      <% if @record.hidden_at %>
+        <%= gestio_button_to t(".show"), polymorphic_path([:gestio, @record, :visibility], text_language: language), form: { data: { turbo_frame: "_top" } } %>
+      <% else %>
+        <%= gestio_button_to t(".hide"), polymorphic_path([:gestio, @record, :visibility], text_language: language), method: :delete, form: { data: { turbo_frame: "_top" } } %>
+      <% end %>
+      <%= gestio_button_to t(".delete"), url_for([:gestio, @record]), method: :delete, form: { data: { turbo_frame: "_top", turbo_confirm: t(".confirm_deletion", name: record_name(@record)) } } %>
+    <% end %>
+  </div>
+<% end %>

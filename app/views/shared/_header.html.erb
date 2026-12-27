@@ -1,7 +1,7 @@
 <header data-controller="menu" data-action="resize@window->menu#closeWhenWide turbo:before-cache@document->menu#close" class="bg-white">
   <div class="relative mx-auto flex h-18 max-w-site items-start justify-center wide:h-27.5 wide:justify-between">
     <%# Without an address while the public site is off: people sign in before it opens. %>
-    <%= tag.a href: (address_in(I18n.locale, SiteMenu::HOME.path) if SiteMenu::HOME.page?), class: "block" do %>
+    <%= tag.a href: (address_in(I18n.locale, "/") if part_on?(:public_site)), class: "block" do %>
       <%= image_tag "logo.svg", alt: t("public.name"), width: 196, height: 98, class: "h-18 w-auto wide:h-24.5" %>
     <% end %>
 
@@ -11,12 +11,12 @@
 
     <nav aria-label="<%= t "public.header.menu" %>" class="hidden items-center gap-6 pt-1 wide:flex">
       <ul class="flex gap-6 font-bold text-quiet uppercase">
-        <% SiteMenu::MAIN.each do |entry| %>
-          <% if entry.entries.any? %>
+        <% menu(:menu).each do |entry| %>
+          <% if entry.shown_entries.any? %>
             <li class="relative" data-controller="disclosure" data-action="pointerenter->disclosure#enter pointerleave->disclosure#leave keydown.esc@window->disclosure#dismiss focusout->disclosure#closeUnfocused pointerdown@window->disclosure#closeOutside turbo:before-cache@document->disclosure#close">
-              <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" class="<%= class_names "peer cursor-pointer py-2 font-bold uppercase hover:text-black", "text-black": open_page?(entry) %>"><%= t entry.name, scope: "public.menu" %></button>
+              <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" class="<%= class_names "peer cursor-pointer py-2 font-bold uppercase hover:text-black", "text-black": open_below?(entry) %>"><%= entry.name %></button>
               <ul class="absolute top-full left-1/2 z-10 hidden -translate-x-1/2 bg-white px-3 py-1 text-center whitespace-nowrap normal-case shadow-[0_0_4px_rgb(0_0_0/0.6)] peer-aria-expanded:block">
-                <% entry.entries.each do |page| %>
+                <% entry.list.each do |page| %>
                   <li><%= menu_link page, class: "block py-1 hover:text-black aria-[current=page]:text-black" %></li>
                 <% end %>
               </ul>
@@ -41,15 +41,15 @@
 
       <nav aria-label="<%= t "public.header.menu" %>">
         <ul class="pl-6 text-xl uppercase">
-          <% SiteMenu::MAIN.each do |entry| %>
-            <% if entry.entries.any? %>
-              <li data-controller="disclosure" data-disclosure-open-value="<%= open_page? entry %>">
+          <% menu(:menu).each do |entry| %>
+            <% if entry.shown_entries.any? %>
+              <li data-controller="disclosure" data-disclosure-open-value="<%= open_below? entry %>">
                 <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" class="group peer flex w-full cursor-pointer items-center justify-between py-5 uppercase">
-                  <%= t entry.name, scope: "public.menu" %>
+                  <%= entry.name %>
                   <%= render "shared/arrow" %>
                 </button>
                 <ul class="hidden pl-5 normal-case peer-aria-expanded:block">
-                  <% entry.entries.each do |page| %>
+                  <% entry.list.each do |page| %>
                     <li><%= menu_link page, class: "block py-5 aria-[current=page]:text-burgundy" %></li>
                   <% end %>
                 </ul>

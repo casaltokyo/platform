@@ -1,0 +1,24 @@
+module TextsHelper
+  def text_states(record, language)
+    draft, live = record.draft_edition(language), record.current_editions.find { it.live? && it.language == language }
+    states = [(live ? "live" : "none_live"), ("draft" if draft), ("outdated" if (draft || live)&.outdated?)].compact
+    states = ["missing"] unless draft || live
+    states.map { t it, scope: "gestio.texts.states" }.join(" · ")
+  end
+
+  def language_name(language) = t(language, scope: "gestio.texts.languages")
+
+  def record_name(record) = record.name || t("gestio.records.untitled")
+
+  def record_state(record)
+    return t("gestio.records.states.hidden") if record.hidden_at
+    return t("gestio.records.states.not_published") unless record.visible_from
+
+    t("gestio.records.states.scheduled", time: l(record.visible_from, format: :long)) if record.visible_from.future?
+  end
+
+  def places_for_menu
+    pages = Page.includes(:current_address, :current_editions).filter_map { [record_name(it), it.path] if it.path }.sort
+    {t("gestio.menu_entries.form.pages") => pages, t("gestio.menu_entries.form.lists") => [[t("gestio.menu.posts"), posts_path(locale: nil)]]}
+  end
+end

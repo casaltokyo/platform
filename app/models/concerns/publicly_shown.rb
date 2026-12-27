@@ -39,14 +39,20 @@ module PubliclyShown
       raise "#{name} is shown in public pages and does not say how: see PubliclyShown" unless edge_code
       (edge_code == EdgeTags::SITE) ? EdgeTags::SITE : "#{edge_code}-#{suffix}"
     end
+
+    # The end of the identifier is its random part. Two records with the same one would only cause a
+    # purge too many.
+    def edge_tag_of(id) = edge_tag(id.last(12))
   end
 
-  # The end of the identifier is its random part. Two records with the same one would only cause a
-  # purge too many. A model shown only as a piece of another overrides this with the tags of that one,
+  # A model shown only as a piece of another overrides this with the tags of that one,
   # and has no shown_as.
-  def edge_tags = [self.class.edge_tag(id.last(12))]
+  def edge_tags = [self.class.edge_tag_of(id)]
+
+  # The pages that show the record, and those with a list of its kind.
+  def purge_tags = edge_tags | (edge_code ? [self.class.edge_tag("list")] : [])
 
   private
 
-  def purge_from_edge = EdgePurge.ask(edge_tags | (edge_code ? [self.class.edge_tag("list")] : []))
+  def purge_from_edge = EdgePurge.ask(purge_tags)
 end

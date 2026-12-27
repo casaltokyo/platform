@@ -1,0 +1,8 @@
+<%# locals: (edition:) -%>
+<div id="status">
+  <% if edition&.draft? %>
+    <p class="text-quiet"><%= t "gestio.texts.status.draft", time: l(edition.updated_at, format: :short) %></p>
+  <% elsif edition %>
+    <p class="text-quiet"><%= t "gestio.texts.status.live", time: l(edition.published_at, format: :short) %></p>
+  <% end %>
+</div>
