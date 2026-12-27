@@ -141,6 +141,7 @@ ca:
         not_next: "No s'ha fet: l'activitat ja és en una altra fase. Mira com està ara."
         of_free: Aquest tipus d'activitat no té preu. Esborra els preus o canvia el tipus.
         only_translation: "No s'ha fet: només hi ha la traducció, i encara és un esborrany. Llegeix-la, publica-la i torna-ho a provar."
+        recap_published: "no pot ser en el futur, perquè ja se n'ha publicat el resum. Per repetir l'activitat, duplica-la."
         text_changed: "No s'ha fet: algú ha canviat el text mentrestant. Aquí el tens com està ara: llegeix-lo i torna-ho a provar."
         text_unfinished: "No s'ha publicat: al text li falta el títol o alguna altra cosa. Prem «Publica» a sota del text per veure què és."
       states:
