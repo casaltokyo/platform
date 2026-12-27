@@ -19,6 +19,7 @@ class Open::BookingsController < Open::BaseController
     begin_booking
     return back_to_places(alert: @booking.errors.generate_message(:base, :nobody)) if @booking.pieces.none?
 
+    flash.now[:alert] = not_on_offer if taken_off_meanwhile?
     if (begun = Booking.begun_in(browser, activity: @activity))
       @booking.repeat_answers begun
     elsif (contact = Current.identity&.contact)
@@ -28,7 +29,7 @@ class Open::BookingsController < Open::BaseController
 
   def create
     return try_again if params[:update_numbers]
-    return try_again(@booking.errors.generate_message(:base, :not_on_offer)) if taken_off_meanwhile?
+    return try_again(not_on_offer) if taken_off_meanwhile?
     # Other numbers than those that the form was drawn with: only the person knows who does not come after all.
     return try_again(t("open.bookings.form.check_people")) unless @everybody_answered
 
@@ -54,10 +55,12 @@ class Open::BookingsController < Open::BaseController
     sent
   end
 
-  # The board can take an age or a product away while somebody writes.
+  # The board can take an age or a product away while somebody writes, and others can take the last ones.
   def taken_off_meanwhile?
-    numbers.any? { |kind, sent| (sent.select { |_, number| number.to_i.positive? }.keys - @booking.numbers[kind].keys).any? }
+    numbers.any? { |kind, sent| sent.any? { |key, number| number.to_i > @booking.numbers[kind].fetch(key, 0) } }
   end
+
+  def not_on_offer = @booking.errors.generate_message(:base, :not_on_offer)
 
   # Whoever goes back in the form finds what was written, for as long as the places are held.
   def browser = session[:signing_up_as] ||= SecureRandom.uuid
