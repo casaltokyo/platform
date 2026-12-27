@@ -10,7 +10,16 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_150400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
+  create_table "access_codes", id: :string, force: :cascade do |t|
+    t.string "identity_id"
+    t.integer "wrong_tries", default: 0, null: false
+    t.datetime "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity_id"], name: "index_access_codes_on_identity_id"
+  end
+
   create_table "action_text_rich_texts", id: :string, force: :cascade do |t|
     t.string "name", null: false
     t.text "body"
@@ -58,6 +67,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_150400) do
     t.index ["subject_type", "subject_id"], name: "index_board_notices_on_subject"
   end
 
+  create_table "identities", id: :string, force: :cascade do |t|
+    t.string "email_address", null: false
+    t.datetime "passkey_offered_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_identities_on_email_address", unique: true
+  end
+
   create_table "incidents", id: :string, force: :cascade do |t|
     t.string "key", null: false
     t.string "kind", null: false
@@ -74,12 +92,72 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_150400) do
     t.index ["record_type", "record_id"], name: "index_incidents_on_record"
   end
 
+  create_table "members", id: :string, force: :cascade do |t|
+    t.string "identity_id", null: false
+    t.string "name", null: false
+    t.string "added_by_id"
+    t.string "removed_by_id"
+    t.datetime "removed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_members_on_added_by_id"
+    t.index ["identity_id"], name: "index_current_members_on_identity", unique: true, where: "removed_at IS NULL"
+    t.index ["removed_by_id"], name: "index_members_on_removed_by_id"
+  end
+
   create_table "parts", id: :string, force: :cascade do |t|
     t.string "name", null: false
     t.datetime "switched_on_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_parts_on_name", unique: true
+  end
+
+  create_table "passkey_challenges", id: :string, force: :cascade do |t|
+    t.string "challenge", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["challenge"], name: "index_passkey_challenges_on_challenge", unique: true
+  end
+
+  create_table "passkeys", id: :string, force: :cascade do |t|
+    t.string "identity_id", null: false
+    t.string "webauthn_id", null: false
+    t.string "public_key", null: false
+    t.integer "sign_count", limit: 8, null: false
+    t.string "device"
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity_id"], name: "index_passkeys_on_identity_id"
+    t.index ["webauthn_id"], name: "index_passkeys_on_webauthn_id", unique: true
+  end
+
+  create_table "personal_links", id: :string, force: :cascade do |t|
+    t.string "task", null: false
+    t.string "subject_type", null: false
+    t.string "subject_id", null: false
+    t.string "person", null: false
+    t.datetime "expires_at", null: false
+    t.string "added_by_id", null: false
+    t.string "cancelled_by_id"
+    t.datetime "cancelled_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_personal_links_on_added_by_id"
+    t.index ["cancelled_by_id"], name: "index_personal_links_on_cancelled_by_id"
+    t.index ["subject_type", "subject_id"], name: "index_personal_links_on_subject"
+  end
+
+  create_table "sessions", id: :string, force: :cascade do |t|
+    t.string "identity_id", null: false
+    t.string "opened_by", null: false
+    t.datetime "last_used_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity_id"], name: "index_sessions_on_identity_id"
   end
 
   create_table "webhook_events", id: :string, force: :cascade do |t|
@@ -96,6 +174,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_150400) do
     t.index ["state", "due_at"], name: "index_webhook_events_on_state_and_due_at"
   end
 
+  add_foreign_key "access_codes", "identities"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "members", "identities"
+  add_foreign_key "members", "members", column: "added_by_id"
+  add_foreign_key "members", "members", column: "removed_by_id"
+  add_foreign_key "passkeys", "identities"
+  add_foreign_key "personal_links", "members", column: "added_by_id"
+  add_foreign_key "personal_links", "members", column: "cancelled_by_id"
+  add_foreign_key "sessions", "identities"
 end

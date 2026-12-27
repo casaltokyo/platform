@@ -24,6 +24,9 @@ gem "rails-i18n"
 # Outside services.
 gem "postmark"
 
+# Passkeys. Older versions let in addresses that only resemble ours.
+gem "webauthn", ">= 3.5.2"
+
 # Server and deploy.
 gem "bootsnap", require: false
 gem "kamal", require: false

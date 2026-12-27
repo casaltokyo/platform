@@ -3,39 +3,26 @@ require "test_helper"
 class GestioTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
-  test "outside tests nobody enters the workspace" do
-    paths = [gestio_root_path, gestio_parts_path, gestio_incidents_path]
-    paths.each { assert_equal 200, get(it) }
-
-    %w[development production].each do |environment|
-      as(environment) do
-        paths.each { assert_equal 404, get(it) }
-        ActionController::Base.allow_forgery_protection = true
-        assert_equal 404, patch(gestio_part_path("newsletter"), params: {on: "0"})
-      ensure
-        ActionController::Base.allow_forgery_protection = false
-      end
-    end
-    assert Part.on?(:newsletter)
-  end
+  setup { sign_in members(:anna) }
 
   test "every page of the workspace has the menu, with an entry of each part's own" do
     get gestio_root_path
 
-    [gestio_parts_path, gestio_incidents_path].each { assert_select "nav a[href='#{it}']" }
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+    [gestio_parts_path, gestio_incidents_path, gestio_members_path].each { assert_select "nav a[href='#{it}']" }
   end
 
   test "every controller of the workspace is behind the same door" do
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/controllers/gestio").to_s
     controllers = ActionController::Base.descendants.select { it.name.to_s.start_with? "Gestio::" }
 
-    assert_operator controllers.size, :>=, 5
+    assert_operator controllers.size, :>=, 6
     assert controllers.all? { it <= Gestio::BaseController }
   end
 
   test "the board sees every part and switches one off and on" do
     get gestio_parts_path
-    assert_select "li h2", 10
+    assert_select "li h2", 11
 
     patch gestio_part_path("newsletter"), params: {on: "0"}
     assert_not Part.on?(:newsletter)
@@ -44,6 +31,12 @@ class GestioTest < ActionDispatch::IntegrationTest
     assert Part.on?(:newsletter)
     follow_redirect!
     assert_select "[role=status]", "«Butlletí» està encesa."
+  end
+
+  test "the page says what the switch of the mail does" do
+    get gestio_parts_path
+
+    assert_select "#mail_to_everybody", /només arriben als membres de la junta/
   end
 
   test "the switch of a part without its key leaves it off and names the key" do
@@ -108,12 +101,5 @@ class GestioTest < ActionDispatch::IntegrationTest
   def failed_mail
     perform_enqueued_jobs { GreetingMailer.hello.deliver_later }
     Incident.unsolved.sole
-  end
-
-  def as(environment)
-    before, Rails.env = Rails.env, environment
-    yield
-  ensure
-    Rails.env = before
   end
 end

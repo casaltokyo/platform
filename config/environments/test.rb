@@ -9,6 +9,9 @@ Rails.application.configure do
   config.active_storage.service = :test
   config.action_mailer.delivery_method = :test
   config.action_mailer.default_url_options = {host: "example.com"}
+  config.x.passkeys.domain = "casal.localhost"
+  # A browser test adds the port of its server.
+  config.x.passkeys.origins = %w[http://nou.casal.localhost http://www.casal.localhost]
   config.active_support.deprecation = :stderr
   # The same for everybody, whatever the shell says.
   config.x.mail_allow_list = ["@example.com"]

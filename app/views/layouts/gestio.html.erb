@@ -4,6 +4,8 @@
     <title><%= content_for(:title) %> · <%= t "gestio.title" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
+    <%# A member who is removed sees no copy of a page with the button to go back. %>
+    <meta name="turbo-cache-control" content="no-cache">
     <%= csrf_meta_tags %>
     <%= yield :head %>
 
@@ -20,12 +22,7 @@
     </header>
 
     <main class="mx-auto max-w-4xl px-5 py-8">
-      <% if notice %>
-        <p role="status" class="mb-6 rounded bg-green-100 px-4 py-3 text-green-900"><%= notice %></p>
-      <% end %>
-      <% if alert %>
-        <p role="alert" class="mb-6 rounded bg-red-100 px-4 py-3 text-red-900"><%= alert %></p>
-      <% end %>
+      <%= render "shared/flash" %>
 
       <h1 class="mb-4 text-2xl font-bold"><%= content_for :title %></h1>
       <%= yield %>

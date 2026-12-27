@@ -35,21 +35,31 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
     assert_empty Fake::PostmarkGateway.sent
   end
 
-  test "before the public site opens, the allow list holds on the server too" do
-    Part[:public_site].switch_off
+  test "on the server, mail reaches everybody only with the public site and its own switch on" do
     request = answer 200, MessageID: "m-1"
 
     on_the_server postmark_api_token: "token" do
-      assert_raises(ApplicationGateway::Refused) { deliver to: "other@example.org" }
-      assert_not_requested request
-      assert_equal "m-1", deliver(to: "anna@example.com")
+      assert_equal "m-1", deliver(to: "other@example.org")
+      WebMock.reset_executed_requests!
+
+      [%i[public_site], %i[mail_to_everybody], %i[public_site mail_to_everybody]].each do |off|
+        off.each { Part[it].switch_off }
+        assert_raises(ApplicationGateway::Refused) { deliver to: "other@example.org" }
+        assert_not_requested request
+        off.each { Part[it].switch_on }
+      end
     end
   end
 
-  test "once the public site is open, mail reaches everybody" do
-    answer 200, MessageID: "m-1"
+  test "before that, a member gets mail and somebody who was removed does not" do
+    allow "@example.com"
+    member = Member.create! name: "Dolors Prova", email_address: "dolors@example.org"
 
-    on_the_server(postmark_api_token: "token") { assert_equal "m-1", deliver(to: "other@example.org") }
+    deliver to: "Dolors <Dolors@example.org>"
+    assert_equal 1, Fake::PostmarkGateway.sent.size
+
+    member.remove by: members(:anna)
+    assert_raises(ApplicationGateway::Refused) { deliver to: "dolors@example.org" }
   end
 
   test "a message leaves whole, with tracking off" do

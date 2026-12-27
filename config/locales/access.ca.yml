@@ -1,0 +1,109 @@
+ca:
+  activerecord:
+    attributes:
+      member:
+        email_address: L'adreça electrònica
+        name: El nom
+  helpers:
+    label:
+      member:
+        email_address: Adreça electrònica
+        name: Nom
+  access_mailer:
+    code:
+      subject: "%{code} és el teu codi per entrar al Casal"
+      button: Entra
+      intro: "Bon dia! Aquest és el codi per entrar al web del Casal Català Tokyo. Escriu-lo a la finestra on l'has demanat:"
+      not_you: Si no l'has demanat tu, no cal que facis res. No donis el codi a ningú.
+      or_link: "Si ho prefereixes, entra amb aquest enllaç:"
+      valid: El codi i l'enllaç valen 15 minuts i una sola vegada.
+    passkey_added:
+      subject: Tens una clau d'accés nova al web del Casal
+      account: El meu compte
+      intro: "S'ha afegit una clau d'accés al teu compte del Casal Català Tokyo. Dispositiu: %{device}. Hora: %{time} (Tòquio)."
+      not_you: "Si l'has afegida tu, no cal que facis res. Si no, entra al teu compte amb un codi i treu-la: així també es tanquen les altres sessions."
+  open:
+    too_many_tries: Hi ha hagut massa intents. Espera una estona i torna-ho a provar.
+    unknown_device: Dispositiu desconegut
+    access_codes:
+      new:
+        title: Entra
+        email: Adreça electrònica
+        intro: Aquí no hi ha contrasenyes. Escriu la teva adreça i t'enviarem un codi.
+        passkey: Entra amb una clau d'accés
+        passkey_failed: No s'ha fet servir cap clau d'accés. Torna-ho a provar o demana un codi per correu.
+        passkey_intro: Si ja has afegit una clau d'accés, entra amb l'empremta, la cara o el codi del dispositiu.
+        submit: Envia'm un codi
+      show:
+        title: Escriu el codi
+        again: Demana un altre codi
+        code: Codi de sis xifres
+        intro: "Si coneixem l'adreça %{email}, d'aquí a un moment hi arribarà un correu amb un codi. Val 15 minuts."
+        nothing_arrived: No t'ha arribat res? Mira el correu brossa i comprova que l'adreça sigui la que ens vas donar.
+        submit: Entra
+      update:
+        wrong: Aquest codi no serveix. Pot ser que no sigui correcte, que hagi caducat o que hi hagi hagut massa intents. Revisa'l o demana'n un altre.
+    access_links:
+      show:
+        title: Entra
+        again: Demana un altre codi
+        intro: "Prem el botó per entrar com a %{email}."
+        spent: Aquest enllaç ja no serveix
+        submit: Entra
+        why: Els enllaços valen 15 minuts i una sola vegada.
+    accounts:
+      show:
+        title: El meu compte
+        add: Afegeix una clau d'accés
+        added: "Afegida: %{time}"
+        confirm_removal: Vols treure aquesta clau d'accés? També es tancaran les sessions obertes en altres dispositius.
+        last_used: "Últim ús: %{time}"
+        never_used: Encara no s'ha fet servir
+        passkeys: Claus d'accés
+        passkeys_intro: Amb una clau d'accés entres amb l'empremta, la cara o el codi del dispositiu, sense esperar cap correu.
+        remove: Treu-la
+        sign_out: Surt
+        signed_in_as: "Has entrat com a %{email}."
+        workspace: Ves a l'espai de gestió
+    passkey_sessions:
+      create:
+        refused: Aquesta clau d'accés no serveix. Torna-ho a provar o demana un codi per correu.
+    passkeys:
+      create:
+        added: Clau d'accés afegida. T'hem enviat un correu per confirmar-ho.
+        refused: No s'ha pogut afegir la clau d'accés. Torna-ho a provar.
+      destroy:
+        removed: Clau d'accés treta. Les sessions en altres dispositius estan tancades.
+      new:
+        title: Entra més de pressa la pròxima vegada
+        add: Afegeix una clau d'accés
+        failed: No s'ha afegit cap clau d'accés. Potser aquest dispositiu ja en té una. Pots tornar-ho a provar.
+        first_a_code: "Per afegir una clau d'accés, primer hem de comprovar que ets tu. Enviarem un codi a %{email}."
+        intro: Pots afegir una clau d'accés en aquest dispositiu i entrar amb l'empremta, la cara o el codi de la pantalla. No és obligatori, i sempre podràs entrar amb un codi per correu.
+        "no": Ara no
+        send_code: Envia'm un codi
+    sessions:
+      destroy:
+        closed: Has sortit.
+  gestio:
+    menu:
+      members: Membres
+      your_account: El meu compte
+    members:
+      index:
+        title: Membres
+        add: Afegeix
+        add_title: Afegeix un membre
+        added: "Alta: %{time}, per %{name}"
+        added_on_the_server: "Alta: %{time}, des del servidor"
+        confirm_removal: "Vols treure %{name}? Perdrà l'accés a l'espai de gestió a l'instant."
+        intro: Els membres de la junta ho poden veure i fer tot en aquest espai. Per entrar-hi demanen un codi amb la seva adreça.
+        remove: Treu
+        removed: "Baixa: %{time}, per %{name}"
+        removed_title: Baixes
+        you: Ets tu
+      create:
+        added: "%{name} ja pot entrar."
+      destroy:
+        refused: Aquesta baixa no s'ha pogut fer. Ningú no es pot treure a si mateix.
+        removed: "%{name} ja no pot entrar a l'espai de gestió."
