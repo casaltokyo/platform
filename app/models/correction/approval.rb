@@ -16,7 +16,7 @@ class Correction::Approval
   end
 
   def run
-    corrections = Correction.waiting.where(id: @corrections.map { it.split(":").first })
+    corrections = Correction.waiting.where(id: @corrections.map { Correction.id_in(it) })
     drafts = Edition.draft.where(id: @texts.map { Edition.id_in(it) })
     [*corrections.includes(:owner), *drafts.includes(:owner)].map(&:owner).uniq.each { approve it }
     self
@@ -31,13 +31,13 @@ class Correction::Approval
       owner.reload
       compared = up_to_date(owner)
       owner.newest_editions.each do |edition|
-        corrections = Correction.waiting.of_text(edition).where(owner:).select { it.mark.in?(@corrections) }
-        draft = edition.mark.in?(@texts)
+        corrections = owner.corrections.waiting.of_text(edition).select { it.mark.in?(@corrections) }
+        seen_whole = edition.mark.in?(@texts)
         # The whole draft goes out, so the member has to have seen that it does.
-        next if edition.being_written? || (edition.draft? ? !draft : corrections.empty?)
+        next if edition.being_written? || !(edition.draft? ? seen_whole : corrections.any?)
 
         editions << publish(owner, edition, corrections)
-        done += corrections.size + (draft ? 1 : 0)
+        done += corrections.size + (seen_whole ? 1 : 0)
       end
       confirm owner, compared
     end
@@ -55,21 +55,21 @@ class Correction::Approval
     end
     edition.publish(by: @by) or raise NotPublishable
     owner.current_editions.reset
-    corrections.each { it.update! state: "approved", decided_by: @by, decided_at: Time.current }
+    corrections.each { it.decide "approved", by: @by }
     follow owner, edition, before
     edition
   end
 
-  # What was read is this same text with its corrections, so nobody has to read it again, and the corrections
-  # that were not approved are about this one now.
+  # What was read is this same text with its corrections, so nobody has to read it again. The corrections that
+  # were not approved are about this one now, unless their words are not there once any more.
   def follow(owner, edition, before)
     return if edition.reading == before
 
-    rest = Correction.where(owner:, language: edition.language, reading: before)
+    rest = owner.corrections.where(language: edition.language, reading: before)
     owner.text_readings.find_by(language: edition.language, reading: before)&.update! reading: edition.reading
     owner.text_readings.reset
     rest.refused.update_all reading: edition.reading
-    rest.waiting.find_each { it.update reading: edition.reading }
+    rest.waiting.to_a.each { it.update reading: edition.reading }
   end
 
   # Whoever read them had both texts side by side, and a translation that was up to date still is.

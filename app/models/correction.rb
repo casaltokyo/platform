@@ -47,12 +47,12 @@ class Correction < ApplicationRecord
   def current? = !!edition&.then { it.reading == reading && !it.being_written? }
 
   # Whether it is still true of a text that somebody has changed and published since.
-  def fits_again? = !current? && !!edition&.live? && dup.tap { it.reading = edition.reading }.valid?
+  def fits_again? = !current? && !!edition&.live? && dup.tap { it.assign_attributes owner:, reading: edition.reading }.valid?
 
-  # What a person saw of it.
   def mark = [id, lock_version].join(":")
+  def self.id_in(mark) = mark.split(":").first
 
-  def in_words(words) = html? ? Nokogiri::HTML5.fragment(words).text : words
+  def in_words(words) = html? ? Nokogiri::HTML5.fragment(words.gsub(Block::Text::BLOCK_TAGS) { " #{it}" }).text : words
 
   # Nil unless they are there once.
   def range_in(text)
@@ -60,13 +60,15 @@ class Correction < ApplicationRecord
     start...(start + old_words.size) if start && start == text.rindex(old_words)
   end
 
+  def decide(state, by:) = update!(state:, decided_by: by, decided_at: Time.current)
+
   # seen is the mark of what the member read. Each of these says false when it was not done.
   def reword(seen:, **words) = while_seen(seen) { waiting? && update(words) }
 
   # Somebody has looked at the text as it is now, and the words are still wrong.
   def keep(seen:) = while_seen(seen) { waiting? && edition&.live? && update(reading: edition.reading) }
 
-  def refuse(seen:, by:) = while_seen(seen) { waiting? && update!(state: "refused", decided_by: by, decided_at: Time.current) }
+  def refuse(seen:, by:) = while_seen(seen) { waiting? && decide("refused", by:) }
 
   def take_back(seen:) = while_seen(seen) { refused? && update(state: "waiting", decided_by: nil, decided_at: nil) }
 

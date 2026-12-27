@@ -20,11 +20,11 @@
 # record and the values of read are copied from the file of texts, where they are record and reading. A record
 # without mistakes is here too: what is in read is not given to anybody again. english_title is for a record whose
 # name has Japanese letters. kind is one of Correction::KINDS. old_meaning and new_meaning are there when old or new
-# have Japanese letters, and only then.
+# have Japanese letters, and only then. These two, reason and english_title are in English, without Japanese letters.
 #
 # old is copied letter by letter from the text of that name, and is there only once. In a text whose name ends in
-# "_body" it is HTML, and new keeps the same tags and links. Every value goes between quotes, or YAML takes "18:00"
-# for a number.
+# "_body" it is HTML, and new keeps the same tags and links. The words go between quotes, or YAML takes "18:00" for a
+# number.
 #
 # A text with a finding that does not match is not loaded at all, and problems says which. The others are, and the
 # same file can be loaded again once it is corrected: what is here already stays as the member left it.
@@ -50,7 +50,7 @@ class Correction::FileLoader
       owner = owners[record["record"]]
       next problem(number, "there is no such record") unless owner
 
-      title = Correction::List.title_of(owner) || record["english_title"]
+      title = owner.readable_name || record["english_title"]
       next problem(number, "english_title is missing, or has Japanese letters") if title.nil? || record["english_title"]&.match?(Correction::JAPANESE)
 
       record["read"].each { |language, reading| read owner, language, reading, record, number }

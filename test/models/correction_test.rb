@@ -28,6 +28,10 @@ class CorrectionTest < ActiveSupport::TestCase
     assert_predicate correction("mapa</a>", "plànol</a>"), :valid?
   end
 
+  test "two paragraphs do not become one word" do
+    assert_equal "ganes. mapa", correction("ganes.</p>\n<p><a>mapa", "x").then { it.in_words(it.old_words) }.squish
+  end
+
   test "two of them do not change the same words" do
     correction("5 de maig, al Local", "6 de maig, al Local").save!
 
@@ -96,7 +100,7 @@ class CorrectionTest < ActiveSupport::TestCase
 
   test "a record in Japanese has the name that whoever read it gave in English" do
     bring posts: [old_post("cine", "映画の夕べ", paragraph("映画です"), language: "ja")]
-    assert_nil Correction::List.title_of(of("cine"))
+    assert_nil of("cine").readable_name
     found of("cine"), finding("映画", "映像", language: "ja", old_meaning: "Film", new_meaning: "Video"), english_title: "Film evening"
 
     assert_equal ["Film evening"], Correction::List.new.groups.map(&:title)

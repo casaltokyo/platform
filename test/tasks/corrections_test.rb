@@ -23,6 +23,7 @@ class CorrectionsTaskTest < ActiveSupport::TestCase
 
     assert_equal "Files: 1\nTexts: 1\nBeing written: 0\nTexts: 1\nNew: 1\nHere already: 0\nRefused before: 0\n", output
     assert_equal "dinar secret", Correction.sole.new_words
+    assert_includes log.string, "SELECT"
     ["Un nom de prova", "dinà", "dinar secret"].each { assert_not_includes log.string, it }
   end
 

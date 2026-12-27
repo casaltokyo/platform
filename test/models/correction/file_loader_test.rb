@@ -57,7 +57,7 @@ class Correction::FileLoaderTest < ActiveSupport::TestCase
     [{}, {english_title: "映画"}].each { |title| assert_match(/english_title/, load_file(findings_for(japanese, **title)).problems.sole) }
     assert_empty load_file(findings_for(japanese, english_title: "Film evening")).problems
     assert_empty load_file(findings_for(japanese.reload)).problems
-    assert_equal "Film evening", Correction::List.title_of(japanese.reload)
+    assert_equal "Film evening", japanese.reload.readable_name
   end
 
   test "a file that is not of this form loads nothing" do

@@ -21,7 +21,7 @@ class CorrectionsTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(@place)}" do
       assert_select "> p del", "Example Town"
       assert_select "> p ins", "Sample Town"
-      assert_select "> p[lang=en]", "The hall is in Sample Town"
+      assert_select "> p[lang=en].text-sm", "The hall is in Sample Town"
       assert_select "details:not([open]) p[lang=ja]", "例町 → 見本町"
     end
     assert_select "##{dom_id(@dinner)} > p del", "dinà"
@@ -74,6 +74,7 @@ class CorrectionsTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='correction[new_meaning]']", "Sample Town"
     patch gestio_correction_path(@place), params: {seen: @place.mark, correction: {new_words: "試町", new_meaning: ""}}
     assert_response :unprocessable_content
+    assert_select "[role=alert]", /falta què vol dir en anglès/
   end
 
   test "a press on what somebody else changed does nothing and says so" do
@@ -85,6 +86,15 @@ class CorrectionsTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(@dinner)} [role=alert]", /Mentrestant/
     assert_select "##{dom_id(@dinner)} ins", "àpat"
     assert_predicate @dinner.reload, :waiting?
+  end
+
+  test "one that cannot come back says why" do
+    @dinner.refuse seen: @dinner.mark, by: members(:anna)
+    found of("a"), finding("Un dinà", "Un dinar")
+    delete gestio_correction_refusal_path(@dinner), params: {seen: @dinner.mark}
+
+    assert_response :conflict
+    assert_select "[role=alert]", /Una altra correcció canvia les mateixes paraules/
   end
 
   test "one whose text was changed is outside the approval, and can go back to the list" do

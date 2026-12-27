@@ -18,7 +18,7 @@ class Correction::Batches
   def write
     owners = TextReading.owners
     unread = TextReading.unread(owners)
-    batches = owners.select { it.in? unread.map(&:owner) }.each_slice(RECORDS).to_a
+    batches = unread.map(&:owner).uniq.each_slice(RECORDS).to_a
     batches.each.with_index(1) { |some, number| save format("texts-%03d.yml", number), some.map { record(it, unread) } }
     save "glossary.yml", GlossaryEntry.in_order.map { it.slice(:catalan, :japanese, :note).compact }
     @counts = {files: batches.size, texts: unread.size, being_written: owners.flat_map(&:newest_editions).count(&:being_written?)}

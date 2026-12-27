@@ -57,6 +57,9 @@ module Editioned
 
   def name = newest_editions.filter_map(&:name).first
 
+  # For somebody who reads no Japanese. Nil when nobody has put a Japanese name in English.
+  def readable_name = [name, *text_readings.map(&:english_title)].compact.find { !it.match? Correction::JAPANESE }
+
   # Saves what the editor sends. seen is the mark of the edition that it was opened with: another one
   # by now means that somebody else has saved or published, and raises Edition::Conflict.
   #
