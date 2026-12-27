@@ -129,6 +129,9 @@ module Editioned
   # What the text says that somebody still has to fill in. While there is any, it cannot be published.
   def gaps(edition) = []
 
+  # What the editor offers to add.
+  def block_kinds = Block::KINDS
+
   # For what an owner does when one of its texts goes live.
   def edition_published
   end

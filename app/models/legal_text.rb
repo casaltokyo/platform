@@ -36,6 +36,8 @@ class LegalText < ApplicationRecord
   def needed? = true
   def settings? = false
   def label = I18n.t(purpose, scope: "gestio.legal_texts.purposes", locale: :ca)
+  # A form shows a sentence beside its box.
+  def block_kinds = has_page? ? super : %w[text]
   def about_privacy? = purpose.in?(ABOUT_PRIVACY)
 
   def below_text = ("open/photo_refusals/invitation" if photos?)

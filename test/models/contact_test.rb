@@ -69,7 +69,16 @@ class ContactTest < ActiveSupport::TestCase
     @merce.remove_address identities(:merce_work).id
     @merce.update! email_address: "merce.prova@example.com"
 
-    assert_equal [@merce, @merce], PhotoRefusal.photo_page.map(&:contact)
+    assert_equal 2, @merce.photo_refusals.photo_page.count
+    assert @merce.refuses_photos?
+  end
+
+  test "correcting a mistyped address leaves its owner the refusal that came from it" do
+    PhotoRefusal.create! name: "Marta Prova", email_address: "marta@example.com", source: "photo_page"
+    @merce.update! email_address: "marta@example.com"
+    @merce.update! email_address: "merce@example.com"
+
+    assert Contact.for("marta@example.com", name: "Marta Prova").refuses_photos?
   end
 
   test "a member of the board keeps the access when the contact is deleted" do
@@ -85,10 +94,34 @@ class ContactTest < ActiveSupport::TestCase
     @merce.photo_refusals.create! name: "Mercè Prova", source: "sign_up"
     @merce.destroy!
 
-    refusal = PhotoRefusal.find_by!(source: "sign_up")
-    assert_equal ["Mercè Prova", "merce@example.com", nil], [refusal.name, refusal.email_address, refusal.contact_id]
-    assert Contact.for("merce@example.com", name: "Mercè").refuses_photos?
     assert_not Identity.exists?(email_address: "merce@work.example.com")
+    assert_equal [["Mercè Prova", "merce@example.com", nil], ["Mercè Prova", "merce@work.example.com", nil]],
+      PhotoRefusal.sign_up.map { [it.name, it.email_address, it.contact_id] }.sort_by(&:second)
+    %w[merce@example.com merce@work.example.com].each { assert Contact.for(it, name: "Mercè").refuses_photos? }
+  end
+
+  test "a refusal kept under an address that the person no longer has is found by the new one" do
+    @merce.photo_refusals.create! name: "Mercè Prova", email_address: "before@example.com", source: "message"
+    @merce.destroy!
+
+    assert Contact.for("merce@example.com", name: "Mercè").refuses_photos?
+  end
+
+  test "a lifted refusal does not come back when the contact is deleted" do
+    refusal = @merce.photo_refusals.create!(name: "Mercè Prova", source: "sign_up")
+    refusal.lift by: members(:anna)
+    assert_no_changes(-> { refusal.reload.lifted_at }) { travel(1.day) { refusal.lift by: members(:anna) } }
+    @merce.destroy!
+
+    assert_not Contact.for("merce@example.com", name: "Mercè").refuses_photos?
+  end
+
+  test "a refusal that stands covers also the address of one that was lifted" do
+    PhotoRefusal.create!(name: "Mercè Prova", email_address: "merce@work.example.com", source: "photo_page").lift by: members(:anna)
+    @merce.photo_refusals.create! name: "Mercè Prova", source: "message"
+    @merce.destroy!
+
+    assert Contact.for("merce@work.example.com", name: "Mercè").refuses_photos?
   end
 
   test "one that came with a second address outlives the contact too" do
@@ -96,7 +129,7 @@ class ContactTest < ActiveSupport::TestCase
     assert @merce.refuses_photos?
     @merce.destroy!
 
-    assert_equal "merce@work.example.com", PhotoRefusal.find_by!(source: "photo_page").email_address
+    assert_equal %w[merce@example.com merce@work.example.com], PhotoRefusal.photo_page.map(&:email_address).sort
   end
 
   test "the children stay while the family has an adult, and are deleted with the last one" do

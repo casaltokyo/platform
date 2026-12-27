@@ -7,7 +7,7 @@ class Consent < ApplicationRecord
   # What a form shows, and the identifiers that it sends back.
   Question = Data.define(:sentence, :edition, :policy) do
     def purpose = sentence.purpose
-    def html = edition.blocks.map(&:html).join.html_safe
+    def html = edition.shown_blocks.map(&:html).join.html_safe
     def read = [edition, policy].compact.map(&:id).join(" ")
   end
 
@@ -33,6 +33,8 @@ class Consent < ApplicationRecord
     # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
     # False, and nothing is kept, when one is missing or its text has changed since the form was opened.
     def give(contact, questions, answers:, form:)
+      # A form where no box is ticked sends no answers at all.
+      answers ||= {}
       return false unless questions.all? { answers[it.purpose] == it.read }
 
       transaction { questions.each { create! contact:, sentence: it.sentence, edition: it.edition, policy_edition: it.policy, form: } }

@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-class LegalTextsTest < ApplicationSystemTestCase
+class LegalTextPagesTest < ApplicationSystemTestCase
   setup { LegalText.write_missing }
 
   test "the editor keeps the tables of a text and says what is missing" do

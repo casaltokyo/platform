@@ -27,5 +27,7 @@ class PhotoRefusal < ApplicationRecord
 
   def lift(by:) = with_lock { update! lifted_at: Time.current, lifted_by: by unless lifted_at }
 
+  def copy(**) = dup.update!(created_at:, **)
+
   def outlive(contact) = update!(contact: nil, email_address: email_address || contact.email_address)
 end

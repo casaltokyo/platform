@@ -19,6 +19,8 @@ module RecordedAccess
   def record_access_to(children)
     raise Unknown, "A child was read for somebody who is not known" unless Current.identity || @personal_link
 
-    AccessRecord.keep children, member: Current.member, personal_link: @personal_link, exported: !response.media_type.in?(["text/html", "text/vnd.turbo-stream.html"])
+    # A redirect has no type yet.
+    exported = !response.media_type.in?([nil, "text/html", "text/vnd.turbo-stream.html"])
+    AccessRecord.keep children, member: Current.member, personal_link: @personal_link, exported:
   end
 end

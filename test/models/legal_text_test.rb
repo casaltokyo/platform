@@ -69,11 +69,17 @@ class LegalTextTest < ActiveSupport::TestCase
   end
 
   test "a gap is seen in the title, in brackets of a Japanese keyboard and in any block that visitors see" do
-    text = LegalText.create!(purpose: "newsletter")
+    text = LegalText.create!(purpose: "refunds")
     edition = text.save_draft("ca", seen: nil, by: nil, title: "[títol]", blocks: [{kind: "text", body: "<p>［tele<strong>fon</strong>］</p>"}, {kind: "band", title: "[franja]"},
       {kind: "button", label: "[botó]", link: "/blog"}, {kind: "text", body: "<p>[amagat]</p>", hidden: true}])
 
     assert_equal %w[títol telefon franja botó], text.gaps(edition)
+  end
+
+  test "a sentence holds only text, because a form shows it beside a box" do
+    sentence = LegalText.create!(purpose: "newsletter")
+
+    assert_raises(ArgumentError) { sentence.save_draft("ca", seen: nil, by: nil, title: "Butlletí", blocks: [{kind: "button", label: "Blog", link: "/blog"}]) }
   end
 
   test "what the program writes in a mail is not a gap" do

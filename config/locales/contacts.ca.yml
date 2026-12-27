@@ -12,6 +12,8 @@ ca:
         name: Nom
         phone: Telèfon
         roles: Què fa al Casal
+      contact/identity:
+        email_address: Correu
       photo_refusal:
         email_address: El correu
         name: El nom

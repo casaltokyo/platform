@@ -76,7 +76,7 @@ class Edition < ApplicationRecord
 
   def says?(title:, blocks:)
     load_texts
-    other = Edition.new(language:, title:)
+    other = Edition.new(owner:, language:, title:)
     other.title == self.title && outline(other.arrange(blocks)) == outline(self.blocks)
   end
 
@@ -200,7 +200,7 @@ class Edition < ApplicationRecord
   def place(contents, parent: nil, column: nil)
     contents.flat_map do |fields|
       block = block_for(fields)
-      raise ArgumentError, "A #{parent.kind} does not hold a #{block.kind}" unless parent.nil? || block.kind.in?(parent.class.holds)
+      raise ArgumentError, "A #{parent&.kind || owner_type} does not hold a #{block.kind}" unless block.kind.in?(parent ? parent.class.holds : owner.block_kinds)
 
       columns = fields.fetch(:columns, [])
       # The editor would not show the others, and the next save would delete what is in them.

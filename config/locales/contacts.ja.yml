@@ -12,6 +12,8 @@ ja:
         name: お名前
         phone: 電話番号
         roles: 役割
+      contact/identity:
+        email_address: メールアドレス
       photo_refusal:
         email_address: メールアドレス
         name: お名前

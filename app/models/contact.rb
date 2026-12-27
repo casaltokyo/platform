@@ -96,7 +96,8 @@ class Contact < ApplicationRecord
 
   def let_go_of(identity)
     transaction do
-      PhotoRefusal.where(contact: nil, email_address: identity.email_address).find_each { it.update! contact: self }
+      # The address can be of somebody else, mistyped here, so its own refusal stays with it.
+      PhotoRefusal.standing.where(contact: nil, email_address: identity.email_address).find_each { it.copy contact: self }
       identity.leave_contact
     end
   end
@@ -109,8 +110,10 @@ class Contact < ApplicationRecord
   end
 
   def leave_behind
-    all_photo_refusals.each { it.outlive self }
     @_addresses = identities.to_a
+    standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)
+    # The person can come back with any of the addresses.
+    (@_addresses.map(&:email_address) - standing.map(&:email_address)).each { standing.first&.copy email_address: it }
   end
 
   def leave_addresses_and_family

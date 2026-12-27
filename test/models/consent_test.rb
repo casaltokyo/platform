@@ -55,9 +55,20 @@ class ConsentTest < ActiveSupport::TestCase
 
     assert_no_difference -> { Consent.count } do
       assert_not Consent.give(@contact, questions, answers: answers.except("data_abroad"), form: "sign_up")
+      assert_not Consent.give(@contact, questions, answers: nil, form: "sign_up")
       publish legal_texts(:privacy), "Un altre text."
       assert_not Consent.give(@contact, Consent.missing(:data_abroad, :confirmation_by_email), answers:, form: "sign_up")
     end
+  end
+
+  test "a form shows what visitors would see, without what the board left hidden" do
+    text = legal_texts(:data_abroad)
+    edition = text.save_draft("ca", seen: text.newest_edition("ca").mark, by: nil, title: "Text", blocks: [{kind: "text", body: "<p>Accepto.</p>"}, {kind: "text", body: "<p>[pendent]</p>", hidden: true}])
+    assert edition.publish(by: members(:anna))
+
+    html = Consent.missing(:data_abroad).sole.html
+    assert_includes html, "Accepto."
+    assert_not_includes html, "pendent"
   end
 
   test "a form cannot ask for a text that is not published" do

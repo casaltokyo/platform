@@ -32,6 +32,10 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "[role=alert] li", "Correu ja és d'un altre contacte. Si són la mateixa persona, ajunta'ls."
     assert_select "input[name='contact[name]'][value='Una altra']"
+
+    post gestio_contacts_path, params: {contact: {name: "Una altra", email_address: "no", phone: "x", language: "", roles: [""]}}
+    assert_response :unprocessable_content
+    assert_equal ["Correu no és vàlid", "Telèfon no és vàlid"], css_select("[role=alert] li").map { it.text.squish }.sort
   end
 
   test "the name that is searched is in no address" do

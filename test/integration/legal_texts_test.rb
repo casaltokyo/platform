@@ -69,6 +69,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
     draft = text.newest_edition("ca")
     get gestio_legal_text_text_path(text, "ca")
     assert_select "a[href*=esborrany]", 0
+    assert_select "[data-holds=text]"
     patch gestio_legal_text_text_publication_path(text, text_language: "ca"), params: sent(draft, "<p>Us tornem [import] ¥.</p>")
     follow_redirect!
 

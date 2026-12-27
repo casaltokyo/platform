@@ -110,6 +110,14 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
     assert_select "#access li", text: /Anna Prova ha obert les dades de Pau Inventat/, count: 2
   end
 
+  test "changing a child is not recorded as taking the data away" do
+    sign_in members(:anna)
+    patch gestio_family_child_path(families(:patufet), children(:pau)), params: {child: {name: "Pau Inventat", photos_allowed: ""}}
+    assert_response :see_other
+
+    assert_equal [false], AccessRecord.where(child: children(:pau)).map(&:exported)
+  end
+
   test "a file with children is recorded as such, also for whoever has a personal link" do
     link = PersonalLink.create!(task: "children_list", subject: families(:patufet), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
 
