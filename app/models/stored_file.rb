@@ -33,8 +33,12 @@ class StoredFile < ApplicationRecord
     def bring_back
       back, lost = 0, []
       ActiveStorage::Blob.find_each do |blob|
-        next if on_disk?(blob)
-        fetch(blob) ? back += 1 : lost << blob
+        unless on_disk?(blob)
+          next lost << blob unless fetch(blob)
+          back += 1
+        end
+        # It may have been looked at while it was missing, also before a restore that stopped halfway.
+        failed.where(key: blob.key).start_again
       end
       [back, lost]
     end
@@ -61,8 +65,6 @@ class StoredFile < ApplicationRecord
       # Cloudflare can have the damaged one.
       EdgePurge.ask [edge_tag_of(blob.key)] if File.exist?(path) && blob.service_name == PUBLIC
       File.rename arriving, path
-      # It was looked at while it was missing.
-      failed.where(key: blob.key).start_again
       true
     rescue R2Gateway::NotThere
       false

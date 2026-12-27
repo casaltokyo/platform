@@ -102,6 +102,8 @@ class StoredFileTest < ActiveSupport::TestCase
     real = Fake::R2Gateway.instance_method(:fetch)
     Fake::R2Gateway.define_method(:fetch) { |*arguments| ((fetched += 1) == 2) ? raise(ApplicationGateway::Unavailable, "cut") : real.bind_call(self, *arguments) }
     assert_raises(ApplicationGateway::Unavailable) { StoredFile.bring_back }
+    # As when it was killed before the row of the first file was started again.
+    StoredFile.where(state: "pending").update_all state: "failed"
     assert_equal [1, []], StoredFile.bring_back
 
     perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
