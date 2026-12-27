@@ -1,0 +1,4 @@
+website:
+  pages: gestio_pages_path
+  posts: gestio_posts_path
+  menu_entries: gestio_menu_entries_path

@@ -59,7 +59,7 @@ class EditorTest < ApplicationSystemTestCase
   test "what was just written is saved before another page opens" do
     open_editor
     fill_in "Títol", with: "Calçotada nova"
-    click_on "Notícies", match: :first
+    open_from_menu "La web", "Notícies"
 
     # Found by its words. A title is on both pages, and Chrome fails when it is read during the change.
     assert_link "Calçotada nova"
@@ -351,7 +351,7 @@ class EditorTest < ApplicationSystemTestCase
     open_editor
     slow_down
     fill_in "Títol", with: "Una"
-    click_on "Notícies", match: :first
+    open_from_menu "La web", "Notícies"
     assert_text "S'està desant"
     fill_in "Títol", with: "Una i dues"
     network
@@ -415,7 +415,7 @@ class EditorTest < ApplicationSystemTestCase
     assert_text "Bernat Prova ha canviat o publicat aquest text"
     assert_field "Títol", with: "De l'Anna"
     assert_equal "Del Bernat", @post.reload.draft_edition("ca").title
-    dismiss_confirm { click_on "Notícies", match: :first }
+    dismiss_confirm { open_from_menu "La web", "Notícies" }
     assert_field "Títol", with: "De l'Anna"
   end
 
@@ -455,6 +455,19 @@ class EditorTest < ApplicationSystemTestCase
 
     wait_until { draft_texts == ["Segon.", "Porta un davantal."] }
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+  end
+
+  test "on a phone the menu does not cover the reason why the page stays" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    open_editor
+    network offline: true
+    fill_in "Títol", with: "Sense línia"
+    click_on "Obre el menú"
+    within("dialog") { click_on "Fotos" }
+
+    assert_text "No s'ha pogut desar"
+    assert_no_selector "dialog[open]", visible: :all
+    assert_field "Títol", with: "Sense línia"
   end
 
   test "the bar makes headings, lists, links and tables that visitors see, and its words are Catalan" do

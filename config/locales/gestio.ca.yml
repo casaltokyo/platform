@@ -4,6 +4,14 @@ ca:
     menu:
       incidents: Incidències
       parts: Parts
+      groups:
+        activities: Activitats
+        people: Persones
+        settings: Configuració
+        website: La web
+    home:
+      show:
+        title: Inici
     refusals:
       abandoned: S'ha aturat a mig fer i no se sap si s'ha acabat.
       key_missing: "Claus que falten: %{keys}."

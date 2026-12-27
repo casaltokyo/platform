@@ -1,0 +1,3 @@
+settings:
+  incidents: gestio_incidents_path
+  parts: gestio_parts_path

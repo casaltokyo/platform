@@ -1,5 +1,5 @@
 namespace :gestio do
-  root "parts#index"
+  root "home#show"
 
   resources :incidents, path: "incidencies", only: :index do
     resource :closure, path: "tancament", only: :create, module: :incidents

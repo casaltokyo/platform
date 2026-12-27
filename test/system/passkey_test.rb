@@ -31,18 +31,18 @@ class PasskeySystemTest < ApplicationSystemTestCase
     fill_in "Codi de sis xifres", with: Fake::PostmarkGateway.sent.last[:mail].subject[/\d{6}/]
     click_on "Entra"
     click_on "Afegeix una clau d'accés"
-    assert_selector "h1", text: "Parts"
+    assert_selector "h1", text: "Inici"
 
-    click_on "El meu compte"
+    open_from_menu "Configuració", "El meu compte"
     assert_text "Encara no s'ha fet servir"
     click_on "Surt"
     click_on "Entra amb una clau d'accés"
-    assert_selector "h1", text: "Parts"
+    assert_selector "h1", text: "Inici"
 
     Capybara.app_host = "#{OLD_SITE}:#{port}"
     visit sign_in_path
     click_on "Entra amb una clau d'accés"
-    assert_selector "h1", text: "Parts"
+    assert_selector "h1", text: "Inici"
     assert_equal "www.casal.localhost", URI(current_url).host
   end
 
@@ -255,7 +255,7 @@ class PasskeySystemTest < ApplicationSystemTestCase
     end
     fill_in "Codi de sis xifres", with: Fake::PostmarkGateway.sent.last[:mail].subject[/\d{6}/]
     click_on "Entra"
-    assert_selector "h1", text: "Parts"
+    assert_selector "h1", text: "Inici"
   ensure
     page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", **script)
   end

@@ -5,11 +5,44 @@ class GestioTest < ActionDispatch::IntegrationTest
 
   setup { sign_in members(:anna) }
 
-  test "every page of the workspace has the menu, with an entry of each part's own" do
+  test "every page of the workspace has the menu, with the entries of each part in their group" do
     get gestio_root_path
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
-    [gestio_parts_path, gestio_incidents_path, gestio_members_path].each { assert_select "nav a[href='#{it}']" }
+    ["header > div nav", "dialog nav"].each do |menu|
+      assert_equal [["Membres"], ["La web", "Pàgines", "Notícies", "Menú", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
+        css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
+      assert_select "#{menu} [aria-current]", 0
+    end
+  end
+
+  test "the menu marks the entry of the open page and its group, also on a page below it" do
+    {gestio_posts_path => [["La web", "true"], ["Notícies", "page"]], gestio_post_text_path(posts(:calcotada), "ca") => [["La web", "true"], ["Notícies", "true"]],
+     gestio_members_path => [["Membres", "page"]]}.each do |path, marked|
+      get path
+      ["header > div nav", "dialog nav"].each { |menu| assert_equal marked, css_select("#{menu} [aria-current]").map { [it.text.squish, it["aria-current"]] }, path }
+    end
+    assert_select "dialog [data-disclosure-open-value=true]", 0
+    get gestio_posts_path
+    assert_select "dialog [data-disclosure-open-value=true] > button", "La web"
+  end
+
+  test "the start page shows everything that the menu has" do
+    get gestio_root_path
+
+    assert_select "main h2", 3
+    assert_select "main h2 a[href='#{gestio_members_path}']", "Membres"
+    assert_select "main h2", "La web"
+    assert_equal css_select("dialog nav a").pluck("href"), css_select("main a").pluck("href")
+  end
+
+  test "every list of the workspace is in the menu" do
+    lists = Rails.application.routes.routes.select { it.defaults[:controller]&.start_with?("gestio/") && it.defaults[:action] == "index" && it.required_parts.empty? }.map(&:name)
+    # These two are pieces of a form.
+    lists -= %w[gestio_photo_choices gestio_photo_thumbnails]
+
+    assert_operator lists.size, :>=, 8
+    assert_empty lists.map { "#{it}_path" } - WorkspaceMenu.groups.flat_map(&:entries).map(&:route)
   end
 
   test "every controller of the workspace is behind the same door" do

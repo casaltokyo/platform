@@ -11,7 +11,7 @@ class AccessSystemTest < ApplicationSystemTestCase
     click_on "Ara no"
 
     assert_selector "h1", text: "Incidències"
-    click_on "El meu compte"
+    open_from_menu "Configuració", "El meu compte"
     click_on "Surt"
     assert_text "Has sortit."
   end
@@ -23,7 +23,7 @@ class AccessSystemTest < ApplicationSystemTestCase
     click_on "Entra"
     click_on "Ara no"
 
-    assert_selector "h1", text: "Parts"
+    assert_selector "h1", text: "Inici"
   end
 
   test "an address typed in full width gets its code, and one without its @ stays in the form" do
