@@ -31,8 +31,9 @@ class Photo < ApplicationRecord
   scope :for_workspace, -> { with_web_versions.with_attached_original }
 
   # Which photos a member may choose, in every part of the platform. The picker offers these, and
-  # chosen reads back these and no others. A rule about who may appear in a picture goes here.
-  scope :choosable, -> { where(held_at: nil).not_failed }
+  # chosen reads back these and no others. One whose sizes failed is among them: the picker says so, a
+  # page leaves it out, and it appears when a new try works. A rule about who may appear in a picture goes here.
+  scope :choosable, -> { where(held_at: nil) }
 
   class << self
     # The photos behind the identifiers that the picker gives back, in the same order.

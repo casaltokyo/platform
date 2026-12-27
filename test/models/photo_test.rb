@@ -83,12 +83,12 @@ class PhotoTest < ActiveSupport::TestCase
     assert photo.reload.ready?
   end
 
-  test "a photo that failed is not offered" do
+  test "a photo that failed stays chosen, and shows nothing" do
     photo = new_photo
-    assert_equal [photo], Photo.chosen([photo.id])
     photo.update! state: "failed"
 
-    assert_empty Photo.chosen([photo.id])
+    assert_equal [photo], Photo.chosen([photo.id])
+    assert_empty photo.page_versions
   end
 
   test "a photo with a position has none in any size, and keeps its colour profile" do

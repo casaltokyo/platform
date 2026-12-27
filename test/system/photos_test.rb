@@ -52,6 +52,20 @@ class PhotosSystemTest < ApplicationSystemTestCase
     page.driver.browser.delete_network_conditions
   end
 
+  test "photos that are never ready do not hold up the others" do
+    path = draw(20, 20)
+    first = new_photo path, description_ca: "D'hora"
+    Array.new(49) { new_photo path }
+    clear_enqueued_jobs
+    late = new_photo path, description_ca: "Tard"
+    visit gestio_album_path(albums(:castanyada))
+    assert_selector "[data-photo-progress-target=waiting]", count: 51
+    make_ready late
+    assert_selector "img[alt=Tard]", wait: 12
+    make_ready first
+    assert_selector "img[alt=\"D'hora\"]", wait: 12
+  end
+
   test "a picture sent after the session ended is named" do
     visit gestio_album_path(albums(:castanyada))
     attach_file "Puja fotos", [named("panellets.jpg")]
@@ -194,6 +208,11 @@ class PhotosSystemTest < ApplicationSystemTestCase
   def open_album
     click_on "Tria fotos"
     click_on "Castanyada de prova"
+  end
+
+  def make_ready(photo)
+    photo.carry_out
+    PublicFile.where(key: keys_of(photo)).find_each(&:carry_out)
   end
 
   def closing_warns? = evaluate_script("(event => { window.dispatchEvent(event); return event.defaultPrevented })(new Event('beforeunload', { cancelable: true }))")
