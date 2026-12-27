@@ -51,6 +51,24 @@ class HeldAlbumsTest < ActionDispatch::IntegrationTest
     assert_select "main", /ja està mirat/
   end
 
+  test "a visitor gets the text without the gallery that waits, and the gallery once it is looked through" do
+    text = {title: "Una sortida", blocks: [{kind: "text", body: "<p>Vam pujar</p>"}, {kind: "gallery", photo_ids: [@kept.id, @refused.id]}]}
+    posts(:calcotada).then { |post| post.save_draft("ca", seen: post.newest_edition("ca").mark, by: members(:anna), **text).publish(by: members(:anna)) }
+    reset!
+
+    get posts(:calcotada).path
+    assert_select "main", /Vam pujar/
+    assert_select "main img", 0
+    assert_no_match(/#{@kept.id}/, response.body)
+    get private_file_path(@kept.original.attachment)
+    assert_response :not_found
+
+    perform_enqueued_jobs { @album.look_through shown: [@kept.id, @refused.id], refused: [@refused.id] }
+    get posts(:calcotada).path
+    assert_select "main img[src='#{@kept.reload.address(:medium)}']", 1
+    assert_select "main img", 1
+  end
+
   test "whoever is not of the board sees no preview" do
     sign_in identities(:carla)
     get private_file_path(@kept.preview.attachment)
