@@ -139,7 +139,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
     t.string "subject_type", null: false
     t.string "subject_id", null: false
     t.string "person", null: false
-    t.datetime "expires_at"
+    t.datetime "expires_at", null: false
     t.string "added_by_id", null: false
     t.string "cancelled_by_id"
     t.datetime "cancelled_at"

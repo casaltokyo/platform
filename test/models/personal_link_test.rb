@@ -19,18 +19,16 @@ class PersonalLinkTest < ActiveSupport::TestCase
     assert_equal members(:bernat), @link.reload.cancelled_by
   end
 
-  test "a link with an end stops then" do
-    link = give("teacher_sheet", expires_at: 1.day.from_now)
+  test "a link stops at its end" do
     travel 23.hours
-    assert_equal link, PersonalLink.open(link.secret, task: "teacher_sheet")
+    assert_equal @link, PersonalLink.open(@link.secret, task: "teacher_sheet")
 
     travel 2.hours
-    assert_nil PersonalLink.open(link.secret, task: "teacher_sheet")
-    assert_equal @link, PersonalLink.open(@link.secret, task: "teacher_sheet")
+    assert_nil PersonalLink.open(@link.secret, task: "teacher_sheet")
   end
 
-  test "a link names one person" do
-    assert_raises(ActiveRecord::RecordInvalid) { give "teacher_sheet", person: "" }
+  test "a link names one person and has an end" do
+    [{person: ""}, {expires_at: nil}].each { |missing| assert_raises(ActiveRecord::RecordInvalid) { give "teacher_sheet", **missing } }
   end
 
   test "the secret is not in the database" do
@@ -42,5 +40,7 @@ class PersonalLinkTest < ActiveSupport::TestCase
 
   private
 
-  def give(task, **) = PersonalLink.create!(task:, subject: parts(:activities), person: "Dolors", added_by: members(:anna), **)
+  def give(task, **)
+    PersonalLink.create!(task:, subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna), **)
+  end
 end
