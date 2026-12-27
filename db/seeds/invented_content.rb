@@ -30,6 +30,7 @@ class InventedContent
   class << self
     def create
       EdgePurge.once_for_everything { Post.transaction { create_all } }
+      GoogleCalendar.ask
     end
 
     private

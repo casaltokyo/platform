@@ -111,7 +111,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February: run `bin/rails holidays:renew` and commit the file.
 
 **Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.
-- `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or an import, call it.
+- `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or `EdgePurge.once_for_everything`, call it: what an import saves does not ask.
 - What an event shows is decided in `CalendarEvent`. Its identifier is that of the activity without hyphens, and any other event was added by somebody and stays. Google gets only what ends on `CalendarEvent::KEPT_FROM` or later, so an import of old activities needs no rule of its own.
 - `CalendarCheckJob` compares them each night. What it had to write is a `CalendarRepair`, which the workspace shows.
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.

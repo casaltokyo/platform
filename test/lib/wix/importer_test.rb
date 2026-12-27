@@ -89,7 +89,7 @@ class Wix::ImporterTest < ActiveSupport::TestCase
   end
 
   test "an activity of the past asks for no payment, and nothing leaves: no mail, no work of any part, and one purge for everything" do
-    works = Rails.root.glob("app/models/**/*.rb").filter_map { it.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").delete_prefix("concerns/").camelize.constantize }.select { it.is_a?(Class) && it < ApplicationRecord && it.include?(Claimable) }
+    works = Rails.root.glob("app/models/**/*.rb").filter_map { it.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").delete_prefix("concerns/").camelize.constantize }.select { it.is_a?(Class) && it < ApplicationRecord && it.include?(Claimable) } - [GoogleCalendar]
     assert_includes works, Photo
     EdgePurge.delete_all
     clear_enqueued_jobs
@@ -105,6 +105,18 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_includes fakes, Fake::PostmarkGateway
     (fakes - [Fake::WixGateway]).each { assert_empty it.sent, it }
     here("sopar").record.then { assert_equal [nil, true, false], [it.sign_up_state, it.rates.empty?, it.next_phases.any?] }
+  end
+
+  test "the calendars of Google are asked for once, however many activities come" do
+    GoogleCalendar.ask
+    GoogleCalendar.update_all(state: "done", due_at: 1.day.ago)
+    once = writes { GoogleCalendar.ask }.grep(/google_calendars/).size
+    GoogleCalendar.update_all(state: "done", due_at: 1.day.ago)
+
+    written = writes { import events: %w[una altra tercera].map { old_event(it, it.capitalize) } }
+
+    assert_equal once, written.grep(/google_calendars/).size
+    assert_equal %w[board public], GoogleCalendar.pending.pluck(:name).sort
   end
 
   test "an activity to come says its date and takes nobody, and a cancelled one says so" do
@@ -503,6 +515,10 @@ class Wix::ImporterTest < ActiveSupport::TestCase
   end
 
   private
+
+  def writes(&)
+    [].tap { |seen| ActiveSupport::Notifications.subscribed(->(*, payload) { seen << payload[:sql] if payload[:sql].match?(/\A(INSERT|UPDATE)/) }, "sql.active_record", &) }
+  end
 
   def edit(record, title, body = "<p>Nostre</p>")
     record.reload.save_draft("ca", seen: record.newest_edition("ca").mark, by: members(:anna), title:, blocks: [{kind: "text", body:}]).publish(by: members(:anna))

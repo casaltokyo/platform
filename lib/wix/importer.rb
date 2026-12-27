@@ -13,7 +13,10 @@ class Wix::Importer
     twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
     raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
 
-    ApplicationRecord.transaction { EdgePurge.once_for_everything { bring texts } }
+    ApplicationRecord.transaction do
+      EdgePurge.once_for_everything { bring texts }
+      GoogleCalendar.ask
+    end
     @counts
   rescue Wix::RichContent::Refused => refusal
     raise Stopped, refusal.message
