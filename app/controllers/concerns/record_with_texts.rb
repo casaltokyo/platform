@@ -1,11 +1,12 @@
 module RecordWithTexts
   extend ActiveSupport::Concern
 
-  KINDS = [Page, Post]
+  KINDS = [Page, Post, Activity]
 
   included do
     before_action :find_record
-    helper_method :editor_path, :language, :language_written
+    before_action -> { flash[:opened_with_page] = params[:opened_with_page] }, if: -> { params.key?(:opened_with_page) }
+    helper_method :editor_path, :language
   end
 
   private
@@ -15,8 +16,7 @@ module RecordWithTexts
     @record = model.find(params[:"#{model.model_name.singular}_id"])
   end
 
-  def language = params[:text_language] || params[:language] || language_written(@record)
-  def language_written(record) = record.newest_editions.first&.language || Edition::LANGUAGES.first
+  def language = params[:text_language] || params[:language] || @record.language_written
 
   def editor_path(record = @record, language: self.language) = polymorphic_path([:gestio, record, :text], language:, locale: nil)
 end

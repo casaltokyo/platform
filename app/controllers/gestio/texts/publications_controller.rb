@@ -4,6 +4,9 @@ class Gestio::Texts::PublicationsController < Gestio::BaseController
 
   # Publishes what is on the screen, saved or not.
   def update
+    # Its kind can change in the settings while this text is open.
+    return refuse_text("no_page", status: :unprocessable_content) unless @record.has_page?
+
     published = @record.transaction do
       @edition = save_text
       @edition.publish(by: Current.member)

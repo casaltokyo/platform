@@ -24,8 +24,8 @@ class FirstContentTest < ActiveSupport::TestCase
     assert_equal [6, 14], [outside, ours].map(&:size)
     assert_equal [[false], [true]], [outside, ours].map { |buttons| buttons.map(&:hidden).uniq }
     texts = Page.home.sole.live_editions.flat_map(&:shown_blocks).grep(Block::Text)
-    assert_equal 20, texts.size
-    assert_empty texts.flat_map { Nokogiri::HTML5.fragment(it.body.to_s).css("a[href^='/']").to_a }
+    assert_equal 22, texts.size
+    assert_equal ["/activitats"], texts.flat_map { Nokogiri::HTML5.fragment(it.body.to_s).css("a[href^='/']").pluck("href") }.uniq
   end
 
   test "the home page of the file can be put in the place of the one there is" do

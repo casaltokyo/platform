@@ -25,6 +25,18 @@ class BlockTest < ActiveSupport::TestCase
     assert_empty copy.blocks.map(&:id) & @post.live_edition("ca").blocks.map(&:id)
   end
 
+  test "a section made for the activities is not shown while their part is off, also with its list in a column" do
+    list = {kind: "list", source: "activities", count: "4"}
+    shown = -> { it.blocks_in.map(&:shown?) }
+    draft = write([band_with(list), band_with({kind: "columns", count: "2", columns: [[list], []]}), band_with(@text, list.merge(hidden: true)),
+      band_with({kind: "columns", count: "2", columns: [[list], [@text]]}),
+      band_with({kind: "columns", count: "2", columns: [[list.merge(hidden: true)], []]}), band_with(list.merge(source: "activities_and_posts"))])
+    assert_equal [true] * 6, shown.call(draft)
+
+    parts(:activities).switch_off
+    assert_equal [false, false, true, true, true, true], shown.call(Edition.find(draft.id))
+  end
+
   test "a kind that another cannot hold is refused" do
     assert_raises(ArgumentError) { write([{kind: "columns", columns: [[{kind: "band"}]]}]) }
     assert_raises(ArgumentError) { write([{kind: "band", columns: [[{kind: "band"}]]}]) }
@@ -98,6 +110,8 @@ class BlockTest < ActiveSupport::TestCase
   end
 
   private
+
+  def band_with(*blocks) = {kind: "band", title: "Properes activitats", columns: [blocks]}
 
   def write(blocks) = Post.find(@post.id).then { |post| post.save_draft("ca", seen: post.newest_edition("ca").mark, by: @anna, title: "Calçotada", blocks:) }.tap(&:load_texts)
 

@@ -8,6 +8,16 @@ module TextsHelper
 
   def language_name(language) = t(language, scope: "gestio.texts.languages")
 
+  # A view that only this kind of record has in the editor, or nil.
+  def own_view(name)
+    folder = "gestio/#{@record.model_name.plural}"
+    "#{folder}/#{name}" if lookup_context.exists?(name, [folder], true)
+  end
+
+  # Whether the record had a page when the editor was opened, as text. The buttons next to the settings are for that,
+  # also after a change of kind and however many times the settings are saved.
+  def opened_with_page = (flash[:opened_with_page] || params[:opened_with_page] if turbo_frame_request?) || @record.has_page?.to_s
+
   def record_name(record) = record.name || t("gestio.records.untitled")
 
   def preview_path_of(record, language)
@@ -22,6 +32,7 @@ module TextsHelper
   def assistant_ready? = ServiceKeys.missing(OpenRouterGateway.keys).empty?
 
   def record_state(record)
+    return unless record.has_page?
     return t("gestio.records.states.hidden") if record.hidden_at
     return t("gestio.records.states.not_published") unless record.visible_from
 
@@ -30,6 +41,6 @@ module TextsHelper
 
   def places_for_menu
     pages = Page.includes(:current_address, :current_editions).filter_map { [record_name(it), it.path] if it.path }.sort
-    {t("gestio.menu_entries.form.pages") => pages, t("gestio.menu_entries.form.lists") => [[t("gestio.menu.posts"), posts_path(locale: nil)]]}
+    {t("gestio.menu_entries.form.pages") => pages, t("gestio.menu_entries.form.lists") => [[t("gestio.menu.activities"), activities_path(locale: nil)], [t("gestio.menu.posts"), posts_path(locale: nil)]]}
   end
 end

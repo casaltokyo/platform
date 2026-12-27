@@ -1,0 +1,9 @@
+<%# locals: (activity:) -%>
+<%# This page is stored for everybody, so a form can only come in here through a lazy frame. %>
+<section id="inscripcio" aria-labelledby="sign_up" class="border-l-4 border-yellow bg-line px-5 py-6">
+  <h2 id="sign_up" class="mb-3 text-2xl font-bold"><%= t ".title" %></h2>
+  <p><%= sign_up_status activity %></p>
+  <% if activity.sign_up_state == :open %>
+    <p class="mt-2"><%= t ".by_email_html", address: mail_to("info@casal.tokyo", class: "text-burgundy underline") %></p>
+  <% end %>
+</section>

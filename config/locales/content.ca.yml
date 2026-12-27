@@ -65,6 +65,7 @@ ca:
       refused:
         changed: "No s'ha retirat: %{name} ha canviat o publicat aquest text mentre el tenies obert. Mira la versió nova abans de retirar-la."
         conflict: "No s'ha desat: %{name} ha canviat o publicat aquest text mentre l'escrivies. El que has escrit continua en aquesta pantalla. Obre la versió nova en una altra pestanya i copia-hi el que hi falti."
+        no_page: "No s'ha publicat: ara això no té pàgina a la web. El text continua en aquesta pantalla."
         open: Obre la versió nova
         sign_in: Entra
         signed_out: "No s'ha pogut fer: la sessió s'ha tancat. El text continua en aquesta pantalla. Entra en una altra pestanya, i torna aquí."
@@ -124,6 +125,9 @@ ca:
         path: Adreça
         poster: Cartell o foto per a les llistes
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
+        other_buttons: "Amb aquest canvi hi ha altres botons."
+        publish_without: Hi ha canvis a sota del text que no s'han desat i es perdran. Vols publicar igualment?
+        reopen: Torna a obrir aquesta pàgina per veure'ls
         published_at: Data de publicació
         published_at_help: Amb una data futura, la notícia no es veu fins llavors, encara que la publiquis avui. Hora de Tòquio.
         remove: Treu
@@ -225,12 +229,13 @@ ca:
         video: Vídeo
       list:
         count:
-          "4": Les 4 més noves
-          "8": Les 8 més noves
-          "12": Les 12 més noves
+          "4": Quatre
+          "8": Vuit
+          "12": Dotze
         source:
-          activities: Activitats
-          posts: Notícies
+          activities: Les properes activitats
+          activities_and_posts: Les properes activitats i, després, les notícies més noves
+          posts: Les notícies més noves
       picture:
         link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella."
       table_tools:

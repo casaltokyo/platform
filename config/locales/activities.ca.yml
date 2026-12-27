@@ -1,0 +1,220 @@
+ca:
+  public:
+    activities:
+      free: Gratuït
+      from_to: "%{from} – %{to}"
+      yen: ¥
+      in_few_words:
+        closed: Inscripció tancada
+        not_announced: Inscripció encara sense data
+        not_needed: No cal inscripció
+        open: Inscripció oberta
+        save_the_date: Data anunciada
+        upcoming: "Inscripció a partir del dia %{day}"
+      index:
+        title: Activitats
+        none: Ara mateix no hi ha cap activitat anunciada en català.
+        past: Activitats passades
+        title_with_page: "Activitats, pàgina %{page}"
+        upcoming: Properes activitats
+      prices:
+        title: Entrades
+        free_of_charge: L'activitat és gratuïta.
+        price: Preu
+        type: Tipus d'entrada
+      rates:
+        adult: Adult (18+)
+        infant: Infant (0-5)
+        minor: Menor (6-17)
+      show:
+        others: Mira altres activitats
+        share: Comparteix a xarxes
+        when: Dia i hora
+      sign_up:
+        by_email_html: "Per apuntar-t'hi, escriu a %{address}."
+        closed: La inscripció està tancada.
+        not_announced: La data d'inscripció encara no està decidida.
+        not_needed: No cal inscripció.
+        open: "La inscripció està oberta. Es tanca el %{time}."
+        title: Inscripció
+        upcoming: "La inscripció s'obre el %{time}."
+      status:
+        cancelled: Aquesta activitat s'ha anul·lat.
+        finished: Aquesta activitat ja s'ha acabat.
+        save_the_date: Reserva't el dia! Més endavant en publicarem els detalls.
+      venue:
+        copied: Copiada
+        copy: Copia l'adreça
+        meeting_point: Punt de trobada
+        open_in: "Obre-ho a %{name}"
+        station: "Estació més propera: %{station}"
+  gestio:
+    menu:
+      activities: Activitats
+      grant_years: Anys de subvenció
+      series: Activitats de cada any
+      venues: Llocs
+    activities:
+      above_texts:
+        cancel: Anul·la l'activitat
+        confirm_cancelling: "Vols anul·lar «%{name}»? La pàgina dirà que s'ha anul·lat."
+        confirm_cancelling_unannounced: "Vols anul·lar «%{name}»? No s'havia anunciat, i a la web no es veurà res."
+        take_up_again: Recupera-la
+        what_is_published: "El botó també publica el text original, si és un esborrany. La traducció es publica a part, quan algú l'ha llegida."
+      cancellations:
+        create:
+          done: S'ha anul·lat l'activitat.
+          too_late: "Aquesta activitat ja s'ha acabat o ja estava anul·lada."
+        destroy:
+          done: L'activitat torna a estar com abans.
+      duplicate:
+        title: La mateixa activitat un altre dia
+        duplicate: Duplica
+        help: "La còpia té els mateixos textos, preus i lloc, i les dates d'inscripció es mouen amb el dia. Els textos són esborranys, també el japonès, i el cartell no es copia."
+        starts_at: Quan comença la nova
+      fields:
+        ends_at: Acaba
+        kind_name: Tipus
+        needs_sign_up: "Cal apuntar-s'hi (només compta per a les activitats gratuïtes: a les altres sempre cal)"
+        no_series: Cap
+        no_venue: Encara no se sap
+        nobody: Ningú
+        places: Places
+        poster: Cartell
+        prices: Preus
+        product:
+          name_ca: Producte, en català
+          name_ja: Producte, en japonès
+          price: Preu (¥)
+          stock: Quants n'hi ha
+        responsible: Responsable
+        second_responsible: Segona persona responsable
+        series: Activitat de cada any
+        sign_up: Inscripció
+        sign_up_closes_at: La inscripció es tanca
+        sign_up_opens_at: La inscripció s'obre
+        starts_at: Comença
+        venue: Lloc
+      help:
+        places: Si ho deixes buit, no hi ha límit. A la web no surt el número.
+        prices: "En iens. Deixa buit el que no hi hagi, i posa un 0 si és gratuït. Un producte és, per exemple, un kit per a un taller: després de desar en pots afegir un altre."
+        sign_up_closes_at: "Si ho deixes buit, es tanca quan comença l'activitat."
+      holidays:
+        holiday: "El %{day} és festiu al Japó"
+        unknown: "Encara no se sap quins dies del %{year} són festius al Japó."
+      index:
+        title: Activitats
+        create: Crea l'activitat
+        new_title: Títol d'una activitat nova
+        none: No hi ha cap activitat pendent.
+        none_past: No hi ha cap activitat passada.
+        past: Passades
+        upcoming: Properes
+      kinds:
+        course: Curs amb dates fixes
+        free: Pública i gratuïta
+        internal: "Interna: només la veu la junta"
+        paid: Pública i de pagament
+        session: "Sessió d'una sèrie: Patufets, classe oberta, club de lectura"
+        standing: Permanent
+      phases:
+        done:
+          details: "S'han publicat els detalls. A la web es veuran d'aquí a uns segons."
+          recap: "S'ha publicat el resum. A la web es veurà d'aquí a uns segons."
+          save_the_date: "S'ha anunciat la data. A la web es veurà d'aquí a uns segons."
+        enter:
+          details: Publica els detalls
+          recap: Publica el resum
+          save_the_date: Anuncia la data
+      purposes:
+        adult_classes: Classes d'adults
+        running: Funcionament
+      refusals:
+        after_end: ha de ser abans que acabi l'activitat
+        after_start: "ha de ser abans que comenci l'activitat, si no dius quan es tanca"
+        already_priced: "algú hi ha posat preu mentrestant. Torna a obrir la pàgina per veure'l."
+        already_announced: "ja s'ha anunciat: no pot passar a ser interna. Amaga-la o anul·la-la."
+        before_opening: ha de ser després que s'obri
+        before_start: ha de ser després que comenci
+        deleted_meanwhile: Algú ha esborrat mentrestant un d'aquests preus. Mira els que queden i torna a desar.
+        no_price: "Falta el preu. Posa'l a l'apartat «Preus» i torna-ho a provar."
+        not_next: "No s'ha fet: l'activitat ja és en una altra fase. Mira com està ara."
+        of_free: Aquest tipus d'activitat no té preu. Esborra els preus o canvia el tipus.
+        only_translation: "No s'ha fet: només hi ha la traducció, i encara és un esborrany. Llegeix-la, publica-la i torna-ho a provar."
+        recap_published: "no pot ser en el futur, perquè ja se n'ha publicat el resum. Per repetir l'activitat, duplica-la."
+        text_changed: "No s'ha fet: algú ha canviat el text mentrestant. Aquí el tens com està ara: llegeix-lo i torna-ho a provar."
+        text_unfinished: "No s'ha publicat: al text li falta el títol o alguna altra cosa. Prem «Publica» a sota del text per veure què és."
+      states:
+        cancelled: Anul·lada
+        details: Amb els detalls publicats
+        finished: Acabada
+        internal: Interna
+        recap: Amb el resum publicat
+        save_the_date: Data anunciada
+        tentative: Provisional
+      states_explained:
+        cancelled: La pàgina diu que s'ha anul·lat.
+        cancelled_unannounced: No s'havia anunciat, i a la web no es veu res.
+        details: La inscripció s'obre i es tanca sola a les hores que hi ha més avall.
+        finished: "Ja no surt a les properes activitats. Escriu al text com va anar i publica el resum."
+        finished_without_details: Ja ha passat i els detalls no s'han publicat. Publica'ls, i després podràs publicar el resum.
+        internal: No té pàgina. Només la veu la junta.
+        recap: La pàgina explica com va anar.
+        save_the_date: A la web es veu el dia, i diu que els detalls vindran més endavant.
+        tentative: Només la veu la junta.
+    venues:
+      saved: "«%{name}» s'ha desat."
+      destroy:
+        deleted: "«%{name}» s'ha esborrat."
+        in_use: "No es pot esborrar: hi ha activitats en aquest lloc."
+      edit:
+        title: Canvia el lloc
+        confirm_deletion: "Vols esborrar «%{name}»?"
+        delete: Esborra
+      form:
+        address: Adreça, en japonès
+        cancel: Deixa-ho estar
+        meeting_point_ca: Punt de trobada, en català (no cal)
+        meeting_point_ja: Punt de trobada, en japonès (no cal)
+        name_ca: Nom en català
+        name_ja: Nom en japonès
+        save: Desa
+        station_ca: Estació més propera, en català (no cal)
+        station_ja: Estació més propera, en japonès (no cal)
+      index:
+        title: Llocs
+        add: Afegeix un lloc
+        edit: Canvia
+        edit_name: "Canvia «%{name}»"
+        none: Encara no hi ha cap lloc.
+      new:
+        title: Un lloc nou
+    series:
+      name: Nom
+      saved: "«%{name}» s'ha desat."
+      destroy:
+        deleted: "«%{name}» s'ha esborrat. Les seves activitats continuen existint."
+      edit:
+        title: Canvia l'activitat de cada any
+        back: Torna a la llista
+        confirm_deletion: "Vols esborrar «%{name}»? Les seves activitats continuen existint."
+        delete: Esborra
+        save: Desa
+      index:
+        title: Activitats de cada any
+        add: Afegeix
+        edit: Canvia
+        edit_name: "Canvia «%{name}»"
+        intro: "Apleguen la mateixa activitat de cada any, com ara la calçotada. Per fer la d'enguany, obre la de l'any passat i duplica-la."
+    grant_years:
+      create:
+        created: "Ja hi ha el %{name}, amb «Funcionament» i «Classes d'adults»."
+      index:
+        title: Anys de subvenció
+        create: "Crea el %{name}"
+        from_to: "Del %{from} al %{to}"
+        intro: "L'any de la subvenció va de l'1 d'octubre al 30 de setembre. Cada un té dues activitats sense data, per a les despeses que no són de cap activitat."
+    texts:
+      settings:
+        title:
+          activity: L'activitat

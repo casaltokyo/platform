@@ -1,0 +1,50 @@
+ja:
+  public:
+    activities:
+      free: 無料
+      from_to: "%{from}〜%{to}"
+      yen: 円
+      in_few_words:
+        closed: お申し込み受付終了
+        not_announced: お申し込み開始日は未定
+        not_needed: お申し込み不要
+        open: お申し込み受付中
+        save_the_date: 日程決定
+        upcoming: "%{day}からお申し込み受付"
+      index:
+        title: イベント
+        none: 現在ご案内しているイベントはありません。
+        past: 過去のイベント
+        title_with_page: "イベント（%{page}ページ目）"
+        upcoming: 今後のイベント
+      prices:
+        title: チケット
+        free_of_charge: 参加費は無料です。
+        price: 料金
+        type: チケットの種類
+      rates:
+        adult: 大人（18歳以上）
+        infant: 幼児（5歳以下）
+        minor: 子ども（6〜17歳）
+      show:
+        others: 他のイベントを見る
+        share: このイベントをシェア
+        when: 日時・場所
+      sign_up:
+        by_email_html: "お申し込みは%{address}までメールでご連絡ください。"
+        closed: お申し込みの受付は終了しました。
+        not_announced: お申し込みの受付開始日はまだ決まっていません。
+        not_needed: 事前のお申し込みは不要です。
+        open: "お申し込み受付中です。締め切りは%{time}です。"
+        title: お申し込み
+        upcoming: "お申し込みの受付は%{time}に始まります。"
+      status:
+        cancelled: このイベントは中止になりました。
+        finished: このイベントは終了しました。
+        save_the_date: 日程が決まりました。詳細は後日お知らせします。
+      venue:
+        copied: コピーしました
+        copy: 住所をコピー
+        meeting_point: 集合場所
+        open_in: "%{name}で開く"
+        station: "最寄り駅：%{station}"

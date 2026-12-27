@@ -1,9 +1,9 @@
 <%# locals: (list:) -%>
-<% posts = list.posts.load %>
-<% if posts.any? %>
+<% if list.activities.any? || list.posts.any? %>
   <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-    <%= render partial: "public/posts/card", collection: posts, as: :post %>
+    <%= render partial: "public/activities/card", collection: list.activities, as: :activity, locals: { state: list.with_both? } %>
+    <%= render partial: "public/posts/card", collection: list.posts, as: :post %>
   </ul>
 <% else %>
-  <p><%= t "public.posts.index.none" %></p>
+  <p><%= t "public.#{list.source == "activities" ? "activities" : "posts"}.index.none" %></p>
 <% end %>

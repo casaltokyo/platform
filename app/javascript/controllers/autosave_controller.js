@@ -127,9 +127,11 @@ export default class extends Controller {
     if (this.#stuck) return this.#askBeforePublishing(form, event)
 
     event.preventDefault()
+    // The text in the other language may have asked, and was answered with a yes.
+    const asked = form.inert
     form.inert = true
     const saved = await this.#saveAll()
-    form.inert = false
+    form.inert = saved && asked
     if (saved) form.requestSubmit(this.#current(submitter))
   }
 
@@ -157,12 +159,20 @@ export default class extends Controller {
     if (await this.#save() || this.#published?.inert) Turbo.visit(url)
   }
 
-  // A no once the other text is published would leave it waiting for its page.
+  // A no once the other text is published would leave it waiting for its page. A button of the page that
+  // publishes too, such as that of a phase, would send out what was saved before this.
   #askBeforePublishing (form, event) {
-    if (!form.matches('[data-controller~=autosave]')) return
+    const button = form.matches('[data-publishes]')
+    if (!button && !form.matches('[data-controller~=autosave]')) return
+    // The text in the other language has asked already.
+    const asked = button && form.inert
+    if (!asked && !window.confirm(this.confirmValue)) return event.preventDefault()
 
-    if (window.confirm(this.confirmValue)) this.#published = form
-    else event.preventDefault()
+    this.#published = form
+    if (!button || asked) return
+
+    form.inert = true
+    form.addEventListener('turbo:submit-end', ({ detail }) => { form.inert = detail.success }, { once: true })
   }
 
   #current (button) {

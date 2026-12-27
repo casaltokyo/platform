@@ -1,4 +1,4 @@
-# What pages and posts have in common in the workspace. Each has a controller of its own that says
+# What the records with texts have in common in the workspace. Each kind has a controller of its own that says
 # which fields it has besides its texts.
 class Gestio::RecordsController < Gestio::BaseController
   include RecordWithTexts
@@ -17,13 +17,13 @@ class Gestio::RecordsController < Gestio::BaseController
   def create
     @edition = Edition.new(params.expect(edition: %i[title language]))
     @edition.valid?(:publication)
-    return show_list(status: :unprocessable_content) if @edition.errors.include?(:title) || @edition.errors.include?(:language)
+    @record = model.new(first_fields)
+    return show_list(status: :unprocessable_content) if @record.invalid? || @edition.errors.include?(:title) || @edition.errors.include?(:language)
 
-    @record = model.transaction do
-      model.create!.tap do |record|
-        record.save_draft(@edition.language, seen: nil, by: Current.member, title: @edition.title, blocks: [{kind: "text"}])
-        record.move_to record.suggested_path
-      end
+    model.transaction do
+      @record.save!
+      @record.save_draft(@edition.language, seen: nil, by: Current.member, title: @edition.title, blocks: [{kind: "text"}])
+      @record.give_address
     end
     redirect_to editor_path(language: @edition.language), status: :see_other
   end
@@ -49,19 +49,27 @@ class Gestio::RecordsController < Gestio::BaseController
   private
 
   def show_list(**)
-    @records = one_page(in_order.includes(:current_address, :live_editions, current_editions: :source), total: model.count)
+    @records = one_page(for_list(in_order), total: model.count)
     render("gestio/records/index", **)
   end
 
+  def for_list(records) = records.includes(:current_address, :live_editions, current_editions: :source)
+
   def fields = []
+
+  # What a new one needs besides its title.
+  def first_fields = {}
 
   def save_settings
     model.transaction do
-      @record.assign_attributes params.fetch(:record, {}).permit(*fields)
+      # Somebody may have announced it since it was read, and what can be changed depends on that.
+      @record.lock!
+      @record.assign_attributes params.expect(record: fields) if fields.any?
       saved = @record.save && move
       saved || raise(ActiveRecord::Rollback)
     end
   end
 
-  def move = @record.move_to("#{model.folder}/#{params.expect(:path)}", take: params[:take] == "1")
+  # The form of a record without a page has no address, and a change of kind can give it a page just now.
+  def move = !(@record.has_page? && params.key?(:path)) || @record.move_to("#{model.folder}/#{params.expect(:path)}", take: params[:take] == "1")
 end

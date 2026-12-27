@@ -1,0 +1,21 @@
+class Gestio::ActivitiesController < Gestio::RecordsController
+  private
+
+  def model = Activity
+
+  # The next ones first. Those of the past are on a page of their own.
+  def show_list(**)
+    @past = params[:quan] == "passades"
+    activities = @past ? Activity.dated.past : Activity.dated.upcoming
+    @records = one_page(for_list(activities), total: activities.count)
+    @record ||= Activity.new
+    render("gestio/activities/index", **)
+  end
+
+  def first_fields = params.expect(record: %i[kind_name starts_at ends_at])
+
+  def fields
+    %i[ends_at kind_name needs_sign_up places poster_id responsible_id second_responsible_id series_id sign_up_closes_at sign_up_opens_at starts_at venue_id] +
+      [rates_attributes: [%i[id category name_ca name_ja price stock]]]
+  end
+end

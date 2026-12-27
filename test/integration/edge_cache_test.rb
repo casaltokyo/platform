@@ -15,6 +15,10 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
     "edit_gestio_glossary_entry" => {id: "none"},
+    "edit_gestio_series" => {id: ActiveRecord::FixtureSet.identify(:chestnut_party, :string)},
+    "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
+    "activities_page" => {page: 2},
+    "activity" => {slug: "castanyada-2126"},
     "gestio_album" => {id: ALBUM},
     "gestio_photo_choice" => {id: ALBUM},
     "private_file" => {id: "none"},
@@ -22,7 +26,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "page" => {path: "qui-som"},
     "post" => {slug: "calcotada"},
     "posts_page" => {page: 2},
-    **[["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
+    **[["page", :about], ["post", :calcotada], ["activity", :chestnuts]].each_with_object({}) { |(kind, name), samples|
       text = {"#{kind}_id": ActiveRecord::FixtureSet.identify(name, :string), text_language: "ca"}
       samples["#{kind}_preview"] = text.except(:text_language)
       samples["gestio_#{kind}_text"] = {**text.except(:text_language), language: "ca"}
@@ -47,9 +51,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   test "of all addresses, only public pages may be stored, whoever asks" do
     addresses = self.class.addresses
-    assert_equal %w[/ /ja], addresses.select(&:public?).map(&:path).first(2)
     assert_empty %w[/entra /ja/entra /compte /ja/compte/claus/nova /gestio /gestio/membres] - addresses.map(&:path)
-    assert_empty %w[/blog /ja/blog/pagina/2 /blog/calcotada /ja/qui-som] - addresses.select(&:public?).map(&:path)
+    assert_empty %w[/ /ja /activitats /blog /ja/blog/pagina/2 /blog/calcotada /ja/qui-som] - addresses.select(&:public?).map(&:path)
 
     [nil, identities(:carla), members(:anna)].each do |person|
       reset!

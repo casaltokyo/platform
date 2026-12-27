@@ -87,6 +87,7 @@ class Block < ApplicationRecord
   # Visitors do not get an empty place.
   def shown? = !hidden && !nothing_to_show?
   def nothing_to_show? = false
+  def waits_for_part? = false
 
   # Hidden, or in something that does not show it. Then it may be unfinished.
   def left_out? = hidden || !!edition&.blocks&.find { it.id == parent_id }&.leaves_out?(self)

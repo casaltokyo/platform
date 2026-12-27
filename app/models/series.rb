@@ -1,0 +1,10 @@
+# An activity that comes back every year, such as the calçotada. It holds the one of each year together.
+class Series < ApplicationRecord
+  has_many :activities, dependent: :nullify
+
+  normalizes :name, with: -> { it.squish }
+
+  validates :name, presence: true, length: {maximum: 100}, uniqueness: true
+
+  scope :in_order, -> { order(:name) }
+end

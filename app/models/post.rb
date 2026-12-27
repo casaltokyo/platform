@@ -2,13 +2,11 @@ class Post < ApplicationRecord
   include PubliclyShown
   include Editioned
   include Addressed
+  include HasPoster
 
   shown_as "po"
   shown_by "public/posts#show", under: "/blog"
   self.untitled_address = "noticia"
-
-  # The picture in the lists and in what social networks show. The page itself does not have it.
-  belongs_to :poster, -> { listed.choosable }, class_name: "Photo", optional: true
 
   normalizes :author, with: -> { it.squish.presence }
   # The form for it has no seconds, and would change the date with every other setting.
@@ -27,12 +25,6 @@ class Post < ApplicationRecord
 
   # Its first text goes out now, unless a date was chosen.
   def edition_published = published_at || update!(published_at: Time.current)
-
-  def picture = poster
-
-  def poster_id=(id)
-    super(Photo.chosen(id.presence).first&.id)
-  end
 
   private
 

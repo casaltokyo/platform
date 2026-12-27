@@ -47,6 +47,7 @@ class InventedContent
       post "Taller de cuina", nil, 10.days.ago, ca: "<p>#{LONG}</p>"
       post nil, "冬の映画の夕べ、カタルーニャの短編映画をみんなで観て感想を話し合う会のお知らせ", 20.days.ago, ja: "<p>#{LONG_JA}</p>"
       post "Una notícia que encara no toca", "これからのお知らせ", 30.days.from_now, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>"
+      activities
       # The first ones have a poster.
       Post.order(published_at: :desc).limit(4).zip(@photos) { |record, photo| record.update! poster: photo }
       25.times { |number| post "Trobada número #{25 - number}", "第#{25 - number}回の集まり", (30 + 14 * number).days.ago, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>" }
@@ -75,6 +76,36 @@ class InventedContent
         {kind: "columns", count: "2", columns: [[{kind: "text", body: "<p>#{(language == "ja") ? LONG_JA : LONG}</p>"}], [{kind: "picture", photo_id: @photos[1].id, caption: words[0], link: "/blog"}]]},
         {kind: "band", title: words[3], colour: "burgundy", columns: [[{kind: "text", body: "<p>#{(language == "ca") ? LONG : LONG_JA}</p>"}, {kind: "button", label: words[1], link: "/blog", colour: "yellow"}]]},
         {kind: "list", source: "posts", count: "4"}]
+    end
+
+    def activities
+      year = GrantYear.beginning_in(GrantYear.next_to_create)
+      venue = Venue.create!(name_ca: "Sala del Parc", name_ja: "公園ホール", address: "〒000-0000 東京都見本区例町1-2-3", station_ca: "Reimachi, sortida nord", station_ja: "例町駅 北口",
+        meeting_point_ca: "Ens trobem 10 minuts abans davant de la porta.", meeting_point_ja: "開始10分前に入口の前に集合してください。", test_data: true)
+      series = Series.create!(name: "Castanyada", test_data: true)
+      members = Member.current.first(2)
+      common = {venue:, responsible: members.first, second_responsible: members.second}
+      noon = Time.current.change(hour: 12)
+
+      activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago, **common
+      activity "Taller de panellets", "パネレッツ教室", noon + 40.days, "details", rates: {adult: 2000}, poster: @photos[5], sign_up_opens_at: 10.days.from_now, places: 12, **common
+      activity "Sopar de Nadal", "クリスマスディナー", noon + 70.days, "save_the_date", rates: {adult: 6000}, **common
+      activity "Una sorpresa", nil, noon + 90.days, nil, kind_name: "free"
+      activity "Reunió de la junta", nil, noon + 7.days, nil, kind_name: "internal"
+      activity("Sortida al museu", "美術館見学", noon + 15.days, "details", kind_name: "free", needs_sign_up: false).cancel by: nil
+      15.times { |number| activity "Passejada número #{15 - number}", "第#{15 - number}回の散歩", noon - (20 + 25 * number).days, "details", kind_name: "free", poster: @photos[number % 8] }
+      raise "The standing activities are missing" unless year.standing_activities.many?
+    end
+
+    def activity(title, title_ja, starts_at, phase, kind_name: "paid", rates: {}, product: nil, **)
+      record = Activity.create!(kind_name:, starts_at:, ends_at: starts_at + 4.hours, test_data: true, **)
+      rates.each { |category, price| record.rates.create! category:, price: }
+      record.rates.create!(category: "product", name_ca: product[0], name_ja: product[1], price: product[2], stock: 10) if product
+      record.save_draft("ca", seen: nil, by: nil, title:, blocks: [{kind: "text", body: "<p>#{LONG}</p>"}])
+      write record.reload, "ja", title_ja, "<p>#{LONG_JA}</p>" if title_ja
+      record.give_address
+      record.enter(phase, by: nil) || raise(record.errors.full_messages.to_sentence) if phase
+      record
     end
 
     def programme

@@ -65,7 +65,9 @@ class MenuEntry < ApplicationRecord
   private
 
   def siblings = MenuEntry.where(area:, parent_id:)
-  def reachable_page? = reachable_from.present? && !reachable_from.future? && Part.on?(:public_site)
+  def reachable_page? = reachable_from.present? && !reachable_from.future? && kind_on_site?
+  # By the address, so that a page does not ask for the record of every entry.
+  def kind_on_site? = link.start_with?("#{Activity.folder}/") ? Activity.on_site? : Part.on?(:public_site)
   def page = (Address.current.find_by(path: link)&.owner if of_site?)
 
   def one_level_below

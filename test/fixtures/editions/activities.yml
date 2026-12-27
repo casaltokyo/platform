@@ -1,0 +1,27 @@
+<% {
+  chestnuts: {ca: "Castanyada", ja: "焼き栗の会"},
+  dinner: {ca: "Sopar de germanor"},
+  secret: {ca: "Una sorpresa", ja: "サプライズ"},
+  walk: {ca: "Passejada d'hivern", ja: "冬の散歩"},
+  **12.times.to_h { |number| [:"walk_#{number}", {ca: "Passejada #{number}", ja: "散歩 #{number}"}] }
+}.each do |activity, titles| %>
+<% titles.each do |language, title| %>
+<%= activity %>_<%= language %>:
+  owner: <%= activity %> (Activity)
+  language: <%= language %>
+  state: live
+  version: 1
+  title: <%= title.to_json %>
+  published_at: 2025-01-01 12:00
+<% if language == :ja %>
+  source: <%= activity %>_ca
+  source_version: 1
+<% end %>
+<% end %>
+<% end %>
+board_meeting_ca:
+  owner: board_meeting (Activity)
+  language: ca
+  state: draft
+  version: 1
+  title: Reunió de la junta
