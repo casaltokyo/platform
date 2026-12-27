@@ -1,0 +1,53 @@
+# Who does not want to appear in the photos of an activity, as far as its bookings say. A child without an answer
+# counts as one who does not.
+module Activity::PhotoRefusals
+  # record is the refusal, the attendee or the child that says so. Its name is read only when a page shows it,
+  # because whoever reads that of a child is written down.
+  Person = Data.define(:record, :reason) do
+    def key = "#{record.class.name}/#{record.id}"
+    def name = record.name
+  end
+
+  # Without any booking nobody knows who came, and it can be any of those who ever refused.
+  def photo_refusals
+    came = bookings.confirmed.includes(:attendees, contact: {family: %i[children contacts]}).to_a
+    return PhotoRefusal.standing.newest_first.map { Person.new(it, :refused) } if came.none?
+
+    came.flat_map { refusals_in it }.uniq(&:key)
+  end
+
+  private
+
+  def refusals_in(booking)
+    attendees = booking.attendees.reject(&:cancelled_at)
+    family = booking.contact&.family
+    children = family&.children.to_a
+    adults = [booking.contact, *family&.contacts].compact.uniq
+
+    refused = adults.flat_map { it.all_photo_refusals.standing.to_a }
+    refused += PhotoRefusal.standing.where(contact: nil, email_address: booking.email_address) if booking.email_address
+    refused += refused_by_name(attendees)
+
+    refused.map { Person.new(it, :refused) } +
+      children.reject(&:photos_allowed?).map { Person.new(it, :child) } +
+      without_permission(attendees, children)
+  end
+
+  # Somebody who came with the booking of another person.
+  def refused_by_name(attendees)
+    names = attendees.filter_map { Contact.fold(it.name).presence }
+    names.any? ? standing_photo_refusals.select { Contact.fold(it.name).in? names } : []
+  end
+
+  def standing_photo_refusals = @_standing_photo_refusals ||= PhotoRefusal.standing.to_a
+
+  # Those of a family have answered already when they were registered.
+  def without_permission(attendees, children)
+    minors, adults = attendees.partition(&:child?)
+    unanswered = minors.select { it.photos_allowed.nil? }
+    unanswered = [] if children.any? && children.all?(&:photos_allowed?) && minors.size <= children.size
+
+    adults.select { it.photos_allowed == false }.map { Person.new(it, :refused) } +
+      (unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }
+  end
+end

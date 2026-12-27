@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_215100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -585,6 +585,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["subject_type", "subject_id"], name: "index_personal_links_on_subject"
   end
 
+  create_table "photo_checks", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "photo_id", null: false
+    t.string "checked_by_id", null: false
+    t.json "people", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "photo_id"], name: "index_photo_checks_on_activity_id_and_photo_id", unique: true
+    t.index ["checked_by_id"], name: "index_photo_checks_on_checked_by_id"
+    t.index ["photo_id"], name: "index_photo_checks_on_photo_id"
+  end
+
   create_table "photo_refusals", id: :string, force: :cascade do |t|
     t.string "contact_id"
     t.text "name", null: false
@@ -724,6 +736,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "social_drafts", id: :string, force: :cascade do |t|
+    t.string "social_post_id", null: false
+    t.string "network", null: false
+    t.string "language", null: false
+    t.text "text"
+    t.string "written_from"
+    t.datetime "posted_at"
+    t.string "posted_by_id"
+    t.string "photo_id"
+    t.datetime "takedown_asked_at"
+    t.datetime "taken_down_at"
+    t.string "taken_down_by_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["photo_id"], name: "index_social_drafts_on_photo_id"
+    t.index ["posted_by_id"], name: "index_social_drafts_on_posted_by_id"
+    t.index ["social_post_id", "network", "language"], name: "index_social_drafts_on_social_post_id_and_network_and_language", unique: true
+    t.index ["taken_down_by_id"], name: "index_social_drafts_on_taken_down_by_id"
+  end
+
+  create_table "social_posts", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "phase", null: false
+    t.string "photo_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "phase"], name: "index_social_posts_on_activity_id_and_phase", unique: true
+    t.index ["photo_id"], name: "index_social_posts_on_photo_id"
+  end
+
   create_table "stored_files", id: :string, force: :cascade do |t|
     t.string "key", null: false
     t.string "store", null: false
@@ -857,6 +901,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
+  add_foreign_key "photo_checks", "activities"
+  add_foreign_key "photo_checks", "members", column: "checked_by_id"
+  add_foreign_key "photo_checks", "photos"
   add_foreign_key "photo_refusals", "contacts"
   add_foreign_key "photo_refusals", "members", column: "added_by_id"
   add_foreign_key "photo_refusals", "members", column: "lifted_by_id"
@@ -868,6 +915,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "reimbursements", "contacts"
   add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"
+  add_foreign_key "social_drafts", "members", column: "posted_by_id"
+  add_foreign_key "social_drafts", "members", column: "taken_down_by_id"
+  add_foreign_key "social_drafts", "photos"
+  add_foreign_key "social_drafts", "social_posts"
+  add_foreign_key "social_posts", "activities"
+  add_foreign_key "social_posts", "photos"
   add_foreign_key "subscription_requests", "editions"
   add_foreign_key "subscription_requests", "editions", column: "policy_edition_id"
   add_foreign_key "subscriptions", "consents"

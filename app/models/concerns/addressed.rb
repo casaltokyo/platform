@@ -38,6 +38,12 @@ module Addressed
   # The Catalan path. LanguageHelper#address_in gives it in another language.
   def path = current_address&.path
 
+  # For what leaves the site, such as a mail or a calendar.
+  def page_url(language)
+    host = ActionMailer::Base.default_url_options
+    URI.join(Rails.application.routes.url_helpers.root_url(**host), Address.in_language(language.to_sym, path)).to_s
+  end
+
   # Nil while it is hidden or nothing is published.
   def visible_from = (shown_since if hidden_at.nil? && live_editions.any?)
 

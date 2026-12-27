@@ -7,6 +7,7 @@ class Fake::OpenRouterGateway < OpenRouterGateway
 
   INVENTED = {
     "receipt_reading" => {supplier: "Botiga de prova", registration_number: "T1234567890123", number: "R-0042", date: "2026-10-02", currency: "JPY", total: 1_100, tax: 100, bought: "Gots i plats de paper", category: "material", several_receipts: false},
+    "social_text" => ->(fields) { {text: "[#{fields["write_in"]}] #{fields.values_at("title", "date", "place").compact.join("\n")}"} },
     "translation" => ->(fields) { {texts: fields["texts"].map { |text| {name: text["name"], text: text["text"].to_s.sub(/\A(?:<[^>]+>)*(?=.)/) { "#{it}[#{fields["translate_into"]}] " }} }} }
   }
 

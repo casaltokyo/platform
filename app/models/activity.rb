@@ -12,6 +12,8 @@ class Activity < ApplicationRecord
   include Phase
   include SignUp
   include Places
+  include PhotoRefusals
+  include SocialPosts
   include Duplication
   include InGoogleCalendars
 

@@ -16,9 +16,14 @@ class Photo < ApplicationRecord
   before_update -> { raise ArgumentError, "Only a new photo can be held back" }, if: -> { held_at_changed? from: nil }
   # One that was uploaded meanwhile must not stop the deletion, so the list is read again.
   before_destroy -> { web_versions.reset }
+  # Before it is taken out of them.
+  before_destroy -> { SocialDraft.posted.where(photo: self).find_each(&:ask_to_take_down) }
 
   belongs_to :album
   has_many :web_versions, dependent: :destroy
+  has_many :social_posts, dependent: :nullify
+  has_many :social_drafts, dependent: :nullify
+  has_many :photo_checks, dependent: :delete_all
 
   normalizes :description_ca, :description_ja, with: -> { it.squish.presence }
 
