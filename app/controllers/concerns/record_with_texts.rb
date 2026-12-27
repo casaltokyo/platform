@@ -5,6 +5,7 @@ module RecordWithTexts
 
   included do
     before_action :find_record
+    before_action -> { flash[:opened_with_page] = params[:opened_with_page] }, if: -> { params.key?(:opened_with_page) }
     helper_method :editor_path, :language
   end
 

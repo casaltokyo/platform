@@ -16,14 +16,14 @@
           <button type="button" hidden class="button-quiet" data-clipboard-target="button" data-action="clipboard#copy"><%= t ".copy" %></button>
           <span role="status" class="text-sm" data-clipboard-target="done"></span>
           <template data-clipboard-target="words"><%= t ".copied" %></template>
-          <%= gestio_button_to t(".cancel"), polymorphic_path([:gestio, @record, :preview_link], id: link, text_language: language), method: :delete,
+          <%= gestio_button_to t(".cancel"), polymorphic_path([:gestio, @record, :preview_link], id: link, text_language: language, opened_with_page:), method: :delete,
                 form: { data: { turbo_confirm: t(".confirm_cancelling", person: link.person) } } %>
         </div>
       </li>
     <% end %>
   </ul>
 <% end %>
-<%= form_with url: polymorphic_path([:gestio, @record, :preview_links], text_language: language), class: "flex flex-wrap items-end gap-2 sm:max-w-xl" do |form| %>
+<%= form_with url: polymorphic_path([:gestio, @record, :preview_links], text_language: language, opened_with_page:), class: "flex flex-wrap items-end gap-2 sm:max-w-xl" do |form| %>
   <div class="grow basis-60">
     <%= form.label :person, t(".person"), class: "mb-1 block font-bold" %>
     <%= form.text_field :person, value: preview_link&.person, required: true, maxlength: 100, autocomplete: "off", class: "field", aria: { describedby: "person-errors" } %>

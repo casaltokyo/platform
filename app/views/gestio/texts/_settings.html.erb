@@ -47,13 +47,13 @@
         <% short.each do |address| %>
           <li class="flex items-center justify-between gap-4 px-4 py-2">
             <span class="wrap-anywhere"><%= address.path %></span>
-            <%= gestio_button_to t(".remove"), polymorphic_path([:gestio, @record, :short_address], id: address, text_language: language), method: :delete,
+            <%= gestio_button_to t(".remove"), polymorphic_path([:gestio, @record, :short_address], id: address, text_language: language, opened_with_page:), method: :delete,
                   form: { data: { turbo_confirm: t(".confirm_removal", path: address.path) } } %>
           </li>
         <% end %>
       </ul>
     <% end %>
-    <%= form_with url: polymorphic_path([:gestio, @record, :short_addresses], text_language: language), class: "flex flex-wrap items-end gap-2" do |form| %>
+    <%= form_with url: polymorphic_path([:gestio, @record, :short_addresses], text_language: language, opened_with_page:), class: "flex flex-wrap items-end gap-2" do |form| %>
       <div>
         <%= form.label :short_path, t(".new_short_address"), class: "mb-1 block font-bold" %>
         <%= form.text_field :short_path, value: @short_path, required: true, placeholder: "/calcotada", autocomplete: "off", autocapitalize: "off", spellcheck: false, class: "field", aria: { describedby: "short-path-errors" } %>

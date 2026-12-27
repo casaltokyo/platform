@@ -184,6 +184,12 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     save_in_frame meeting, kind_name: "free"
     assert_select link, 1
+    {"adreces-curtes" => {short_path: "/reunio"}, "enllacos-de-prova" => {person: "Dolors"}}.each do |folder, params|
+      post_in_frame css_select("#settings form[action*='/#{folder}?']").sole["action"], params
+      assert_select link, 1, folder
+      post_in_frame css_select("#settings form[action*='/#{folder}/']").sole["action"], {_method: "delete"}
+      assert_select link, 1, folder
+    end
     save_in_frame meeting, kind_name: "internal"
     assert_select link, 0
   end
@@ -396,8 +402,12 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
   # As the form on the screen, which sends back what it was given.
   def save_in_frame(activity, **settings)
     opened_with_page = css_select("#settings input[name=opened_with_page]").first["value"]
+    post_in_frame gestio_activity_path(activity), {_method: "patch", text_language: "ca", opened_with_page:, record: {ends_at: "2126-10-20T21:00", **settings}}
+  end
+
+  def post_in_frame(address, params)
     headers = {"Turbo-Frame" => "settings"}
-    patch(gestio_activity_path(activity), params: {text_language: "ca", opened_with_page:, record: {ends_at: "2126-10-20T21:00", **settings}}, headers:)
+    post(address, params:, headers:)
     follow_redirect!(headers:) if response.redirect?
   end
 
