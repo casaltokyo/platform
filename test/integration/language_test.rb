@@ -24,10 +24,14 @@ class LanguageTest < ActionDispatch::IntegrationTest
     addresses = SiteAddresses.list.reject { it.controller.start_with? "gestio/" }.map(&:path).select { it.match? %r{\A/(ja|entra|compte)?(/|\z)} }
     assert_operator addresses.size, :>=, 8
 
-    addresses.each do |path|
+    pages = addresses.select do |path|
       get path
-      assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path if response.successful? && response.media_type == "text/html"
+      next unless response.successful? && response.media_type == "text/html"
+
+      assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path
     end
+    assert_equal %w[/ /compte /compte/claus/nova /entra /entra/enllac], pages.reject { it.start_with? "/ja" }.sort
+    assert_equal 10, pages.size
   end
 
   test "a page for signing in names itself and the Casal once in its title" do
