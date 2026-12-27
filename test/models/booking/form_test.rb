@@ -17,6 +17,33 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert Booking.exists?(second.id)
   end
 
+  test "whoever asks for the list again while a place is offered gets no second one" do
+    offered = waiting(browser: "one", email_address: "nora@example.com")
+    assert_equal "offered", offered.state
+    2.times do
+      again = booking(browser: "one", email_address: "nora@example.com")
+      assert_not again.wait
+      assert_equal [:waiting_already], reasons(again)
+      assert offered.reload.accept
+    end
+    assert_equal 1, Booking.count
+  end
+
+  test "what somebody accepts by typing an address is kept, also when its owner accepted it before" do
+    first = held(email_address: "nora@example.com")
+    first.contact.consents.update_all proven: true
+
+    assert_difference(-> { first.contact.consents.count }, 2) { held email_address: "nora@example.com" }
+  end
+
+  test "pressing twice on an offer is not refused" do
+    offered = waiting
+    twice = Booking.find(offered.id)
+    assert offered.accept && offered.confirm(way_to_pay: "cash")
+    assert twice.accept && twice.confirm(way_to_pay: "cash")
+    assert_equal %w[confirmation offer waiting], twice.messages.map(&:kind).sort
+  end
+
   test "what a browser holds or waits for in another activity stays" do
     other = activities(:dinner)
     other.update! phase: "details", sign_up_opens_at: 1.day.ago
@@ -122,6 +149,7 @@ class Booking::FormTest < ActiveSupport::TestCase
   end
 
   test "a mail that is no longer true does not leave" do
+    LegalText.write_missing
     booking = confirmed
     ended = {"offer" => "lapsed", "change" => "cancelled", "cancellation" => "confirmed", "waiting" => "offered", "confirmation" => "cancelled"}
     ended.each do |kind, state|
@@ -130,9 +158,20 @@ class Booking::FormTest < ActiveSupport::TestCase
       message.carry_out
       assert_equal ["done", []], [message.reload.state, Fake::PostmarkGateway.sent], kind
     end
+    booking.update! state: "held", offer_ends_at: 1.hour.from_now
+    booking.create_hold! ends_at: 1.hour.from_now, due_at: 1.hour.from_now
+    booking.messages.create!(kind: "offer").carry_out
+    assert_equal 1, Fake::PostmarkGateway.sent.size
+
+    booking.update! state: "confirmed"
+    @activity.reload.cancel by: members(:anna)
+    message = booking.reload.messages.create!(kind: "confirmation")
+    message.carry_out
+    assert_equal "done", message.reload.state
+    assert_equal 1, Fake::PostmarkGateway.sent.size
     booking.update! state: "cancelled"
     booking.messages.create!(kind: "cancellation").carry_out
-    assert_equal 1, Fake::PostmarkGateway.sent.size
+    assert_equal 2, Fake::PostmarkGateway.sent.size
   end
 
   test "whoever accepted an offer and then gives it up gets the mail about it" do

@@ -6,13 +6,14 @@ module Booking::WaitingList
   OFFERED_FOR = 24.hours
 
   included do
+    scope :offered_a_place, -> { unconfirmed.where.not(offer_ends_at: nil) }
     scope :in_line, -> { waiting.order(:waiting_since, :id) }
   end
 
   # Offered at once when there is place for it after all.
   def wait
     answered_change do
-      next refuse(:waiting_already) if browser && Booking.waiting.exists?(activity:, browser:, email_address:)
+      next refuse(:waiting_already) if browser && Booking.waiting.or(Booking.offered_a_place).exists?(activity:, browser:, email_address:)
 
       begun_before&.destroy!
       keep_contact
@@ -32,9 +33,10 @@ module Booking::WaitingList
   # twice is not refused.
   def accept
     change do
-      next true if held? && offer_ends_at && !hold.over?
+      next true if confirmed? || (held? && offer_ends_at && !hold.over?)
       next refuse(:offer_ended) unless state.in?(self.class::UNCONFIRMED) && offer_open?
       next refuse(:not_on_offer) unless on_offer?
+      next refuse(:closed) unless can_be_finished?
 
       charge
       update! state: "held"

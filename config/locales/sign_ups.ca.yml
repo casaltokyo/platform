@@ -31,7 +31,7 @@ ca:
               other_total: L'import ha canviat. Mira'l abans de confirmar.
               too_late: S'ha acabat el temps per confirmar la inscripció. Torna a començar.
               too_many: En aquesta activitat no hi ha lloc per a tantes persones, o no hi ha tants productes.
-              waiting_already: Ja ets a la llista d'espera d'aquesta activitat.
+              waiting_already: Ja ets a la llista d'espera d'aquesta activitat. Mira l'últim correu que t'hem enviat.
               way_to_pay: Tria com vols pagar.
   booking_mailer:
     buttons:

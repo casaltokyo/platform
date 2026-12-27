@@ -39,6 +39,9 @@ module Booking::Form
   # For whoever began when it cost nothing, and pays now.
   def mail_question = (Consent.question(:confirmation_by_email) if !agreed_to_mail && price_now&.positive?)
 
+  # The board can take away the ways to pay, or put a price before it publishes the sentence that goes with it.
+  def can_be_finished? = !price_now&.positive? || (activity.pay_later.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email)))
+
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
   def fits? = Activity::Capacity.of(activity, without: begun_before).fits?(self)
