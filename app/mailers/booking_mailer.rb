@@ -15,12 +15,22 @@ class BookingMailer < ApplicationMailer
   def offer = write
   def cancellation = write
 
+  # The places were gone, or nobody expected the money any more. It goes back without anybody asking.
+  def payment_returned
+    @payment = @booking.payments.select { it.refunds.any? }.max_by(&:received_at)
+    @refund = @payment.refunds.first
+    @gaps = [t(".ways.#{@payment.way}"), what_was_paid, @payment.amount.to_fs(:delimited), l(@payment.received_at.to_date, format: :long)]
+    write template_name: action_name
+  end
+
   private
 
+  def what_was_paid = [name_of_activity(@booking.activity), *pieces_by_kind(@booking).map { |label, alike| "#{label} × #{alike.size}" }].join(", ")
+
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
-  def write
+  def write(template_name: "booking")
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 
-    mail to: @booking.email_address, subject: default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name: "booking"
+    mail to: @booking.email_address, subject: default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:
   end
 end

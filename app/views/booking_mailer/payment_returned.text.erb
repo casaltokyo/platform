@@ -1,0 +1,11 @@
+<% if @refund.because_places_full? && (words = LegalText.words_of("places_full", gaps: @gaps)) %>
+<%= on_lines words %>
+<% else %>
+<%= t ".intro", way: @gaps.first %>
+
+<%= t ".what" %>: <%= @gaps[1] %>
+<%= t ".amount" %>: <%= yen @payment.amount %>
+<%= t ".received" %>: <%= @gaps.last %>
+
+<%= on_lines LegalText.words_of("contact_phone") %>
+<% end %>

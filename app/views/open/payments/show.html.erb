@@ -1,0 +1,11 @@
+<% content_for :loads_by_itself, "yes" %>
+<% content_for :head do %>
+  <meta name="turbo-visit-control" content="reload">
+  <meta http-equiv="refresh" content="4">
+<% end %>
+<div class="mx-auto max-w-md space-y-6">
+  <%= render "open/shared/heading", title: t(".title") %>
+  <p role="status"><%= t ".wait" %></p>
+  <p class="wrap-anywhere"><%= t ".mail", email: @booking.email_address %></p>
+  <p><%= link_to t(".not_paid"), new_payment_path, class: "underline" %></p>
+</div>

@@ -2,17 +2,28 @@
   <% if @booking %>
     <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>
     <% last_step = @booking.held? || @booking.offered? %>
-    <% obstacle = @booking.obstacle if last_step %>
+    <% paying = @booking.held? && @booking.payments.any?(&:under_way?) %>
+    <% last_step &&= !(paying && @booking.hold.over?) %>
     <p class="wrap-anywhere">
-      <% if obstacle %>
+      <% obstacle = @booking.obstacle if last_step %>
+      <% if paying && !last_step %>
+        <%= t ".paying" %>
+      <% elsif obstacle %>
         <%= @booking.errors.generate_message :base, obstacle %>
       <% elsif @booking.waiting? && @booking.activity.sign_up_state == :closed %>
         <%= t ".list_closed" %>
+      <% elsif @booking.held? && @booking.ways_on_offer == [Activity::Places::ONLINE] %>
+        <%= t ".held_to_pay", time: l(@booking.hold.ends_at, format: :long) %>
       <% else %>
         <%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(it.ends_at, format: :long) } %>
       <% end %>
     </p>
     <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
+    <% if @booking.payments.any? { it.refunds.any? } %>
+      <p><%= t ".paid_too_late" %></p>
+    <% elsif paying && last_step %>
+      <p role="status"><%= t ".paying" %></p>
+    <% end %>
     <% if @booking.activity.cancelled? %>
       <p><%= t "public.activities.status.cancelled" %></p>
     <% elsif @booking.over? %>

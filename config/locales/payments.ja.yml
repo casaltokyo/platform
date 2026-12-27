@@ -1,0 +1,80 @@
+ja:
+  activerecord:
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              payment_ending: 前回のお支払いの手続きを終了しているところです。1分ほど待ってから、もう一度お試しください。
+              too_many_cards: カードが何度も承認されなかったため、このお申し込みはオンラインでお支払いいただけなくなりました。info@casal.tokyo までご連絡ください。
+  booking_mailer:
+    payment_returned:
+      subject: お申し込みをお受けできませんでした：%{activity}
+      intro: お支払いを受け取った時点で、お申し込みがキャンセルまたは変更されていたか、すでにお支払い済みでした。お支払いいただいた金額は、%{way}で、ただちに全額返金します。返金の手続きが終わったら、メールでお知らせします。
+      amount: お支払いいただいた金額
+      received: お支払いを受け取った日
+      what: お申し込みの内容
+      ways:
+        apple_pay: Apple Pay でご利用の同じカード
+        card: ご利用の同じカード
+        google_pay: Google Pay でご利用の同じカード
+        paypay: PayPay
+  bookings:
+    details:
+      kinds:
+        card: カード、Apple Pay、Google Pay
+        paypay: PayPay
+      paid: "%{time}に%{amount}をお支払いいただきました。"
+      paid_at_once: オンライン決済の場合は、お手続きの時点でお支払いが完了します。
+      paid_with:
+        apple_pay: Apple Pay
+        card: カード
+        google_pay: Google Pay
+        paypay: PayPay
+      ways:
+        online: オンライン決済（%{ways}）
+  open:
+    bookings:
+      show:
+        go_to_pay: お支払いに進む
+        held_to_pay: "%{time}まで参加枠を確保しています。お申し込みはまだ完了していません。次の画面でお支払いが終わると確定します。"
+        online_comes_after: オンライン決済を選ぶと、お支払いの画面に進みます。お支払いが終わるまで、お申し込みは確定しません。
+        paid_too_late: お支払いを受け取りましたが、お申し込みをお受けできませんでした。全額を返金します。詳しくはメールでお知らせしています。
+        paying: お支払いの手続きが進行中です。お支払いがお済みの場合は、数秒待ってから、もう一度このページを開いてください。
+    payments:
+      create:
+        unavailable: 現在、オンラインでお支払いいただけません。料金は発生していません。しばらくしてから、もう一度お試しください。
+      new:
+        title: お支払い
+        back: 前の画面に戻る
+        busy: お支払いを処理しています。このページを閉じずにお待ちください。
+        card: カード
+        cvc: セキュリティコード
+        cvc_help: カード裏面の3桁の番号です。American Express の場合は、表面の4桁の番号です。
+        expiry: 有効期限
+        expiry_example: 月 / 年
+        held: "%{time}まで参加枠を確保しています。お支払いが終わると、お申し込みが確定します。"
+        number: カード番号
+        pay: 申し込みを確定して%{total}を支払う
+        pay_with_paypay: 申し込みを確定して PayPay で%{total}を支払う
+        paypay_help: PayPay の画面が開きます。お支払いの後、このサイトに戻ります。
+        wallet: 次のボタンでお支払いになると、お申し込みが確定し、%{total}が支払われます。
+        without_javascript: オンラインでお支払いいただくには、ブラウザの JavaScript を有効にしてください。
+      refusals:
+        again_later: カード会社から応答がありませんでした。料金は発生していません。しばらくしてから、もう一度お試しください。
+        amount: この金額は、選択した方法ではお支払いいただけません。別の方法をお試しください。
+        authentication: ご本人確認ができませんでした。料金は発生していません。もう一度お試しいただくか、別のカードをご利用ください。
+        cvc: セキュリティコードが正しくありません。
+        expired: カードの有効期限が切れています。別のカードをご利用ください。
+        expiry: 有効期限が正しくありません。
+        funds: カードの残高が不足しているか、利用限度額を超えています。別のカードをご利用ください。
+        general: お支払いができませんでした。別のカードまたは別のお支払い方法をお試しいただくか、カード会社にお問い合わせください。
+        number: カード番号が正しくありません。
+        paypay: お支払いが完了しませんでした。料金は発生していません。もう一度お試しください。
+        repeated: 少し前に、同じ内容のお支払いがありました。もう一度お試しになる前に、メールをご確認ください。
+        unsupported: このカードはご利用いただけません。別のカードをご利用ください。
+      show:
+        title: お支払いを確認しています
+        mail: 確認できましたら、%{email} にもメールでお知らせします。このページは閉じていただいてかまいません。
+        not_paid: まだお支払いが終わっていません
+        wait: 通常は数秒で終わります。このページは自動で切り替わります。

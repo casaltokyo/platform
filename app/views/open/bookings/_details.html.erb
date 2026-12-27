@@ -1,6 +1,6 @@
-<%# locals: (booking:) -%>
+<%# locals: (booking:, ways: booking.ways_on_offer) -%>
 <dl class="divide-y divide-line border-y border-line">
-  <% { t("bookings.details.who") => [booking.name, booking.email_address, booking.phone].compact, **booking_rows(booking) }.each do |label, lines| %>
+  <% { t("bookings.details.who") => [booking.name, booking.email_address, booking.phone].compact, **booking_rows(booking, ways:) }.each do |label, lines| %>
     <div class="py-3">
       <dt class="text-sm text-quiet"><%= label %></dt>
       <% lines.each do |line| %>

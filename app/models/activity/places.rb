@@ -5,6 +5,7 @@ module Activity::Places
 
   QUESTIONS = %w[allergies children language phone photos]
   WAYS_TO_PAY_LATER = %w[cash transfer]
+  ONLINE = "online"
   REFUND_DAYS = 7.days
   LISTS = {asks: QUESTIONS, bands_without_place: Rate::AGE_BANDS, pay_later: WAYS_TO_PAY_LATER}
 
@@ -41,8 +42,10 @@ module Activity::Places
   def refund_ends_at = refund_until || starts_at - REFUND_DAYS
   def pay_ends_at = pay_until || refund_ends_at
 
+  def pays_online? = Payment.kinds_on.any?
+  def ways_on_offer = [*(ONLINE if pays_online?), *ways_to_pay_later]
   # The board can withdraw the account while somebody is about to confirm.
-  def ways_on_offer = pay_later.select { it != "transfer" || LegalText.published?(:bank_account) }
+  def ways_to_pay_later = pay_later.select { it != "transfer" || LegalText.published?(:bank_account) }
 
   def priced? = rates.any? { it.price.positive? }
 

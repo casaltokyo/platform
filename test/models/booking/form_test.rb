@@ -130,6 +130,7 @@ class Booking::FormTest < ActiveSupport::TestCase
   end
 
   test "nobody is offered a place that cannot be paid, until it can" do
+    only_paid_later
     @activity.update! places: 1
     first = confirmed
     in_line = waiting

@@ -1,0 +1,319 @@
+require "test_helper"
+require "support/paying"
+require "support/sample_bookings"
+
+class PaymentTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+  include Paying
+  include SampleBookings
+
+  LOST = ApplicationGateway::Unavailable.new("Stripe: APIConnectionError")
+  REFUSED = StripeGateway::Rejected.new("Stripe: InvalidRequestError 400 amount_too_small")
+
+  setup do
+    LegalText.write_missing
+    @activity = activities(:chestnuts)
+  end
+
+  test "only what Stripe says confirms the booking, once, also when it says it twice" do
+    booking = ready_to_pay(adults: 2)
+    payment = booking.begin_payment("card")
+    payment.start
+    pay_at_stripe payment
+    assert_equal ["held", "open"], [booking.reload.state, payment.reload.status]
+
+    2.times { stripe_says "payment_intent.succeeded", payment, id: "evt_#{it}" }
+    stripe_says "payment_intent.succeeded", payment, id: "evt_1"
+
+    assert_equal ["confirmed", "online"], booking.reload.values_at(:state, :way_to_pay)
+    assert_equal ["succeeded", "done"], payment.reload.values_at(:status, :state)
+    assert payment.received_at
+    assert_equal 1, mails.size
+    assert_match(/Pagat: 6\.000 ¥/, mails.sole.text_part.body.decoded)
+    assert_empty Refund.all
+  end
+
+  test "Stripe gets the amount and the number of our row, and nothing about the people" do
+    payment = paying(adults: 1, minors: 1, people: [{category: "adult"}, {category: "minor", name: "Pau Inventat", age: 9, allergies: "Cacauets"}])
+
+    assert_equal [{call: :start, payment: payment.id, amount: payment.amount, accepts: %w[card paypay]}], STRIPE.sent
+  end
+
+  test "whoever tries again, or in another way, pays the same payment" do
+    booking = ready_to_pay
+    secrets = %w[card paypay apple_pay].map { booking.begin_payment(it).start }
+
+    assert_equal 1, secrets.uniq.size
+    assert_equal "apple_pay", Payment.sole.way
+  end
+
+  test "the places are kept before Stripe answers, and until it takes no more money" do
+    @activity.update! places: 1
+    booking = ready_to_pay
+    payment = booking.begin_payment("card")
+    STRIPE.lose_answers
+    assert_raises(ApplicationGateway::Unavailable) { payment.start }
+    assert_equal "starting", payment.reload.status
+
+    travel 31.minutes
+    look_for_unfinished_work
+    assert_equal ["held", "starting", "pending"], [booking.reload.state, *payment.reload.values_at(:status, :state)]
+    assert_not self.booking.take_places
+
+    STRIPE.lose_answers nil
+    travel 2.minutes
+    look_for_unfinished_work
+    assert_equal ["lapsed", "cancelled"], [booking.reload.state, payment.reload.status]
+    assert_equal ["canceled"], STRIPE.intents.values.map(&:status)
+    assert_equal [payment.id], asked(:start).pluck(:payment).uniq
+  end
+
+  test "a hold without a payment ends at once, and asks Stripe nothing" do
+    booking = ready_to_pay
+    travel 31.minutes
+    look_for_unfinished_work
+
+    assert_equal "lapsed", booking.reload.state
+    assert_empty STRIPE.sent
+  end
+
+  test "a payment that Stripe cannot stop keeps the places, and one that went through confirms them" do
+    booking = paying.payable
+    intent = STRIPE.intents.each_value.sole
+    STRIPE.intents[intent.id] = intent.with(status: "processing")
+    travel 31.minutes
+    look_for_unfinished_work
+    assert_equal ["held", "open"], [booking.reload.state, Payment.sole.status]
+
+    pay_at_stripe Payment.sole
+    travel 2.minutes
+    look_for_unfinished_work
+    assert_equal ["confirmed", "succeeded"], [booking.reload.state, Payment.sole.status]
+  end
+
+  test "a payment that nobody can end leaves an incident, and the places stay" do
+    booking = paying.payable
+    STRIPE.fail_with ApplicationGateway::Refused.new("Stripe: AuthenticationError 401")
+    travel 31.minutes
+    look_for_unfinished_work
+
+    assert_equal ["held", "failed"], [booking.reload.state, Payment.sole.state]
+    assert_equal "payment", Incident.sole.kind
+
+    STRIPE.fail_with nil
+    Payment.sole.try_again
+    carry_out_all
+    assert_equal ["lapsed", "cancelled"], [booking.reload.state, Payment.sole.status]
+  end
+
+  test "what Stripe refuses to begin is over at once, and another can begin" do
+    booking = ready_to_pay
+    payment = booking.begin_payment("card")
+    STRIPE.fail_with REFUSED
+    assert_raises(StripeGateway::Rejected) { payment.start }
+    assert_equal ["held", "cancelled"], [booking.reload.state, payment.reload.status]
+
+    STRIPE.fail_with nil
+    assert booking.begin_payment("card").start
+    assert_equal 2, Payment.count
+  end
+
+  test "an offer goes on after a payment that was not finished, while it is open" do
+    @activity.update! places: 1
+    first = held
+    booking = waiting
+    first.cancel
+    assert booking.reload.accept
+    assert booking.go_to_pay(seen: booking.total)
+    booking.begin_payment("card").start
+    offer_ends_at = booking.reload.offer_ends_at
+
+    travel 31.minutes
+    look_for_unfinished_work
+    assert_equal ["offered", offer_ends_at], booking.reload.values_at(:state, :offer_ends_at)
+    assert_equal offer_ends_at, booking.hold.ends_at
+    assert_equal "cancelled", Payment.sole.status
+  end
+
+  test "money that comes too late takes a place that is free, and else goes back with a mail and a notice" do
+    @activity.update! places: 2
+    bookings = Array.new(2) { paying.payable }
+    travel 31.minutes
+    STRIPE.intents.clear
+    look_for_unfinished_work
+    assert_equal %w[lapsed lapsed], bookings.map { it.reload.state }
+
+    held
+    Fake::PostmarkGateway.reset
+    bookings.each { |booking| stripe_says "payment_intent.succeeded", booking.payments.sole }
+    assert_equal %w[confirmed lapsed], bookings.map { it.reload.state }
+
+    late = bookings.last.payments.sole
+    assert_equal ["places_full", 3000, "done"], late.refunds.sole.values_at(:reason, :amount, :state)
+    assert late.refunds.sole.refunded_at
+    assert_equal [late], BoardNotice.where(kind: "payment_returned").map(&:subject)
+    words = mails.find { it.to == [bookings.last.email_address] }.text_part.body.decoded
+    assert_includes words.squish, "No queden places. Us ho tornem per la mateixa targeta. Inscripció, Castanyada, Adult (18+) × 1. Import, 3.000 ¥. Data, #{I18n.l Date.current, format: :long, locale: :ca}."
+    assert_no_match(/[\[\]]/, words)
+  end
+
+  test "money for an activity that was cancelled goes back, and the mail does not speak of places" do
+    payment = paying
+    @activity.reload.cancel by: members(:anna)
+    assert_equal "cancelled", payment.payable.reload.state
+    stripe_says "payment_intent.succeeded", payment
+
+    assert_equal "not_expected", payment.refunds.sole.reason
+    words = mails.sole.text_part.body.decoded
+    assert_no_match(/No queden places/, words)
+    assert_match(/3\.000 ¥/, words)
+  end
+
+  test "whoever pays online after choosing cash has paid, and learns it" do
+    booking = paying.payable
+    @activity.reload.update! pay_later: %w[cash]
+    assert booking.reload.confirm(way_to_pay: "cash")
+    stripe_says "payment_intent.succeeded", Payment.sole
+
+    assert_equal ["confirmed", "online"], booking.reload.values_at(:state, :way_to_pay)
+    assert_empty Refund.all
+    assert_equal 2, mails.size
+  end
+
+  test "whoever starts again with other numbers does not lose the money of the first ones" do
+    payment = paying(browser: "one")
+    held adults: 2, browser: "one"
+    assert_equal "cancelled", payment.payable.reload.state
+    stripe_says "payment_intent.succeeded", payment
+
+    assert_equal [payment.amount], payment.refunds.map(&:amount)
+  end
+
+  test "five cards that are refused end the payment, and no sixth is asked" do
+    payment = paying
+    4.times { refuse_card payment }
+    assert_equal ["open", 4], payment.reload.values_at(:status, :refused_cards)
+
+    stripe_says "payment_intent.payment_failed", payment, last_payment_error: {payment_method: {type: "paypay"}}
+    assert_equal 4, payment.reload.refused_cards
+
+    refuse_card payment
+    assert_equal "cancelled", payment.reload.status
+    booking = payment.payable.reload
+    assert_equal "held", booking.state
+    assert_not booking.begin_payment("card")
+    assert_equal %i[too_many_cards], reasons(booking)
+  end
+
+  test "a refund whose answer was lost is asked for, and not made again" do
+    payment = paying
+    @activity.reload.cancel by: members(:anna)
+    STRIPE.lose_answers
+    stripe_says "payment_intent.succeeded", payment
+    assert_equal ["pending", nil], payment.refunds.sole.values_at(:state, :refunded_at)
+
+    STRIPE.lose_answers nil
+    travel 2.minutes
+    look_for_unfinished_work
+    assert_equal "done", payment.refunds.sole.state
+    assert_equal 1, STRIPE.refunds.size
+  end
+
+  test "a refund that waits for money leaves an incident, and is not done" do
+    payment = paying
+    @activity.reload.cancel by: members(:anna)
+    STRIPE.status_of_refunds = "pending"
+    stripe_says "payment_intent.succeeded", payment
+    4.times do
+      travel 20.minutes
+      look_for_unfinished_work
+    end
+
+    assert_equal ["failed", nil], payment.refunds.sole.values_at(:state, :refunded_at)
+    assert_equal "refund", Incident.sole.kind
+  end
+
+  test "no more goes back than was paid" do
+    payment = paying
+    payment.refunds.create! amount: payment.amount - 1, reason: "not_expected"
+
+    assert_not payment.refunds.new(amount: 2, reason: "not_expected").valid?
+    assert payment.refunds.new(amount: 1, reason: "not_expected").valid?
+  end
+
+  test "the fee is kept when Stripe has counted it, and how it was paid in truth" do
+    payment = paying
+    STRIPE.fee = nil
+    STRIPE.way = "google_pay"
+    stripe_says "payment_intent.succeeded", payment
+    assert_equal [nil, "pending"], payment.fee.values_at(:amount, :state)
+    assert_equal "google_pay", payment.reload.way
+
+    STRIPE.fee = 108
+    travel 2.minutes
+    look_for_unfinished_work
+    assert_equal 108, payment.reload.fee.amount
+  end
+
+  test "each way is offered for what it takes, and when its part is on" do
+    assert_equal [[], %w[card paypay], %w[card paypay], %w[card]], [49, 50, 1_000_000, 1_000_001].map { Payment.kinds_for it }
+
+    parts(:card_payments).switch_off
+    assert_equal %w[paypay], Payment.kinds_for(3000)
+    booking = ready_to_pay
+    assert_not booking.begin_payment("card")
+    assert_equal %i[way_to_pay], reasons(booking)
+    assert booking.begin_payment("paypay")
+  end
+
+  test "without the online ways people pay later, and nobody can go to pay" do
+    only_paid_later
+    booking = held
+
+    assert_equal %w[cash], booking.ways_on_offer
+    assert_not booking.go_to_pay(seen: booking.total)
+    assert_equal %i[way_to_pay], reasons(booking)
+  end
+
+  test "nobody goes to pay another total, nor without agreeing to the mail, nor too late" do
+    booking = held
+    assert_not booking.go_to_pay(seen: 1)
+    assert_equal %i[other_total], reasons(booking)
+
+    booking.update_columns agreed_to_mail: false
+    assert_not booking.begin_payment("card")
+    assert_equal %i[mail_not_accepted], reasons(booking)
+
+    travel 31.minutes
+    assert_not booking.go_to_pay(seen: booking.total)
+    assert_not booking.begin_payment("card")
+    assert_equal %i[too_late], reasons(booking)
+  end
+
+  test "what is being paid cannot change" do
+    booking = paying(adults: 2).payable.reload
+
+    assert_not booking.take_out(booking.attendees.first)
+    assert_equal %i[changed_meanwhile], reasons(booking)
+  end
+
+  test "all that was paid with invented money says so" do
+    booking = paying(aprons: 1).payable.reload
+    stripe_says "payment_intent.succeeded", Payment.sole
+
+    assert [booking.reload, *booking.attendees, *booking.products, *booking.payments, Payment::Fee.sole].all?(&:test_data)
+  end
+
+  test "whoever waits is offered a place as soon as it can be paid online" do
+    @activity.update! places: 1
+    first = confirmed
+    in_line = waiting
+    only_paid_later
+    @activity.reload.update! pay_later: []
+    first.cancel
+    assert_equal "waiting", in_line.reload.state
+
+    parts(:paypay).reload.switch_on
+    assert_equal "offered", in_line.reload.state
+  end
+end

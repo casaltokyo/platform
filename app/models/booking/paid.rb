@@ -1,0 +1,90 @@
+# A booking that is paid online. The places are its own while the person pays, and Payment says when that is over:
+# with the money, or because Stripe takes no more for it.
+module Booking::Paid
+  extend ActiveSupport::Concern
+
+  included do
+    has_many :payments, as: :payable, dependent: :restrict_with_exception
+
+    # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
+    # lasts less than the link of the booking.
+    generates_token_for :paying, expires_in: 1.hour
+  end
+
+  def ways_on_offer = activity.ways_on_offer - [*(Activity::Places::ONLINE if Payment.kinds_for(price_now.to_i).none?)]
+
+  # The last step, for whoever pays online: what comes next is the page to pay.
+  def go_to_pay(seen:, consent: nil)
+    change do
+      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:other_total) unless seen.to_i == total
+      next refuse(:way_to_pay) unless ways_on_offer.include?(Activity::Places::ONLINE)
+
+      agree_to_mail(consent) || refuse(:mail_not_accepted)
+    end
+  end
+
+  # Before Stripe is asked, or the places could be given to somebody else while its answer is on the way. False when
+  # it cannot be paid now.
+  def begin_payment(way)
+    payment = nil
+    change do
+      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:mail_not_accepted) if mail_question
+      next refuse(:too_many_cards) if payments.any?(&:too_many_cards?)
+
+      payment = payments.under_way.first || new_payment
+      next refuse(:payment_ending) if payment.persisted? && payment.ending?
+      next refuse(:way_to_pay) unless payment.ways.include?(way)
+
+      mark_as_test if payment.test_data
+      payment.update! way:
+    end && payment
+  end
+
+  # A payment that comes too late takes a place that is still free. Nobody has to ask for the money of the others.
+  def paid(payment)
+    change do
+      if payment.amount == total && (expects_payment? || takes_place_after_all?) then confirm_with Activity::Places::ONLINE
+      else return_payment payment
+      end
+    end
+  end
+
+  def payment_cancelled(_payment)
+    change { (held? && hold.over? && payments.under_way.none?) ? release : true }
+  end
+
+  # Another booking of the same browser comes instead of this one. Money can still arrive for it.
+  # The places go to the new booking, so nobody else is offered them first.
+  def make_way = payments.any? ? give_up(pieces, by: nil) : destroy!
+
+  def last_payment = payments.money_succeeded.max_by(&:received_at)
+
+  private
+
+  def new_payment
+    payments.new(amount: total, accepts: Payment.kinds_for(total), due_at: hold.ends_at, test_data: test_data || StripeGateway.test?)
+  end
+
+  # What was paid with invented money is deleted before the site opens.
+  def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
+
+  # Whoever chose to pay later can have finished paying online too.
+  def expects_payment? = held? || offered? || (confirmed? && way_to_pay != Activity::Places::ONLINE)
+
+  # Those who wait have been offered what was free already.
+  def takes_place_after_all? = missed_the_places? && contact.present? && Activity::Capacity.of(activity).fits?(self)
+
+  def missed_the_places? = lapsed? && !activity.cancelled? && !activity.finished?
+
+  # Says whether there was any.
+  def end_payments = payments.under_way.each(&:end_now).any?
+
+  def return_payment(payment)
+    full = missed_the_places? && payment.amount == total
+    payment.return_money(full ? "places_full" : "not_expected")
+    messages.create! kind: "payment_returned"
+    payment.board_notices.create! kind: "payment_returned"
+  end
+end

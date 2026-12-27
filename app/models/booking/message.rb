@@ -5,10 +5,11 @@ class Booking::Message < ApplicationRecord
 
   belongs_to :booking, inverse_of: :messages
 
-  enum :kind, %w[confirmation change waiting offer cancellation].index_by(&:itself), validate: true
+  enum :kind, %w[confirmation change waiting offer cancellation payment_returned].index_by(&:itself), validate: true
 
   # What it says can be over before it leaves: a place in the list that was offered at once, or an offer that ended.
   def current?
+    return true if payment_returned?
     return cancellation? if booking.activity.cancelled?
 
     case kind

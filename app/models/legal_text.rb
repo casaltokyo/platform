@@ -31,7 +31,13 @@ class LegalText < ApplicationRecord
     def published?(purpose) = of(purpose).edition_for(I18n.locale).present?
 
     # For a mail. Nil when the board has withdrawn the sentence: the mail about a booking leaves without it.
-    def words_of(purpose) = of(purpose).edition_for(I18n.locale)&.html
+    def words_of(purpose, gaps: []) = of(purpose).edition_for(I18n.locale)&.html&.then { fill_in(purpose, it, gaps) }
+
+    # What the program knows, in the order of WRITTEN_BY_THE_PROGRAM.
+    def fill_in(purpose, html, gaps)
+      values = WRITTEN_BY_THE_PROGRAM.fetch(purpose, []).zip(gaps).to_h
+      html.to_str.gsub(GAP) { ERB::Util.html_escape values.fetch($1.squish) }.html_safe
+    end
 
     def in_order = includes(:current_address, current_editions: [:source, {blocks: :rich_text_body}]).sort_by { purposes.keys.index it.purpose }
   end
@@ -49,7 +55,7 @@ class LegalText < ApplicationRecord
   def about_privacy? = purpose.in?(ABOUT_PRIVACY)
 
   # A place that became free while the text was missing was offered to nobody.
-  def edition_published = Activity.where(id: Booking.waiting.select(:activity_id)).find_each { it.lock!.follow_bookings }
+  def edition_published = Booking.offer_what_is_free
 
   def below_text = ("open/photo_refusals/invitation" if photos?)
 

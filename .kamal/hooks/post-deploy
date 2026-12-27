@@ -10,3 +10,6 @@ kamal app exec --primary --reuse "bin/rails edge:purge"
 kamal accessory stop prometheus-exporter
 kamal accessory remove_container prometheus-exporter
 kamal accessory boot prometheus-exporter
+
+# Apple Pay and Google Pay show only at the addresses that Stripe knows. Last, because Stripe can be down.
+kamal app exec --primary --reuse "bin/rails payments:register_addresses"

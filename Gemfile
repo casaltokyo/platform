@@ -29,6 +29,7 @@ gem "icalendar"
 # Outside services. aws-sigv4 signs the requests to R2, which speaks the language of S3.
 gem "aws-sigv4"
 gem "postmark"
+gem "stripe"
 
 # Passkeys. Older versions let in addresses that only resemble ours.
 gem "webauthn", ">= 3.5.2"

@@ -33,13 +33,13 @@ module BookingsHelper
   def name_of_guest(piece) = [name_of_piece(piece), (piece.name if piece.is_a?(Attendee))].compact_blank.join(": ")
 
   # What the law wants on the screen whose button completes the order, and what the mail repeats. Each row is a
-  # label with its lines.
-  def booking_rows(booking)
+  # label with its lines. ways are those that the person can still choose.
+  def booking_rows(booking, ways: booking.ways_on_offer)
     price = booking.price_now
     rows = {what: what_is_booked(booking, price), when: [activity_times(booking.activity), *booking.activity.venue&.then { [it.name, it.address] }]}
     if price&.positive?
       rows[:total] = [yen(price)]
-      rows[:payment] = booking_payment_in_words(booking)
+      rows[:payment] = booking.confirmed? ? how_it_was_paid(booking) : booking_payment_in_words(booking, ways)
     end
     rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
     rows[:cancelling] = [cancelling_rule(booking.activity, price)]
@@ -47,7 +47,11 @@ module BookingsHelper
     rows.transform_keys { t(it, scope: "bookings.details") }
   end
 
-  def way_to_pay_in_words(way) = t(way, scope: "bookings.details.ways")
+  def way_to_pay_in_words(way, booking)
+    return t(way, scope: "bookings.details.ways") unless way == Activity::Places::ONLINE
+
+    t "bookings.details.ways.online", ways: Payment.kinds_for(booking.price_now).map { t(it, scope: "bookings.details.kinds") }.join(t("support.array.words_connector"))
+  end
 
   # The page of one of the legal texts, or nil while nobody can open it.
   def legal_path(purpose) = LegalText.of(purpose).then { page_of(it) if part_on?(:public_site) && it.edition_for(I18n.locale) }
@@ -68,11 +72,20 @@ module BookingsHelper
   # For a mail without HTML: strip_tags would run the lines of a bank account together.
   def on_lines(html) = html && ActionText::Fragment.wrap(html).to_plain_text
 
-  def booking_payment_in_words(booking)
-    ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.ways_on_offer
-    [ways.map { way_to_pay_in_words it }.join(" / ").presence, t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
-      (t("bookings.details.account_comes") if !booking.confirmed? && ways.include?("transfer"))].compact
+  def booking_payment_in_words(booking, ways)
+    online, later = ways.partition { it == Activity::Places::ONLINE }
+    [*online.flat_map { [way_to_pay_in_words(it, booking), t("bookings.details.paid_at_once")] },
+      *([later.map { way_to_pay_in_words it, booking }.join(" / "), pay_by(booking)] if later.any?),
+      *(t("bookings.details.account_comes") if later.include?("transfer"))]
   end
+
+  def how_it_was_paid(booking)
+    return [(way_to_pay_in_words(booking.way_to_pay, booking) if booking.way_to_pay), pay_by(booking)].compact unless (payment = booking.last_payment)
+
+    [t(payment.way, scope: "bookings.details.paid_with"), t("bookings.details.paid", amount: yen(payment.amount), time: l(payment.received_at, format: :long))]
+  end
+
+  def pay_by(booking) = t("bookings.details.pay_by", time: l(booking.pay_by, format: :long))
 
   def cancelling_rule(activity, price)
     return t("bookings.details.rule_free") unless price&.positive?

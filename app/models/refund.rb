@@ -1,0 +1,26 @@
+# Money of a payment that goes back the way it came. Stripe is asked whether it has made this refund before it is
+# asked for it, however late the next try is.
+class Refund < ApplicationRecord
+  include Claimable
+  include Sensitive
+
+  belongs_to :payment, inverse_of: :refunds
+
+  enum :reason, %w[places_full not_expected].index_by(&:itself), prefix: :because
+
+  validates :amount, numericality: {only_integer: true, greater_than: 0}
+  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.amount if payment.refunds.excluding(self).sum(&:amount) + amount > payment.amount }, on: :create
+
+  private
+
+  def work
+    answer = StripeGateway.current(part: nil).refund(self)
+    update! stripe_id: answer.id
+    case answer.status
+    when "succeeded" then update! refunded_at: Time.current
+    # Until there is money in the account, for one.
+    when "pending" then raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: answer.reason)
+    else raise ApplicationGateway::Refused.because(:refund_failed, reason: answer.reason)
+    end
+  end
+end

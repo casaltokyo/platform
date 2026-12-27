@@ -14,6 +14,7 @@ class Booking < ApplicationRecord
   include Sensitive
   include WaitingList
   include Form
+  include Paid
 
   HELD_FOR = 30.minutes
   UNCONFIRMED = %w[held offered]
@@ -38,7 +39,7 @@ class Booking < ApplicationRecord
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it).presence }
 
   validates :language, inclusion: Edition::LANGUAGES
-  validates :way_to_pay, inclusion: Activity::Places::WAYS_TO_PAY_LATER, allow_nil: true
+  validates :way_to_pay, inclusion: [*Activity::Places::WAYS_TO_PAY_LATER, Activity::Places::ONLINE], allow_nil: true
   # What the person writes, asked only when it is written: the activity can ask for something else later.
   with_options on: :answers do
     validates :name, presence: true, length: {maximum: 100}
@@ -68,7 +69,7 @@ class Booking < ApplicationRecord
       activity.follow_bookings
       next refuse(:full) unless fits?
 
-      begun_before&.destroy!
+      begun_before&.make_way
       keep_contact
       charge
       update! state: "held"
@@ -83,14 +84,13 @@ class Booking < ApplicationRecord
       next true if confirmed?
       next refuse(:too_late) unless held? && !hold.over?
       next refuse(:other_total) unless seen.to_i == total
-      next refuse(:way_to_pay) unless free? || activity.ways_on_offer.include?(way_to_pay)
+      next refuse(:way_to_pay) unless free? || activity.ways_to_pay_later.include?(way_to_pay)
       next refuse(obstacle) if obstacle
       next refuse(:mail_not_accepted) unless agree_to_mail(consent)
 
-      update! state: "confirmed", confirmed_at: Time.current, way_to_pay: (way_to_pay unless free?)
-      hold.destroy!
-      keep_photo_refusals
-      messages.create! kind: "confirmation"
+      # Whoever began to pay online can still finish it in another window.
+      end_payments
+      confirm_with (way_to_pay unless free?)
     end
   end
 
@@ -108,6 +108,8 @@ class Booking < ApplicationRecord
     change do
       now = pieces.select { it.in? gone }
       next refuse(:changed_meanwhile) if given_up? || now.size < gone.size
+      # The amount that is being paid cannot change.
+      next refuse(:changed_meanwhile) if held? && payments.under_way.any? && now.size < pieces.size
 
       left = pieces - now
       next refuse(:nobody_left) if left.any? && now.any?(Attendee) && left.none?(Attendee)
@@ -118,9 +120,10 @@ class Booking < ApplicationRecord
 
   def end_with_activity = give_up(pieces, by: activity.cancelled_by)
 
-  # What the hold calls when its time has passed.
+  # What the hold calls when its time has passed. While somebody may still be paying, the places stay taken until
+  # Stripe has ended that.
   def time_is_up
-    change { offer_open? ? offer_until_its_end : update!(state: "lapsed") }
+    change { end_payments || release }
   end
 
   def over? = state.in?(OVER)
@@ -154,6 +157,17 @@ class Booking < ApplicationRecord
   end
 
   private
+
+  def release
+    offer_open? ? offer_until_its_end : update!(state: "lapsed")
+  end
+
+  def confirm_with(way_to_pay)
+    update!(state: "confirmed", confirmed_at: Time.current, way_to_pay:)
+    hold&.destroy!
+    keep_photo_refusals
+    messages.create! kind: "confirmation"
+  end
 
   # One that was never saved holds nothing to give up.
   def given_up? = new_record? || over?
@@ -230,6 +244,7 @@ class Booking < ApplicationRecord
     gone.each { it.update! cancelled_at: Time.current }
     return true if pieces.any?
 
+    end_payments
     hold&.destroy!
     update! state: "cancelled", cancelled_at: Time.current, cancelled_by: by
   end
