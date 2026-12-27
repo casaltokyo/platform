@@ -23,6 +23,7 @@ class Wix::OldText
 
   def content(media)
     converted = Wix::RichContent.new(document, name: title, photos: media.photos, files: media.files, links: media.links)
+    note({reason: :without_text, detail: title}) if converted.blocks.empty?
     {title:, blocks: converted.blocks}.tap { note(*converted.notes) }
   end
 

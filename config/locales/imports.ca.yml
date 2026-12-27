@@ -25,6 +25,7 @@ ca:
         settings_changed: "A la web antiga n'han canviat la data, el lloc o la portada, o s'ha anul·lat. Aquí no s'ha canviat res:"
         unknown_address: "Aquest enllaç porta a una pàgina que potser no existeix:"
         unknown_writer: "No se sap qui l'ha escrit. A la web antiga té aquest número:"
+        without_text: "A la web antiga no té cap text:"
         words_of_picture: "Aquestes paraules anaven amb una foto i no surten:"
       show:
         back: Torna a la llista

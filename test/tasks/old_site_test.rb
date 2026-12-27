@@ -17,6 +17,15 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     assert_includes capture_io { import }.first, "Same: 4\n"
   end
 
+  test "on the server what comes is not marked as invented" do
+    posts, events = Fake::WixGateway::POSTS, Fake::WixGateway::EVENTS
+    stub_request(:get, %r{/v3/posts}).to_return body: {posts:, metaData: {total: posts.size}}.to_json
+    stub_request(:post, %r{/events/query}).to_return body: {events:, pagingMetadata: {total: events.size}}.to_json
+    on_the_server(wix_api_key: "key", wix_site_id: "site") { capture_io { import } }
+
+    assert_equal [false], [*ImportedRecord.all, *ImportedRecord.all.map(&:record)].map(&:test_data).uniq
+  end
+
   test "import takes the folder, and an address from there is in no line that it prints" do
     Dir.mktmpdir do |folder|
       Pathname(folder).join("addresses.tsv").write "/single-post/en-prova\t/blog/en-prova\n/single-post/invented-3\t/blog/jocs\n"

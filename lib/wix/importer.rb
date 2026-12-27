@@ -124,7 +124,7 @@ class Wix::Importer
   def give_address(record, text, wanted)
     return if record.path || (wanted && record.move_to(wanted))
 
-    record.give_address
+    record.give_address except: old_addresses.lines.values
     text.note({reason: :address_taken, detail: wanted}) if wanted
   end
 

@@ -108,6 +108,7 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
     assert_equal ["save_the_date", :not_announced], here("caminada").record.then { [it.phase, it.sign_up_state] }
     assert_equal [true, true, "save_the_date"], here("anul").record.then { [it.cancelled?, it.visible?, it.phase] }
+    assert_equal %w[2021-10-01 2021-11-20], here("anul").record.then { [it.announced_at, it.cancelled_at] }.map { it.to_date.iso8601 }
   end
 
   test "the copy of an activity and what is no activity stay there, and a copy in Japanese is its text in Japanese" do
@@ -376,6 +377,34 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
     import posts: [old_post("una", "Una de nova", **more)], files: ADDRESSES
     assert_equal %w[address_taken cover_not_a_picture unknown_writer], reasons("una").map(&:first).sort
+  end
+
+  test "a title takes no address that the list gives to another text" do
+    list = {"addresses.tsv" => "/single-post/festa\t/blog/festa-2026\n/single-post/festa2026\t/blog/festa-2026\n/single-post/altra\t/blog/festa-2018\n"}
+    import posts: [old_post("vella", "Festa 2018", path: "/single-post/festa", date: "2017-04-23T01:00:00Z"), old_post("nova", "Festa 2026", path: "/single-post/festa2026", date: "2026-04-07T01:00:00Z"), old_post("altra", "Festa 2018")], files: list
+
+    assert_equal %w[/blog/festa-2018-2 /blog/festa-2026 /blog/festa-2018], %w[vella nova altra].map { here(it).record.path }
+    assert_equal here("altra").record, Address.leading_from("/single-post/altra").owner
+  end
+
+  test "an activity without a text comes, and a person is told" do
+    import events: [old_event("buida", "Buida", description: nil)]
+    assert_equal [%w[without_text Buida]], reasons("buida")
+  end
+
+  test "a page or a file that was deleted here does not come back" do
+    brought site_files(:programme), as: "p.pdf"
+    site_files(:programme).destroy!
+    assert here("p.pdf").deleted?
+
+    page = ->(title) { {"pages/x.yml" => "{address: /x, title: {ca: #{title}, ja: 頁}, blocks: []}"} }
+    import files: page["Pàgina"]
+    here("ca /x").record.destroy!
+    assert_equal 2, assert_no_difference(-> { Page.count }) { import files: page["Una altra"] }[:deleted_here]
+  end
+
+  test "a page of two languages with a text in one of them stops" do
+    assert_no_difference(-> { Page.count }) { assert_raises(KeyError) { import files: {"pages/x.yml" => "{address: /x, title: {ca: X, ja: 頁}, blocks: [{kind: text, body: {ca: <p>Hola</p>}}]}"} } }
   end
 
   test "a place that the board has already is the one of the activity" do
