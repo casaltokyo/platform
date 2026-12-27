@@ -70,6 +70,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
     get gestio_legal_text_text_path(text, "ca")
     assert_select "a[href*=esborrany]", 0
     assert_select "[data-holds=text]"
+    assert_select "[formaction='#{gestio_legal_text_text_publication_path(text, text_language: "ca")}'][data-publishes]"
     patch gestio_legal_text_text_publication_path(text, text_language: "ca"), params: sent(draft, "")
     assert_response :unprocessable_content
     assert_includes response.body, "Falta el text: el formulari sortiria sense la frase."
@@ -80,6 +81,19 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
     get sitemap_path
     assert_response :success
     assert_not text.reload.visible?
+  end
+
+  test "the assistant does not translate a legal text" do
+    [legal_texts(:privacy), LegalText.places_full.sole].each do |text|
+      %w[ca ja].each do |language|
+        get gestio_legal_text_text_path(text, language)
+        assert_select "#text-#{language}"
+        assert_select "[id^=ask-translation]", 0
+        post gestio_legal_text_text_translation_path(text, text_language: language), params: {seen: text.newest_edition(language).mark}
+        assert_equal "No hi ha cap text per traduir.", flash[:alert]
+      end
+    end
+    assert_empty TranslationRequest.all
   end
 
   test "a text that is published is not taken off the site" do

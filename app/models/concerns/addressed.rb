@@ -48,6 +48,9 @@ module Addressed
   # A kind of record can have some without a page. They have no address either.
   def has_page? = true
 
+  # Whether visitors read its text somewhere, which can be a form or a mail.
+  def publishable? = has_page?
+
   # Whether the site or the program counts on it. Then it stays at its address, and nobody hides or
   # deletes it.
   def needed? = false

@@ -59,13 +59,13 @@ ca:
     menu:
       contacts: Contactes
       legal_texts: Textos legals
+      photo_refusals: Qui no vol sortir a les fotos
     contacts:
       back: Torna als contactes
       index:
         title: Contactes
         new: Afegeix un contacte
         none: Encara no hi ha cap contacte.
-        photo_refusals: Qui no vol sortir a les fotos
       search:
         label: Busca per nom, correu, telèfon o què fa
         submit: Busca

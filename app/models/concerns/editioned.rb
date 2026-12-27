@@ -34,7 +34,7 @@ module Editioned
   # language does not count, or each would be behind the other for ever.
   def source_in_other_language(language) = newest_editions.find { ![it.language, it.source&.language].include?(language.to_s) }
 
-  # What the assistant may translate from. A record whose texts are not for the site gives nothing.
+  # What the assistant may translate from. A record whose texts it does not write gives nothing.
   def source_to_translate(language) = source_in_other_language(language)
 
   # The one that comes from no other text here, or the only one.

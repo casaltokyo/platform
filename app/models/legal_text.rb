@@ -33,12 +33,15 @@ class LegalText < ApplicationRecord
   end
 
   def has_page? = PAGES.key?(purpose)
+  def publishable? = true
   def needed? = true
   def settings? = false
   def label = I18n.t(purpose, scope: "gestio.legal_texts.purposes", locale: :ca)
   # A form shows a sentence beside its box.
   def block_kinds = has_page? ? super : %w[text]
   def needs_words? = !has_page?
+  # The board approves both languages word by word, so the assistant does not write them.
+  def source_to_translate(_language) = nil
   def about_privacy? = purpose.in?(ABOUT_PRIVACY)
 
   def below_text = ("open/photo_refusals/invitation" if photos?)
