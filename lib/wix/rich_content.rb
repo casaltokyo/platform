@@ -105,10 +105,16 @@ class Wix::RichContent
     nothing_inside node
     data = node["buttonData"]
     link = address(data["link"])
-    return [{kind: "button", label: data["text"], link:, colour: button_colour(data)}] if link
+    return [{kind: "button", label: data["text"], link:, colour: button_colour(data), place: button_place(data)}] if link
 
     @text.note :button_without_link, data["text"]
     text("<p><strong>#{ERB::Util.html_escape data["text"]}</strong></p>")
+  end
+
+  def button_place(data)
+    place = data.dig("containerData", "alignment")
+    @text.note :alignment, data["text"] if place == "RIGHT"
+    (place == "CENTER") ? "center" : "left"
   end
 
   def button_colour(data)
@@ -166,7 +172,7 @@ class Wix::RichContent
   def brought(ours, old)
     refuse "a picture, video or file without its identifier" unless old
     id = self.class.media_id(old)
-    ours.fetch(id) { refuse "#{id} was not brought from the old site" }
+    ours[id].presence || refuse("#{id} was not brought from the old site")
   end
 
   def size(container)

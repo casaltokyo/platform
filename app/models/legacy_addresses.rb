@@ -15,6 +15,7 @@ class LegacyAddresses
 
   # Gives the old addresses that lead nowhere yet.
   def write
+    @_addresses = @_known = nil
     changed = addresses.reject { |old, _| lines[old] == old }.values.compact.select(&:changed?)
     EdgePurge.once_for_everything { Address.transaction { changed.each(&:save!) } } if changed.any?
     addresses.select { |_, address| address.nil? }.keys

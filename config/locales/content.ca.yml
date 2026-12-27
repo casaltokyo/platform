@@ -213,6 +213,9 @@ ca:
           red: Vermell
           yellow: Groc
         link_help: "Una adreça sencera, com https://example.com, un correu, o una pàgina d'aquesta web, com /contacte."
+        place:
+          center: Al mig
+          left: A l'esquerra
       columns:
         column: "Columna %{number}"
         count:
@@ -233,6 +236,7 @@ ca:
         link: Enllaç
         photo: Foto
         photos: Fotos
+        place: Lloc
         site_file: Fitxer
         size: Mida
         source: Què s'hi veu

@@ -1,6 +1,7 @@
 class Block::Button < Block
-  FIELDS = %i[label link colour]
+  FIELDS = %i[label link colour place]
   COLOURS = %w[black yellow red]
+  PLACES = %w[left center]
 
   self.worded = %i[label]
 
@@ -8,6 +9,7 @@ class Block::Button < Block
   link_setting
   validates :label, :link, presence: true, on: :publication, unless: :left_out?
   one_of :colour, COLOURS
+  one_of :place, PLACES
 
   def nothing_to_show? = label.nil? || !SafeText.link?(link)
 end
