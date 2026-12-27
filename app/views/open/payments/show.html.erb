@@ -8,7 +8,7 @@
   <% if @waiting %>
     <%= render "open/shared/heading", title: t(".title") %>
     <p role="status"><%= t ".wait" %></p>
-    <p class="wrap-anywhere"><%= t ".mail", email: @booking.email_address %></p>
+    <p><%= t ".mail" %></p>
     <p><%= link_to t(".not_paid"), new_payment_path, class: "underline" %></p>
   <% else %>
     <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>

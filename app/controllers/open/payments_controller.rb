@@ -35,7 +35,10 @@ class Open::PaymentsController < Open::BaseController
   end
 
   def create
-    payment = @booking.begin_payment(params[:way]) or return try_again(@booking.errors.full_messages.first)
+    # Another window can have changed which booking the session pays.
+    return try_again(t(".another_booking")) unless params[:booking] == @booking.id
+
+    payment = @booking.begin_payment(params[:way], seen: params[:seen]) or return try_again(@booking.errors.full_messages.first)
 
     render json: {client_secret: payment.start, return_url: payment_door_url(secret: @booking.generate_token_for(:paying))}
     Incident.solve key: "stripe"

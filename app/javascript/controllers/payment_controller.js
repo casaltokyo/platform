@@ -17,6 +17,7 @@ export default class extends Controller {
   static targets = ['busy', 'button', 'cvc', 'expiry', 'number', 'problem', 'wallet', 'walletButtons', 'wallets']
   static values = { accepts: Array, amount: Number, done: String, key: String, language: String, placeholders: Object, script: String, texts: Object }
 
+  #busy = false
   #card
   #elements
   #stripe
@@ -49,9 +50,12 @@ export default class extends Controller {
 
     event.preventDefault()
     const way = event.submitter?.value
-    if (!way || !this.#stripe) return
+    if (!way || !this.#stripe || this.#busy) return
 
     const walletEvent = this.#walletEvent
+    // The sheet of the wallet was closed while the check for persons still held the form back.
+    if (this.#ofWallet(way) && !walletEvent) return
+
     this.#walletEvent = undefined
     // Before the buttons are disabled: the one that was pressed would be missing.
     const form = new FormData(this.element, event.submitter)
@@ -69,6 +73,11 @@ export default class extends Controller {
     this.#enableButtons()
   }
 
+  // A browser can bring this page back as it was left, with its buttons disabled, from PayPay or from the bank.
+  reload (event) {
+    if (event.persisted) window.location.reload()
+  }
+
   // What went wrong, in the words of the page, or nothing.
   async #try (way, form) {
     if (this.#ofWallet(way)) {
@@ -76,14 +85,21 @@ export default class extends Controller {
       if (error) return this.#words(error)
     }
 
-    const response = await fetch(this.element.action, { method: 'POST', body: form, headers: { Accept: 'application/json' } })
-    this.dispatch('tried')
-    const answer = await response.json()
+    const answer = await this.#ask(form)
     if (answer.problem) return answer.problem
 
     const { error } = await this.#confirm(way, answer)
     // Paid already, in another window or a moment ago.
     if (error && !['succeeded', 'processing'].includes(error.payment_intent?.status)) return this.#words(error)
+  }
+
+  async #ask (form) {
+    try {
+      const response = await fetch(this.element.action, { method: 'POST', body: form, headers: { Accept: 'application/json' } })
+      return await response.json()
+    } finally {
+      this.dispatch('tried')
+    }
   }
 
   #confirm (way, { client_secret: clientSecret, return_url: returnUrl }) {
@@ -111,7 +127,10 @@ export default class extends Controller {
       paymentMethods: { amazonPay: 'never', klarna: 'never', link: 'never', paypal: 'never' }
     })
     buttons.on('availablepaymentmethodschange', ({ paymentMethods }) => { this.walletsTarget.hidden = !paymentMethods })
+    buttons.on('cancel', () => { this.#walletEvent = undefined })
     buttons.on('confirm', event => {
+      if (this.#busy) return event.paymentFailed({ reason: 'fail' })
+
       this.#walletEvent = event
       this.walletTarget.value = event.expressPaymentType
       this.element.requestSubmit(this.walletTarget)
@@ -134,12 +153,14 @@ export default class extends Controller {
   }
 
   #disableButtons () {
+    this.#busy = true
     this.problemTarget.hidden = true
     this.busyTarget.hidden = false
     this.buttonTargets.forEach(button => { button.disabled = true })
   }
 
   #enableButtons () {
+    this.#busy = false
     this.busyTarget.hidden = true
     this.buttonTargets.forEach(button => { button.disabled = false })
   }

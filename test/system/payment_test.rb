@@ -40,6 +40,14 @@ class PaymentOnAPhoneTest < ApplicationSystemTestCase
     assert_equal 2, Payment.count
   end
 
+  test "the button of a wallet pays, and says which one it was" do
+    go_to_pay "ca"
+    click_on "Google Pay"
+
+    assert_selector "h1", text: I18n.t("open.payments.show.title", locale: :ca)
+    assert_equal ["google_pay", "open"], Payment.sole.values_at(:way, :status)
+  end
+
   test "PayPay opens, and whoever comes back waits for the confirmation" do
     go_to_pay "ca"
     find("button[value=paypay]:enabled").click

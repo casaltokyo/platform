@@ -49,6 +49,7 @@ ca:
       test_keys_when_open: les claus de Stripe són de prova, i la web és oberta a tothom
     refusals:
       fee_not_counted: Stripe encara no ha comptat la comissió.
+      payment_over: El temps per pagar s'ha acabat.
       payment_under_way: Stripe diu que el pagament encara està en marxa.
       refund_failed: 'Stripe no ha pogut fer la devolució (%{reason}).'
       refund_waiting: 'Stripe encara no ha fet la devolució (%{reason}). Pot ser que no hi hagi prou diners al compte de Stripe.'
@@ -62,6 +63,7 @@ ca:
         paying: Hi ha un pagament en marxa. Si ja has pagat, espera uns segons i torna a obrir aquesta pàgina.
     payments:
       create:
+        another_booking: En una altra finestra has obert el pagament d'una altra inscripció, i aquí no s'ha cobrat res. Per pagar aquesta, torna a la pàgina de l'activitat.
         unavailable: Ara mateix no es pot pagar en línia. No s'ha cobrat res. Torna-ho a provar d'aquí a una estona.
       new:
         title: Pagament
@@ -95,6 +97,6 @@ ca:
       show:
         title: S'està comprovant el pagament
         to_the_link: Per veure la inscripció o canviar-la, obre l'enllaç de l'últim correu que t'hem enviat.
-        mail: Quan estigui confirmat, també t'escriurem a %{email}. Pots tancar aquesta pàgina.
+        mail: Quan estigui confirmat, també t'escriurem un correu. Pots tancar aquesta pàgina.
         not_paid: No he acabat de pagar
         wait: Normalment tarda uns segons. Aquesta pàgina canviarà sola.

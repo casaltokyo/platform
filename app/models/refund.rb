@@ -13,14 +13,25 @@ class Refund < ApplicationRecord
 
   private
 
-  def work
+  def work_and_finish
     answer = StripeGateway.current(part: nil).refund(self)
     update! stripe_id: answer.id
     case answer.status
-    when "succeeded" then update! refunded_at: Time.current
-    # Until there is money in the account, for one.
-    when "pending" then raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: answer.reason)
+    when "succeeded" then finish! refunded_at: Time.current
+    when "pending" then wait_for answer
     else raise ApplicationGateway::Refused.because(:refund_failed, reason: answer.reason)
+    end
+  end
+
+  # Until there is money in the account, for one, which can take days. The board hears of it, and Stripe is asked again
+  # each day.
+  def wait_for(answer)
+    waiting = ApplicationGateway::Unavailable.because(:refund_waiting, reason: answer.reason)
+    raise waiting if attempts < ATTEMPTS
+
+    transaction do
+      settle state: "pending", attempts: 0, due_at: 1.day.from_now
+      Incident.leave waiting, key: incident_key, kind: incident_kind, record: self
     end
   end
 end

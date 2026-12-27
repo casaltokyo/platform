@@ -35,7 +35,7 @@ class PaymentTest < ActiveSupport::TestCase
   end
 
   test "Stripe gets the amount and the number of our row, and each payment asks once" do
-    payment = paying(adults: 1, minors: 1, people: [{category: "adult"}, {category: "minor", name: "Pau Inventat", age: 9, allergies: "Cacauets"}])
+    payment = paying(adults: 1, minors: 1)
 
     assert_equal [{call: :start, payment: payment.id, amount: payment.amount, accepts: %w[card paypay]}], STRIPE.sent
   end
@@ -48,7 +48,7 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal "apple_pay", Payment.sole.way
   end
 
-  test "the places are kept before Stripe answers, and until it takes no more money" do
+  test "the places are kept while Stripe has not answered, and given back in time although it never does" do
     @activity.update! places: 1
     booking = ready_to_pay
     payment = booking.begin_payment("card")
@@ -56,17 +56,56 @@ class PaymentTest < ActiveSupport::TestCase
     assert_raises(ApplicationGateway::Unavailable) { payment.start }
     assert_equal "starting", payment.reload.status
 
-    travel 31.minutes
+    travel 29.minutes
     look_for_unfinished_work
     assert_equal ["held", "starting", "pending"], [booking.reload.state, *payment.reload.values_at(:status, :state)]
     assert_not self.booking.take_places
 
-    STRIPE.lose_answers nil
     travel 2.minutes
     look_for_unfinished_work
     assert_equal ["lapsed", "cancelled"], [booking.reload.state, payment.reload.status]
-    assert_equal ["canceled"], STRIPE.intents.values.map(&:status)
-    assert_equal [payment.id], asked(:start).pluck(:payment).uniq
+    assert_equal [payment.id], asked(:start).pluck(:payment)
+  end
+
+  test "an answer of Stripe that comes when the payment is over lets nobody pay it" do
+    payment = ready_to_pay.begin_payment("card")
+    travel 33.minutes
+    look_for_unfinished_work
+    assert_equal "cancelled", Payment.sole.status
+
+    assert_raises(ApplicationGateway::Unavailable) { payment.start }
+  end
+
+  test "a payment that opens while its end is being written stays until Stripe has ended it" do
+    payment = ready_to_pay.begin_payment("card")
+    travel 31.minutes
+    payment.end_now
+    assert payment.claim
+    Payment.find(payment.id).start
+
+    assert_raises(ApplicationGateway::Unavailable) { payment.send(:work_and_finish) }
+    assert_equal ["open", "in_progress"], Payment.sole.values_at(:status, :state)
+    assert_equal "held", payment.payable.reload.state
+  end
+
+  test "whoever chooses to pay later ends the payment that was begun" do
+    payment = paying
+    @activity.reload.update! pay_later: %w[cash]
+    assert payment.payable.reload.confirm(way_to_pay: "cash")
+    carry_out_all
+
+    assert_equal ["cancelled", "canceled"], [payment.reload.status, STRIPE.intents.each_value.sole.status]
+    assert_equal "confirmed", payment.payable.reload.state
+  end
+
+  test "of two payments that go through for one booking, the second goes back" do
+    first = paying
+    first.update! status: "cancelled", state: "done"
+    second = first.payable.reload.begin_payment("card").tap(&:start)
+    [second, first].each { stripe_says "payment_intent.succeeded", it }
+
+    assert_equal [[], [3000]], [second, first].map { |payment| payment.reload.refunds.map(&:amount) }
+    assert_equal ["confirmed", second], [first.payable.reload.state, first.payable.last_payment]
   end
 
   test "a hold without a payment ends at once, and asks Stripe nothing" do
@@ -105,6 +144,26 @@ class PaymentTest < ActiveSupport::TestCase
     Payment.sole.try_again
     carry_out_all
     assert_equal ["lapsed", "cancelled"], [booking.reload.state, Payment.sole.status]
+  end
+
+  test "the incident of a payment that nobody could end closes when it goes through" do
+    payment = paying
+    STRIPE.fail_with ApplicationGateway::Refused.new("Stripe: AuthenticationError 401")
+    travel 31.minutes
+    look_for_unfinished_work
+    assert_nil Incident.sole.closed_at
+
+    STRIPE.fail_with nil
+    stripe_says "payment_intent.succeeded", payment
+    assert_equal "confirmed", payment.payable.reload.state
+    assert Incident.sole.closed_at
+  end
+
+  test "what bin/rails payments:try pays has no row, and leaves nothing for the board" do
+    WebhookEvent.receive source: "stripe", outside_id: "evt_1", payload: {id: "evt_1", type: "payment_intent.succeeded", data: {object: {id: "pi_1", metadata: {payment: "#{StripeWebhook::TRIAL}1"}}}}.to_json
+    carry_out_all
+
+    assert_equal "done", WebhookEvent.sole.state
   end
 
   test "what Stripe refuses to begin is over at once, and another can begin" do
@@ -239,7 +298,7 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal 1, STRIPE.refunds.size
   end
 
-  test "a refund that waits for money leaves an incident, and is not done" do
+  test "a refund that waits for money leaves an incident, and is done when there is some" do
     payment = paying
     @activity.reload.cancel by: members(:anna)
     STRIPE.status_of_refunds = "pending"
@@ -248,6 +307,24 @@ class PaymentTest < ActiveSupport::TestCase
       travel 20.minutes
       look_for_unfinished_work
     end
+
+    refund = payment.refunds.sole
+    assert_equal ["pending", nil], refund.values_at(:state, :refunded_at)
+    assert_equal ["refund", nil], Incident.sole.values_at(:kind, :closed_at)
+
+    STRIPE.refunds.transform_values! { it.with(status: "succeeded") }
+    travel 1.day
+    look_for_unfinished_work
+    assert refund.reload.refunded_at
+    assert Incident.sole.closed_at
+    assert_equal 1, STRIPE.refunds.size
+  end
+
+  test "a refund that Stripe cannot make leaves an incident at once" do
+    payment = paying
+    @activity.reload.cancel by: members(:anna)
+    STRIPE.status_of_refunds = "failed"
+    stripe_says "payment_intent.succeeded", payment
 
     assert_equal ["failed", nil], payment.refunds.sole.values_at(:state, :refunded_at)
     assert_equal "refund", Incident.sole.kind

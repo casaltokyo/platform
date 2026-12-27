@@ -5,12 +5,21 @@
   const REFUSED = { 4000000000000002: 'generic_decline', 4000000000009995: 'insufficient_funds', 4000000000000069: 'expired_card', 4000000000000127: 'a_code_of_tomorrow' }
   const inputs = {}
 
+  // The sheet of a real wallet opens at the press, and says "confirm" when the person has agreed.
+  function drawWallet (container, listeners) {
+    const button = document.createElement('button')
+    Object.assign(button, { type: 'button', textContent: 'Google Pay', className: 'button-quiet w-full' })
+    button.addEventListener('click', () => listeners.confirm({ expressPaymentType: 'google_pay', paymentFailed () {} }))
+    container.append(button)
+    listeners.availablepaymentmethodschange({ paymentMethods: { googlePay: true } })
+  }
+
   function create (kind, { placeholder = '' } = {}) {
     const listeners = {}
     return {
       destroy () {},
       mount (container) {
-        if (kind === 'expressCheckout') return listeners.availablepaymentmethodschange?.({ paymentMethods: undefined })
+        if (kind === 'expressCheckout') return drawWallet(container, listeners)
 
         const input = inputs[kind] = document.createElement('input')
         Object.assign(input, { placeholder, inputMode: 'numeric', autocomplete: 'off', className: 'w-full outline-none' })
@@ -29,7 +38,9 @@
       const refused = REFUSED[number]
       return refused ? { error: { code: 'card_declined', decline_code: refused, message: 'Your card was declined.' } } : { paymentIntent: { status: 'succeeded' } }
     },
-    async confirmPayment ({ confirmParams }) {
+    async confirmPayment ({ confirmParams, redirect }) {
+      if (redirect === 'if_required') return { paymentIntent: { status: 'succeeded' } }
+
       window.location.assign(`${confirmParams.return_url}&redirect_status=succeeded`)
       return new Promise(() => {})
     }

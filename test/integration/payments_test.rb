@@ -150,10 +150,28 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_select "h1", I18n.t("open.bookings.show.titles.lapsed", locale: :ca)
   end
 
-  test "the page to pay does not hold the link of the booking, and its way back leads there" do
+  test "a window that is still open for another booking pays nothing" do
+    first, second = ready_to_pay, ready_to_pay(adults: 2)
+    [first, second].each { get payment_door_path(secret: it.generate_token_for(:paying)) }
+
+    start_payment booking: first
+    assert_equal [422, I18n.t("open.payments.create.another_booking", locale: :ca)], [status, response.parsed_body["problem"]]
+    start_payment booking: second, seen: first.total
+    assert_response :unprocessable_content
+    assert_empty Payment.all
+
+    get new_payment_path
+    assert_select "form input[name=booking][value='#{second.id}']"
+    assert_select "form input[name=seen][value='#{second.total}']"
+    start_payment booking: second
+    assert_equal second, Payment.sole.payable
+  end
+
+  test "the page to pay holds neither the link of the booking nor who it is, and its way back leads there" do
     send_answers
     choose_online
-    assert_not_includes response.body, "secret="
+    booking = Booking.sole
+    ["secret=", booking.secret, booking.name, booking.email_address].each { assert_not_includes response.body, it }
 
     get css_select("a[href='#{leave_payment_path}']").sole["href"]
     assert_redirected_to booking_path(secret: Booking.sole.secret)
@@ -304,7 +322,9 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     follow_redirect! if response.redirect?
   end
 
-  def start_payment(way = "card", **) = post_guarded(payment_path, {way:}, **)
+  def start_payment(way = "card", booking: Booking.find(session[:paying]), seen: booking.total, **)
+    post_guarded(payment_path, {way:, booking: booking.id, seen:}, **)
+  end
 
   def hook(payment, secret:)
     body = {id: "evt_1", type: "payment_intent.succeeded", created: Time.current.to_i, data: {object: {id: payment.stripe_id, metadata: {payment: payment.id}}}}.to_json

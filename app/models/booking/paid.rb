@@ -30,10 +30,11 @@ module Booking::Paid
 
   # Before Stripe is asked, or the places could be given to somebody else while its answer is on the way. False when
   # it cannot be paid now.
-  def begin_payment(way)
+  def begin_payment(way, seen: total)
     payment = nil
     change do
       next refuse(:too_late) unless holding?
+      next refuse(:other_total) unless seen.to_i == total
       next refuse(:mail_not_accepted) if mail_question
       next refuse(:too_many_cards) if payments.any?(&:too_many_cards?)
 

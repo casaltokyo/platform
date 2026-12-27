@@ -2,8 +2,7 @@
 # who comes to an activity.
 #
 # Every request that moves money carries a key made of the row, so that the same request sent again gets the first
-# answer. Stripe may forget a key after a day, so a refund is looked for before it is made. A payment that is begun a
-# second time then is no harm: the browser never got what it needs to pay the first one.
+# answer. Stripe may forget a key after a day, so a refund is looked for before it is made.
 class StripeGateway < ApplicationGateway
   self.keys = %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret]
 
@@ -73,6 +72,13 @@ class StripeGateway < ApplicationGateway
     answer = call { it.refunds.list({payment_intent: id, limit: 100}) }.data.find { it.metadata["refund"] == refund.id }
     answer ||= call { it.refunds.create({payment_intent: id, amount: refund.amount, metadata: {refund: refund.id}}, {idempotency_key: "refund/#{refund.id}"}) }
     Answer.new(id: answer.id, status: answer.status, reason: answer.try(:failure_reason) || answer.try(:pending_reason))
+  end
+
+  # For trying: what the browser of a person does, with the test card of Stripe.
+  def pay_with_test_card(id)
+    raise "Only with the test keys." unless self.class.test?
+
+    call { it.payment_intents.confirm(id, {payment_method: "pm_card_visa", return_url: "https://example.com"}) }
   end
 
   # Without it Apple Pay and Google Pay do not show at that address. Says whether it was new.

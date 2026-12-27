@@ -8,15 +8,17 @@
   <%= render "open/shared/heading", title: t(".title") %>
   <p><%= t ".held", time: l(@booking.hold.ends_at, format: :long) %></p>
   <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
-  <%= render "open/bookings/details", booking: @booking, ways: [Activity::Places::ONLINE] %>
+  <%= render "open/bookings/details", booking: @booking, ways: [Activity::Places::ONLINE], who: false %>
 
   <%= guarded_form_with url: payment_path, class: "space-y-6", data: {
         controller: "payment",
-        action: "submit->payment#pay payment:ready->turnstile#ask payment:tried->turnstile#renew",
+        action: "submit->payment#pay payment:ready->turnstile#ask payment:tried->turnstile#renew pageshow@window->payment#reload",
         payment_accepts_value: kinds, payment_amount_value: total, payment_done_value: payment_check_path, payment_key_value: stripe_key,
         payment_language_value: stripe_language, payment_placeholders_value: { expiry: t(".expiry_example") },
         payment_script_value: stripe_script, payment_texts_value: refusals_in_words
       } do |form| %>
+    <%= hidden_field_tag :booking, @booking.id, id: nil %>
+    <%= hidden_field_tag :seen, total, id: nil %>
     <p data-payment-target="problem" role="alert" class="bg-red-100 px-4 py-3 text-red-900" hidden></p>
     <noscript><p><%= t ".without_javascript" %></p></noscript>
 

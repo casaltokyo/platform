@@ -12,7 +12,7 @@ class PaymentsTrial
   def run
     paid = step("Begin a payment by card") { begin_payment }
     step("The same request again gives the same payment") { gateway.start(paid).id == paid.stripe_id or raise "Stripe made another one." }
-    step("Pay it with the test card of Stripe") { pay paid }
+    step("Pay it with the test card of Stripe") { gateway.pay_with_test_card paid.stripe_id }
     step("Ending it says that it was paid") { gateway.cancel(paid.stripe_id).status == "succeeded" or raise "Stripe says something else." }
     step("Read the fee") { gateway.details(paid.stripe_id).then { @output.puts "  #{it.way}, #{it.fee || "not counted yet"}" } }
     refund = Row.new(id: SecureRandom.uuid, amount: paid.amount, payment: paid)
@@ -34,11 +34,7 @@ class PaymentsTrial
   end
 
   def begin_payment(amount: 500, accepts: %w[card])
-    Row.new(id: SecureRandom.uuid, amount:, accepts:).tap { it.stripe_id = gateway.start(it).id }
-  end
-
-  def pay(row)
-    Stripe::StripeClient.new(ServiceKeys[:stripe_secret_key]).v1.payment_intents.confirm(row.stripe_id, {payment_method: "pm_card_visa", return_url: "https://example.com"})
+    Row.new(id: StripeWebhook::TRIAL + SecureRandom.uuid, amount:, accepts:).tap { it.stripe_id = gateway.start(it).id }
   end
 
   def refused?

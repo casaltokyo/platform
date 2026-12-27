@@ -54,6 +54,8 @@ class Payment < ApplicationRecord
   def start
     intent = StripeGateway.current(part: KINDS[accepts.first][:part]).start(self)
     with_lock { update! stripe_id: intent.id, status: "open" if money_starting? }
+    raise ApplicationGateway::Unavailable.because(:payment_over) unless money_open?
+
     intent.client_secret
   rescue StripeGateway::Rejected
     with_lock { cancelled! if money_starting? }
@@ -70,6 +72,7 @@ class Payment < ApplicationRecord
       next if money_succeeded?
 
       update!(status: "succeeded", state: "done", received_at:, stripe_id:)
+      Incident.solve key: incident_key
       create_fee!(test_data:)
       payable.paid self
     end
@@ -87,26 +90,21 @@ class Payment < ApplicationRecord
   private
 
   def work_and_finish
-    intent = end_at_stripe if under_way?
-    raise ApplicationGateway::Unavailable.because(:payment_under_way) unless intent.nil? || intent.status.in?(%w[canceled succeeded])
+    intent = StripeGateway.current(part: nil).cancel(stripe_id) if money_open?
+    still_under_way unless intent.nil? || intent.status.in?(%w[canceled succeeded])
 
     transaction do
       finish!
-      next unless intent && under_way?
-
-      (intent.status == "succeeded") ? succeed(received_at: intent.received_at, stripe_id: intent.id) : cancelled!
+      if intent&.status == "succeeded" then succeed(received_at: intent.received_at, stripe_id: intent.id)
+      # Nobody can pay one that is still starting: what the browser needs for it leaves only once it is open.
+      elsif intent || money_starting? then cancelled! if under_way?
+      # Stripe answered the person after this work looked.
+      elsif money_open? then still_under_way
+      end
     end
   end
 
-  # One whose answer was lost is found first, by asking for it again.
-  def end_at_stripe
-    gateway = StripeGateway.current(part: nil)
-    gateway.cancel(stripe_id || gateway.start(self).id)
-  rescue StripeGateway::Rejected
-    raise if stripe_id
-
-    StripeGateway::Intent.new(id: nil, status: "canceled", client_secret: nil, received_at: nil)
-  end
+  def still_under_way = raise(ApplicationGateway::Unavailable.because(:payment_under_way))
 
   def cancelled!
     update! status: "cancelled", state: "done"
