@@ -5,8 +5,6 @@ class Open::PasskeysController < Open::BaseController
   def new
     respond_to do |format|
       format.html do
-        # Where the person comes back to after the code, when this session is not a new one.
-        session[:return_to] = new_passkey_path unless Current.session.fresh_from_email?
         @passkey_request = Passkey.request_for(Current.identity) if Current.session.fresh_from_email?
         @return_to = return_to
       end

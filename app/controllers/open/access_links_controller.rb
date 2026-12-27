@@ -7,8 +7,8 @@ class Open::AccessLinksController < Open::BaseController
   end
 
   def create
-    if (identity = AccessCode.from_link(params[:secret])&.use)
-      enter_by_email identity
+    if (destination = sign_in_by_email { AccessCode.from_link(params[:secret])&.use })
+      redirect_to destination, status: :see_other
     else
       redirect_to access_link_path, status: :see_other
     end

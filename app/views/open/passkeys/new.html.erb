@@ -20,6 +20,7 @@
     <%= form_with url: sign_in_path, class: "space-y-4" do |form| %>
       <p class="wrap-anywhere"><%= t ".first_a_code", email: Current.identity.email_address %></p>
       <%= form.hidden_field :email, value: Current.identity.email_address %>
+      <%= form.hidden_field :to_add_passkey, value: "1" %>
       <%= form.submit t(".send_code"), class: AccessHelper::BUTTON %>
     <% end %>
   <% end %>

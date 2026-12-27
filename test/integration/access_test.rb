@@ -317,11 +317,16 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_match(/clau d'accés nova/, last_mail.subject)
   end
 
-  test "whoever asks for a code to add a passkey comes back to add it" do
+  test "whoever asks for a code to add a passkey comes back to add it, and whoever only looked does not" do
     sign_in identities(:anna), created_at: 16.minutes.ago
     get new_passkey_path
-    enter "anna@example.com", passkeys: "1"
+    assert_select "form[action='#{sign_in_path}'] input[name=to_add_passkey][value='1']"
+    enter "anna@example.com"
+    assert_redirected_to gestio_root_path
 
+    sign_in identities(:carla), created_at: 16.minutes.ago
+    perform_enqueued_jobs { post sign_in_path, params: {email: "carla@example.com", to_add_passkey: "1"} }
+    type mail_code, passkeys: "1"
     assert_redirected_to new_passkey_path
   end
 
