@@ -21,14 +21,21 @@ class ContactFormTest < ActionDispatch::IntegrationTest
       assert_match(/s-maxage/, response.headers["cache-control"])
       assert_select "h1", title
       assert_select "article li", words
-      assert_select "turbo-frame#contact_message[src='#{language}/contacte/missatge/formulari'] a[href='#{language}/contacte/missatge/formulari']"
+      assert_select "turbo-frame#contact_message[src='#{language}/contacte/missatge'] a[href='#{language}/contacte/missatge']"
       assert_select "header a[href='#{language}/contacte']"
     end
   end
 
+  test "the editor of the page says why it cannot be hidden" do
+    FirstContent.create
+    sign_in members(:anna)
+    get gestio_page_text_path(Page.contact.sole, "ca")
+    assert_select "main p", /És la pàgina de contacte/
+  end
+
   test "the form has the fields of the site and the box, which is empty" do
     {"" => ["Nom", "Cognom(s)", "e-mail", "Missatge"], "/ja" => %w[名前 姓 メールアドレス メッセージ]}.each do |language, labels|
-      get "#{language}/contacte/missatge/formulari", headers: FRAME
+      get "#{language}/contacte/missatge", headers: FRAME
       assert_equal labels, css_select("turbo-frame#contact_message label").map(&:text)
       assert_select "input[type=checkbox][required]:not([checked])", 1
       assert_select "form[action='#{language}/contacte/missatge']"
@@ -38,7 +45,7 @@ class ContactFormTest < ActionDispatch::IntegrationTest
   test "a message opens a conversation, with the consent of whoever wrote" do
     get new_contact_message_path(locale: "ja")
     perform_enqueued_jobs { send_form locale: "ja" }
-    assert_redirected_to contact_message_path(locale: "ja")
+    assert_redirected_to contact_message_sent_path(locale: "ja")
 
     conversation = Conversation.sole
     assert_equal ["Núria Inventada", "nuria@example.com", "ja", "waiting"], [conversation.name, conversation.email_address, conversation.language, conversation.state]
@@ -92,6 +99,8 @@ class ContactFormTest < ActionDispatch::IntegrationTest
       assert_select "[role=alert] li", /marquis la casella/
       assert_select "textarea", /Vull ser voluntària/
       assert_select "input[value='Núria']"
+      get css_select("header a[hreflang=ja]").first["href"]
+      assert_select "form[action='/ja/contacte/missatge']"
     end
     assert_empty Conversation.all
   end

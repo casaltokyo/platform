@@ -9,7 +9,7 @@ class Message::Dispatch < ApplicationRecord
   def give_back(error)
     transaction do
       super
-      conversation.answer_lost message if failed?
+      give_up if failed? && !conversation.answer_lost(message)
     end
   end
 

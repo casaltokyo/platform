@@ -66,8 +66,16 @@ class Conversation < ApplicationRecord
 
   def reopen = with_lock { wait unless waiting? }
 
-  # The person has no answer after all. How late it is counts from the message, not from now.
-  def answer_lost(message) = with_lock { update! state: "waiting" if answered? && messages.last == message }
+  # The person has no answer after all. How late it is counts from the message, not from now. False when this
+  # answer is not what the person waits for: something else was written since, or none is needed.
+  def answer_lost(message)
+    with_lock do
+      next false if no_answer? || messages.last != message
+
+      update! state: "waiting"
+    end
+  end
+
   def answer_sent_again(message) = with_lock { update! state: "answered" if waiting? && messages.last == message }
 
   def assign(member) = update!(member:)

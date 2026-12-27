@@ -13,7 +13,7 @@ class Open::ContactMessagesController < Open::BaseController
   def create
     return try_again unless asked.send_in(known:, questions: @questions, answers: params[:consents])
 
-    redirect_to contact_message_path, status: :see_other
+    redirect_to contact_message_sent_path, status: :see_other
   end
 
   def show

@@ -192,6 +192,7 @@ ca:
     texts:
       settings:
         needed:
-          newsletter_issue: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."
+          newsletter_issue:
+            welcome: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."
         title:
           newsletter_issue: El butlletí

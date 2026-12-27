@@ -132,6 +132,20 @@ class ConversationTest < ActiveSupport::TestCase
     assert_equal ["Dissabte."], ActionMailer::Base.deliveries.map { it.body.decoded.lines.first.strip }
   end
 
+  test "an answer that fails after another one, or after the conversation was closed, is not sent any more" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
+    late = -> { answer("Diumenge.").then { @conversation.messages.last.dispatch } }
+    [-> { answer "Dissabte." }, -> { @conversation.reopen && @conversation.settle("no_answer", by: @anna, seen: @conversation.mark) }].each do |closing|
+      dispatch = late.call
+      closing.call
+      before = @conversation.reload.state
+      dispatch.carry_out
+      assert dispatch.failed?
+      assert_equal before, @conversation.reload.state
+      assert_empty dispatch.incidents.unsolved
+    end
+  end
+
   test "nobody answers while a failed answer is tried again" do
     Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
     perform_enqueued_jobs { answer "Diumenge." }
