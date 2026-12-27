@@ -28,7 +28,7 @@ module Activity::Phase
       current_editions.reset
       next refuse_phase(:text_changed) unless first_text_mark == seen
       next refuse_phase(:no_price) if phase == "details" && kind.price_needed? && rates.none?
-      next refuse_phase(:text_unfinished) unless newest_editions.first&.publish(by:)
+      next refuse_phase(:text_unfinished) unless first_text&.publish(by:)
 
       current_editions.reset
       live_editions.reset
@@ -36,8 +36,7 @@ module Activity::Phase
     end
   end
 
-  # The text that goes out with a phase is the Catalan one, unless there is only a Japanese one.
-  def first_text_mark = newest_editions.first&.mark.to_s
+  def first_text_mark = first_text&.mark.to_s
 
   def finished? = dated? && ends_at <= Time.current
   def cancelled? = cancelled_at.present?

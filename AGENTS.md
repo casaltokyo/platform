@@ -92,7 +92,7 @@ The private list of names is a file outside the repository, one name per line. I
 
 **Activities.** An `Activity` is a record with texts, a date and a kind. Its page, its place in the lists and its phases all come from it.
 - `activity.kind` answers what depends on the kind (`page?`, `payment?`, `sign_up`, `newsletter`, `social_drafts`, `calendar`). No other code asks which kind it is: a new question is a new column of the table in `Activity::Kind`.
-- Only the phase is stored: `tentative`, `save_the_date`, `details`, `recap`. `activity.enter("details", by:)` moves it on and publishes its first text, and a translation stays a draft. `cancel(by:)` keeps the page, and `take_up_again` undoes it. `finished?` and `sign_up_state` come from the dates, each time they are asked.
+- Only the phase is stored: `tentative`, `save_the_date`, `details`, `recap`. `activity.enter("details", by:)` moves it on and publishes its `first_text`, the one that is not a translation. `cancel(by:)` keeps the page, and `take_up_again` undoes it. `finished?` and `sign_up_state` come from the dates, each time they are asked.
 - Nothing runs when a sign-up opens or closes. Saving the dates writes the purges of those moments, so a new moment that changes a page goes in `times_that_show`.
 - `Activity.dated` leaves out the standing ones: each `GrantYear` has two, without a date, for what belongs to no other activity. In a public page use `Activity.listed.shown_in(language)`.
 - The form to sign up goes into the section `inscripcio` of `public/activities/_sign_up`, which today gives an email address while the sign-up is open.
@@ -156,7 +156,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `GlossaryEntry.in_text(text, language: "ca")` gives the words of the glossary that a text has. `bin/rails assistant:load_glossary` adds those of `config/glossary.yml`.
 - `bin/rails assistant:try` asks the real models with invented texts. `bin/rails "assistant:try[/qui-som]"` translates the page that visitors read at that address, with its hidden blocks as the button does, and prints it next to what the other language has there today. Both need the key and cost a few cents.
 
-**Translations.** Every record that includes `Editioned` can be translated: the editor has the button, and nothing has to be added for a new kind of record. `record.ask_for_translation("ja", seen: record.newest_edition("ja")&.mark, by: member)` keeps a `TranslationRequest`, which is what asks the assistant.
+**Translations.** Every record that includes `Editioned` can be translated: the editor has the button, and nothing has to be added for a new kind of record. One whose text is not for the site, such as an internal activity, gives no `source_to_translate`, and its editor has no button. `record.ask_for_translation("ja", seen: record.newest_edition("ja")&.mark, by: member)` keeps a `TranslationRequest`, which is what asks the assistant.
 - The answer goes into the draft by itself, on behalf of whoever asked, and publishing the draft is what approves it. The blocks are those of the source, with other words.
 - Nothing is written when the source changed meanwhile, which leaves the answer outdated, nor when somebody wrote in the draft: then the answer waits, and a member decides in the editor.
 - An answer whose links or addresses are not those of the source is refused, with an incident.

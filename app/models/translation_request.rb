@@ -13,7 +13,7 @@ class TranslationRequest < ApplicationRecord
 
   before_validation -> { self.test_data = owner.test_data }, on: :create
 
-  def source = owner.source_in_other_language(language)
+  def source = owner.source_to_translate(language)
 
   # Without a source it asks for nothing, which is refused.
   def given_for(_purpose) = {into: language, texts: source&.texts || {}}

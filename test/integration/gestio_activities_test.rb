@@ -111,6 +111,63 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-stream"
     assert_select buttons, count: 0
+
+    # Written first in Japanese: that is the one that a phase publishes.
+    secret.editions.destroy_all
+    save_title.call("ja", "お楽しみ")
+    save_title.call("ca", "Sorpresa!")
+    assert_response :success
+    assert_select buttons, count: 0
+    save_title.call("ja", "お楽しみ会")
+    assert_select "#{buttons} input[value='#{secret.reload.newest_edition("ja").mark}']"
+  end
+
+  test "the assistant translates an activity, a phase leaves the translation for somebody to read, and publishing it shows it" do
+    get gestio_activities_path
+    post gestio_activities_path, params: {edition: {title: "Taller de panellets", language: "ca"}, record: {kind_name: "free", starts_at: 1.month.from_now, ends_at: 1.month.from_now + 2.hours}}
+    activity = Activity.order(:id).last
+    activity.save_draft("ca", seen: activity.newest_edition("ca").mark, by: members(:anna), title: "Taller de panellets", blocks: [{kind: "text", body: "<p>Porta un davantal.</p>"}])
+    translation = gestio_activity_text_translation_path(activity, "ja")
+    get gestio_activity_text_path(activity, "ja")
+    assert_select "#ask-translation-ja[formaction='#{translation}']"
+
+    post translation, params: {seen: "", title: "", _method: "post"}
+    assert_redirected_to gestio_activity_text_path(activity, "ja")
+    perform_enqueued_jobs only: ProposalJob
+    get translation
+    assert_select "turbo-stream[target=translation-ja] a", "Obre-la"
+
+    patch gestio_activity_phase_path(activity), params: {phase: "save_the_date", text_language: "ja", seen: activity.reload.first_text_mark}
+    get "/ja#{activity.reload.path}"
+    assert_select "h1", "Taller de panellets"
+
+    draft = activity.draft_edition("ja")
+    text = draft.blocks.sole
+    patch gestio_activity_text_publication_path(activity, "ja"), params: {seen: draft.mark, title: draft.title, blocks: {text.id => {kind: "text", body: text.body.to_s}}}
+    assert_redirected_to gestio_activity_text_path(activity, "ja")
+    get "/ja#{activity.path}"
+    assert_select "h1", "[Japanese] Taller de panellets"
+    assert_select "main p", "[Japanese] Porta un davantal."
+  end
+
+  test "the text of an internal activity never goes to the assistant" do
+    meeting = activities(:board_meeting)
+    get gestio_activity_text_path(meeting, "ja")
+    assert_select "#text-ja"
+    assert_select "#ask-translation-ja", 0
+
+    post gestio_activity_text_translation_path(meeting, "ja"), params: {seen: "", title: "", _method: "post"}
+    assert_redirected_to gestio_activity_text_path(meeting, "ja")
+    assert_empty TranslationRequest.all
+
+    # Nor when it was asked for before it became internal.
+    secret = activities(:secret)
+    assert secret.ask_for_translation("ja", seen: secret.newest_edition("ja").mark, by: members(:anna))
+    secret.rates.destroy_all
+    secret.update! kind_name: "internal"
+    perform_enqueued_jobs only: ProposalJob
+    assert_equal "failed", Proposal.sole.state
+    assert_empty Fake::OpenRouterGateway.sent
   end
 
   test "an activity is cancelled and taken up again" do

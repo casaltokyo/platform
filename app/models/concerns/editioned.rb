@@ -34,8 +34,14 @@ module Editioned
   # language does not count, or each would be behind the other for ever.
   def source_in_other_language(language) = newest_editions.find { ![it.language, it.source&.language].include?(language.to_s) }
 
+  # What the assistant may translate from. A record whose texts are not for the site gives nothing.
+  def source_to_translate(language) = source_in_other_language(language)
+
+  # The one that is not a translation, or the only one.
+  def first_text = newest_editions.find { !it.source_id } || newest_editions.first
+
   # That of its first text, or the one a new text begins with.
-  def language_written = newest_editions.first&.language || Edition::LANGUAGES.first
+  def language_written = first_text&.language || Edition::LANGUAGES.first
 
   # Those that still open the draft, for every member: whoever made one can have left.
   def preview_links = personal_links.usable.where(task: "preview").order(:expires_at)
@@ -79,7 +85,7 @@ module Editioned
 
     transaction do
       newest = newest_as_seen(language, seen:)
-      next false if source_in_other_language(language)&.texts.blank?
+      next false if source_to_translate(language)&.texts.blank?
 
       translation_requests.create_with(asked_by: by).find_or_create_by!(language:).ask(seen: newest&.mark, by:)
     end

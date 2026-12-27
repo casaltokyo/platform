@@ -56,6 +56,18 @@ class ActivityTest < ActiveSupport::TestCase
     assert activity.draft_edition("ja")
   end
 
+  test "a phase publishes the Japanese text that was written first, and not its Catalan translation" do
+    activity = new_activity(title: "忘年会", language: "ja")
+    activity.save_draft("ca", seen: nil, by: @anna, title: "Sopar de cap d'any", blocks: [])
+    assert_equal "ja", activity.reload.language_written
+    assert activity.enter("save_the_date", by: @anna)
+
+    activity.reload
+    assert_equal "忘年会", activity.live_edition("ja").title
+    assert_nil activity.live_edition("ca")
+    assert activity.draft_edition("ca")
+  end
+
   test "a phase with an unfinished text, or a paid activity without a price, changes nothing" do
     activity = new_activity(title: "", price: nil)
     assert_not activity.enter("save_the_date", by: @anna)

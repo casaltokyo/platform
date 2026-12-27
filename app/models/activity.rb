@@ -66,6 +66,9 @@ class Activity < ApplicationRecord
 
   def has_page? = kind.page?
 
+  # The assistant that translates is only for what will be public.
+  def source_to_translate(language) = (super if has_page?)
+
   def name = purpose ? I18n.t(purpose, scope: "gestio.activities.purposes", locale: :ca) : super
 
   # Those that the form left empty go away. One that somebody else has deleted since is not written again.
