@@ -29,7 +29,8 @@ class Wix::RichContent
      videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
   end
 
-  # What a document shows, by the identifiers of the old site. What has none is refused by the conversion.
+  # What a document shows, by the identifiers of the old site. What has none is left to the conversion,
+  # which refuses it, or keeps a video of another site as its link.
   def self.media_in(document)
     nodes = nodes_in(document).group_by { it["type"] }
     {

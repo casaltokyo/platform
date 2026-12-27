@@ -14,8 +14,8 @@ class Photo < ApplicationRecord
 
   shown_as "fo"
 
+  before_create :make_preview
   # Holding back does not take away what is public already.
-  before_create -> { self.preview = @arrival.preview }, if: -> { held_at && @arrival }
   before_update -> { raise ArgumentError, "Only a new photo can be held back" }, if: -> { held_at_changed? from: nil }
   # One that was uploaded meanwhile must not stop the deletion, so the list is read again.
   before_destroy -> { web_versions.reset }
@@ -63,6 +63,12 @@ class Photo < ApplicationRecord
   # Shares the file, which is on the disk only once.
   def archived_file=(archived)
     arrive(archived.path, archived.name) { archived.file.blob }
+  end
+
+  # Whoever saves a photo in a longer transaction calls it before: it takes a second for a large picture,
+  # and nobody else could write meanwhile.
+  def make_preview
+    self.preview = @arrival.preview if held_at && @arrival && !@arrival.refusal && !preview.attached?
   end
 
   def carry_out_later = PhotoProcessingJob.perform_later(self)

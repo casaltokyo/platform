@@ -40,6 +40,12 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_not blocks_of("una").last.nothing_to_show?
   end
 
+  test "a picture that is in a gallery and also inside a text waits" do
+    bring_all posts: [old_post("una", "Una", picture("a.jpg")), old_post("dues", "Dues", gallery("a.jpg"))], originals: pictures("a.jpg")
+
+    assert Photo.find(ours("a.jpg")).held_at
+  end
+
   test "photos that a later import adds to a gallery wait, and those that were approved stay public" do
     originals = pictures("a.jpg", "b.jpg", "c.jpg", "d.jpg")
     bring_all posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg"))], originals: originals.first(2).to_h

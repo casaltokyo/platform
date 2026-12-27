@@ -14,7 +14,7 @@ class WixGateway < ApplicationGateway
   def posts = whole_list(POSTS_AT_ONCE) { |limit, offset| page_of_posts(limit, offset) }
   def events = whole_list(EVENTS_AT_ONCE) { |limit, offset| page_of_events(limit, offset) }
 
-  # The list of the files is the only one that may come without a total.
+  # Wix may give no total for the list of the files.
   def files
     pages = by_cursor { |cursor| page_of_files(cursor) }
     List.new(items: pages.flat_map(&:items).reject { it["state"] == "DELETED" }, total: pages.first.total)
@@ -34,7 +34,6 @@ class WixGateway < ApplicationGateway
     names
   end
 
-  # The pictures of a gallery of a page, in its order.
   def gallery(id) = whole_list(FILES_AT_ONCE) { |limit, offset| page_of_gallery(id, limit, offset) }
 
   # Everybody can read the originals, so the key stays out of the request.

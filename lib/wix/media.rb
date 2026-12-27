@@ -1,15 +1,9 @@
 # The photos and files here of those of the old site. Each has a row in ImportedRecord, also when a member
 # has deleted it, so that it does not come back.
 class Wix::Media
-  # As a form gives a file.
-  Upload = Data.define(:path, :original_filename) do
-    def size = File.size(path)
-    def tempfile = File.open(path, "rb")
-  end
-
   attr_reader :links
 
-  def initialize(folder:, test_data:, first_time: true)
+  def initialize(folder:, test_data:, first_time:)
     @folder, @links, @test_data, @first_time = folder, folder.links, test_data, first_time
   end
 
@@ -19,14 +13,12 @@ class Wix::Media
   def photo(old, name:) = find(photos, old, name)
   def file(old, name:) = find(files, old, name)
 
-  # The cover is a record that has to exist.
-  def poster(old, name:) = photo(old, name:).then { it if Photo.exists?(it) }
-
   # Each one by itself and not in the transaction of the texts, which would keep everybody else from
   # writing for too long. What came stays when the texts stop.
   #
   # Nobody has asked who is in the pictures of a gallery, so a member looks at them first. The others were
-  # chosen one by one for a text that is public. What comes later waits too.
+  # chosen one by one for a text that is public. What comes later waits too. The galleries come first, so
+  # that a picture that is in both waits.
   def bring(texts)
     texts.each { |text| text.galleries.each { |gallery| gallery.pictures.each { |old| bring_photo(old, text, held: true) { album("#{text.id} #{gallery.name}", gallery.name) } } } }
     texts.each { |text| text.pictures.each { |old| bring_photo(old, text, held: !@first_time) { album("year #{text.year}", ["Web antiga", text.year || "pàgines"].join(", ")) } } }
@@ -57,10 +49,12 @@ class Wix::Media
     return if photos.key? old
     archived = ArchivedFile.find_by(outside_id: old) or return
 
+    photo = Photo.new(held_at: (Time.current if held), test_data: @test_data)
+    instead = @folder.instead_of(old)
+    instead ? photo.picture = upload(instead, archived) : photo.archived_file = archived
+    photo.make_preview
     Photo.transaction do
-      photo = yield.photos.new(held_at: (Time.current if held), test_data: @test_data)
-      instead = @folder.instead_of(old)
-      instead ? photo.picture = upload(instead, archived) : photo.archived_file = archived
+      photo.album = yield
       photo.save!
       row_of(old).update! record: photo
       photos[old] = photo.id
@@ -85,10 +79,10 @@ class Wix::Media
     raise Wix::Importer::Stopped, "#{text.title}: #{old} cannot be used. #{error.message} Put another one in the folder, as files/#{File.basename(old, ".*")} with its own ending"
   end
 
-  # The one of the folder has the name of the original with an ending of its own.
+  # A path in the private store has no ending, so an original keeps its own name.
   def upload(path, archived)
     ending = File.extname(path)
-    Upload.new(path: path.to_s, original_filename: ending.empty? ? archived.name : "#{File.basename(archived.name, ".*")}#{ending}")
+    ActionDispatch::Http::UploadedFile.new(tempfile: File.open(path, "rb"), filename: ending.empty? ? archived.name : "#{File.basename(archived.name, ".*")}#{ending}")
   end
 
   # A member can have given it another name, or have deleted it.

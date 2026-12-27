@@ -43,5 +43,5 @@ class Wix::OldText
 
   def in_document = @_in_document ||= Wix::RichContent.media_in(document)
   def cover_id = cover && Wix::RichContent.media_id(cover)
-  def poster(media) = cover && media.poster(cover, name: title)
+  def poster(media) = cover && media.photo(cover, name: title)
 end

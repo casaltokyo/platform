@@ -20,13 +20,11 @@ class Fake::WixGateway < WixGateway
   FOLDERS = [{"id" => "invented-folder", "displayName" => "Festes", "parentFolderId" => ROOT_FOLDER}, {"id" => "invented-inner", "displayName" => "2022", "parentFolderId" => "invented-folder"}]
   GALLERIES = {"invented-gallery" => PICTURES.last(1)}
 
-  # A picture of one colour, which its name decides.
   def self.drawn(id)
     colour = Digest::SHA256.digest(id).bytes.first(3)
     Vips::Image.black(1200, 800, bands: 3).draw_rect(colour, 0, 0, 1200, 800, fill: true).copy(interpretation: :srgb).jpegsave_buffer
   end
 
-  # The originals by their identifiers.
   def self.originals = @_originals ||= PICTURES.to_h { [it, drawn(it)] }
 
   def self.originals=(contents)
@@ -35,7 +33,6 @@ class Fake::WixGateway < WixGateway
 
   def self.kind_of(id) = {".pdf" => "DOCUMENT", ".jpg" => "IMAGE", ".png" => "IMAGE", ".gif" => "IMAGE"}.fetch(File.extname(id), "VIDEO")
 
-  # What the list says of a file, whatever its original is.
   def self.described(id, content, **more)
     url = (kind_of(id) == "DOCUMENT") ? "https://site.usrfiles.com/ugd/#{id}" : "https://static.wixstatic.com/media/#{id}"
     {"id" => id, "displayName" => "Foto #{id}", "url" => url, "mediaType" => kind_of(id), "sizeInBytes" => content.bytesize.to_s, "parentFolderId" => "invented-inner", "state" => "OK", **more.stringify_keys}

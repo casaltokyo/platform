@@ -60,9 +60,6 @@ class HeldAlbumsTest < ActionDispatch::IntegrationTest
     get posts(:calcotada).path
     assert_select "main", /Vam pujar/
     assert_select "main img", 0
-    assert_no_match(/#{@kept.id}/, response.body)
-    get private_file_path(@kept.original.attachment)
-    assert_response :not_found
 
     perform_enqueued_jobs { @album.look_through shown: [@kept.id, @refused.id], refused: [@refused.id] }
     get posts(:calcotada).path

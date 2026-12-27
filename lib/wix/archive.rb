@@ -8,7 +8,6 @@ class Wix::Archive
     @gateway, @test_data, @say, @pause = gateway, test_data, say, pause
   end
 
-  # Gives what to print.
   def bring
     listed = files
     here = ArchivedFile.pluck(:outside_id).to_set

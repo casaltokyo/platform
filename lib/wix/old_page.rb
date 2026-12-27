@@ -9,7 +9,8 @@
 #     - {kind: gallery, layout: whole, album: Calçotada 2024, gallery: 3f0c…}
 #
 # photo, photos and file are identifiers of files of the old site, and gallery is that of a gallery of one
-# of its pages, instead of photos. The photos go into the album of that name, or into one with the title.
+# of its pages, instead of photos. Those of photos or gallery go into an album with that name, or with the
+# title of the page.
 class Wix::OldPage < Wix::OldText
   def self.all_in(file, old_addresses:, pictures_of:)
     page = YAML.safe_load_file(file)
@@ -31,7 +32,6 @@ class Wix::OldPage < Wix::OldText
   end
   private_class_method :languages_in
 
-  # Also those inside others.
   def self.each_block(blocks, &)
     blocks.each do |block|
       yield block
@@ -58,7 +58,7 @@ class Wix::OldPage < Wix::OldText
 
   def document = FirstContent.in_language(@data.fetch("blocks"), language)
   def settings_there = []
-  def blocks = document.flat_map { |block| [].tap { |all| self.class.each_block([block]) { all << it } } }
+  def blocks = self.class.to_enum(:each_block, document).to_a
   def media_ids(old) = old.map { Wix::RichContent.media_id it }
 
   def block(fields, media)
