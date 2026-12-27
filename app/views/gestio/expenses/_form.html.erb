@@ -40,16 +40,7 @@
   <%= render("gestio/expenses/treasurer_fields", form:, input:) unless quick %>
 
   <p role="alert" hidden data-connection-target="message" class="bg-red-100 px-4 py-3 text-red-900"><%= t "gestio.expenses.upload.lost_form" %></p>
-  <div class="flex flex-wrap items-center gap-4">
-    <% if quick %>
-      <%= form.button t("gestio.expenses.form.send"), class: "button w-full text-xl sm:w-auto" %>
-    <% elsif @expense.approved? %>
-      <%= form.button t("gestio.expenses.form.save"), class: "button" %>
-    <% else %>
-      <%= form.button t("gestio.expenses.form.approve"), class: "button", formaction: gestio_expense_approval_path(@expense) %>
-      <%= form.button t("gestio.expenses.form.save"), class: "button-quiet" %>
-    <% end %>
-  </div>
+  <div id="buttons" class="flex flex-wrap items-center gap-4"><%= render "gestio/expenses/buttons" %></div>
 <% end %>
 
 <% if @expense.can_be_deleted? %>

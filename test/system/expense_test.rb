@@ -61,6 +61,32 @@ class ExpenseTest < ApplicationSystemTestCase
     end
   end
 
+  test "another photo keeps what somebody typed, and takes away what was read in the first" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(several_receipts: true)
+    expense = nil
+    perform_enqueued_jobs { expense = sent(receipt(600, 400), supplier: "Forn de prova") }
+    page.current_window.resize_to 1280, 900
+    visit edit_gestio_expense_path(expense)
+    assert_field "Número del rebut", with: "R-0042"
+    assert_checked_field "Hi ha més d'un rebut en aquesta despesa"
+    fill_in "Botiga o proveïdor", with: "Forn nou"
+    fill_in "Observacions", with: "Per a la reunió"
+    fill_in "Impost de consum inclòs (¥)", with: "80"
+
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(number: nil, tax: 55, registration_number: "T9876543210987")
+    attach_file "Canvia el rebut", draw(500, 400), make_visible: true
+    assert_text "S'ha canviat el rebut."
+    assert_field "Número del rebut", with: ""
+    assert_no_checked_field "Hi ha més d'un rebut en aquesta despesa"
+    perform_enqueued_jobs
+    assert_field "Número fiscal del proveïdor", with: "T9876543210987", wait: 8
+    {"Botiga o proveïdor" => "Forn nou", "Observacions" => "Per a la reunió", "Impost de consum inclòs (¥)" => "80"}.each { |label, with| assert_field label, with: }
+
+    click_on "Desa i aprova"
+    assert_text "Despesa de 1.100 ¥ aprovada"
+    assert_equal ["approved", "Forn nou", "Per a la reunió", 80], expense.reload.values_at(:state, :supplier, :note, :tax)
+  end
+
   test "of two dates in a row, the activities are those of the last" do
     activity_on(Date.new(2026, 7, 4), "Berenar")
     visit edit_gestio_expense_path(draft)

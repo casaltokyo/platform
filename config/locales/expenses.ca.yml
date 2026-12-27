@@ -45,11 +45,8 @@ ca:
         title: Despesa
         title_approved: Despesa aprovada
         title_sent: Despesa per aprovar
-        approved_by: "Aprovada per %{name} el %{time}."
         conflict: "No s'ha desat: algú altre ha canviat aquesta despesa mentre la tenies oberta. El que has escrit és aquí sota. Repassa-ho i, si és correcte, torna-ho a desar."
-        refused: "%{name} l'ha tornada: %{reason}"
         saved_now: "Ara hi ha desat:"
-        sent_by: "Enviada per %{name} el %{time}."
       fields:
         activity_choice: De quina activitat és?
         budget_line: Partida del pressupost
@@ -125,6 +122,8 @@ ca:
         open: Obre l'original
         replace: Canvia el rebut
       receipts:
+        changed_meanwhile:
+          explanation: "No s'ha canviat el rebut: algú altre ha canviat aquesta despesa mentre la tenies oberta. Prem el botó del formulari i veuràs què ha canviat, sense perdre el que has escrit."
         update:
           replaced: S'ha canviat el rebut.
       refusals:
@@ -143,6 +142,10 @@ ca:
         too_old: Fa més de tres anys d'aquesta data. Comprova l'any.
         create:
           refused: "Despesa tornada a %{name}."
+      state:
+        approved_by: "Aprovada per %{name} el %{time}."
+        refused: "%{name} l'ha tornada: %{reason}"
+        sent_by: "Enviada per %{name} el %{time}."
       states:
         approved: aprovada
         draft: per enviar

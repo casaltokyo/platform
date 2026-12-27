@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus'
 // Puts what was read in a receipt into the fields that are still empty, and asks for the activities that
 // are likely for its date. What somebody has written or chosen stays.
 export default class extends Controller {
-  static targets = ['answer', 'choice', 'date', 'input']
+  static targets = ['answer', 'choice', 'date', 'input', 'replaced']
   static values = { url: String }
 
   #request
@@ -20,6 +20,15 @@ export default class extends Controller {
     // Before the first is filled in, because the currency depends on its total.
     names.filter(name => this.#input(name) && this.#empty(name, read)).forEach(name => this.#fill(this.#input(name), read[name]))
     this.suggest()
+  }
+
+  // What was read in another photo, and nobody has touched, is not of this one.
+  replacedTargetConnected () {
+    this.inputTargets.filter(input => input.dataset.read).forEach(input => {
+      if (input.type === 'checkbox') input.checked = false
+      else input.value = ''
+      delete input.dataset.read
+    })
   }
 
   // Whoever changes a field has read it.
@@ -58,12 +67,9 @@ export default class extends Controller {
   }
 
   #fill (input, value) {
-    if (input.type === 'checkbox') {
-      input.checked = value
-    } else {
-      input.value = value
-      input.dataset.read = true
-    }
+    if (input.type === 'checkbox') input.checked = value
+    else input.value = value
+    input.dataset.read = true
   }
 
   #empty (name, read) {

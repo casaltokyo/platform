@@ -58,5 +58,5 @@
     <% end %>
     <%= form.file_field :payment_proof, accept: "image/*,application/pdf", class: "field", aria: { describedby: "payment_proof-errors" } %>
   <% end %>
-  <label class="flex items-start gap-3"><%= form.check_box :several_receipts, class: "mt-0.5 size-5 shrink-0", data: { receipt_target: "input" } %> <%= t "gestio.expenses.fields.several_receipts" %></label>
+  <label class="flex items-start gap-3"><%= form.check_box :several_receipts, **input.(:several_receipts, action: "change->receipt#confirm").except(:aria, :autocomplete), class: "mt-0.5 size-5 shrink-0" %> <%= t "gestio.expenses.fields.several_receipts" %></label>
 </fieldset>

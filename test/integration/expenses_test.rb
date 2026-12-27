@@ -268,6 +268,29 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_equal [50, 40], Vips::Image.new_from_buffer(expense.reload.receipt.download, "").size
   end
 
+  test "on the page only the receipt changes, with what depends on it, or the reason why it did not" do
+    expense = approved(receipt(60, 40), number: "R-1")
+    replace = ->(seen, file) { patch gestio_expense_receipt_path(expense), params: {seen:, receipt: file}, as: :turbo_stream }
+
+    replace.call(expense.version, Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg"))
+    assert_response :unprocessable_content
+    assert_equal ["receipt"], css_select("turbo-stream").pluck("target")
+    assert_select "turbo-stream template [role=alert]", /no és una foto/
+
+    replace.call(expense.version, photo(50))
+    assert_response :success
+    assert_equal ["receipt", "reading", "input[name=seen]", "main > h1", "state", "buttons"], css_select("turbo-stream").map { it["target"] || it["targets"] }
+    assert_select "turbo-stream[target=receipt] img[src='#{private_file_path(expense.reload.picture.attachment)}']"
+    assert_select "turbo-stream[targets='input[name=seen]'] input[value='#{expense.version}']"
+    assert_select "turbo-stream[target=buttons] button", "Desa i aprova"
+    assert_select "turbo-stream", /Despesa per aprovar/
+
+    replace.call(expense.version - 1, photo(70))
+    assert_response :conflict
+    assert_select "turbo-stream template [role=alert]", /No s'ha canviat el rebut/
+    assert_equal 50, Vips::Image.new_from_buffer(expense.reload.receipt.download, "").width
+  end
+
   test "a draft is deleted with its receipt, and one that was sent is not" do
     expense = draft(receipt(60, 40))
     get edit_gestio_expense_path(expense)
