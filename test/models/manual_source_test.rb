@@ -130,6 +130,16 @@ class ManualSourceTest < ActiveSupport::TestCase
     assert_empty source.incidents.unsolved
   end
 
+  test "what was read and nobody went on with is deleted after 30 days, with what was asked" do
+    abandoned = answered
+    travel 20.days
+    recent = opened
+    travel 11.days
+    RetentionJob.perform_now
+    assert_equal [recent.id], ManualSource.where(id: [abandoned, recent]).ids
+    assert_not Proposal.exists?(record_type: "ManualSource", record_id: abandoned.id)
+  end
+
   test "it asks for both keys" do
     assert_predicate ManualSource, :ready?
     on_the_server(google_service_account: "{}") { assert_not ManualSource.ready? }

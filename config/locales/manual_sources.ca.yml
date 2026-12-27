@@ -47,7 +47,7 @@ ca:
           tabs: Quines pestanyes es poden llegir?
           tabs_help: "Marca només les que expliquen com es prepara. No marquis mai llistes de convidats o d'inscrits, ni contrasenyes."
           text: Això és el que s'enviarà
-          text_help: "Llegeix-ho i esborra'n els noms de persones i tot el que no calgui. L'assistent rep aquest text i res més."
+          text_help: "Llegeix-ho i esborra'n els noms de persones i tot el que no calgui. L'assistent rep aquest text i el nom de l'activitat, i res més."
           there: ja hi és
           try_again: Torna-ho a provar
         acceptances:

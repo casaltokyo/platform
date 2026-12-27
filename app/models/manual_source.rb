@@ -6,6 +6,7 @@ class ManualSource < ApplicationRecord
 
   LINK = %r{\Ahttps://docs\.google\.com/(?<kind>spreadsheets|document)/(?:u/\d+/)?d/(?<id>[\w-]{10,200})(?:[/?#]|\z)}
   LONGEST_TEXT = 60_000
+  KEPT_FOR = 30.days
 
   belongs_to :manual
 
@@ -16,6 +17,9 @@ class ManualSource < ApplicationRecord
   normalizes :text, with: -> { it.gsub("\r\n", "\n").strip }
 
   validates :text, presence: true, length: {maximum: LONGEST_TEXT}, on: :sending
+
+  # What was read can name people, and nobody is going on with it.
+  def self.forget_abandoned = where(updated_at: ..KEPT_FOR.ago).find_each(&:destroy!)
 
   def self.ready? = [GoogleTabsGateway, OpenRouterGateway].all? { it.ready? part: nil }
 
