@@ -1,7 +1,8 @@
 CI.run do
   step "Setup", "bin/setup --skip-server"
 
-  step "Privacy: personal data and secrets", "bin/privacy_check"
+  # In GitHub a job of its own does it, on drafts too, and only that one has the private names.
+  step "Privacy: personal data and secrets", "bin/privacy_check" unless ENV["GITHUB_ACTIONS"]
 
   step "Style: Ruby", "bin/standardrb"
   # Herb walks the folder it is given and does not read .gitignore.
