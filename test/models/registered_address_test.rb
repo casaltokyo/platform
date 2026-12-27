@@ -34,8 +34,8 @@ class RegisteredAddressTest < ActiveSupport::TestCase
   test "a translation whose source is gone gets the address too" do
     text = LegalText.of("legal_notice")
     text.newest_edition("ja").destroy!
-    save in_latin_letters: "4 San'ei \"B\" <1>"
-    assert_includes words("legal_notice", "ca"), "4 San'ei \"B\" <1>"
+    save in_latin_letters: "4 San'ei \"B\" <b>1</b>"
+    assert_includes words("legal_notice", "ca"), "4 San'ei \"B\" <b>1</b>"
 
     save in_latin_letters: "5 San'ei"
     assert_includes words("legal_notice", "ca"), "5 San'ei"
