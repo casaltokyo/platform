@@ -70,7 +70,7 @@ class Fake::WixGateway < WixGateway
   end
 
   def page_of_gallery(id, limit, offset)
-    page(:gallery, old_galleries.fetch(id).map { {"type" => "IMAGE", "image" => {"imageInfo" => {"id" => it}}} }, limit, offset)
+    page(:gallery, old_galleries.fetch(id).map { it.is_a?(Hash) ? it : {"type" => "IMAGE", "image" => {"imageInfo" => {"id" => it}}} }, limit, offset)
   end
 
   def next_after(cursor, all) = (cursor.to_i + FILES_AT_ONCE).then { it.to_s if it < all.size }

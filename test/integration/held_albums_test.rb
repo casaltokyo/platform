@@ -8,7 +8,7 @@ class HeldAlbumsTest < ActionDispatch::IntegrationTest
     without_other_photos
     sign_in members(:anna)
     @album = albums(:castanyada)
-    @kept, @refused = Array.new(2) { ready_photo(draw(1000, 600), held_at: Time.current) }
+    @kept, @refused = [600, 700].map { ready_photo(draw(1000, it), held_at: Time.current) }
   end
 
   test "a member sees the photos that wait, small, and which albums have them" do

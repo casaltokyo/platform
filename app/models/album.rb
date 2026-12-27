@@ -16,10 +16,10 @@ class Album < ApplicationRecord
   scope :with_held_photos, -> { where(id: Photo.held.select(:album_id)) }
 
   # shown are the photos that a member had on the screen. One that is refused goes also when somebody else
-  # has let it through meanwhile.
+  # has let it through meanwhile, and with every other photo of the site that is the same picture.
   def look_through(shown:, refused:)
     transaction do
-      photos.where(id: refused).find_each(&:destroy!)
+      Photo.same_picture_as(photos.where(id: refused)).find_each(&:destroy!)
       photos.held.where(id: shown).find_each(&:release)
     end
   end

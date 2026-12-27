@@ -11,7 +11,7 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     Fake::WixGateway.old_files = Fake::WixGateway.originals.map { |id, content| Fake::WixGateway.described(id, content, **((id == "abc_1.pdf") ? {id: "other"} : {})) }
     result = bring
 
-    assert_equal({files: 3, files_copied: 3, megabytes: 0, files_gone_from_there: 0}, result)
+    assert_equal({files: 3, files_copied: 3, files_not_there_any_more: 0, megabytes: 0, files_gone_from_there: 0}, result)
     assert_equal list, ArchivedFile.order(:outside_id).pluck(:outside_id)
     ArchivedFile.find_each do |archived|
       assert_equal Fake::WixGateway.originals.fetch(archived.outside_id), archived.file.download
@@ -53,14 +53,20 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     assert_equal Fake::WixGateway.originals.values.map(&:b).sort, ArchivedFile.all.map { it.file.download }.sort
   end
 
-  test "an original that is refused is not asked for again" do
-    Fake::WixGateway.old_files = [Fake::WixGateway.described("film", FILM)]
+  test "an original that the site does not give any more is named and counted, and does not stop the others" do
     gateway = Fake::WixGateway.new
-    asked = 0
-    gateway.define_singleton_method(:original) { |*| (asked += 1) && raise(ApplicationGateway::Refused, "404") }
+    asked = []
+    gateway.define_singleton_method(:original) do |kind, id, file|
+      asked << id
+      raise ApplicationGateway::Refused, "404" if id == "film"
+      super(kind, id, file)
+    end
+    said = []
 
-    assert_raises(Wix::Importer::Stopped) { bring(gateway:) }
-    assert_equal 1, asked
+    assert_equal [3, 2, 1], bring(gateway:, say: said.method(:<<)).values_at(:files, :files_copied, :files_not_there_any_more)
+    assert_equal ["Not there any more: film (404)"], said
+    assert_equal %w[sun~mv2.jpg film abc_1.pdf], asked
+    assert_equal %w[abc_1.pdf sun~mv2.jpg], ArchivedFile.order(:outside_id).pluck(:outside_id)
   end
 
   test "a list that is not as long as the site says, or has a kind that nobody has seen, stops before anything comes" do
@@ -83,6 +89,6 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
 
   private
 
-  def bring(gateway: WixGateway.current(part: nil), pause: ->(_) {}) = Wix::Archive.new(gateway:, test_data: true, say: ->(_) {}, pause:).bring
+  def bring(gateway: WixGateway.current(part: nil), pause: ->(_) {}, say: ->(_) {}) = Wix::Archive.new(gateway:, test_data: true, say:, pause:).bring
   def originals_asked = Fake::WixGateway.sent.select { it[:call] == :original }
 end

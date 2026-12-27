@@ -37,22 +37,25 @@ class WixGatewayTest < ActiveSupport::TestCase
 
   test "the files come page after page, without those that were deleted there" do
     asked = stub_request(:post, "https://www.wixapis.com/site-media/v1/files/query").to_return(
-      {body: {files: [{id: "a", state: "OK"}, {id: "b", state: "DELETED"}], pagingMetadata: {cursors: {next: "more"}}}.to_json},
+      {body: {files: [{id: "a", state: "OK"}, {id: "b", state: "DELETED"}], pagingMetadata: {total: 3, cursors: {next: "more"}}}.to_json},
       {body: {files: [{id: "c", state: "OK"}], pagingMetadata: {cursors: {next: ""}}}.to_json}
     )
 
-    assert_equal [%w[a c], nil], wix(&:files).then { [it.items.pluck("id"), it.total] }
+    assert_equal [%w[a c], 2], wix(&:files).then { [it.items.pluck("id"), it.total] }
     assert_requested asked, times: 2
     [{limit: 100}, {limit: 100, cursor: "more"}].each { |paging| assert_requested :post, /files/, body: {query: {cursorPaging: paging}}.to_json }
   end
 
   test "the folders are named with those that they are in" do
-    inside = {"media-root" => [{id: "a", displayName: "Festes"}], "a" => [{id: "b", displayName: "2022"}], "b" => []}
+    inside = {"a" => [{id: "b", displayName: "2022"}], "b" => [], "c" => []}
+    root = "https://www.wixapis.com/site-media/v1/folders?parentFolderId=media-root&paging.limit=100"
+    stub_request(:get, root).to_return body: {folders: [{id: "a", displayName: "Festes"}], nextCursor: {cursors: {next: "more"}}}.to_json
+    stub_request(:get, "#{root}&paging.cursor=more").to_return body: {folders: [{id: "c", displayName: "Classes"}], nextCursor: {cursors: {next: ""}}}.to_json
     inside.each do |parent, folders|
       stub_request(:get, "https://www.wixapis.com/site-media/v1/folders?parentFolderId=#{parent}&paging.limit=100").to_return body: {folders:, nextCursor: {cursors: {}}}.to_json
     end
 
-    assert_equal({"a" => "Festes", "b" => "Festes / 2022"}, wix(&:folders))
+    assert_equal({"a" => "Festes", "b" => "Festes / 2022", "c" => "Classes"}, wix(&:folders))
   end
 
   test "a gallery of a page comes whole" do

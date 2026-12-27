@@ -26,7 +26,8 @@ First come the originals of all photos and files, which takes long the first tim
 | `File 812 of 2000, …, did not arrive` | Run it again. It goes on from there |
 | `The old site has 150 posts and gave 149` | Somebody was writing there. Run it again |
 | `… cannot be used` | Put a smaller or converted one in `FOLDER/files`, with the name that the message gives, and run it again. A video has to be an MP4 of at most 95 MB |
-| `… was not brought from the old site` | The text shows a file that is not in the list of the old site. Put it there again, or take it out of the text |
+| `Not there any more: …` | The list of the old site has a file that it does not give. It goes on without it |
+| `… was not brought from the old site` | A text shows such a file, or one that is not in the list. Put another one in `FOLDER/files`, with that identifier for a name and its own ending, or take it out of the text there |
 | `Another import is going on.` | A connection that is lost does not stop an import. Wait for it |
 | It says nothing more, and the connection is gone | Run it again |
 

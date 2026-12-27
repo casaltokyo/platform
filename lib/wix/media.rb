@@ -44,14 +44,14 @@ class Wix::Media
     ours[Wix::RichContent.media_id(old)].presence || raise(Wix::RichContent::Refused, "#{name}: #{old} was not brought from the old site")
   end
 
-  # One that is not in the archive stops the text that shows it.
+  # One that is neither in the archive nor in the folder stops the text that shows it.
   def bring_photo(old, text, held:)
     return if photos.key? old
-    archived = ArchivedFile.find_by(outside_id: old) or return
-
-    photo = Photo.new(held_at: (Time.current if held), test_data: @test_data)
     instead = @folder.instead_of(old)
-    instead ? photo.picture = upload(instead, archived) : photo.archived_file = archived
+    blob = instead ? instead.open("rb") { Wix::Archive.store it, instead.basename.to_s } : ArchivedFile.find_by(outside_id: old)&.file&.blob
+    return unless blob
+
+    photo = Photo.new(held_at: (Time.current if held), blob:, test_data: @test_data)
     photo.make_preview
     Photo.transaction do
       photo.album = yield
@@ -59,16 +59,17 @@ class Wix::Media
       row_of(old).update! record: photo
       photos[old] = photo.id
     end
-  rescue ActiveRecord::RecordInvalid, Vips::Error => error
+  rescue ActiveRecord::RecordInvalid => error
     refuse old, text, error
   end
 
   # Its file reaches the disk after the row is saved, so the row that says that it came is written last.
   def bring_file(old, text)
     return if files.key? old
-    archived = ArchivedFile.find_by(outside_id: old) or return
+    path, filename = @folder.instead_of(old)&.then { [it, it.basename.to_s] } || ArchivedFile.find_by(outside_id: old)&.then { [it.path, it.name] }
+    return unless path
 
-    file = SiteFile.create!(upload: upload(@folder.instead_of(old) || archived.path, archived), test_data: @test_data)
+    file = File.open(path, "rb") { |tempfile| SiteFile.create!(upload: ActionDispatch::Http::UploadedFile.new(tempfile:, filename:), test_data: @test_data) }
     row_of(old).update! record: file
     files[old] = file.id
   rescue ActiveRecord::RecordInvalid => error
@@ -77,12 +78,6 @@ class Wix::Media
 
   def refuse(old, text, error)
     raise Wix::Importer::Stopped, "#{text.title}: #{old} cannot be used. #{error.message} Put another one in the folder, as files/#{File.basename(old, ".*")} with its own ending"
-  end
-
-  # A path in the private store has no ending, so an original keeps its own name.
-  def upload(path, archived)
-    ending = File.extname(path)
-    ActionDispatch::Http::UploadedFile.new(tempfile: File.open(path, "rb"), filename: ending.empty? ? archived.name : "#{File.basename(archived.name, ".*")}#{ending}")
   end
 
   # A member can have given it another name, or have deleted it.

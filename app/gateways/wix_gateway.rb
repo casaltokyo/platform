@@ -17,7 +17,8 @@ class WixGateway < ApplicationGateway
   # Wix may give no total for the list of the files.
   def files
     pages = by_cursor { |cursor| page_of_files(cursor) }
-    List.new(items: pages.flat_map(&:items).reject { it["state"] == "DELETED" }, total: pages.first.total)
+    deleted, there = pages.flat_map(&:items).partition { it["state"] == "DELETED" }
+    List.new(items: there, total: pages.first.total&.-(deleted.size))
   end
 
   # Each folder by its identifier, as "Calçotada / 2024".

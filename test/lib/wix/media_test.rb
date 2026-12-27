@@ -101,6 +101,63 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_equal "Una sortida", Photo.find(ours("a.jpg")).album.name
   end
 
+  test "an import that dies while it writes a preview leaves no photo without one" do
+    site = {posts: [old_post("una", "Una", gallery("a.jpg"))], originals: pictures("a.jpg")}
+    written = 0
+    dying = Module.new { define_method(:upload) { |*all, **more| ((written += 1) == 2) ? raise(Interrupt) : super(*all, **more) } }
+    ActiveStorage::Blob.service.singleton_class.prepend dying
+    assert_raises(Interrupt) { import(**site) }
+    dying.remove_method :upload
+    assert_not ImportedRecord.exists?(outside_id: "a.jpg")
+
+    bring_all(**site)
+    assert_equal 1, Photo.where(id: ours("a.jpg")).count
+    assert_predicate Photo.find(ours("a.jpg")).preview.download, :present?
+  end
+
+  test "a picture that was uploaded twice there goes everywhere when a member refuses it" do
+    originals = pictures("a.jpg", "b.jpg").then { {**it, "again.jpg" => it["a.jpg"]} }
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg")), old_post("dues", "Dues", picture("again.jpg"))], originals: originals
+    album = Photo.find(ours("a.jpg")).album
+    perform_enqueued_jobs { album.look_through shown: album.photo_ids, refused: [ours("a.jpg")] }
+
+    assert_equal [true, false, true], %w[a.jpg b.jpg again.jpg].map { here(it).deleted? }
+    assert_equal keys_of(Photo.find(ours("b.jpg"))).sort, public_files.sort
+  end
+
+  test "a new picture for a deleted album makes it again" do
+    bring_all posts: [old_post("una", "Una", picture("a.jpg"))], originals: pictures("a.jpg")
+    Photo.find(ours("a.jpg")).album.destroy!
+    2.times { bring_all posts: [old_post("una", "Una", picture("a.jpg")), old_post("dues", "Dues", picture("b.jpg")), old_post("tres", "Tres", picture("c.jpg"))], originals: pictures("a.jpg", "b.jpg", "c.jpg") }
+
+    albums = %w[b.jpg c.jpg].map { Photo.find(ours(it)).album }.uniq
+    assert_equal ["Web antiga, 2021"], albums.map(&:name)
+    assert_not ImportedRecord.find_by!(record: albums.sole).deleted?
+  end
+
+  test "a picture and a file of a page come, and they show at once" do
+    page = {"pages/p.yml" => "{address: /entitat, title: {ca: Entitat}, blocks: [{kind: columns, count: '2', columns: [[{kind: picture, photo: a.jpg}], []]}, {kind: file, file: ugd/p.pdf, label: PDF}]}"}
+    bring_all files: page, originals: {**pictures("a.jpg"), "p.pdf" => "%PDF-1.4\n%%EOF\n"}
+    blocks = here("ca /entitat").record.live_edition("ca").blocks
+
+    assert_equal [ours("a.jpg"), ours("p.pdf")], [blocks.flat_map(&:photos).sole.id, blocks.last.site_file_id]
+    assert_equal "Web antiga, pàgines", Photo.find(ours("a.jpg")).album.name
+  end
+
+  test "a text that is left out brings no photos" do
+    demo = old_post("demo", "Hashtag", picture("a.jpg"), path: "/single-post/hashtag-your-posts")
+    assert_no_difference(-> { Photo.count }) { bring_all posts: [demo], originals: pictures("a.jpg") }
+  end
+
+  test "the pictures of a gallery are named in either way that the site may have, and what is no picture stops" do
+    page = {"pages/p.yml" => "{address: /fotos-prova, title: {ca: Fotos}, blocks: [{kind: gallery, layout: whole, gallery: g1}]}"}
+    bring_all files: page, galleries: {"g1" => [{"image" => {"imageInfo" => "wix:image://v1/a.jpg/sol.jpg#originWidth=1"}}]}, originals: pictures("a.jpg")
+    assert_equal [ours("a.jpg")], here("ca /fotos-prova").record.live_edition("ca").blocks.sole.photo_ids
+
+    error = assert_raises(Wix::Importer::Stopped) { import files: page, galleries: {"g1" => [{"video" => {}}]} }
+    assert_match(/g1 has something that is not a picture/, error.message)
+  end
+
   test "a second import asks for no original and makes no second photo" do
     file = node("FILE", fileData: {name: "Programa", src: {id: "ugd/p.pdf"}})
     site = {posts: [old_post("una", "Una", gallery("a.jpg"), picture("b.jpg"), file)], originals: {**pictures("a.jpg", "b.jpg"), "p.pdf" => "%PDF-1.4\n%%EOF\n"}}

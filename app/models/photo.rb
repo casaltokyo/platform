@@ -46,6 +46,11 @@ class Photo < ApplicationRecord
   scope :choosable, -> { where(held_at: nil) }
 
   class << self
+    # One picture can have been uploaded more than once.
+    def same_picture_as(photos)
+      joins(:original_blob).where(active_storage_blobs: {checksum: photos.joins(:original_blob).pluck("active_storage_blobs.checksum")})
+    end
+
     # The photos behind the identifiers that the picker gives back, in the same order.
     def chosen(ids) = choosable.kept(ids)
 
@@ -60,15 +65,15 @@ class Photo < ApplicationRecord
     end
   end
 
-  # Shares the file, which is on the disk only once.
-  def archived_file=(archived)
-    arrive(archived.path, archived.name) { archived.file.blob }
+  # A file that is on the disk already, which others can share.
+  def blob=(blob)
+    arrive(blob.service.path_for(blob.key), blob.filename.to_s) { blob }
   end
 
   # Whoever saves a photo in a longer transaction calls it before: it takes a second for a large picture,
-  # and nobody else could write meanwhile.
+  # and nobody else could write meanwhile. The file is on the disk before the row says that it is.
   def make_preview
-    self.preview = @arrival.preview if held_at && @arrival && !@arrival.refusal && !preview.attached?
+    self.preview = ActiveStorage::Blob.create_and_upload!(**@arrival.preview) if held_at && @arrival && !@arrival.refusal && !preview.attached?
   end
 
   def carry_out_later = PhotoProcessingJob.perform_later(self)
