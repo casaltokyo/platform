@@ -10,6 +10,8 @@
   <%= hidden_field_tag :opened, SecureRandom.uuid, id: nil, autocomplete: "off" %>
   <%= render "gestio/texts/beside", language: %>
   <%= render "gestio/texts/note", language: %>
+  <div id="translation-<%= language %>" aria-live="polite"><%= render "gestio/texts/translation", language: %></div>
+  <div id="translate-<%= language %>"><%= render "gestio/texts/translate", language: %></div>
 
   <div class="mb-6">
     <%= form.label :title, t("gestio.texts.show.title"), for: "title-#{language}", class: "mb-1 block font-bold" %>

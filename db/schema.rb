@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_100100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -375,6 +375,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
     t.index ["state", "due_at"], name: "index_stored_files_on_state_and_due_at"
   end
 
+  create_table "translation_requests", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "language", null: false
+    t.string "seen"
+    t.string "asked_by_id", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asked_by_id"], name: "index_translation_requests_on_asked_by_id"
+    t.index ["owner_type", "owner_id", "language"], name: "idx_on_owner_type_owner_id_language_6a14645ad5", unique: true
+  end
+
   create_table "webhook_events", id: :string, force: :cascade do |t|
     t.string "source", null: false
     t.string "outside_id", null: false
@@ -408,4 +421,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "sessions", "identities"
+  add_foreign_key "translation_requests", "members", column: "asked_by_id"
 end

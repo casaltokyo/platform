@@ -1,0 +1,2 @@
+<%= turbo_stream.update "translation-#{language}", partial: "gestio/texts/translation", locals: { language:, opened: false } %>
+<%= turbo_stream.update "translate-#{language}", partial: "gestio/texts/translate", locals: { language: } %>

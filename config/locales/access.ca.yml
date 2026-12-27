@@ -42,7 +42,7 @@ ca:
         nothing_arrived: No t'ha arribat res? Mira el correu brossa i comprova que l'adreça sigui la que ens vas donar.
         submit: Entra
       update:
-        wrong: Aquest codi no serveix. Pot ser que no sigui correcte, que hagi caducat o que hi hagi hagut massa intents. Revisa'l o demana'n un altre.
+        wrong: Aquest codi no serveix. Pot ser que no sigui correcte, que hagi caducat o que hi hagi hagut massa intents. Revisa'l o demana'n un altre. Si tampoc no serveix, entra amb l'enllaç del correu.
     access_links:
       show:
         title: Entra

@@ -82,6 +82,24 @@ ca:
         to_translate: "Encara no hi ha text en aquest idioma. Aquí hi ha una còpia del text en %{language}: tradueix-la al damunt. Si l'has canviat després d'obrir aquesta pàgina, torna'l a copiar abans de començar."
         undone: No s'ha pogut fer. El text està desat. Torna-ho a provar.
         up_to_date: Ja està al dia
+      translate:
+        ask: "Tradueix el text en %{language} amb l'assistent"
+        confirm: "La traducció substituirà l'esborrany en %{language}, que no es podrà recuperar. El que està publicat no canvia. Vols continuar?"
+      translation:
+        discard: Descarta la traducció
+        failed: L'assistent no ha pogut fer la traducció.
+        in_draft: La traducció de l'assistent ja és a l'esborrany. Llegeix-la i corregeix-la abans de publicar-la.
+        open: Obre-la
+        outdated: L'altre text ha canviat mentre l'assistent el traduïa, i la traducció no s'ha fet servir. Torna-la a demanar.
+        replace: Posa-hi la traducció
+        understood: Entesos
+        waiting: La traducció de l'assistent està feta, però algú ha canviat aquest text mentre es feia. No s'ha substituït res.
+        working: L'assistent està fent la traducció. Pot trigar uns minuts, i mentrestant pots sortir d'aquesta pàgina. La traducció serà un esborrany, i no es publicarà sola.
+      translations:
+        create:
+          nothing: No hi ha cap text per traduir.
+        update:
+          impossible: "No s'ha pogut fer: l'altre text ha canviat, o algú ja ha decidit què fer amb aquesta traducció."
       actions:
         confirm_discard: "Vols descartar l'esborrany en %{language}? El que està publicat no canvia. L'esborrany no es podrà recuperar."
         confirm_withdrawal: "Vols retirar de la web el text en %{language}? El trobaràs a les versions anteriors."

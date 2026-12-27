@@ -97,7 +97,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     type "12"
     assert_redirected_to access_code_path
     follow_redirect!
-    assert_select "[role=alert]", /Aquest codi no serveix/
+    assert_select "[role=alert]", /Aquest codi no serveix.*entra amb l'enllaç del correu/
 
     type mail_code
     assert_redirected_to gestio_root_path

@@ -29,7 +29,11 @@ class Proposal < ApplicationRecord
   def accept(by:) = decide("accepted", by) { !outdated? }
   def discard(by:) = decide("discarded", by) { true }
 
-  def finish!(**) = super(**@received)
+  def finish!(**)
+    super(**@received)
+    # The answer is kept, and an error here must not pay for another one.
+    Rails.error.handle { record.proposal_answered self } unless decision
+  end
 
   private
 

@@ -7,6 +7,7 @@
 <% Edition::LANGUAGES.each do |other| %>
   <%= turbo_stream.replace "states-#{other}", partial: "gestio/texts/states", locals: { language: other } %>
   <%= turbo_stream.update "tab-states-#{other}", text_states(@record, other) %>
+  <%= turbo_stream.update "translate-#{other}", partial: "gestio/texts/translate", locals: { language: other } %>
   <% unless other == language %>
     <%# With a second text, the draft of the first can be discarded. The button that withdraws it stays, because
         it names the edition that this screen shows. %>

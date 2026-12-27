@@ -2,6 +2,8 @@ class Block::Button < Block
   FIELDS = %i[label link colour]
   COLOURS = %w[black yellow]
 
+  self.worded = %i[label]
+
   setting :label
   link_setting
   validates :label, :link, presence: true, on: :publication, unless: :left_out?

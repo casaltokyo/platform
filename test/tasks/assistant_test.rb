@@ -39,8 +39,28 @@ class AssistantTaskTest < ActiveSupport::TestCase
     assert_empty Fake::OpenRouterGateway.sent
   end
 
+  test "try with the address of a page translates it, and prints it next to what is published today" do
+    asked = stub_request(:post, OpenRouterGateway::ADDRESS).to_return { |request| {body: Fake::OpenRouterGateway.new.send(:post, JSON.parse(request.body, symbolize_names: true)).to_json} }
+    output = with_keys(openrouter_api_key: "key") { capture_io { try_with "/blog/calcotada" } }.first
+
+    assert_requested asked, times: 1
+    ["/blog/calcotada into Japanese", "$0.01", "-- text_0_body\n<p>Porta un davantal.</p>\n\n<p>[Japanese] Porta un davantal.</p>", "== Published today\nカルソッツパーティー\n<p>エプロンをお持ちください。</p>"].each { assert_includes output, it }
+    assert_empty Edition.draft
+  end
+
+  test "try with an address where nothing is raises, and one that is refused fails" do
+    with_keys(openrouter_api_key: "key") { assert_raises(ArgumentError) { try_with "/res" } }
+    stub_request(:post, OpenRouterGateway::ADDRESS).to_return(status: 404, body: "{}")
+    output = with_keys(openrouter_api_key: "key") { capture_io { assert_raises(SystemExit) { try_with "/blog/calcotada" } } }
+    assert_includes output.first, "FAILED"
+  end
+
   test "load_glossary loads the file of the repository and says how many it added" do
     GlossaryEntry.delete_all
     assert_match(/\AAdded \d+ words\.\n\z/, capture_io { Rake::Task["assistant:load_glossary"].execute }.first)
   end
+
+  private
+
+  def try_with(path) = Rake::Task["assistant:try"].then { it.execute Rake::TaskArguments.new(it.arg_names, [path]) }
 end

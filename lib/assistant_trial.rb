@@ -1,5 +1,5 @@
-# Asks the real models for a translation and to read a receipt, as a picture and as a PDF, with invented material only, and tells what came
-# back. It needs the key and costs a few cents.
+# Asks the real models and tells what came back. It needs the key and costs a few cents. Without the
+# address of a page all the material is invented: a text to translate, and a receipt as a picture and as a PDF.
 class AssistantTrial
   TEXTS = {
     "title" => "Castanyada a Tòquio",
@@ -50,20 +50,36 @@ class AssistantTrial
      "A receipt as a PDF" => Assistant::ReceiptReading.new(receipt: pdf)}
   end
 
-  # Gives whether all three worked. For no part, because the expenses may still be off.
+  # Gives whether all three worked.
   def self.run(output: $stdout)
-    tasks.map { |title, task|
-      calls = []
-      output.puts "== #{title}"
-      begin
-        answer = task.ask(part: nil) { calls << it }
-        output.puts "#{answer.model}, by #{answer.provider}"
-      rescue ApplicationGateway::Failure => error
-        output.puts "FAILED: #{error.message}"
-      end
-      calls.each { output.puts "#{it.input_tokens} tokens in, #{it.output_tokens} out, $#{it.cost.to_s("F")}" }
-      output.puts JSON.pretty_generate(answer.content), "" if answer
-      answer.present?
-    }.all?
+    tasks.map { |title, task| ask(title, task, output)&.tap { output.puts JSON.pretty_generate(it.content), "" }.present? }.all?
   end
+
+  # Translates what visitors read at an address, and prints it next to what the other language has there
+  # today. Nothing is saved but the cost.
+  def self.translate(path, output: $stdout)
+    record = Address.leading_from(path)&.owner or raise ArgumentError, "No page at #{path}"
+    source = record.live_editions.find { it.source_id.nil? } || record.live_editions.first or raise ArgumentError, "Nothing is published at #{path}"
+    into = (Edition::LANGUAGES - [source.language]).sole
+    answer = ask("#{path} into #{Assistant::Translation::LANGUAGES[into]}", Assistant::Translation.new(into:, texts: source.texts), output) or return false
+
+    translated = Assistant::Translation.texts_in(answer.content.deep_stringify_keys)
+    source.texts.each { |name, text| output.puts "", "-- #{name}", text, "", translated.fetch(name) }
+    output.puts "", "== Published today", *(record.live_edition(into)&.texts&.values || ["Nothing"])
+    true
+  end
+
+  # For no part, because the expenses may still be off.
+  def self.ask(title, task, output)
+    calls = []
+    output.puts "== #{title}"
+    answer = task.ask(part: nil) { calls << it }
+    output.puts "#{answer.model}, by #{answer.provider}"
+    answer
+  rescue ApplicationGateway::Failure => error
+    output.puts "FAILED: #{error.message}"
+  ensure
+    calls.each { output.puts "#{it.input_tokens} tokens in, #{it.output_tokens} out, $#{it.cost.to_s("F")}" }
+  end
+  private_class_method :ask
 end

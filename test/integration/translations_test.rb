@@ -1,0 +1,145 @@
+require "test_helper"
+
+class TranslationsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  setup do
+    @post = posts(:calcotada)
+    sign_in members(:anna)
+  end
+
+  test "asking leads back to the editor, which waits and then says that the draft is there" do
+    ask
+    assert_redirected_to gestio_post_text_path(@post, "ja")
+    follow_redirect!
+    assert_select "#translation-ja [data-controller=wait][data-wait-url-value='#{translation_path}']", /està fent la traducció/
+    assert_select "#ask-translation-ja", 0
+    get translation_path
+    assert_response :no_content
+
+    work
+    get translation_path
+    assert_select "turbo-stream[target=translation-ja] a[href='#{gestio_post_text_path(@post, "ja")}']", "Obre-la"
+    assert_select "turbo-stream[target=translate-ja] #ask-translation-ja"
+
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#translation-ja", /ja és a l'esborrany/
+    assert_select "#translation-ja a", 0
+    assert_select "#text-ja input[name=title][value='[Japanese] Calçotada']"
+    get "/ja#{@post.path}"
+    assert_select "h1", "カルソッツパーティー"
+  end
+
+  test "the button is in the language that is translated, and warns only when there is a draft" do
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#ask-translation-ja", "Tradueix el text en Català amb l'assistent"
+    assert_select "#ask-translation-ja[data-turbo-confirm]", 0
+    assert_select "#ask-translation-ca", 0
+
+    patch gestio_post_text_path(@post, "ja"), params: {seen: editions(:calcotada_ja).mark, title: "下書き"}
+    assert_select "turbo-stream[target=translate-ja] #ask-translation-ja[data-turbo-confirm*='substituirà']"
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#ask-translation-ja[data-turbo-confirm*='substituirà']"
+  end
+
+  test "there is no button on the server while the key is missing" do
+    [{}, {openrouter_api_key: "key"}].each do |keys|
+      on_the_server(**keys) { get gestio_post_text_path(@post, "ja") }
+      assert_select "#text-ja"
+      assert_select "#ask-translation-ja", keys.size
+    end
+  end
+
+  test "whoever asks over a text that somebody else has changed is told, and nothing is asked" do
+    seen = editions(:calcotada_ja).mark
+    record.save_draft("ja", seen:, by: members(:bernat), title: "ベルナット", blocks: [])
+    ask(seen:)
+
+    assert_response :conflict
+    assert_select "turbo-stream[target=status-ja]", /Bernat.* ha canviat/
+    assert_empty Proposal.all
+  end
+
+  test "an answer that found another text waits, and a member puts it there or gives it up" do
+    ask
+    record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [])
+    work
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#translation-ja #replace-ja[data-turbo-confirm]"
+    assert_select "#text-ja input[name=title][value='ベルナット']"
+
+    patch translation_path, params: {seen: "another"}
+    assert_response :conflict
+    patch translation_path, params: {seen: record.newest_edition("ja").mark}
+    assert_redirected_to gestio_post_text_path(@post, "ja")
+    assert_equal ["[Japanese] Calçotada", members(:anna)], record.draft_edition("ja").then { [it.title, it.saved_by] }
+
+    patch translation_path, params: {seen: record.newest_edition("ja").mark}
+    assert_equal "No s'ha pogut fer: l'altre text ha canviat, o algú ja ha decidit què fer amb aquesta traducció.", flash[:alert]
+  end
+
+  test "a translation is given up, and what was written stays" do
+    ask
+    record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [])
+    work
+    delete translation_path
+
+    assert_equal ["discarded", "ベルナット"], [Proposal.sole.decision, record.draft_edition("ja").title]
+    follow_redirect!
+    assert_select "#translation-ja"
+    assert_select "#translation-ja [data-stage]", 0
+  end
+
+  test "a source that changed meanwhile is told, and asking again is one button away" do
+    ask
+    Fake::OpenRouterGateway.answers["translation"] = ->(fields) {
+      record.save_draft("ca", seen: editions(:calcotada_ca).mark, by: members(:bernat), title: "Nou", blocks: [])
+      {texts: fields["texts"]}
+    }
+    work
+    get translation_path
+
+    assert_select "turbo-stream[target=translation-ja]", /L'altre text ha canviat mentre/
+    assert_select "turbo-stream[target=translate-ja] #ask-translation-ja"
+    assert_nil record.draft_edition("ja")
+  end
+
+  test "a translation that could not be made says why" do
+    Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.because(:ai_declined)
+    ask
+    work
+    get gestio_post_text_path(@post, "ja")
+
+    assert_select "#translation-ja [data-stage=failed]", /no ha pogut fer la traducció. L'assistent no ha volgut respondre/
+    assert_select "#ask-translation-ja"
+  end
+
+  test "a text without words is not asked about" do
+    record.save_draft("ca", seen: editions(:calcotada_ca).mark, by: nil, title: "", blocks: [])
+    ask
+
+    assert_equal "No hi ha cap text per traduir.", flash[:alert]
+  end
+
+  test "every kind of record with texts has the button" do
+    RecordWithTexts::KINDS.each do |model|
+      record = model.with_live_edition("ca").first
+      ask record, seen: record.newest_edition("ja")&.mark
+      assert_equal record, TranslationRequest.last.owner
+    end
+  end
+
+  test "a participant and a visitor cannot ask" do
+    sign_in identities(:carla)
+    ask
+    assert_response :not_found
+    assert_empty Proposal.all
+  end
+
+  private
+
+  def record = Post.find(@post.id)
+  def translation_path(record = @post) = polymorphic_path([:gestio, record, :text, :translation], text_language: "ja")
+  def ask(record = @post, seen: editions(:calcotada_ja).mark) = post(translation_path(record), params: {seen:, title: "", _method: "post"})
+  def work = perform_enqueued_jobs(only: ProposalJob)
+end

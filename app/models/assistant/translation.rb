@@ -16,12 +16,20 @@ class Assistant::Translation < Assistant::Task
 
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
 
+  # Of the web or of email, inside a text.
+  ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}
+
   # The texts of a proposal's answer, by name.
   def self.texts_in(answer) = answer.fetch("texts").to_h { it.values_at("name", "text") }
 
   def initialize(given)
     super
     LANGUAGES.fetch @fields[:into]
+  end
+
+  def ask(...)
+    raise ApplicationGateway::Refused.because(:ai_no_text) if @fields[:texts].empty?
+    super
   end
 
   private
@@ -33,8 +41,22 @@ class Assistant::Translation < Assistant::Task
 
   def glossary = GlossaryEntry.in_text(@fields[:texts].values.join("\n"), language: (LANGUAGES.keys - [@fields[:into]]).sole)
 
-  def complete?(answer)
+  def wrong_with(answer)
     given = @fields[:texts].stringify_keys
-    answer[:texts].pluck(:name).sort == given.keys.sort && answer[:texts].all? { it[:text].blank? == given[it[:name]].blank? }
+    return :ai_wrong_structure unless answer[:texts].pluck(:name).sort == given.keys.sort
+
+    pairs = answer[:texts].map { [read(given[it[:name]]), read(it[:text])] }
+    return :ai_wrong_structure unless pairs.all? { |source, translation| source.text.blank? == translation.text.blank? }
+    return :ai_wrong_structure if answer[:texts].any? { it[:name] == "title" && it[:text].length > Edition::LONGEST_TITLE }
+
+    :ai_other_links unless pairs.all? { |source, translation| links(source) == links(translation) && addresses(source) == addresses(translation) }
   end
+
+  def read(html) = Nokogiri::HTML5.fragment(html.to_s)
+
+  # In any order, because the order of the words changes with the language.
+  def links(text) = text.css("[href]").map { it["href"].strip }.sort
+
+  # Those that a visitor reads. One can be said once where it was said twice.
+  def addresses(text) = text.text.scan(ADDRESS).map { it.sub(/[.,:;!?)]+\z/, "") }.uniq.sort
 end
