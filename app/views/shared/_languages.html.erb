@@ -1,4 +1,4 @@
-<div class="relative" data-controller="disclosure" data-action="keydown.esc@window->disclosure#dismiss focusout->disclosure#closeOutside pointerdown@window->disclosure#closeOutside turbo:before-cache@document->disclosure#close">
+<div class="relative" data-controller="disclosure" data-action="keydown.esc@window->disclosure#dismiss focusout->disclosure#closeUnfocused pointerdown@window->disclosure#closeOutside turbo:before-cache@document->disclosure#close">
   <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" aria-label="<%= t "public.header.language", name: t("public.languages.#{I18n.locale}") %>" class="group peer flex cursor-pointer items-center gap-2 px-2 py-1.5 font-bold">
     <%= image_tag "flag-#{I18n.locale}.svg", alt: "", width: 28, height: 28 %>
     <%= I18n.locale.upcase %>

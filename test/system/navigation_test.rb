@@ -164,6 +164,18 @@ class NavigationTest < ApplicationSystemTestCase
     assert_selector "dialog[open]"
   end
 
+  test "the languages of a phone stay open when the panel around them gets the focus" do
+    on_a_phone
+    visit root_path
+    click_on "Obre el menú"
+    click_on "Idioma: Català"
+    page.execute_script "const panel = document.querySelector('dialog'); panel.tabIndex = -1; panel.focus()"
+    assert_equal "dialog", page.active_element.tag_name
+
+    click_on "JA"
+    assert_current_path "/ja"
+  end
+
   test "the language switch leads to the same page in the other language, and links stay in it" do
     visit root_path(locale: "ja")
     assert_selector "h1", text: "東京カタルーニャ会"

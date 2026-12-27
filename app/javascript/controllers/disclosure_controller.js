@@ -20,9 +20,14 @@ export default class extends Controller {
     this.openValue = false
   }
 
-  closeOutside ({ target, relatedTarget, type }) {
-    const focused = type === 'focusout' ? relatedTarget : target
-    if (focused && !this.element.contains(focused)) this.close()
+  closeOutside ({ target }) {
+    if (!this.element.contains(target)) this.close()
+  }
+
+  // Safari does not focus a link that is touched. It can focus the panel around it instead, and
+  // closing the list then would take the link away before its click.
+  closeUnfocused ({ relatedTarget: focused }) {
+    if (focused && !this.element.contains(focused) && !focused.contains(this.element)) this.close()
   }
 
   // Escape closes one thing at a time: first the list, then the panel it is in.
