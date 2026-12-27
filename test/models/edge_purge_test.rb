@@ -107,6 +107,27 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_equal 2, purges.size
   end
 
+  test "a later closing purge takes the place of an earlier one for the same tag" do
+    EdgePurge.ask ["po-1", "po-2"]
+    let_pass 16.seconds
+    EdgePurge.ask ["po-1"]
+    let_pass 1.second
+    assert_equal %w[po-1 po-2], EdgePurge.closing.pluck(:tag).sort
+
+    let_pass 1.minute
+    assert_equal 3, purges.flatten.count("po-1")
+    assert_equal 2, purges.flatten.count("po-2")
+  end
+
+  test "a closing purge of the site takes the place of all earlier ones" do
+    EdgePurge.ask ["po-1"]
+    let_pass 16.seconds
+    EdgePurge.ask_for_everything
+    let_pass 1.second
+
+    assert_equal ["site"], EdgePurge.closing.pluck(:tag)
+  end
+
   test "20 saves in a minute send at most 4 purges, and the last one follows the last save" do
     post = SamplePost.named("0")
     20.times do |number|
