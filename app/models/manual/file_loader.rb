@@ -39,11 +39,11 @@ class Manual::FileLoader
 
   def add(rows, list)
     before = list.to_a
-    rows.count { |row| before.none? { same?(it, row) } && list.create!(row) }
+    rows.count { |row| before.none? { same?(it, list.klass.new(row)) } && list.create!(row) }
   end
 
   # Two tasks can have one name and different days.
-  def same?(piece, row)
-    Contact.fold(piece.name) == Contact.fold(row.fetch("name")) && (!piece.is_a?(ManualTask) || piece.days_before == row["days_before"])
+  def same?(one, other)
+    Contact.fold(one.name) == Contact.fold(other.name) && (!one.is_a?(ManualTask) || one.days_before == other.days_before)
   end
 end

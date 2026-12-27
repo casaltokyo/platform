@@ -6,7 +6,7 @@ class ManualsTaskTest < ActiveSupport::TestCase
 
   test "a file is loaded, and the task says how much of it was new" do
     Tempfile.create("manual.yml") do |file|
-      file.write({"series" => "Festa de prova", "tasks" => [{"name" => "Avisar", "days_before" => 3}]}.to_yaml)
+      file.write({"series" => "Festa de prova", "tasks" => [{"name" => "Avisar", "days_before" => "3"}]}.to_yaml)
       file.flush
 
       assert_output("Festa de prova: added 1 tasks, 0 budget, 0 shopping, 0 suppliers, 0 mails.\n") { load_file file.path }

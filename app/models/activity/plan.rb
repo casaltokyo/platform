@@ -20,7 +20,7 @@ module Activity::Plan
   def has?(piece)
     case piece
     when ManualTask then tasks.any? { it.manual_task_id == piece.id || piece.same_work?(it) }
-    when Task then takes_manual? && (piece.manual_task_id.present? || manual.has?(piece))
+    when Task then takes_manual? && (came_from_manual?(piece) || manual.has?(piece))
     else super
     end
   end
@@ -35,6 +35,9 @@ module Activity::Plan
   end
 
   private
+
+  # Also when the manual has deleted it since. One of another series was never its own.
+  def came_from_manual?(task) = task.manual_task_id.present? && !ManualTask.where.not(manual:).exists?(task.manual_task_id)
 
   def takes_manual? = !!manual && !!starts_at&.future?
 end

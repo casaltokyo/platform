@@ -8,6 +8,7 @@
   <% if last %>
     <p class="mb-3 text-sm"><%= t ".new_activity_help_html", last: link_to("#{record_name(last)}, #{l last.starts_at.to_date, format: :long}", gestio_activity_tasks_path(last), class: "underline") %></p>
     <%= form_with url: gestio_manual_activities_path(@manual), class: "flex flex-wrap items-end gap-3" do |form| %>
+      <%= form.hidden_field :activity_id, value: last.id %>
       <div>
         <%= form.label :starts_at, t(".starts_at"), class: "mb-1 block font-bold" %>
         <%= form.datetime_field :starts_at, required: true, include_seconds: false, value: next_time(last), class: "field" %>

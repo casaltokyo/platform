@@ -74,6 +74,13 @@ class ManualTest < ActiveSupport::TestCase
     assert_equal ["Donar les gràcies", "Fer el brou", "Reservar la sala"], copy.tasks.map(&:name).sort
   end
 
+  test "a copy keeps the tasks that came from the manual of another series" do
+    dinner = dinner_on("2027-02-20T18:00")
+    dinner.update! series: Series.create!(name: "Festa de prova", manual: Manual.new)
+    copy = dinner.reload.duplicate(by: @anna, starts_at: "2027-12-12T18:00")
+    assert_equal ["Donar les gràcies", "Fer el brou", "Reservar la sala"], copy.tasks.map(&:name).sort
+  end
+
   test "the last activity of a series is the latest one that was not cancelled" do
     [["2025-12-12T18:00", false], ["2026-12-12T18:00", false], ["2027-12-12T18:00", true]].each { |day, cancelled| dinner_on(day).then { it.cancel(by: @anna) if cancelled } }
     assert_equal Date.new(2026, 12, 12), series(:winter_dinner).last_activity.starts_at.to_date

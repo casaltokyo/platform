@@ -88,7 +88,9 @@ class ManualsTest < ActionDispatch::IntegrationTest
     last = dinner_on("2026-11-28T18:00")
     get gestio_manual_path(@manual)
     assert_select "#new-activity input[name=starts_at][value='2027-11-28T18:00']"
-    post gestio_manual_activities_path(@manual), params: {starts_at: "2027-12-12T18:00"}
+    shown = css_select("#new-activity input[name=activity_id]").sole["value"]
+    dinner_on("2026-11-29T18:00", title: "Afegit mentrestant")
+    post gestio_manual_activities_path(@manual), params: {activity_id: shown, starts_at: "2027-12-12T18:00"}
 
     created = Activity.last
     assert_redirected_to gestio_activity_tasks_path(created)
