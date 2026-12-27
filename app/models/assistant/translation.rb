@@ -18,6 +18,9 @@ class Assistant::Translation < Assistant::Task
 
   ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}i
 
+  # With letters of any language. Only Catalan, which puts a space after it, says where such an address ends.
+  WHOLE_ADDRESS = %r{(?:https?://|www\.)[[:word:]\-.~:/?#@!$&'()*+,;=%]+}i
+
   Reading = Data.define(:words, :links)
 
   # The texts of a proposal's answer, by name.
@@ -50,7 +53,7 @@ class Assistant::Translation < Assistant::Task
     return :ai_wrong_structure unless pairs.all? { |source, translation| source.words.blank? == translation.words.blank? }
     return :ai_wrong_structure if answer[:texts].any? { it[:name] == "title" && it[:text].length > Edition::LONGEST_TITLE }
 
-    :ai_other_links unless pairs.all? { |source, translation| source.links == translation.links && addresses(source) == addresses(translation) }
+    :ai_other_links unless pairs.all? { |source, translation| source.links == translation.links && same_addresses?(source, translation) }
   end
 
   # As it will be kept: a body is cleaned HTML, and all the others are plain text, where a tag is shown as
@@ -65,5 +68,10 @@ class Assistant::Translation < Assistant::Task
   end
 
   # Those that a visitor reads. One can be said once where it was said twice.
-  def addresses(reading) = reading.words.scan(ADDRESS).map { it.sub(/[.,:;!?()']+\z/, "") }.uniq.sort
+  def same_addresses?(source, translation)
+    catalan, japanese = (@fields[:into] == "ja") ? [source, translation] : [translation, source]
+    addresses(source) == addresses(translation) && addresses(catalan, WHOLE_ADDRESS).all? { japanese.words.include? it }
+  end
+
+  def addresses(reading, pattern = ADDRESS) = reading.words.scan(pattern).map { it.sub(/[.,:;!?()']+\z/, "") }.uniq.sort
 end

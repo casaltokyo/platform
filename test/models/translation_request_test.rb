@@ -194,6 +194,21 @@ class TranslationRequestTest < ActiveSupport::TestCase
     assert_equal "failed", answered(ask).state
   end
 
+  test "an address with letters of any language is compared to its end, from both languages" do
+    write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com/東京 i https://example.com/Calçotada.</p>"}]
+    good = "<p>https://example.com/東京をご覧ください。https://example.com/Calçotadaも。</p>"
+    {good.sub("東京", "大阪") => "failed", good.sub("tadaも", "tsも") => "failed", good => "done"}.each do |body, state|
+      answers { |text| (text["name"] == "title") ? "訳" : body }
+      assert_equal state, answered(ask).state, body
+    end
+
+    task = Assistant::Translation.new(into: "ca", texts: {"block_body" => "<p>https://example.com/東京をご覧ください。</p>"})
+    {"大阪" => :ai_other_links, "東京" => nil}.each do |place, wrong|
+      given = {texts: [{name: "block_body", text: "<p>Mira https://example.com/#{place}.</p>"}]}
+      assert_equal [wrong], [task.send(:wrong_with, given)]
+    end
+  end
+
   test "an address beside another paragraph, a bracket or a second mention is still the same one" do
     write_catalan "Títol", [{kind: "text", body: "<p>Mira 'https://example.com' (Tòquio) i www.example.com</p><p>Escriu a hola@example.com</p><p>Vine. O escriu a hola@example.com</p>"}]
     good = "<p>「https://example.com」(東京)とwww.example.com</p><p>hola@example.com</p><p>Kite</p>"
