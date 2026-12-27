@@ -4,12 +4,34 @@ ja:
       subscription_request:
         email_address: メールアドレス
   newsletter:
+    issue:
+      later:
+        autumn: 秋の予定
+        spring: 春の予定
+        summer: 夏の予定
+        winter: 冬の予定
+      news: お知らせ
+      news_gap: ここにお知らせを書くか、このブロックを削除してください
+      others: その他のご案内
+      others_gap: ここにその他のご案内を書くか、このブロックを削除してください
+      upcoming: 今後のイベント
     subjects:
       activities: イベント
       classes: カタルーニャ語クラス
       general: 全般のお知らせ
       patufets: Casal Patufet（子ども向けの活動）
   newsletter_mailer:
+    blocks:
+      activity_card:
+        more: 詳しく見る
+        save_the_date: 日程が決まりました。詳細は後日お知らせします。
+    edition:
+      both_languages: このメールは、カタルーニャ語と日本語でお送りしています。日本語は下にあります。
+    ways_out:
+      choose: 受け取るテーマを選ぶ
+      leave: このテーマの配信を停止する
+      leave_all: すべての配信を停止する
+      why: "このメールは、カザルの配信先に登録されている方にお送りしています（%{subject}）。"
     confirmation:
       subject: ニュースレター登録の確認（カザル・東京カタルーニャ会）
       button: ニュースレターを受け取る
@@ -17,6 +39,20 @@ ja:
       not_you: お心当たりがない場合は、何もする必要はありません。ニュースレターは届きません。
       valid: リンクの有効期限は7日間です。
   open:
+    newsletter_departures:
+      create:
+        title: 配信を停止しました
+        all: 今後、カザルのニュースレターは届きません。
+        one: "今後、「%{subject}」のメールは届きません。"
+        stay: 引き続きお送りするテーマ：
+      show:
+        title: 配信の停止
+        all: ボタンを押すと、カザルのニュースレターの配信をすべて停止します。
+        already_all: カザルのニュースレターは、現在お送りしていません。
+        already_one: "「%{subject}」のメールは、現在お送りしていません。"
+        choose: 受け取るテーマを選ぶ
+        leave: 配信を停止する
+        one: "ボタンを押すと、「%{subject}」の配信を停止します。ほかのテーマはそのままです。"
     preferences:
       show:
         title: 受け取るテーマの選択

@@ -17,6 +17,10 @@ class Edition < ApplicationRecord
 
   LANGUAGES = I18n.available_locales.map(&:to_s)
   LONGEST_TITLE = 200
+  LONGEST_OPENING = 400
+  # A point inside a number or an address does not end one.
+  SENTENCE = /.+?(?:[.!?…]+(?=\s|\z)|[。！？]+|\z)/
+  GAP = /[\[［]([^\]］]+)[\]］]/
 
   belongs_to :owner, polymorphic: true
   # The one that this was translated from, and the version of it that was read.
@@ -106,6 +110,13 @@ class Edition < ApplicationRecord
     shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
   end
 
+  # Those that a list of several texts shows of this one.
+  def first_sentences(count)
+    load_texts
+    text = shown_blocks.grep(Block::Text).lazy.filter_map(&:first_paragraph).first
+    text.to_s.scan(SENTENCE).first(count).join.strip.truncate(LONGEST_OPENING, separator: " ").presence
+  end
+
   def words
     load_texts
     [title, *shown_blocks.map(&:words)].compact.join(" ").squish
@@ -116,6 +127,9 @@ class Edition < ApplicationRecord
     load_texts
     [title, *blocks.reject(&:left_out?).map(&:words)].compact.join(" ").squish
   end
+
+  # What somebody still has to write, in texts that mark it like [this].
+  def in_brackets = words_to_approve.scan(GAP).flatten.map(&:squish).uniq
 
   # Of all the blocks at once.
   def load_texts = ActiveRecord::Associations::Preloader.new(records: blocks.to_a, associations: :rich_text_body).call

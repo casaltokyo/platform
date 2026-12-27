@@ -38,6 +38,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   private
 
+  # One of the two texts of the editor, which are side by side in a wide window.
+  def within_language(name, &) = within("section[aria-label='#{name}']", &)
+
   # In the menu of the workspace.
   def open_from_menu(group, entry)
     within "header" do

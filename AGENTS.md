@@ -193,6 +193,15 @@ The private list of names is a file outside the repository, one name per line. I
 - Every issue of the newsletter carries `preferences_url(secret: contact.identity.newsletter_secret)`. This link has no end, and works while the part is off.
 - `contact.leave_newsletter(because:)` stops all the subjects or those in `subjects:`. `PostmarkWebhook` calls it for a complaint, and when the main address does not exist.
 
+**The issues of the newsletter.** A `NewsletterIssue` is a record with texts and without a page: its title is the subject of the mail, and publishing a text is how a member approves it. Nothing sends one yet.
+- `NewsletterMailer.issue(editions, to:, secret:)` makes the mail: one edition for whoever reads in that language, and both, the Catalan first, for a contact without a language. `gestio/butlletins/:id/mostra` shows it.
+- A new block kind for an issue goes in `NewsletterIssue#block_kinds` and has two more views, in `app/views/newsletter_mailer/blocks/`, one of them of plain text. Each tag of a mail carries its own style (`NewsletterHelper`), and the sheet of the layout holds only the dark colours. Its pictures are the JPEG of `photo.address(:social)`, because Outlook shows no WebP.
+- `Block::ActivityCard` is an activity in an issue. All but its sentences is read from the activity each time. One that is cancelled, hidden, finished or without a text in that language stops the approval, and is left out of a text that was approved before.
+- `NewsletterIssue.write_welcome` writes the first issue as a draft at each start of the server, from `config/first_newsletter.yml`, if it is missing. It cannot be deleted.
+- `newsletter_departure_url(secret:, subject:)` leaves one subject with one press, and all of them without `subject`. It accepts a POST without a token, for the button of the mail programs.
+- `public/logo-correu.png` keeps its name for ever: mails that were sent point at it.
+- A record without a page has words of its own in the editor, under `gestio.<records>.texts`, where those of `gestio.texts` speak of the site.
+
 **Forms that anybody can send.** The controller includes `SpamGuarded`, says `guarded_against_spam only: :create` and defines `asked`, the record with what was typed, has a route and a view for `new`, where a refusal shows the form again, and the view uses `guarded_form_with`. The form must come from a page of ours and pass Turnstile, and one place can send 20 in a minute.
 - A form in a stored page has no token, so its controller also skips the check of the token. It must then not depend on who is signed in.
 - A test sends it with `post_guarded` of `test/support/guarded_forms.rb`. Outside the server nothing of Cloudflare is loaded.

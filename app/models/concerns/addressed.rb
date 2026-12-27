@@ -23,7 +23,6 @@ module Addressed
     validates :hidden_at, absence: {message: ->(record, _) { record.why_needed }}, if: :needed?
 
     before_destroy :stay_in_menu, prepend: true
-    before_destroy :stay_if_needed, prepend: true
     after_save :follow_in_menu
   end
 
@@ -33,7 +32,6 @@ module Addressed
       self.folder = under
     end
 
-    # Whether visitors can open the pages of this kind at all.
     def on_site? = Part.on?(:public_site)
   end
 
@@ -43,21 +41,7 @@ module Addressed
   # Nil while it is hidden or nothing is published.
   def visible_from = (shown_since if hidden_at.nil? && live_editions.any?)
 
-  def home? = false
-
-  # A kind of record can have some without a page. They have no address either.
   def has_page? = true
-
-  # Whether visitors read its text somewhere, which can be a form or a mail.
-  def publishable? = has_page?
-
-  # Whether the site or the program counts on it. Then it stays at its address, and nobody hides or
-  # deletes it.
-  def needed? = false
-  def why_needed = I18n.t("gestio.refusals.needed.#{model_name.param_key}", locale: :ca)
-
-  # Whether the editor shows its address and what can be done with it.
-  def settings? = true
 
   # What visitors can do below the text: a partial, or nil.
   def below_text = nil
@@ -134,15 +118,8 @@ module Addressed
     false
   end
 
-  def stay_if_needed
-    return unless needed?
-
-    errors.add :base, :needed, message: why_needed
-    throw :abort
-  end
-
   def stay_in_menu
-    return unless in_menu?
+    return if needed? || !in_menu?
 
     errors.add :base, :in_menu, message: I18n.t("gestio.refusals.in_menu")
     throw :abort

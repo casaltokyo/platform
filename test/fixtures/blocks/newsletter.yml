@@ -1,0 +1,11 @@
+<% %w[autumn_ca autumn_ja].each do |edition| %>
+<%= edition %>:
+  edition: <%= edition %>
+  type: Block::Text
+  position: 0
+<%= edition %>_card:
+  edition: <%= edition %>
+  type: Block::ActivityCard
+  position: 1
+  settings: <%= {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}.to_json %>
+<% end %>

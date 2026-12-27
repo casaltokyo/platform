@@ -14,7 +14,6 @@ class LegalText < ApplicationRecord
   WRITTEN_BY_THE_PROGRAM = {"places_full" => ["mitjà de devolució", "activitat, persones i productes", "import", "data"]}
 
   FOLDER = Rails.root.join("config/legal_texts")
-  GAP = /[\[［]([^\]］]+)[\]］]/
 
   shown_as "lt"
 
@@ -51,9 +50,7 @@ class LegalText < ApplicationRecord
     %w[ja ca].each { |language| save_draft language, seen: nil, by: nil, **text_of_file(language) }
   end
 
-  def gaps(edition)
-    edition.words_to_approve.scan(GAP).flatten.map(&:squish).uniq - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])
-  end
+  def gaps(edition) = edition.in_brackets - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])
 
   private
 

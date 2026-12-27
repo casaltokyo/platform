@@ -1,7 +1,7 @@
 <%= turbo_stream.replace "status-#{language}", partial: "gestio/texts/status", locals: { edition: @edition, language: } %>
 <%= turbo_stream.replace "text-actions-#{language}", partial: "gestio/texts/actions", locals: { newest: @edition, language: } %>
 <%= turbo_stream.replace "title-errors-#{language}", partial: "gestio/texts/errors", locals: { id: "title-errors-#{language}", messages: @edition.errors[:title] } %>
-<% @edition.blocks.select { block_checked? it }.each do |block| %>
+<% @edition.blocks.select(&:checked?).each do |block| %>
   <%= turbo_stream.replace "errors-#{block.id}", partial: "gestio/texts/errors", locals: { id: "errors-#{block.id}", messages: block.errors.map(&:message) } %>
 <% end %>
 <% Edition::LANGUAGES.each do |other| %>

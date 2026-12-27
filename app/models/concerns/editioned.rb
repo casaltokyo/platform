@@ -11,12 +11,17 @@ module Editioned
     has_many :translation_requests, as: :owner, dependent: :destroy, inverse_of: :owner
     has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
 
+    before_destroy :stay_if_needed, prepend: true
+
     scope :with_live_edition, ->(language = Edition::LANGUAGES) { where(id: Edition.live.where(owner_type: polymorphic_name, language:).select(:owner_id)) }
   end
 
   class_methods do
     # What a member says when making a copy, as arguments of duplicate.
     def asked_to_duplicate = []
+
+    # Whether visitors can open the pages of this kind at all.
+    def on_site? = false
   end
 
   # For a visitor who reads in this language: the text in it, or in the other one. Nil when nothing
@@ -133,7 +138,26 @@ module Editioned
   def needs_words? = false
 
   # What the editor offers to add.
-  def block_kinds = Block::KINDS
+  def block_kinds = Block::OF_PAGES
+
+  def home? = false
+
+  # A kind of record can have some without a page. They have no address either.
+  def has_page? = false
+
+  # Whether somebody reads its text somewhere, which can be a form or a mail.
+  def publishable? = has_page?
+
+  # Whether the editor leads to what its readers will see.
+  def previewable? = has_page?
+
+  # Whether the site or the program counts on it. Then it stays, also at its address, and nobody hides or
+  # deletes it.
+  def needed? = false
+  def why_needed = I18n.t("gestio.refusals.needed.#{model_name.param_key}", locale: :ca)
+
+  # Whether the editor shows what is not text, and what can be done with the record.
+  def settings? = true
 
   # For what an owner does when one of its texts goes live.
   def edition_published
@@ -155,6 +179,13 @@ module Editioned
   end
 
   private
+
+  def stay_if_needed
+    return unless needed?
+
+    errors.add :base, :needed, message: why_needed
+    throw :abort
+  end
 
   def newest_as_seen(language, seen:, attempt: nil)
     current_editions.reset

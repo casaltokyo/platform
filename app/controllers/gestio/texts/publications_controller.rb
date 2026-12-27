@@ -13,7 +13,7 @@ class Gestio::Texts::PublicationsController < Gestio::BaseController
     end
 
     if published
-      redirect_to editor_path, status: :see_other, notice: t(notice_key)
+      redirect_to editor_path, status: :see_other, notice: helpers.text_words("publications.update.#{done}")
     else
       render "gestio/texts/saved", formats: :turbo_stream, status: :unprocessable_content
     end
@@ -23,7 +23,7 @@ class Gestio::Texts::PublicationsController < Gestio::BaseController
     return redirect_to(editor_path, status: :see_other, alert: @record.why_needed) if @record.needed?
 
     @record.withdraw(language, seen: params[:live])
-    redirect_to editor_path, status: :see_other, notice: t(".withdrawn")
+    redirect_to editor_path, status: :see_other, notice: helpers.text_words("publications.destroy.withdrawn")
   rescue Edition::Conflict => conflict
     # The draft on the screen may still be saved.
     refuse_text "changed", status: :precondition_failed, edition: conflict.edition
@@ -31,9 +31,9 @@ class Gestio::Texts::PublicationsController < Gestio::BaseController
 
   private
 
-  def notice_key
-    return ".published_sentence" unless @record.has_page?
+  def done
+    return "published_sentence" unless @record.has_page?
 
-    @record.reload.visible? ? ".published" : ".published_unseen"
+    @record.reload.visible? ? "published" : "published_unseen"
   end
 end

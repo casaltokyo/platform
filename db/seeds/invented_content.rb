@@ -51,6 +51,7 @@ class InventedContent
       post "Una notícia que encara no toca", "これからのお知らせ", 30.days.from_now, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>"
       activities
       expenses
+      newsletter
       receipts_of_others
       # The first ones have a poster.
       Post.order(published_at: :desc).limit(4).zip(@photos) { |record, photo| record.update! poster: photo }
@@ -180,7 +181,7 @@ class InventedContent
       LegalText.find_each do |text|
         %w[ja ca].each do |language|
           draft = text.newest_edition(language)
-          filled = draft.blocks.sole.body.body.to_html.gsub(LegalText::GAP) { text.gaps(draft).include?($1) ? "(#{$1})" : $& }
+          filled = draft.blocks.sole.body.body.to_html.gsub(Edition::GAP) { text.gaps(draft).include?($1) ? "(#{$1})" : $& }
           write text, language, draft.title, filled
         end
         text.confirm_translation "ca", seen: text.newest_edition("ca").mark, source: text.newest_edition("ja").reading
@@ -203,6 +204,14 @@ class InventedContent
       Contact.for("merce@example.com").subscribe %w[general patufets], source: :site, **read
       Contact.for("roger@example.com").tap { |reader| reader.subscribe %w[general classes], source: :site, **read }.leave_newsletter because: :asked, subjects: %w[classes]
       Subscription.update_all test_data: true
+    end
+
+    def newsletter
+      issue = NewsletterIssue.create!(test_data: true)
+      {"ca" => ["Butlletí de prova", LONG], "ja" => ["お試しのニュースレター", LONG_JA]}.each do |language, (title, words)|
+        blocks = issue.first_blocks(language).map { it.merge(body: it[:body]&.gsub(Edition::GAP) { words }).compact }
+        write issue, language, title, [{kind: "text", body: "<p>#{words}</p>"}, *blocks, {kind: "picture", photo_id: @photos.first.id}, {kind: "button", label: (language == "ca") ? "Mira la web" : "ウェブサイトを見る", link: "/blog", colour: "yellow"}]
+      end
     end
 
     def page(path, **texts)

@@ -16,7 +16,7 @@
       <%= block_fields block do |form| %>
         <%= render "gestio/blocks/#{block.kind}", block:, form:, language: %>
       <% end %>
-      <% if block_checked? block %>
+      <% if block.checked? %>
         <%= render "gestio/texts/errors", id: "errors-#{block.id}", messages: [] %>
       <% end %>
     </div>

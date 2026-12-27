@@ -8,7 +8,7 @@ class Block::Band < Block
   setting :title, :photo_id
   one_of :colour, COLOURS
 
-  def self.holds = KINDS - %w[band]
+  def self.holds = OF_PAGES - %w[band]
   def self.places = 1
 
   def photo_ids = [photo_id].compact

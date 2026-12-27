@@ -25,6 +25,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_reimbursement" => {id: ActiveRecord::FixtureSet.identify(:spring, :string)},
     "outside_expense" => {id: "none"},
     "gestio_album" => {id: ALBUM},
+    "gestio_newsletter_issue_preview" => {newsletter_issue_id: ActiveRecord::FixtureSet.identify(:autumn, :string)},
     "edit_gestio_contact" => {id: CONTACT},
     "edit_gestio_family_child" => {family_id: FAMILY, id: ActiveRecord::FixtureSet.identify(:pau, :string)},
     "gestio_contact" => {id: CONTACT},
@@ -38,7 +39,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "page" => {path: "qui-som"},
     "post" => {slug: "calcotada"},
     "posts_page" => {page: 2},
-    **[["activity", :chestnuts], ["legal_text", :privacy], ["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
+    **[["activity", :chestnuts], ["legal_text", :privacy], ["newsletter_issue", :autumn], ["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
       text = {"#{kind}_id": ActiveRecord::FixtureSet.identify(name, :string), text_language: "ca"}
       samples["#{kind}_preview"] = text.except(:text_language)
       samples["gestio_#{kind}_text"] = {**text.except(:text_language), language: "ca"}

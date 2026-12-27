@@ -91,7 +91,6 @@ class TranslationsTest < ApplicationSystemTestCase
     assert_selector "section[aria-label='Català'] [contenteditable=true]"
   end
 
-  def within_language(name, &) = within("section[aria-label='#{name}']", &)
   def ask = within_language("Japonès") { click_on "Tradueix el text en Català amb l'assistent" }
 
   # Once in vain, so that what arrives later is seen by a second look.

@@ -22,8 +22,8 @@ class Gestio::RecordsController < Gestio::BaseController
 
     model.transaction do
       @record.save!
-      @record.save_draft(@edition.language, seen: nil, by: Current.member, title: @edition.title, blocks: [{kind: "text"}])
-      @record.give_address
+      @record.save_draft(@edition.language, seen: nil, by: Current.member, title: @edition.title, blocks: first_blocks)
+      @record.give_address if @record.has_page?
     end
     redirect_to editor_path(language: @edition.language), status: :see_other
   end
@@ -53,12 +53,14 @@ class Gestio::RecordsController < Gestio::BaseController
     render("gestio/records/index", **)
   end
 
-  def for_list(records) = records.includes(:current_address, :live_editions, current_editions: :source)
+  def for_list(records) = records.includes(*(:current_address if model < Addressed), :live_editions, current_editions: :source)
 
   def fields = []
 
   # What a new one needs besides its title.
   def first_fields = {}
+
+  def first_blocks = [{kind: "text"}]
 
   def save_settings
     attributes = fields.any? ? params.expect(record: fields) : {}

@@ -1,0 +1,15 @@
+# The first issue of the newsletter. The mail puts the two buttons, to choose the subjects and to leave, below.
+ca:
+  title: El Casal estrena web
+  body: |
+    <p>Bon dia!</p>
+    <p>El Casal Català Tokyo té una web nova. Hi trobaràs les properes activitats, les notícies i les classes de català, en català i en japonès.</p>
+    <p>Aquest és el primer butlletí que enviem des de la web nova. El reps perquè ja rebies els correus del Casal, o perquè t'hi has apuntat a la web.</p>
+    <p>Ara pots triar quins temes vols rebre: el butlletí general, les activitats, les classes de català o el Casal Patufet. I si no vols rebre res més, et pots donar de baixa quan vulguis.</p>
+ja:
+  title: カザルのウェブサイトが新しくなりました
+  body: |
+    <p>いつもカザル・東京カタルーニャ会を応援していただき、ありがとうございます。</p>
+    <p>カザルのウェブサイトが新しくなりました。今後のイベント、お知らせ、カタルーニャ語クラスのご案内を、カタルーニャ語と日本語でご覧いただけます。</p>
+    <p>このメールは、新しいウェブサイトからお送りする最初のニュースレターです。これまでカザルからのメールを受け取っていた方と、ウェブサイトでニュースレターに登録した方にお送りしています。</p>
+    <p>受け取るテーマは、全般のお知らせ、イベント、カタルーニャ語クラス、Casal Patufet（子ども向けの活動）から選べます。配信の停止も、いつでもできます。</p>

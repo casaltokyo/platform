@@ -8,6 +8,7 @@ scope "(:locale)", locale: /ja/, module: :open do
 
   # Outside the part, because people can leave also while it is off.
   resource :preferences, path: "butlleti/temes", only: %i[show update]
+  resource :newsletter_departure, path: "butlleti/baixa", only: %i[show create]
 end
 
 namespace :gestio do

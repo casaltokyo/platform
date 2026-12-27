@@ -1,0 +1,10 @@
+<%# locals: (label:, address:, colour:) -%>
+<%# In a cell, because Outlook gives a link no space around its words. %>
+<% background, words = { "black" => %w[#000000 #ffffff], "yellow" => %w[#f8b62d #000000], "quiet" => %w[transparent #212121] }.fetch(colour) %>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px">
+  <tr>
+    <td class="<%= (colour == "quiet") ? "quiet-button" : "strong-button" %>" style="background-color:<%= background %>;border:1px solid <%= (colour == "quiet") ? "#595959" : background %>;padding:12px 24px">
+      <%= link_to label, address, style: "#{NewsletterHelper::FONT};font-size:16px;font-weight:bold;color:#{words};text-decoration:none" %>
+    </td>
+  </tr>
+</table>

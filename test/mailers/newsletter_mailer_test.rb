@@ -1,0 +1,94 @@
+require "test_helper"
+
+class NewsletterMailerTest < ActiveSupport::TestCase
+  setup do
+    @issue, @anna = newsletter_issues(:autumn), members(:anna)
+  end
+
+  test "each language has its own mail, with the activity in it" do
+    ca, ja = mail("ca"), mail("ja")
+
+    assert_equal ["Butlletí de tardor", "秋のニュースレター"], [ca.subject, ja.subject]
+    card = page(ca).at_css("h3").parent
+    assert_equal ["dv., 1 de nov. | 16:00 – 22:00 | #{venues(:hall).name(:ca)}", "Farem castanyes i panellets.", "Més informació"], card.css("p").map { it.text.squish }
+    assert_equal ["http://example.com/activitats/castanyada-2126"], card.css("a").pluck("href").uniq
+    assert_equal ["焼き栗の会", "http://example.com/ja/activitats/castanyada-2126"], page(ja).at_css("h3 a").then { [it.text, it["href"]] }
+    assert_equal %w[ca ja], [ca, ja].map { page(it).at_css("html")["lang"] }
+  end
+
+  test "whoever has not said a language gets both in one mail, the Catalan first" do
+    both = mail("ca", "ja")
+
+    assert_equal "Butlletí de tardor / 秋のニュースレター", both.subject
+    assert_equal ["Butlletí de tardor", "秋のニュースレター"], page(both).css("h1").map { it.text.strip }
+    assert_match(/Aquest correu és en català i en japonès.*カタルーニャ語と日本語/m, page(both).text)
+    assert_no_match(/Aquest correu és en català/, page(mail("ca")).text)
+    assert_operator plain(both).index("Castanyada"), :<, plain(both).index("焼き栗の会")
+  end
+
+  test "every address in it is whole, and those of the site are in the language of the text" do
+    draft [{kind: "text", body: "<p><a href='/qui-som'>Nosaltres</a> <a href='mailto:hola@example.com'>Correu</a></p>"},
+      {kind: "picture", photo_id: photos(:hill).id, caption: "El turó", link: "/blog"}, {kind: "button", label: "Vine", link: "/contacte", colour: "yellow"}], "ja"
+    mail = mail("ja")
+
+    links = page(mail).css("a").pluck("href")
+    assert_empty links.reject { it.match?(%r{\A(http://example\.com/|mailto:)}) }
+    %w[/ja/qui-som /ja/blog /ja/contacte].each { assert_includes links, "http://example.com#{it}" }
+    assert_equal ["http://example.com/logo-correu.png", photo_address], page(mail).css("img").pluck("src")
+    assert_path_exists Rails.public_path.join("logo-correu.png")
+    %w[/ja/qui-som /ja/blog /ja/contacte].each { assert_includes plain(mail), "http://example.com#{it}" }
+    assert_includes plain(mail), "hola@example.com"
+  end
+
+  test "an issue ends with the way to choose and the one to leave its subject" do
+    links = page(mail("ca")).css("a").pluck("href")
+
+    assert_includes links, "http://example.com/butlleti/temes?secret=abc"
+    assert_includes links, "http://example.com/butlleti/baixa?secret=abc&subject=activities"
+    assert_includes page(mail("ca")).text, "Reps aquest correu perquè ets a la llista del Casal: Activitats."
+    assert_includes plain(mail("ca")), "http://example.com/butlleti/baixa?secret=abc&subject=activities"
+  end
+
+  test "the first one has two buttons, and its way out leaves everything" do
+    NewsletterIssue.write_welcome
+    @issue = NewsletterIssue.welcome.sole
+    mail = mail("ca")
+
+    buttons = page(mail).css("td.quiet-button a, td.strong-button a").to_h { [it.text.strip, it["href"]] }
+    assert_equal({"Tria què vols rebre" => "http://example.com/butlleti/temes?secret=abc", "No vull rebre res més" => "http://example.com/butlleti/baixa?secret=abc"}, buttons)
+    assert_includes plain(mail), "http://example.com/butlleti/baixa?secret=abc\n"
+  end
+
+  test "one that has only a date says so, without hours" do
+    draft [{kind: "activity_card", activity_id: activities(:dinner).id}], "ca"
+
+    assert_equal ["dj., 5 de des.", "Reserva't el dia! Els detalls, més endavant.", "Més informació"], page(mail("ca")).at_css("h3").parent.css("p").map { it.text.squish }
+  end
+
+  test "each tag of a text carries its own style, and nothing that is hidden or unsafe is in the mail" do
+    draft [{kind: "text", body: "<h2>Un</h2><p>Dos</p><ul><li>Tres</li></ul><table><tbody><tr><td><p>Quatre</p></td></tr></tbody></table><script>x</script>"}, {kind: "text", body: "<p>Amagat</p>", hidden: true}], "ca"
+    page = page(mail("ca"))
+
+    ["h2", "li", "ul", "td > p"].each { |tag| assert page.css(tag).any? { it["style"].present? }, tag }
+    assert_empty page.css("script")
+    assert_no_match(/Amagat/, page.text)
+    assert_no_match(/Amagat/, plain(mail("ca")))
+    assert_match(/^- Tres$/, plain(mail("ca")))
+  end
+
+  test "what a list of mails shows below the subject is what the mail is about" do
+    assert_equal "Castanyada / 焼き栗の会", page(mail("ca", "ja")).at_css("body > div").text.strip
+
+    draft [{kind: "text", body: "<p>Hola a tothom. I més.</p>"}], "ca"
+    assert_equal "Hola a tothom.", page(mail("ca")).at_css("body > div").text.strip
+  end
+
+  private
+
+  def draft(blocks, language) = @issue.save_draft(language, seen: @issue.newest_edition(language).mark, by: @anna, title: "Butlletí", blocks:)
+
+  def mail(*languages) = NewsletterMailer.issue(languages.map { NewsletterIssue.find(@issue.id).newest_edition(it) }, to: "merce@example.com", secret: "abc")
+  def page(mail) = Nokogiri::HTML5(mail.html_part.decoded)
+  def plain(mail) = mail.text_part.decoded
+  def photo_address = "http://example.com#{photos(:hill).address(:social)}"
+end

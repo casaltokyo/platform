@@ -1,9 +1,15 @@
 module TextsHelper
+  # What the editor says about a text. A kind of record that is not for the site has words of its own, with the
+  # same names under gestio.<records>.texts.
+  def text_words(key, record: @record, **)
+    t("gestio.#{record.model_name.plural}.texts.#{key}", default: :"gestio.texts.#{key}", **)
+  end
+
   def text_states(record, language)
     draft, live = record.draft_edition(language), record.current_editions.find { it.live? && it.language == language }
     states = [(live ? "live" : "none_live"), ("draft" if draft), ("outdated" if (draft || live)&.outdated?)].compact
     states = ["missing"] unless draft || live
-    states.map { t it, scope: "gestio.texts.states" }.join(" · ")
+    states.map { text_words "states.#{it}", record: }.join(" · ")
   end
 
   def language_name(language) = t(language, scope: "gestio.texts.languages")
@@ -23,6 +29,8 @@ module TextsHelper
   def record_name(record) = record.name || t("gestio.records.untitled")
 
   def preview_path_of(record, language)
+    return polymorphic_path([:gestio, record, :preview], text_language: language) unless record.has_page?
+
     kind = record.model_name.singular
     public_send :"#{kind}_preview_path", "#{kind}_id": record, locale: locale_of(language)
   end

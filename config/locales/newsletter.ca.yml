@@ -4,12 +4,34 @@ ca:
       subscription_request:
         email_address: El correu
   newsletter:
+    issue:
+      later:
+        autumn: "I de cara a la tardor…"
+        spring: "I de cara a la primavera…"
+        summer: "I de cara a l'estiu…"
+        winter: "I de cara a l'hivern…"
+      news: Novetats
+      news_gap: Escriu aquí les novetats, o esborra aquest bloc
+      others: També us pot interessar
+      others_gap: Escriu aquí el que pugui interessar, o esborra aquest bloc
+      upcoming: Properes activitats
     subjects:
       activities: Activitats
       classes: Classes de català
       general: Butlletí general
       patufets: Casal Patufet
   newsletter_mailer:
+    blocks:
+      activity_card:
+        more: Més informació
+        save_the_date: "Reserva't el dia! Els detalls, més endavant."
+    edition:
+      both_languages: Aquest correu és en català i en japonès. El japonès és més avall.
+    ways_out:
+      choose: Tria què vols rebre
+      leave: "No vull rebre més correus d'aquest tema"
+      leave_all: No vull rebre res més
+      why: "Reps aquest correu perquè ets a la llista del Casal: %{subject}."
     confirmation:
       subject: Confirma que vols rebre el butlletí del Casal
       button: Vull rebre el butlletí
@@ -17,6 +39,20 @@ ca:
       not_you: Si no ho has demanat tu, no cal que facis res i no rebràs el butlletí.
       valid: L'enllaç val 7 dies.
   open:
+    newsletter_departures:
+      create:
+        title: Fet
+        all: No rebràs cap més butlletí del Casal.
+        one: "No rebràs més correus d'aquest tema: %{subject}."
+        stay: "Continues rebent:"
+      show:
+        title: Deixar de rebre correus
+        all: "Prem el botó i no rebràs cap més butlletí del Casal."
+        already_all: Ja no reps cap butlletí del Casal.
+        already_one: "Ja no reps correus d'aquest tema: %{subject}."
+        choose: Tria què vols rebre
+        leave: No ho vull rebre més
+        one: "Prem el botó i no rebràs més correus d'aquest tema: %{subject}. La resta no canvia."
     preferences:
       show:
         title: Què vols rebre?
@@ -53,6 +89,61 @@ ca:
         explanation: T'hem enviat un correu amb un enllaç. Obre'l i confirma que vols rebre el butlletí. Fins llavors no t'hi apuntarem.
         nothing_arrived: No t'ha arribat res? Mira el correu brossa i comprova que hagis escrit bé l'adreça.
   gestio:
+    menu:
+      newsletter_issues: Butlletins
+    newsletter_issues:
+      fields:
+        subject: Per a qui és
+      index:
+        title: Butlletins
+        begins_with: "El butlletí nou ja porta les properes activitats que estan anunciades. Tot es pot canviar."
+        create: Crea el butlletí
+        new_title: "Assumpte d'un butlletí nou"
+        none: Encara no hi ha cap butlletí.
+        welcome: "El primer, per a tothom"
+      previews:
+        show:
+          title: "Com quedarà «%{name}»"
+          both: "Tots dos (per a qui no ha dit l'idioma)"
+          links: "És una mostra: els enllaços per donar-se de baixa i per triar temes no funcionen des d'aquí."
+          mail: El correu
+          subject: "Assumpte:"
+          versions: Idioma del correu
+      texts:
+        actions:
+          confirm_withdrawal: "Vols retirar l'aprovació del text en %{language}? El trobaràs a les versions anteriors."
+          withdraw: "Retira l'aprovació"
+        editions:
+          index:
+            live: és la versió aprovada
+            published: "Aprovada el %{time}"
+            published_by: "Aprovada el %{time} per %{name}"
+          show:
+            archived: Aquesta versió ja no és la que val.
+            confirm: "Vols tornar a aprovar aquesta versió? Substituirà la que val ara, que quedarà guardada a les versions anteriors."
+            live: És la versió aprovada.
+        publications:
+          destroy:
+            withdrawn: "S'ha retirat l'aprovació."
+          update:
+            published_sentence: "Aprovat. Encara no s'ha enviat a ningú."
+        returns:
+          create:
+            done: "S'ha tornat a aprovar aquella versió. Si hi havia un esborrany, continua igual."
+        settings:
+          confirm_deletion: "Vols esborrar «%{name}» i totes les seves versions? No es podrà recuperar."
+        show:
+          publish: Aprova
+          publishing: "S'està aprovant…"
+          title: Assumpte del correu
+        states:
+          live: Aprovat
+          none_live: Sense aprovar
+        status:
+          draft: "Esborrany desat el %{time}. Encara no està aprovat."
+          gaps: "Hi falta: %{gaps}. No es pot aprovar fins que no quedi res entre claudàtors."
+          incomplete: "No s'ha aprovat: hi falta alguna cosa. Mira els avisos en vermell."
+          live: "Aprovat el %{time}."
     contacts:
       show:
         confirm_leaving_newsletter: "«%{name}» ha demanat no rebre cap més butlletí? Només s'hi podrà tornar a apuntar aquesta persona."

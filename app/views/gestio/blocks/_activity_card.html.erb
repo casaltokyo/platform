@@ -1,0 +1,13 @@
+<%# locals: (block:, form:, language:) -%>
+<div>
+  <%= form.label :activity_id, t("gestio.blocks.fields.activity"), class: "mb-1 block font-bold" %>
+  <%= form.select :activity_id, activities_for_card(block.activity), { include_blank: t("gestio.blocks.activity_card.none") }, class: "field" %>
+  <% if block.activity_id && block.refusal %>
+    <p class="mt-1 text-sm text-red-900"><%= t "gestio.blocks.activity_card.will_not_show", reason: block.refusal_in_words %></p>
+  <% end %>
+</div>
+<div>
+  <%= form.label :sentences, t("gestio.blocks.fields.sentences"), class: "mb-1 block font-bold" %>
+  <%= form.text_area :sentences, lang: language, rows: 3, maxlength: Block::ActivityCard::LONGEST, class: "field", aria: { describedby: form.field_id(:sentences_help) } %>
+  <p id="<%= form.field_id(:sentences_help) %>" class="mt-1 text-sm text-quiet"><%= t "gestio.blocks.activity_card.sentences_help" %></p>
+</div>

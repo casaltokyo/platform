@@ -9,6 +9,7 @@ ca:
       video: "Aquest enllaç no és d'un vídeo de YouTube ni de Vimeo."
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
       needed:
+        newsletter_issue: "El primer butlletí no es pot retirar ni esborrar: és el que diu que la web és nova. Si cal canviar-lo, aprova'n una versió nova."
         legal_text: "Els textos legals no es poden retirar ni esborrar: els formularis i el peu de la web hi porten. Si cal canviar-ne un, publica'n una versió nova."
         page: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
       address:
@@ -138,7 +139,9 @@ ca:
         delete: Esborra
         duplicate: Duplica
         hide: Amaga
-        home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
+        needed:
+          newsletter_issue: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."
+          page: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
         new_short_address: Una adreça curta nova
         path: Adreça
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
@@ -153,6 +156,7 @@ ca:
         show: Torna-la a mostrar
         take: Fes-la servir aquí igualment. Deixarà de portar allà on porta ara.
         title:
+          newsletter_issue: El butlletí
           page: La pàgina
           post: La notícia
       publications:
@@ -186,6 +190,7 @@ ca:
     blocks:
       add: "Afegeix:"
       add_kind:
+        activity_card: Afegeix una activitat
         band: Afegeix una secció
         button: Afegeix un botó
         columns: Afegeix columnes
@@ -195,6 +200,16 @@ ca:
         picture: Afegeix una foto
         text: Afegeix un text
         video: Afegeix un vídeo
+      activity_card:
+        none: Tria una activitat
+        sentences_help: "D'una a tres frases. Si ho deixes buit, hi surten les primeres de la seva pàgina. El dia, el lloc, el títol i l'enllaç hi surten sols."
+        will_not_show: "Al correu no hi surt. %{reason}"
+        refusals:
+          cancelled: L'activitat s'ha anul·lat.
+          finished: L'activitat ja s'ha acabat.
+          missing: Falta triar una activitat, o la que hi havia s'ha esborrat.
+          no_text: La pàgina de l'activitat no té cap text publicat en aquest idioma. Publica'l abans, o treu-la d'aquí.
+          not_announced: L'activitat encara no s'ha anunciat, o està amagada.
       band:
         colour:
           burgundy: Granat
@@ -222,6 +237,7 @@ ca:
       down: Baixa el bloc
       drag: Arrossega'l per moure'l
       fields:
+        activity: Activitat
         caption: "Peu (no cal)"
         colour: Color
         count: Quants
@@ -230,6 +246,7 @@ ca:
         link: Enllaç
         photo: Foto
         photos: Fotos
+        sentences: "Unes frases (no cal)"
         site_file: Fitxer
         size: Mida
         source: Què s'hi veu
@@ -242,6 +259,7 @@ ca:
       undo: Desfés
       up: Puja el bloc
       kinds:
+        activity_card: Activitat
         band: Secció
         button: Botó
         columns: Columnes

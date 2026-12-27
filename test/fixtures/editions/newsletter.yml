@@ -1,0 +1,13 @@
+<% {ca: "Butlletí de tardor", ja: "秋のニュースレター"}.each do |language, title| %>
+autumn_<%= language %>:
+  owner: autumn (NewsletterIssue)
+  language: <%= language %>
+  state: live
+  version: 1
+  title: <%= title %>
+  published_at: 2025-01-01 12:00
+<% if language == :ja %>
+  source: autumn_ca
+  source_version: 1
+<% end %>
+<% end %>

@@ -144,7 +144,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
     edition = text.newest_edition(language)
     return if edition.live?
 
-    body = edition.blocks.sole.body.body.to_html.gsub(LegalText::GAP, "x")
+    body = edition.blocks.sole.body.body.to_html.gsub(Edition::GAP, "x")
     assert text.save_draft(language, seen: edition.mark, by: nil, title: edition.title, blocks: [{kind: "text", body:}]).publish(by: nil)
   end
 end

@@ -4,8 +4,10 @@
 class Block < ApplicationRecord
   include PubliclyShown
 
-  KINDS = %w[text picture gallery video file button list columns band]
-  LEAVES = KINDS - %w[columns band]
+  KINDS = %w[text picture gallery video file button list columns band activity_card]
+  # The card of an activity is for the newsletter.
+  OF_PAGES = KINDS - %w[activity_card]
+  LEAVES = OF_PAGES - %w[columns band]
 
   belongs_to :edition, inverse_of: :blocks
 
@@ -44,6 +46,7 @@ class Block < ApplicationRecord
     # Somebody who types www.example.com or an address of email means a link.
     def link_setting
       setting(:link) { tidy_link it.to_s.strip }
+      define_method(:checked?) { true }
       validate -> { errors.add :link, I18n.t("gestio.refusals.link") }, on: :publication, if: -> { link && !left_out? && !SafeText.link?(link) }
     end
 
@@ -85,6 +88,9 @@ class Block < ApplicationRecord
   def shown_inside(column = 0) = inside(column).select(&:shown?)
 
   def held_and_shown = []
+
+  # Whether publishing can find something missing in it.
+  def checked? = false
 
   # Visitors do not get an empty place.
   def shown? = !hidden && !nothing_to_show?
