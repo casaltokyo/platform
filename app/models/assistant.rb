@@ -15,6 +15,11 @@ module Assistant
       task
     end
 
+    # A name that was read here can be in any of the texts, and nobody would see it there.
+    def check_nobody_was_read
+      raise ArgumentError, "The assistant is not asked where the data of a child was read" if Current.sensitive_reads.any?
+    end
+
     def off_limits?(model) = model.ancestors.grep(Class).any? { it.name.to_s.split("::").intersect? OFF_LIMITS }
 
     def check_plain(value)

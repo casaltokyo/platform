@@ -1,0 +1,14 @@
+# Mercè and Jordi are the parents of Pau and Laia. Roger is a teacher without an address.
+merce:
+  name: Mercè Prova
+  phone: 090-0000-0000
+  identity: merce
+  family: patufet
+  language: ca
+  roles: [volunteer]
+jordi:
+  identity: jordi
+  family: patufet
+roger:
+  name: Roger Prova
+  roles: [teacher]

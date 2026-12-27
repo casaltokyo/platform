@@ -32,6 +32,7 @@ class Assistant::Task
 
     # A task that does not say what its texts are must not get as far as a row.
     OpenRouterGateway::KINDS.fetch kind
+    Assistant.check_nobody_was_read
     @fields = Assistant.check_plain(given.slice(*fields))
     @files = given.slice(*files)
   end

@@ -1,0 +1,30 @@
+# A child of a family of the Casal Patufet.
+class Child < ApplicationRecord
+  include Sensitive
+
+  belongs_to :family
+  has_many :access_records, dependent: :delete_all
+
+  attribute :birth_date, :date
+  sensitive :name, :birth_date, :allergies
+
+  normalizes :name, with: -> { it.squish }
+  normalizes :allergies, with: -> { it.strip.presence }
+
+  validates :name, presence: true, length: {maximum: 100}
+  validates :allergies, length: {maximum: 1000}
+  validates :birth_date, comparison: {less_than_or_equal_to: -> { Date.current }}, allow_nil: true
+
+  before_save -> { self.photos_answered_at = (Time.current unless photos_allowed.nil?) }, if: :photos_allowed_changed?
+
+  def self.oldest_first = all.sort_by { [it.birth_date || Date.current, it.name] }
+
+  # Without an answer it is no.
+  def photos_allowed? = photos_allowed == true
+
+  def age(on: Date.current)
+    return unless birth_date
+
+    on.year - birth_date.year - ((on < birth_date.next_year(on.year - birth_date.year)) ? 1 : 0)
+  end
+end
