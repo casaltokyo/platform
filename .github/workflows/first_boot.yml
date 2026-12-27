@@ -5,6 +5,11 @@ name: First boot
 # restored, and an empty database would take their place.
 on:
   workflow_dispatch:
+    inputs:
+      new_database:
+        description: This application has never had a database. Create it.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -77,7 +82,10 @@ jobs:
       - name: Tell SSH which server to trust
         run: |
           install -d -m 700 ~/.ssh
-          printf '[%s]:%s %s\n' "$DEPLOY_HOST" "$DEPLOY_SSH_PORT" "$DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts
+          # SSH looks for the name alone when the port is 22.
+          printf '%s %s\n' \
+            "$DEPLOY_HOST" "$DEPLOY_HOST_KEY" \
+            "[$DEPLOY_HOST]:$DEPLOY_SSH_PORT" "$DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts
           printf '%s\n' \
             "Host server" \
             "  HostName $DEPLOY_HOST" \
@@ -90,6 +98,8 @@ jobs:
         run: bundle exec kamal build deliver
 
       - name: Create the database, unless it exists or has copies
+        env:
+          NEW_DATABASE: ${{ inputs.new_database }}
         run: |
           image="localhost:$REGISTRY_PORT/casal:$GITHUB_SHA"
           database=/rails/storage/production.sqlite3
@@ -111,6 +121,12 @@ jobs:
           if [[ "$copies" != level* || "$copies" == *$'\n'* ]]; then
             echo "::error::There is no database, but there may be copies of one. Restore them first."
             echo "$copies"
+            exit 1
+          fi
+
+          # The list is also empty when the folder of the copies is missing or its disk is away.
+          if [ "$NEW_DATABASE" != "true" ]; then
+            echo "::error::There is no database. Restore it, or tick the box if there never was one."
             exit 1
           fi
 
