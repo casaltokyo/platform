@@ -26,7 +26,7 @@ class Fake::GoogleDriveGateway < GoogleDriveGateway
 
   def upload(file, name:, content_type:, folder:)
     record(:upload, name:, content_type:, folder:)
-    keep Entry.new(id: SecureRandom.uuid, name:, content_type:), folder, file.read
+    keep Entry.new(id: SecureRandom.uuid, name:, content_type:), folder, file.tap(&:rewind).read
   end
 
   private

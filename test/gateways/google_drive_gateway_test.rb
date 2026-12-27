@@ -78,7 +78,7 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
     received = stub_request(:put, session).with(headers: {"Content-Length" => content.size.to_s}, body: content.binread)
       .to_return(body: file("1", "a.png", "image/png").to_json)
 
-    assert_equal "1", drive { |gateway| content.open("rb") { gateway.upload it, name: "a.png", content_type: "image/png", folder: "f" } }.id
+    assert_equal "1", drive { |gateway| content.open("rb") { it.read && gateway.upload(it, name: "a.png", content_type: "image/png", folder: "f") } }.id
     assert_requested start
     assert_requested received
   end
@@ -118,7 +118,7 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
   test "the fake keeps folders and files" do
     fake = GoogleDriveGateway.current(part: nil)
     folder = fake.create_folder(name: "Fotos", parent: "root")
-    file = fake.upload(StringIO.new("bytes"), name: "a.png", content_type: "image/png", folder: folder.id)
+    file = fake.upload(StringIO.new("bytes").tap(&:read), name: "a.png", content_type: "image/png", folder: folder.id)
 
     assert_equal [folder], GoogleDriveGateway.current(part: nil).list(folder: "root")
     assert_equal [file], fake.list(folder: folder.id)

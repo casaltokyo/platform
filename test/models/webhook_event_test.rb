@@ -85,20 +85,23 @@ class WebhookEventTest < ActiveJob::TestCase
     assert_equal [true, false], [first, second].map(&:claim)
   end
 
-  test "a model whose rows cannot be read does not stop the others, and its error is told" do
+  test "a model whose rows cannot be read does not stop the others, and every error is told" do
+    sending = Batch.method(:carry_out_unfinished)
     event = receive
     clear_enqueued_jobs
+    Batch.define_singleton_method(:carry_out_unfinished) { raise ArgumentError }
     Batch.define_singleton_method(:give_up_abandoned) { raise ActiveRecord::StatementTimeout }
 
     [Batch, WebhookEvent].permutation.each do |models|
       ApplicationRecord.define_singleton_method(:descendants) { models }
       assert_enqueued_with(job: CarryOutJob, args: [event]) do
-        assert_raises(ActiveRecord::StatementTimeout) { UnfinishedWorkJob.new.perform }
+        assert_error_reported(ArgumentError) { assert_raises(ActiveRecord::StatementTimeout) { UnfinishedWorkJob.new.perform } }
       end
     end
   ensure
     ApplicationRecord.singleton_class.remove_method :descendants
     Batch.singleton_class.remove_method :give_up_abandoned
+    Batch.define_singleton_method :carry_out_unfinished, sending
   end
 
   test "a model that sends its rows together does not send them one by one" do

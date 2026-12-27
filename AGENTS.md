@@ -66,7 +66,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `exchange(request)` sends the request and raises `Unavailable` when another try can help and `Refused` when it cannot. Call a gateway only from a job or a `Claimable` row, which handle both.
 - `on_the_server(stripe_secret_key: "x") { ... }` tests the real class. WebMock stops every call without a prepared answer.
 
-**Mail.** A mailer inherits from `ApplicationMailer` and names its part with `self.part = :newsletter`. Until the public site is on, and always outside the server, mail leaves only to `MAIL_ALLOW_LIST`: addresses, or `@example.com` for a whole domain, with commas between them.
+**Mail.** A mailer inherits from `ApplicationMailer` and names its part with `self.part = :newsletter`. Until the public site is on, and always outside the server, mail leaves only to `MAIL_ALLOW_LIST`: addresses, or `@example.com` for a whole domain, with commas between them. A mail whose worker is killed is lost without an incident, so mail that must arrive has a row (see below).
 
 **Work that must happen.** A model that includes `Claimable` has `state`, `attempts`, `due_at` and `claimed_at` (copy the columns of `webhook_events`) and defines `work`, which can run twice without a second effect.
 - Saving the row starts the work. `UnfinishedWorkJob` looks every minute for rows that are due, and for rows claimed more than 10 minutes ago by a worker that died.
@@ -78,7 +78,7 @@ The private list of names is a file outside the repository, one name per line. I
 
 **Incidents.** A job that fails five times, or once with `Refused`, leaves an incident. So does a failed row. The same failure again adds to the open one, and the incident closes when a new try works. Give every job and every `Claimable` model a name for the board in your part's own file, under `gestio.incidents.what`. Pass records to jobs, not texts: an open incident keeps the arguments. `BoardNotice` records what is worth telling the board.
 
-**Webhooks.** A controller in `app/controllers/hooks/` inherits from `Hooks::BaseController`, is named after the service and defines `authentic?`, with `password?`, `stripe_signature?` or `discord_signature?`, and `outside_id`. A failed check answers 401 and stores nothing. `WebhookEvent` is `Claimable`, and `StripeWebhook.process(event)` works on the source `stripe`. It only writes rows, in one transaction with the end of the event. The content goes when the work is done, or 30 days after it failed.
+**Webhooks.** A controller in `app/controllers/hooks/` inherits from `Hooks::BaseController`, is named after the service and defines `authentic?`, with `password?`, `stripe_signature?` or `discord_signature?`, and `outside_id`: the number of the event, not of the message or payment it is about, because the same number again is taken for a repetition. A failed check answers 401 and stores nothing. `WebhookEvent` is `Claimable`, and `StripeWebhook.process(event)` works on the source `stripe`. It only writes rows, in one transaction with the end of the event. The content goes when the work is done, or 30 days after it failed.
 
 **Invented data.** A table that can hold invented people, or bookings and payments made with test keys, has `t.boolean :test_data, null: false, default: false`. Everything with that mark is deleted before the platform opens.
 

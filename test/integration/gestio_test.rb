@@ -19,6 +19,12 @@ class GestioTest < ActionDispatch::IntegrationTest
     assert Part.on?(:newsletter)
   end
 
+  test "every page of the workspace has the menu, with an entry of each part's own" do
+    get gestio_root_path
+
+    [gestio_parts_path, gestio_incidents_path].each { assert_select "nav a[href='#{it}']" }
+  end
+
   test "every controller of the workspace is behind the same door" do
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/controllers/gestio").to_s
     controllers = ActionController::Base.descendants.select { it.name.to_s.start_with? "Gestio::" }

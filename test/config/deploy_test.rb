@@ -104,6 +104,14 @@ class DeployTest < ActiveSupport::TestCase
     assert_equal (values << "SSH_PRIVATE_KEY").sort, workflow["steps"].first["run"][/for name in (.*?);/m, 1].tr("\\", " ").split.sort
   end
 
+  test "the server gets every secret, and each one has a source" do
+    secrets = configuration.raw_config.env["secret"]
+    sources = Rails.root.join(".kamal/secrets").read.scan(/^(\w+)=/).flatten
+
+    assert_equal %w[MAIL_ALLOW_LIST RAILS_MASTER_KEY], secrets.sort
+    assert_empty secrets - sources
+  end
+
   private
 
   def configuration = Kamal::Configuration.create_from(config_file: FILE, version: "test")

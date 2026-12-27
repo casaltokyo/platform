@@ -40,6 +40,7 @@ class GoogleDriveGateway < GoogleGateway
     start = json_request(address(UPLOADS, uploadType: "resumable", fields: FIELDS), name:, parents: [folder])
     start["X-Upload-Content-Type"] = content_type
     content = Net::HTTP::Put.new(URI(exchange_as_account(start)["Location"]), "Content-Type" => content_type, "Content-Length" => file.size.to_s)
+    file.rewind
     content.body_stream = file
     entry_from content
   end
