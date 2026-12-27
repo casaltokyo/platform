@@ -96,8 +96,10 @@ class Contact < ApplicationRecord
 
   def let_go_of(identity)
     transaction do
-      # The address can be of somebody else, mistyped here, so its own refusal stays with it.
-      PhotoRefusal.standing.where(contact: nil, email_address: identity.email_address).find_each { it.copy contact: self }
+      # The address can be of somebody else, mistyped here, so the refusal holds for both from now on.
+      ours, of_the_address = PhotoRefusal.standing.where(contact: [self, nil], email_address: identity.email_address).partition(&:contact_id)
+      of_the_address.each { it.copy contact: self } if ours.empty?
+      ours.first&.copy contact: nil if of_the_address.empty?
       identity.leave_contact
     end
   end

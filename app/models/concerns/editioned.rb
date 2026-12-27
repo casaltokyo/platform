@@ -129,6 +129,9 @@ module Editioned
   # What the text says that somebody still has to fill in. While there is any, it cannot be published.
   def gaps(edition) = []
 
+  # Whether a text that shows only its title cannot be published.
+  def needs_words? = false
+
   # What the editor offers to add.
   def block_kinds = Block::KINDS
 

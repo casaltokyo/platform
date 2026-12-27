@@ -63,6 +63,7 @@ ca:
       status:
         incomplete: "No s'ha publicat: hi falta alguna cosa. Mira els avisos en vermell."
         gaps: "Hi falta: %{gaps}. No es pot publicar fins que no quedi res entre claudàtors."
+        no_text: "Falta el text: el formulari sortiria sense la frase."
         draft: "Esborrany desat el %{time}. A la web encara no es veu."
         live: "Publicat el %{time}."
       refused:

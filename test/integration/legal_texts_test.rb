@@ -70,6 +70,9 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
     get gestio_legal_text_text_path(text, "ca")
     assert_select "a[href*=esborrany]", 0
     assert_select "[data-holds=text]"
+    patch gestio_legal_text_text_publication_path(text, text_language: "ca"), params: sent(draft, "")
+    assert_response :unprocessable_content
+    assert_includes response.body, "Falta el text: el formulari sortiria sense la frase."
     patch gestio_legal_text_text_publication_path(text, text_language: "ca"), params: sent(draft, "<p>Us tornem [import] ¥.</p>")
     follow_redirect!
 

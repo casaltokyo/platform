@@ -82,6 +82,16 @@ class LegalTextTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { sentence.save_draft("ca", seen: nil, by: nil, title: "Butlletí", blocks: [{kind: "button", label: "Blog", link: "/blog"}]) }
   end
 
+  test "a sentence that would show nothing cannot be published" do
+    sentence = LegalText.create!(purpose: "newsletter")
+
+    [[], [{kind: "text", body: "<p> </p>"}], [{kind: "text", body: "<p>Accepto.</p>", hidden: true}]].each do |blocks|
+      edition = sentence.save_draft("ca", seen: sentence.newest_edition("ca")&.mark, by: nil, title: "Butlletí", blocks:)
+      assert_not edition.publish(by: members(:anna))
+      assert edition.errors.of_kind?(:base, :no_text)
+    end
+  end
+
   test "what the program writes in a mail is not a gap" do
     LegalText.write_missing
     text = LegalText.places_full.sole

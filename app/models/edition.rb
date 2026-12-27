@@ -36,6 +36,7 @@ class Edition < ApplicationRecord
   # A draft may be half written.
   validates :title, presence: true, on: :publication
   validate -> { errors.add :base, :gaps if owner.gaps(self).any? }, on: :publication, if: :owner
+  validate -> { errors.add :base, :no_text if owner.needs_words? && shown_blocks.all? { it.words.blank? } }, on: :publication, if: :owner
 
   before_save -> { raise ActiveRecord::ReadOnlyRecord, "What was published does not change" }, if: -> { state_in_database.in?(%w[live archived]) && (title_changed? || version_changed?) }
   after_save :owner_shows_another, if: -> { saved_change_to_state? || previously_new_record? }, unless: :draft?
