@@ -1,0 +1,34 @@
+<div class="mx-auto max-w-xl">
+  <%= render "open/shared/heading", title: t(".title") %>
+
+  <p class="wrap-anywhere"><%= t ".signed_in_as", email: Current.identity.email_address %></p>
+  <% if Current.member %>
+    <p class="mt-4"><%= link_to t(".workspace"), gestio_root_path(locale: nil), class: "underline" %></p>
+  <% end %>
+
+  <h2 class="mb-3 mt-10 text-xl font-bold"><%= t ".passkeys" %></h2>
+  <p class="mb-4"><%= t ".passkeys_intro" %></p>
+
+  <% if @passkeys.any? %>
+    <ul class="mb-6 divide-y divide-gray-300 border-y border-gray-300">
+      <% @passkeys.each do |passkey| %>
+        <li id="<%= dom_id passkey %>" class="flex items-center justify-between gap-4 py-3">
+          <div>
+            <h3 class="font-semibold"><%= device_of passkey %></h3>
+            <p class="text-sm text-gray-700"><%= t ".added", time: l(passkey.created_at.to_date, format: :long) %></p>
+            <p class="text-sm text-gray-700">
+              <%= passkey.last_used_at ? t(".last_used", time: l(passkey.last_used_at.to_date, format: :long)) : t(".never_used") %>
+            </p>
+          </div>
+          <%= button_to t(".remove"), passkey_path(id: passkey), method: :delete, class: "cursor-pointer underline",
+                form: { data: { turbo_confirm: t(".confirm_removal") } } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <p><%= link_to t(".add"), new_passkey_path, class: "underline" %></p>
+
+  <div class="mt-10 border-t border-gray-300 pt-6">
+    <%= button_to t(".sign_out"), session_path, method: :delete, class: AccessHelper::SECOND_BUTTON %>
+  </div>
+</div>

@@ -1,0 +1,33 @@
+# Who is signed in, for the controllers that may ask. The public pages do not include it: they are
+# the same for everybody.
+module Authentication
+  extend ActiveSupport::Concern
+
+  COOKIE = :casal_access
+
+  private
+
+  def resume_session = Current.session ||= cookies.signed[COOKIE]&.then { Session.resume it }
+
+  def ask_to_sign_in
+    session[:return_to] = (request.fullpath if request.get? && request.format.html?)
+    redirect_to sign_in_path, status: :see_other
+  end
+
+  # A new Rails session, so that nobody who knew the old one shares this one.
+  def open_session(identity, by:)
+    destination = session[:return_to]
+    resume_session&.destroy
+    reset_session
+    Current.session = identity.sessions.create!(opened_by: by)
+    cookies.signed[COOKIE] = {value: Current.session.id, httponly: true, same_site: :lax, expires: Session::LIFETIME}
+
+    url_from(destination) || (Current.member ? gestio_root_path(locale: nil) : account_path)
+  end
+
+  def close_session
+    Current.session&.destroy
+    cookies.delete COOKIE
+    reset_session
+  end
+end

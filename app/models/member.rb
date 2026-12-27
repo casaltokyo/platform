@@ -1,0 +1,36 @@
+# Somebody of the board. The row stays after the removal, to say who did it.
+class Member < ApplicationRecord
+  belongs_to :identity
+  belongs_to :added_by, class_name: "Member", optional: true
+  belongs_to :removed_by, class_name: "Member", optional: true
+
+  scope :current, -> { where(removed_at: nil) }
+  scope :removed, -> { where.not(removed_at: nil) }
+
+  delegate :email_address, to: :identity, allow_nil: true
+
+  validates :name, presence: true
+  validates :email_address, format: URI::MailTo::EMAIL_REGEXP
+  validate(on: :create) { errors.add :email_address, :taken if self.class.address? email_address }
+
+  def self.address?(email_address) = current.joins(:identity).exists?(identities: {email_address:})
+
+  def email_address=(address)
+    self.identity = Identity.find_or_initialize_by(email_address: address)
+  end
+
+  # Says whether it was done. Nobody removes themselves, so somebody is always left, also when two
+  # members remove each other at the same moment.
+  def remove(by:)
+    transaction do
+      next false if by == self || by.reload.removed_at
+
+      lock!
+      next false if removed_at
+
+      update! removed_at: Time.current, removed_by: by
+      identity.shut_out
+      true
+    end
+  end
+end

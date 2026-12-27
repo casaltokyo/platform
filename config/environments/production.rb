@@ -27,6 +27,8 @@ Rails.application.configure do
   config.hosts = ENV.fetch("APP_HOSTS").split(",")
   config.host_authorization = {exclude: ->(request) { request.path == "/up" }}
   config.action_mailer.default_url_options = {host: config.hosts.first, protocol: "https"}
+  config.x.passkeys.domain = "casal.tokyo"
+  config.x.passkeys.origins = config.hosts.map { "https://#{it}" }
 
   config.active_record.dump_schema_after_migration = false
   config.active_record.attributes_for_inspect = [:id]

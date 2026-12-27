@@ -1,0 +1,90 @@
+require "application_system_test_case"
+
+# Chrome takes a passkey only from an address that ends in its name, and accepts these two.
+class PasskeySystemTest < ApplicationSystemTestCase
+  include ActiveJob::TestHelper
+
+  NEW_SITE, OLD_SITE = %w[nou www].map { "http://#{it}.casal.localhost" }
+
+  setup do
+    visit "/up"
+    @origins, WebAuthn.configuration.allowed_origins = WebAuthn.configuration.allowed_origins, [NEW_SITE, OLD_SITE].map { "#{it}:#{port}" }
+    @authenticator = page.driver.browser.add_virtual_authenticator(
+      Selenium::WebDriver::VirtualAuthenticatorOptions.new(transport: :internal, resident_key: true, user_verification: true, user_verified: true)
+    )
+    Capybara.app_host = "#{NEW_SITE}:#{port}"
+  end
+
+  teardown do
+    @authenticator.remove!
+    WebAuthn.configuration.allowed_origins = @origins
+    Capybara.app_host = nil
+  end
+
+  test "a member signs in by code, adds a passkey, signs out, and signs in with it here and at the other address" do
+    visit sign_in_path
+    perform_enqueued_jobs do
+      fill_in "Adreça electrònica", with: "anna@example.com"
+      click_on "Envia'm un codi"
+      assert_selector "h1", text: "Escriu el codi"
+    end
+    fill_in "Codi de sis xifres", with: Fake::PostmarkGateway.sent.last[:mail].subject[/\d{6}/]
+    click_on "Entra"
+    click_on "Afegeix una clau d'accés"
+    assert_selector "h1", text: "Parts"
+
+    click_on "El meu compte"
+    assert_text "Encara no s'ha fet servir"
+    click_on "Surt"
+    click_on "Entra amb una clau d'accés"
+    assert_selector "h1", text: "Parts"
+
+    Capybara.app_host = "#{OLD_SITE}:#{port}"
+    visit sign_in_path
+    click_on "Entra amb una clau d'accés"
+    assert_selector "h1", text: "Parts"
+    assert_equal "www.casal.localhost", URI(current_url).host
+  end
+
+  test "without a passkey in the device the page says so and keeps the form for the email" do
+    visit sign_in_path
+    @authenticator.remove!
+    @authenticator = page.driver.browser.add_virtual_authenticator(
+      Selenium::WebDriver::VirtualAuthenticatorOptions.new(transport: :internal, resident_key: true, user_verification: true, user_consenting: false)
+    )
+    assert_no_text "No s'ha fet servir cap clau"
+    execute_script "navigator.credentials.get = () => Promise.reject(new DOMException('', 'NotAllowedError'))"
+    click_on "Entra amb una clau d'accés"
+
+    assert_text "No s'ha fet servir cap clau d'accés"
+    assert_field "Adreça electrònica"
+  end
+
+  test "a page that has been open for more than 4 minutes asks for a new challenge" do
+    visit sign_in_path
+    before = request_in_page
+    execute_script "const now = Date.now; Date.now = () => now() + 5 * 60 * 1000"
+
+    assert_selector("form[data-controller=passkey]", wait: 10) { it["data-passkey-request-value"] != before }
+    assert_not_equal before, request_in_page
+  end
+
+  test "a browser without passkeys shows the form for the email and no button" do
+    # The script stays only for the host of the page that is open.
+    visit "/up"
+    script = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: "delete window.PublicKeyCredential")
+    visit sign_in_path
+    assert_field "Adreça electrònica"
+    assert evaluate_script("window.PublicKeyCredential === undefined")
+    assert evaluate_async_script("import('controllers').then(() => setTimeout(arguments[0], 200, true))")
+    assert_selector "form[data-controller=passkey]", visible: :hidden
+    assert_no_button "Entra amb una clau d'accés"
+  ensure
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", **script)
+  end
+
+  private
+
+  def port = page.server.port
+  def request_in_page = find("form[data-controller=passkey]")["data-passkey-request-value"]
+end

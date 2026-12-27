@@ -1,0 +1,7 @@
+anna:
+  email_address: anna@example.com
+bernat:
+  email_address: bernat@example.com
+# Somebody who is not of the board.
+carla:
+  email_address: carla@example.com

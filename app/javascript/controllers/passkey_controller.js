@@ -1,0 +1,60 @@
+import { Controller } from '@hotwired/stimulus'
+
+// A challenge lasts 5 minutes.
+const REFRESH_AFTER = 4 * 60 * 1000
+
+// Asks the browser for a passkey and submits its form with the answer. The challenge is in the page
+// before the button is pressed, because Safari refuses a passkey when the page waits for the server
+// after the press.
+export default class extends Controller {
+  static targets = ['answer', 'challengeToken', 'failure']
+  static values = { request: Object, url: String }
+
+  #timer
+  #receivedAt
+
+  connect () {
+    if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) return
+
+    this.element.hidden = false
+    this.#receivedAt = Date.now()
+    this.#timer = setInterval(() => this.#refresh(), 5 * 1000)
+  }
+
+  disconnect () {
+    clearInterval(this.#timer)
+  }
+
+  use () {
+    return this.#submitAnswer(({ options }) => navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) }))
+  }
+
+  create () {
+    return this.#submitAnswer(({ options }) => navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) }))
+  }
+
+  async #submitAnswer (ask) {
+    this.failureTarget.hidden = true
+    const request = this.requestValue
+
+    try {
+      const credential = await ask(request)
+      this.answerTarget.value = JSON.stringify(credential)
+      this.challengeTokenTarget.value = request.challenge_token
+      this.element.requestSubmit()
+    } catch (error) {
+      // What the browser throws when the person says no, or has no passkey here.
+      if (!(error instanceof DOMException)) throw error
+      this.failureTarget.hidden = false
+    }
+  }
+
+  // By the clock and not by a single timer, which stops while a phone sleeps.
+  async #refresh () {
+    if (document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
+
+    this.#receivedAt = Date.now()
+    const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' } })
+    this.requestValue = await response.json()
+  }
+}
