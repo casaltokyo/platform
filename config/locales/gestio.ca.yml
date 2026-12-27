@@ -5,7 +5,7 @@ ca:
       incidents: Incidències
       parts: Parts
     refusals:
-      abandoned: S'ha aturat a mig fer cinc vegades.
+      abandoned: S'ha aturat a mig fer i no se sap si s'ha acabat.
       key_missing: "Claus que falten: %{keys}."
       not_on_allow_list: "Encara no es pot escriure a %{addresses}: no és a la llista d'adreces permeses."
       part_off: "«%{part}» està apagada i no pot enviar res."

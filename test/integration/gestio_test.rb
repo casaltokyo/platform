@@ -10,7 +10,10 @@ class GestioTest < ActionDispatch::IntegrationTest
     %w[development production].each do |environment|
       as(environment) do
         paths.each { assert_equal 404, get(it) }
+        ActionController::Base.allow_forgery_protection = true
         assert_equal 404, patch(gestio_part_path("newsletter"), params: {on: "0"})
+      ensure
+        ActionController::Base.allow_forgery_protection = false
       end
     end
     assert Part.on?(:newsletter)

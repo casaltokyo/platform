@@ -96,6 +96,33 @@ class LeavesIncidentTest < ActiveJob::TestCase
     assert_empty Incident.all
   end
 
+  test "a job whose record cannot be read for another reason leaves an incident" do
+    CalendarJob.failure = nil
+    CalendarJob.perform_later Part[:newsletter]
+    find = Part.method(:find)
+    Part.define_singleton_method(:find) { |*| raise ActiveRecord::StatementTimeout }
+    perform_enqueued_jobs
+    Part.define_singleton_method :find, find
+
+    assert_predicate Incident.sole, :retryable?
+    perform_enqueued_jobs { Incident.sole.try_again }
+    assert_equal Part[:newsletter], CalendarJob.written
+    assert_predicate Incident.sole.closed_at, :present?
+  ensure
+    Part.define_singleton_method :find, find
+  end
+
+  test "an error that the code goes on from is in the log, without its message" do
+    log = StringIO.new
+    before, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
+    Rails.error.handle { raise ArgumentError, "anna@example.com" }
+
+    assert_match(/ArgumentError, test/, log.string)
+    assert_not_includes log.string, "anna"
+  ensure
+    Rails.logger = before
+  end
+
   test "a retry whose record was deleted meanwhile closes the incident" do
     part = Part[:newsletter]
     perform_enqueued_jobs { CalendarJob.perform_later part }

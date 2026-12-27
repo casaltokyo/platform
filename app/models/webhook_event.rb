@@ -8,6 +8,8 @@ class WebhookEvent < ApplicationRecord
 
   KEPT_AFTER_FAILURE = 30.days
 
+  scope :retryable, -> { failed.where.not(payload: nil) }
+
   def self.receive(source:, outside_id:, payload:)
     create_or_find_by!(source:, outside_id:) { it.payload = payload }
   end
@@ -16,7 +18,6 @@ class WebhookEvent < ApplicationRecord
 
   def data = JSON.parse(payload)
   def finish = super(payload: nil)
-  def retryable? = super && payload.present?
 
   private
 

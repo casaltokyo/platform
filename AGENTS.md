@@ -73,7 +73,8 @@ The private list of names is a file outside the repository, one name per line. I
 - An error means another try after 1, 4, 9 and 16 minutes. The fifth, or a `Refused` at once, makes the row `failed` and leaves an incident.
 - `due_at` in the future makes a row wait.
 - To send many rows in one request, override `carry_out_later` to do nothing and `carry_out_unfinished` to send them, and use `claim(limit:)`, then `finish` or `give_back(error)` on each row.
-- If work must not be repeated after a crash, override the scope `unfinished` with `due` alone, and handle the `abandoned` rows.
+- If work must not be repeated after a crash, say `self.repeatable = false`. A row left by a worker that died is then not taken again: it becomes `failed` with an incident, and the board decides.
+- In development nothing runs every minute. Run `bin/rails runner UnfinishedWorkJob.perform_now` to carry out what is due.
 
 **Incidents.** A job that fails five times, or once with `Refused`, leaves an incident. So does a failed row. The same failure again adds to the open one, and the incident closes when a new try works. Give every job and every `Claimable` model a name for the board in your part's own file, under `gestio.incidents.what`. Pass records to jobs, not texts: an open incident keeps the arguments. `BoardNotice` records what is worth telling the board.
 

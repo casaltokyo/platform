@@ -93,9 +93,9 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
 
   test "a rate limit may pass, and another 403 will not" do
     {"userRateLimitExceeded" => ApplicationGateway::Unavailable, "insufficientFilePermissions" => ApplicationGateway::Refused}.each do |reason, expected|
-      stub_request(:get, ANY_FILE).to_return status: 403, body: {error: {code: 403, message: "Because", errors: [{reason:}]}}.to_json
+      stub_request(:get, ANY_FILE).to_return status: 403, body: {error: {code: 403, message: "File not found: fitxa-anna", errors: [{reason:}]}}.to_json
       error = assert_raises(expected) { drive { it.read "1" } }
-      assert_equal "www.googleapis.com: 403 Because", error.message
+      assert_equal "www.googleapis.com: 403 #{reason}", error.message
     end
   end
 

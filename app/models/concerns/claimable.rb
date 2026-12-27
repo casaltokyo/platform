@@ -19,8 +19,12 @@ module Claimable
 
     scope :due, -> { pending.where(due_at: ..Time.current) }
     scope :abandoned, -> { in_progress.where(claimed_at: ..ABANDONED_AFTER.ago) }
-    # A model whose work must not be repeated after a crash overrides this without the abandoned ones.
-    scope :unfinished, -> { due.or(abandoned) }
+    scope :unfinished, -> { repeatable ? due.or(abandoned) : due }
+    scope :retryable, -> { failed }
+
+    # Set to false when nobody can know after a crash whether the work was done, and it must not
+    # happen twice. The board then decides.
+    class_attribute :repeatable, default: true
 
     after_create_commit :carry_out_later, if: -> { due_at <= Time.current }
   end
@@ -29,6 +33,10 @@ module Claimable
     # Called every minute. A model that sends many rows in one request overrides this, with claim,
     # finish and give_back, and carry_out_later, which would send each new row by itself.
     def carry_out_unfinished = unfinished.find_each(&:carry_out_later)
+
+    def give_up_abandoned
+      abandoned.find_each { it.give_back ApplicationGateway::Refused.because(:abandoned) } unless repeatable
+    end
 
     def claim(limit:) = unfinished.order(:due_at).limit(limit).select(&:claim)
   end
@@ -82,10 +90,10 @@ module Claimable
     # As above.
   end
 
-  def retryable? = failed?
+  def retryable? = self.class.retryable.exists?(id)
 
   def try_again
-    restarted = self.class.failed.where(id:).update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
+    restarted = self.class.retryable.where(id:).update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
     reload.carry_out_later if restarted == 1
   end
 

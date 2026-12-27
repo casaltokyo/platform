@@ -145,6 +145,40 @@ class WebhookEventTest < ActiveJob::TestCase
     assert_predicate incident.reload.closed_at, :present?
   end
 
+  test "the tries are 1, 4, 9 and 16 minutes apart" do
+    freeze_time
+    event = receive
+    waits = Array.new(4) do
+      event.claim
+      event.give_back ApplicationGateway::Unavailable.new("503")
+      (event.due_at - Time.current).tap { travel it }
+    end
+
+    assert_equal [1, 4, 9, 16].map { it.minutes.to_f }, waits
+  end
+
+  test "work that must not be repeated ends as an incident after a crash, and waits for the board" do
+    Batch.repeatable = false
+    row = Batch.create! outside_id: "1"
+    row.claim
+    travel 11.minutes
+    assert_empty Batch.claim(limit: 1)
+    UnfinishedWorkJob.perform_now
+
+    assert_equal ["failed", 1], row.reload.then { [it.state, it.attempts] }
+    assert_equal row, Incident.sole.record
+  ensure
+    Batch.repeatable = true
+  end
+
+  test "a retry that arrives when the content has just gone starts nothing" do
+    event = fail_for_good
+    WebhookEvent.update_all payload: nil
+    event.try_again
+
+    assert_predicate event.reload, :failed?
+  end
+
   test "a refusal is an incident at once" do
     SampleWebhook.failure = ApplicationGateway::Refused.new("no")
     event = receive

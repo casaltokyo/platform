@@ -38,12 +38,15 @@ class GoogleGateway < ApplicationGateway
   # Google answers some of its rate limits with 403.
   def temporary?(response) = super || (response.code == "403" && error_in(response)["errors"].to_a.any? { it["reason"].in? RATE_LIMITS })
 
-  def explain(response) = error_in(response)["message"]
+  def explain(response)
+    error = error_in(response)
+    error["errors"].to_a.first&.fetch("reason") || error["description"]
+  end
 
   # The token address answers {"error": "invalid_grant", "error_description": "..."} instead.
   def error_in(response)
     body = JSON.parse(response.body)
-    body["error"].is_a?(Hash) ? body["error"] : {"message" => body["error_description"]}
+    body["error"].is_a?(Hash) ? body["error"] : {"description" => body["error_description"]}
   rescue JSON::ParserError
     {}
   end

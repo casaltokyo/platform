@@ -1,7 +1,8 @@
 class Gestio::BaseController < ApplicationController
   layout "gestio"
 
-  before_action { raise ActionController::RoutingError, "Not Found" unless member? }
+  # Before the check of the form, which would answer that something is here.
+  prepend_before_action { raise ActionController::RoutingError, "Not Found" unless member? }
 
   private
 
