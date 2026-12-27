@@ -7,7 +7,7 @@ class Open::PasskeysController < Open::BaseController
       format.html do
         # Where the person comes back to after the code, when this session is not a new one.
         session[:return_to] = new_passkey_path unless Current.session.fresh_from_email?
-        @passkey_request = Passkey.request_for(Current.identity)
+        @passkey_request = Passkey.request_for(Current.identity) if Current.session.fresh_from_email?
         @return_to = return_to
       end
       format.json { render json: Passkey.request_for(Current.identity) }
@@ -29,5 +29,6 @@ class Open::PasskeysController < Open::BaseController
 
   private
 
-  def return_to = url_from(params[:return_to]) || account_path
+  # A path and not a whole address: url_from accepts javascript: with our own host, and the page has a link to it.
+  def return_to = url_from(params[:return_to].to_s[%r{\A/.*}]) || account_path
 end

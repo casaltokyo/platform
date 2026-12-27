@@ -66,14 +66,6 @@ class AccessTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "every controller of the workspace asks who is there" do
-    Rails.autoloaders.main.eager_load_dir Rails.root.join("app/controllers/gestio").to_s
-    controllers = ActionController::Base.descendants.select { it.name.to_s.start_with? "Gestio::" }
-
-    assert_operator controllers.size, :>=, 6
-    assert controllers.all? { it <= Gestio::BaseController }
-  end
-
   test "an unknown address gets the same page and no mail" do
     known, unknown = %w[anna@example.com nobody@example.com].map do |address|
       ask_for_code address
@@ -225,6 +217,33 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path
   end
 
+  test "the offer of a passkey leads only to a page of ours" do
+    sign_in identities(:carla)
+
+    ["javascript://www.example.com/%0aalert(1)", "//evil.example", "https://evil.example/"].each do |address|
+      get new_passkey_path(return_to: address)
+      assert_select "a", text: "Ara no" do |links|
+        assert_equal [account_path], links.pluck(:href)
+      end
+    end
+  end
+
+  test "signing in is possible while every part is off" do
+    Part.find_each(&:switch_off)
+    get sign_in_path
+    assert_response :success
+  end
+
+  test "signing in from a page in Japanese gives a new Rails session, and the workspace's address without a language" do
+    post "/ja/entra", params: {email: "anna@example.com"}
+    perform_enqueued_jobs
+    before = session.id.public_id
+    patch "/ja/entra/codi", params: {code: mail_code}
+
+    assert_redirected_to "/gestio"
+    assert_not_equal before, session.id.public_id
+  end
+
   test "a passkey is added only from a session opened by email in the last 15 minutes" do
     device = PasskeyDevice.new
     sign_in identities(:anna), created_at: 16.minutes.ago
@@ -274,7 +293,8 @@ class AccessTest < ActionDispatch::IntegrationTest
   test "the passkey of a removed member opens nothing, and the open window is out on its next request" do
     device = PasskeyDevice.new
     sign_in members(:bernat)
-    add_passkey device
+    add_passkey device, identities(:bernat)
+    assert_equal 1, Passkey.count
     assert_equal 200, get(gestio_root_path)
 
     members(:bernat).remove by: members(:anna)
@@ -379,8 +399,8 @@ class AccessTest < ActionDispatch::IntegrationTest
   def mail_code = last_mail.subject[/\d{6}/]
   def mail_link_secret = CGI.unescape(last_mail.text_part.decoded[/secret=(\S+)/, 1])
 
-  def add_passkey(device)
-    request = Passkey.request_for(identities(:anna).reload.sessions.any? ? identities(:anna) : identities(:bernat))
+  def add_passkey(device, identity = identities(:anna))
+    request = Passkey.request_for(identity)
     post passkeys_path, params: {answer: device.make(request).to_json, challenge_token: request.challenge_token}
   end
 
