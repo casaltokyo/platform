@@ -5,7 +5,8 @@
     <p><%= t ".intro" %></p>
     <div>
       <%= form.label :email, t(".email"), class: "mb-1 block font-semibold" %>
-      <%= form.email_field :email, required: true, maxlength: 254, autofocus: true, autocomplete: "email", class: AccessHelper::FIELD %>
+      <%# Not an email field: the browser would refuse the letters in full width of a Japanese keyboard. %>
+      <%= form.text_field :email, required: true, pattern: ".+[@＠].+", maxlength: Identity::LONGEST_ADDRESS, autofocus: true, autocomplete: "email", autocapitalize: "none", spellcheck: false, inputmode: "email", class: AccessHelper::FIELD %>
     </div>
     <%= form.submit t(".submit"), class: AccessHelper::BUTTON %>
   <% end %>

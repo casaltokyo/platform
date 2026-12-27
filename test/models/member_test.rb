@@ -16,12 +16,16 @@ class MemberTest < ActiveSupport::TestCase
   end
 
   test "a member has a name and a valid address that no other member has" do
-    ["", "anna", "Anna@example.com"].each do |email_address|
+    ["", "anna", "Anna@example.com", "#{"a" * 243}@example.com"].each do |email_address|
       member = Member.new(name: "Prova", email_address:)
       assert_not member.save, email_address
       assert_equal [:email_address], member.errors.attribute_names
     end
     assert_not Member.new(name: " ", email_address: "dolors@example.com").save
+  end
+
+  test "the longest address of a member is one that the sign-in form accepts" do
+    assert Member.new(name: "Prova", email_address: "#{"a" * 242}@example.com").save
   end
 
   test "a removal closes everything the person had open and says who did it" do

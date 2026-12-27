@@ -10,7 +10,7 @@ class Member < ApplicationRecord
   delegate :email_address, to: :identity, allow_nil: true
 
   validates :name, presence: true
-  validates :email_address, format: URI::MailTo::EMAIL_REGEXP
+  validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: Identity::LONGEST_ADDRESS}
   validate(on: :create) { errors.add :email_address, :taken if self.class.address? email_address }
 
   def self.address?(email_address) = current.joins(:identity).exists?(identities: {email_address:})

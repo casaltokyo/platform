@@ -1,6 +1,9 @@
 # An email address that can sign in, of a member or a participant. The platform creates one for each
 # address it has a reason to know, and whoever reads the mail of that address is that person.
 class Identity < ApplicationRecord
+  # The most that mail servers accept.
+  LONGEST_ADDRESS = 254
+
   has_many :access_codes, dependent: :delete_all
   has_many :passkeys, dependent: :delete_all
   has_many :sessions, dependent: :delete_all
@@ -8,7 +11,7 @@ class Identity < ApplicationRecord
 
   # NFKC, because a Japanese keyboard can write the letters in full width.
   normalizes :email_address, with: -> { it.unicode_normalize(:nfkc).strip.downcase }
-  validates :email_address, format: URI::MailTo::EMAIL_REGEXP
+  validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: LONGEST_ADDRESS}
 
   def self.for(email_address) = create_or_find_by!(email_address:)
 

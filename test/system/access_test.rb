@@ -26,6 +26,16 @@ class AccessSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Parts"
   end
 
+  test "an address typed in full width gets its code, and one without its @ stays in the form" do
+    visit sign_in_path
+    fill_in "Adreça electrònica", with: "anna"
+    click_on "Envia'm un codi"
+    assert_selector "input[name=email]:invalid"
+
+    ask_for_code "ａｎｎａ＠example.com"
+    assert_equal ["anna@example.com"], Fake::PostmarkGateway.sent.last[:mail].to
+  end
+
   test "a member removes another one" do
     sign_in members(:anna)
     visit gestio_members_path

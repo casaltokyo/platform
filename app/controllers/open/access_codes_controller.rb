@@ -32,8 +32,8 @@ class Open::AccessCodesController < Open::BaseController
 
   private
 
-  # No address is longer, and the cookie that keeps it has little room.
-  def typed_address = params.expect(:email).first(254)
+  # The cookie that keeps it has little room.
+  def typed_address = params.expect(:email).first(Identity::LONGEST_ADDRESS)
   def address_digest = Digest::SHA256.hexdigest(Identity.normalize_value_for(:email_address, typed_address))
   def asked = session[:access]
   helper_method :asked
