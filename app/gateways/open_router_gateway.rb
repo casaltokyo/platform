@@ -69,7 +69,7 @@ class OpenRouterGateway < ApplicationGateway
 
   # A company that fails after OpenRouter has accepted the request leaves its error in a 200.
   def read(body, structure)
-    yield usage_in(body) if body[:usage]
+    yield usage_in(body) if body[:usage] && block_given?
 
     error = body[:error] || body.dig(:choices, 0, :error)
     raise failure_for(error) if error

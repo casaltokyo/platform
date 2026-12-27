@@ -10,7 +10,7 @@ module Assistant
   class << self
     def task(purpose)
       task = const_get(purpose.to_s.camelize, false)
-      raise ArgumentError, "#{task} is not a task" unless task.is_a?(Class) && task < Assistant::Task
+      raise ArgumentError, "#{task} is not a task" unless task.is_a?(Class) && task < Assistant::Task && task.purpose == purpose.to_s
 
       task
     end

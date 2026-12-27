@@ -30,6 +30,6 @@ class Assistant::Translation < Assistant::Task
 
   def complete?(answer)
     given = @fields[:texts].stringify_keys
-    answer[:texts].pluck(:name).sort == given.keys.sort && answer[:texts].all? { it[:text].present? || given[it[:name]].blank? }
+    answer[:texts].pluck(:name).sort == given.keys.sort && answer[:texts].all? { it[:text].blank? == given[it[:name]].blank? }
   end
 end

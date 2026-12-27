@@ -3,8 +3,8 @@
 class Assistant::Document
   # The model makes a larger picture this small by itself.
   LONGEST_SIDE = 2576
-  # What fits in a request to Google, where a file takes a third more.
-  MOST_BYTES = 15.megabytes
+  # What fits in the 20 MB of a request to Google, where a file takes a third more and the question comes on top.
+  MOST_BYTES = 14.megabytes
 
   # blob is a file of Active Storage, or anything with byte_size and download.
   def initialize(blob)

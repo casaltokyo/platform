@@ -230,6 +230,15 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "whoever does not ask for the usage gets the answer all the same" do
+    answer_with good
+    assert_equal "Prova", ask.content[:name]
+  end
+
+  test "the largest PDF fits in a request of 20 MB with its question" do
+    assert_operator Assistant::Document::MOST_BYTES * 4 / 3 + 1.megabyte, :<, 20.megabytes
+  end
+
   test "a picture that libvips takes for another kind of file is refused" do
     stub_const(Photo::Arrival, :LOADERS, %w[heifload]) { assert_raises(REFUSED) { sent_picture draw(60, 40) } }
   end
@@ -258,7 +267,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
 
   def ask(kind: :private, fields: {}, documents: [], &block)
     on_the_server(openrouter_api_key: "key") do
-      OpenRouterGateway.current(part: nil).ask(kind:, name: "sample", instructions: "Read.", fields:, documents:, structure: STRUCTURE, longest_answer: 1_000) { block&.call it }
+      OpenRouterGateway.current(part: nil).ask(kind:, name: "sample", instructions: "Read.", fields:, documents:, structure: STRUCTURE, longest_answer: 1_000, &block)
     end
   end
 

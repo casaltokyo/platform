@@ -120,6 +120,11 @@ class ProposalTest < ActiveSupport::TestCase
     assert_predicate first, :pending?
     receipt.update! title: "Títol nou"
     assert_equal first, receipt.propose(:translation)
+
+    Fake::OpenRouterGateway.fail_with nil
+    travel(2.minutes) { answered first }
+    assert_equal ["done", "Títol nou"], [first.state, first.sent.dig("fields", "texts", 0, "text")]
+    assert_not_predicate first, :outdated?
   end
 
   test "one that was asked for again meanwhile is not paid twice" do
@@ -181,6 +186,9 @@ class ProposalTest < ActiveSupport::TestCase
   test "a text that is empty stays empty in the translation" do
     prepare "translation", {texts: [{name: "title", text: "訳"}, {name: "body", text: ""}]}
     ["", nil].each { |body| assert_predicate answered(new_receipt(body:).propose(:translation)), :done? }
+
+    prepare "translation", {texts: [{name: "title", text: "訳"}, {name: "body", text: "訳"}]}
+    assert_predicate answered(new_receipt(body: "").propose(:translation)), :failed?
   end
 
   test "a record that somebody deleted meanwhile cannot be asked about" do
@@ -192,7 +200,7 @@ class ProposalTest < ActiveSupport::TestCase
   end
 
   test "only a task can be asked for" do
-    %i[member document task proposal].each { |purpose| assert_raises(ArgumentError, NameError) { Assistant.task purpose } }
+    %i[member document task proposal Translation].each { |purpose| assert_raises(ArgumentError, NameError) { Assistant.task purpose } }
   end
 
   test "deleting the record deletes what was asked and answered, and the incident" do
@@ -256,11 +264,11 @@ class ProposalTest < ActiveSupport::TestCase
   end
 
   test "a translation that leaves out a text is not an answer" do
-    [{texts: [{name: "title", text: "訳"}]}, {texts: [{name: "title", text: "訳"}, {name: "body", text: " "}]}, {texts: Array.new(2) { {name: "title", text: "訳"} }}].each do |answer|
+    [{texts: [{name: "title", text: "訳"}]}, {texts: [{name: "title", text: "訳"}, {name: "body", text: " "}]}, {texts: [{name: "title", text: "訳"}, {name: "body", text: "訳"}, {name: "more", text: "訳"}]}, {texts: Array.new(2) { {name: "title", text: "訳"} }}].each do |answer|
       prepare "translation", answer
       assert_predicate answered(new_receipt.propose(:translation)), :failed?
     end
-    assert_equal 3, Incident.count
+    assert_equal 4, Incident.count
   end
 
   test "a record without a file for the task leaves an incident" do
