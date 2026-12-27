@@ -125,12 +125,12 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 
 - The record includes `HasTasks` and has a view `gestio/tasks/_<record>`, which gets it as `subject` and links to it. `responsible:` and `details:` can be given too.
 - While one of a `kind` is not done, asking again for the same record gives that one, so a job can run twice.
-- `task_done(task)` of the record runs when a member marks it as done, in the same transaction, once. `task_taken_back(task)` runs when they say that it was not, and `false` refuses it. A part that sees by itself that it is done calls `task.finish(by: nil)`.
+- `task_done(task)` of the record runs once, when it is finished, in the same transaction. `task_taken_back(task)` runs when they say that it was not, and `false` refuses it. A part that sees by itself that it is done calls `task.finish(by: nil)`.
 - The name will be shown on Discord: never who a person is. The details stay in the workspace.
 - `Task.due_and_untold` gives those that the board has to be told about. Set `told_at` on each after telling. A task that gets another day is told again.
 
-**Manuals and plans.** A `Manual` belongs to a `Series`, which is a yearly activity, and says what to do how many days before, with a budget, what to buy, suppliers and texts of mails. An activity has the same pieces for its own day.
-- A new activity of the series takes the manual by itself. A copy of last year's takes the manual as it is now, and then what only last year's had. Moving the day moves the tasks that are not done.
+**Manuals and plans.** A `Manual` belongs to a `Series`, which is a yearly activity, and says what to do how many days before, with a budget, what to buy, suppliers and texts of mails. An activity has the same for its own day, except the mails, which it shows from the manual.
+- A new activity of the series takes the manual by itself, unless its day has passed. A copy of last year's takes the manual as it is now, and then what only last year's had. Moving the day moves the tasks that are not done, but none that a part asked for.
 - `Planned` is what both have in common, and `owner.lacking(other)` and `owner.take(pieces)` move pieces between them without doubling. A new kind of piece includes `PlanPiece` and goes in `Planned`.
 - A line of the budget and the expenses are joined by the name, `Expense#budget_line`, without capitals or accents. Renaming the line renames it in the expenses. `Activity::Budget` puts what was planned next to what was spent.
 - `bin/rails "manuals:load[FILE]"` writes a manual from a YAML file, whose form is in `app/models/manual/file_loader.rb`. It adds only what is missing, so it can run again. Such a file is of the board and stays out of the repository.
@@ -273,7 +273,9 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - An answer whose links or addresses are not those of the source is refused, with an incident.
 - The button is only in the language that is translated. The text that a translation comes from cannot be asked for from that translation, or each would be behind the other.
 
-**Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
+**Secrets.** Never decrypt `config/credentials.yml.enc`, and never print `config/master.key` or a variable of the environment that holds a secret, not even to check it: what a command prints goes to the service that runs an assistant or a review. `bin/service_key` says which keys exist.
+
+The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
 
 **The first member** comes from the console of the server, `bin/kamal console`, which needs the values of the deploy (`docs/first_start.md`):
 

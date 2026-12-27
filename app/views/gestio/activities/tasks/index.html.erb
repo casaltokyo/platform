@@ -5,7 +5,7 @@
 <% if @activity.cancelled? %>
   <p class="mb-6 border-l-4 border-yellow bg-line px-4 py-3"><%= t ".cancelled" %></p>
 <% end %>
-<% if (@activity.manual && @activity.tasks.none?) %>
+<% if @activity.tasks.none? && @activity.manual&.manual_tasks&.any? %>
   <p class="mb-6 border-l-4 border-yellow bg-line px-4 py-3"><%= t ".in_the_manual_html", link: link_to(t(".see_manual"), gestio_activity_manual_path(@activity), class: "underline") %></p>
 <% elsif @list.groups.empty? && @done.empty? %>
   <p class="mb-6"><%= t ".none" %></p>

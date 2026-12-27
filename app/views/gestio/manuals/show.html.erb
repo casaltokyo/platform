@@ -10,7 +10,7 @@
     <%= form_with url: gestio_manual_activities_path(@manual), class: "flex flex-wrap items-end gap-3" do |form| %>
       <div>
         <%= form.label :starts_at, t(".starts_at"), class: "mb-1 block font-bold" %>
-        <%= form.datetime_field :starts_at, required: true, include_seconds: false, value: last.starts_at.next_year, class: "field" %>
+        <%= form.datetime_field :starts_at, required: true, include_seconds: false, value: next_time(last), class: "field" %>
       </div>
       <%= form.submit t(".create"), class: "button" %>
     <% end %>

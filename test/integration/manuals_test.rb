@@ -98,6 +98,21 @@ class ManualsTest < ActionDispatch::IntegrationTest
     assert_equal({"Reservar la sala" => "2027-09-13", "Fer el brou" => "2027-12-11", "Donar les gràcies" => "2027-12-13"}, days_of(created.tasks))
   end
 
+  test "after a year without it, the day that is proposed is still to come" do
+    dinner_on("2025-01-05T18:00")
+    get gestio_manual_path(@manual)
+    assert_select "#new-activity input[name=starts_at][value='2028-01-05T18:00']"
+  end
+
+  test "an activity without tasks points at those of its manual, when it has some" do
+    dinner = dinner_on("2026-12-12T18:00")
+    get gestio_activity_tasks_path(dinner)
+    assert_select "main p a[href='#{gestio_activity_manual_path(dinner)}']", "Mira-les i afegeix-les"
+    @manual.manual_tasks.destroy_all
+    get gestio_activity_tasks_path(dinner)
+    assert_select "main p", "Encara no hi ha cap tasca."
+  end
+
   test "the first activity of a manual is created in the list of activities" do
     get gestio_activities_path(serie: @manual.series_id)
     assert_select "select[name='record[series_id]'] option[selected]", "Sopar d'hivern"

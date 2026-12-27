@@ -18,6 +18,9 @@ module PlansHelper
     t side_of(days), scope: "gestio.manual_tasks.days", count: days.abs
   end
 
+  # The same day of the first year that is still to come.
+  def next_time(activity) = (1..).lazy.map { activity.starts_at.advance(years: it) }.find(&:future?)
+
   def members_to_choose(*chosen) = Member.current.order(:name).to_a | chosen.compact
 
   def amount_to_buy(item, people = nil)
