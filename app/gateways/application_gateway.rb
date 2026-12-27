@@ -1,18 +1,24 @@
 # The one door to an outside service. Call it from a job or a Claimable row, which turn its two
 # errors into another try or an incident, or from a task of the deploy, which has to fail.
 class ApplicationGateway
-  # Trying again would end the same way.
-  class Refused < StandardError
+  # What goes wrong at an outside service. Its message is a sentence for the board.
+  class Failure < StandardError
     def self.because(reason, **) = new(I18n.t(reason, scope: "gestio.refusals", locale: :ca, **))
   end
 
+  # Trying again would end the same way.
+  Refused = Class.new(Failure)
+
   # The service may answer later.
-  Unavailable = Class.new(StandardError)
+  Unavailable = Class.new(Failure)
 
   NETWORK_ERRORS = [EOFError, Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Net::ProtocolError, OpenSSL::SSL::SSLError,
     SocketError, SystemCallError, Timeout::Error]
 
   class_attribute :keys, default: []
+
+  # Seconds without a word from the service, or nil for a gateway that limits the whole call itself.
+  class_attribute :longest_silence, default: 60
 
   # part: is the part on whose behalf the service is used, or nil for what belongs to none, such as
   # signing in.
@@ -30,13 +36,19 @@ class ApplicationGateway
   def exchange(request)
     uri = request.uri
     # Without retries of its own: they would send a file again from where the first try stopped.
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60, write_timeout: 10, max_retries: 0) { it.request request }
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: longest_silence, write_timeout: 10, max_retries: 0) { it.request request }
     return response if response.is_a? Net::HTTPSuccess
 
-    raise (temporary?(response) ? Unavailable : Refused).new("#{uri.host}: #{response.code} #{explain response}".strip)
+    raise failure_in(response, uri.host)
   rescue *NETWORK_ERRORS => error
-    raise Unavailable, "#{uri.host}: #{error.class}"
+    raise failure_to_reach(uri.host, error)
   end
+
+  def failure_in(response, host)
+    (temporary?(response) ? Unavailable : Refused).new("#{host}: #{response.code} #{explain response}".strip)
+  end
+
+  def failure_to_reach(host, error) = Unavailable.new("#{host}: #{error.class}")
 
   def temporary?(response) = response.code.to_i.then { it >= 500 || it.in?([408, 429]) }
 
