@@ -1,0 +1,244 @@
+ca:
+  activerecord:
+    attributes:
+      child:
+        allergies: Al·lèrgies i comentaris
+        birth_date: Data de naixement
+        name: Nom
+        photos_allowed: Pot sortir a les fotos?
+      contact:
+        email_address: Correu
+        language: Idioma
+        name: Nom
+        phone: Telèfon
+        roles: Què fa al Casal
+      photo_refusal:
+        email_address: El correu
+        name: El nom
+    errors:
+      models:
+        contact:
+          attributes:
+            email_address:
+              taken: ja és d'un altre contacte. Si són la mateixa persona, ajunta'ls.
+  helpers:
+    label:
+      child:
+        allergies: Al·lèrgies i comentaris
+        birth_date: Data de naixement
+        name: Nom
+        photos_allowed: Pot sortir a les fotos?
+      contact:
+        email_address: Correu
+        language: Idioma
+        name: Nom
+        phone: Telèfon
+      photo_refusal:
+        email_address: Correu
+        name: Nom
+  support:
+    array:
+      # Catalan has no comma there.
+      last_word_connector: " i "
+  open:
+    photo_refusals:
+      new:
+        title: No vull sortir a les fotos
+        email_address: Correu electrònic
+        email_help: El que fas servir per apuntar-te a les activitats. Així et podrem reconèixer.
+        intro: Escriu el teu nom i el teu correu. A partir d'ara no publicarem fotos on surtis. No cal que ens diguis el motiu.
+        name: Nom i cognoms
+        name_help: Si és per una criatura, escriu el seu nom i el correu del pare, la mare o qui en té la tutela.
+        submit: Envia
+      show:
+        title: Ho tenim apuntat
+        explanation: "No publicarem fotos on surti aquesta persona. Si hi ha alguna foto que vols que traguem, o si canvies d'opinió, escriu-nos a info@casal.tokyo."
+  gestio:
+    menu:
+      contacts: Contactes
+      legal_texts: Textos legals
+    contacts:
+      back: Torna als contactes
+      index:
+        title: Contactes
+        new: Afegeix un contacte
+        none: Encara no hi ha cap contacte.
+        photo_refusals: Qui no vol sortir a les fotos
+      search:
+        label: Busca per nom, correu, telèfon o què fa
+        submit: Busca
+      form:
+        address_help: "Si el canvies, l'adreça d'ara deixa de ser d'aquesta persona i ja no hi podrà entrar. Per tenir-ne dues, afegeix l'altra a la fitxa."
+        no_language: No ho sabem
+        roles: Què fa al Casal
+      roles:
+        board: Junta
+        creator: Creació
+        family: Família
+        institution: Institució
+        pupil: Alumnat
+        speaker: Ponent o entitat col·laboradora
+        teacher: Professorat
+        volunteer: Voluntariat
+      new:
+        title: Un contacte nou
+        add: Afegeix
+      edit:
+        title: Canvia el contacte
+        back: Torna a la fitxa
+        save: Desa
+      create:
+        added: Contacte afegit.
+      update:
+        saved: Desat.
+      destroy:
+        deleted: El contacte s'ha esborrat.
+      show:
+        accepted: "Acceptat el %{time}. És el text que es veu ara."
+        accepted_before: "Acceptat el %{time}. El text ha canviat des de llavors: la pròxima vegada li ho tornarem a demanar."
+        add_address: Afegeix
+        addresses: Altres adreces de correu
+        children:
+          one: La família té una criatura.
+          other: "La família té %{count} criatures."
+        confirm_address_removal: "Vols treure %{address}? Amb aquesta adreça ja no es podrà entrar."
+        confirm_deletion: "Vols esborrar «%{name}» i els seus consentiments? No es podrà recuperar. Si no vol sortir a les fotos, això es conserva."
+        confirm_deletion_with_family: "Vols esborrar «%{name}»? És l'últim adult de la seva família: també s'esborraran la família i les dades de les criatures. No es podrà recuperar. Si no vol sortir a les fotos, això es conserva."
+        consents: Què ha acceptat
+        delete: Esborra el contacte
+        edit: Canvia les dades
+        family: Família
+        family_help: "Amb una família pots apuntar les criatures. Si l'altre pare o mare ja en té una, obre la seva i afegeix-hi aquesta persona."
+        join: Ajunta amb un altre contacte
+        no_consents: Encara no ha acceptat cap text.
+        no_refusal: No ha dit que no vulgui sortir a les fotos.
+        open_family: Obre la família
+        other_address: Una altra adreça
+        photos: Fotos
+        refuse_photos: No vol sortir a les fotos
+        refuses_photos: No vol sortir a les fotos.
+        remove: Treu
+        start_family: Crea la família
+        text_read: "%{name}, en %{language}"
+        unknown: No ho sabem
+      addresses:
+        create:
+          added: Adreça afegida.
+          invalid: Aquesta adreça no és correcta.
+          taken: Aquesta adreça ja és d'un altre contacte. Si són la mateixa persona, ajunta'ls.
+        destroy:
+          removed: Adreça treta.
+      merges:
+        new:
+          title: "Ajunta «%{name}»"
+          another: Tria'n un altre
+          back: Torna a la fitxa
+          explanation: "Quedarà un sol contacte, amb tot el que tenen tots dos: adreces, família, consentiments i fotos. Si tots dos tenen nom o telèfon, compta el del que es queda. No es pot desfer."
+          goes: Hi desapareix
+          join: Ajunta'ls
+          look_alikes: Potser és un d'aquests
+          refuses_photos: No vol sortir a les fotos.
+          stays: Es queda
+          which: Amb quin?
+        create:
+          done: Ara són un sol contacte.
+    contact_searches:
+      create:
+        title: Contactes
+        all: Torna a començar
+        found:
+          one: "1 contacte amb «%{query}»."
+          other: "%{count} contactes amb «%{query}»."
+    families:
+      back: Torna a la família
+      show:
+        title: "Família de %{name}"
+        access: Qui ha obert aquestes dades
+        access_help: Les últimes vegades. Aquesta també hi queda apuntada.
+        add: Afegeix
+        add_adult: Afegeix un adult
+        add_adult_help: "Si el correu ja és d'un contacte, s'afegeix aquell contacte."
+        add_child: Afegeix una criatura
+        adults: Adults
+        age:
+          one: 1 any
+          other: "%{count} anys"
+        allergies: "Al·lèrgies i comentaris:"
+        born: "Va néixer el %{day} (%{age})"
+        children: Criatures
+        confirm_removal: "Vols treure «%{name}» d'aquesta família? Continuarà als contactes, però ja no veurà les criatures."
+        edit: Canvia
+        edit_child: "Canvia les dades de %{name}"
+        exported: "%{time}: %{who} ha descarregat les dades de %{child}"
+        no_children: Encara no hi ha cap criatura.
+        opened: "%{time}: %{who} ha obert les dades de %{child}"
+        photos:
+          allowed: "Pot sortir a les fotos (resposta del %{day})."
+          no_answer: "No pot sortir a les fotos: no tenim resposta."
+          refused: "No pot sortir a les fotos (resposta del %{day})."
+        remove_adult: Treu de la família
+        the_family: la família
+      adults:
+        create:
+          added: Afegit a la família.
+          in_another: Aquesta persona ja és d'una altra família. Si són la mateixa família, ajunta els dos contactes o treu-la abans de l'altra.
+        destroy:
+          last: "És l'últim adult de la família. Afegeix-ne un altre abans de treure'l."
+          removed: Tret de la família.
+      children:
+        form:
+          allowed: Sí
+          no_answer: No tenim resposta (compta com un no)
+          refused: "No"
+        new:
+          title: Una criatura nova
+          add: Afegeix
+        edit:
+          title: Dades de la criatura
+          confirm_deletion: Vols esborrar les dades d'aquesta criatura? No es podran recuperar.
+          delete: Esborra les dades
+          save: Desa
+        create:
+          added: Criatura afegida.
+        update:
+          saved: Desat.
+        destroy:
+          deleted: Les dades de la criatura s'han esborrat.
+    photo_refusals:
+      confirm_lifting: "«%{name}» ha dit que ara sí que vol sortir a les fotos?"
+      lift: Ara sí que vol
+      lifted_by: "Ha canviat d'opinió. Ho va apuntar %{name} el %{day}."
+      sources:
+        message: ho ha apuntat la junta
+        old_site: de la web anterior
+        photo_page: ho ha dit a la web
+        sign_up: ho ha dit en apuntar-se
+      index:
+        title: Qui no vol sortir a les fotos
+        add: Afegeix
+        add_help: Per a qui ho ha dit per correu o de paraula. Amb el correu el reconeixerem quan s'apunti a una activitat.
+        add_title: Afegeix una persona
+        intro: "Val per a totes les activitats fins que canviï d'opinió, encara que s'esborri el contacte. Les criatures de les famílies tenen la resposta a la seva fitxa."
+        lifted: Han canviat d'opinió
+        none: Ningú no ho ha demanat.
+      create:
+        added: Ho tenim apuntat.
+      liftings:
+        create:
+          done: Apuntat. Ara sí que vol sortir a les fotos.
+    legal_texts:
+      index:
+        title: Textos legals
+        gaps: "Hi falta: %{gaps}."
+        intro: "El text vàlid és el japonès, i el català n'és la traducció. El que encara no sabem és entre claudàtors: un text no es pot publicar fins que no n'hi queda cap. Cada persona conserva la versió que va acceptar."
+        pages: Pàgines, amb enllaç al peu de la web
+        sentences: Frases dels formularis i dels correus
+      purposes:
+        confirmation_by_email: Rebre la confirmació per correu
+        data_abroad: Política de privacitat i enviament de dades fora del Japó
+        legal_notice: Avís legal de venda en línia
+        newsletter: Alta al butlletí
+        photos: Fotos de les activitats
+        places_full: Correu quan un pagament arriba i ja no queden places
+        privacy: Política de privacitat
+        refunds: Cancel·lacions i devolucions

@@ -1,0 +1,152 @@
+require "test_helper"
+require "support/query_count"
+
+class ContactsTest < ActionDispatch::IntegrationTest
+  include QueryCount
+
+  setup do
+    sign_in members(:anna)
+    @merce = contacts(:merce)
+  end
+
+  test "a member adds a contact, changes it and deletes it" do
+    post gestio_contacts_path, params: {contact: {name: "Pere Prova", email_address: "pere@example.com", phone: "", language: "ja", roles: ["", "teacher"]}}
+    pere = Identity.find_by!(email_address: "pere@example.com").contact
+    assert_redirected_to gestio_contact_path(pere)
+    follow_redirect!
+    assert_select "h1", "Pere Prova"
+    assert_select "dd", "Professorat"
+
+    patch gestio_contact_path(pere), params: {contact: {name: "Pere Prova", email_address: "pere@example.com", phone: "03-0000-0000", language: "", roles: [""]}}
+    assert_equal ["03-0000-0000", nil, []], pere.reload.then { [it.phone, it.language, it.roles] }
+
+    delete gestio_contact_path(pere)
+    follow_redirect!
+    assert_select "[role=status]", "El contacte s'ha esborrat."
+    assert_not Contact.exists?(pere.id)
+  end
+
+  test "an address of somebody else is refused, and what was typed stays" do
+    post gestio_contacts_path, params: {contact: {name: "Una altra", email_address: "merce@example.com", phone: "", language: "", roles: [""]}}
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert] li", "Correu ja és d'un altre contacte. Si són la mateixa persona, ajunta'ls."
+    assert_select "input[name='contact[name]'][value='Una altra']"
+  end
+
+  test "the name that is searched is in no address" do
+    get gestio_contacts_path
+    assert_select "turbo-frame#contact_search form[method=post][action='#{gestio_contact_search_path}']"
+    post gestio_contact_search_path, params: {query: "MERCE"}
+
+    assert_response :success
+    assert_select "turbo-frame#contact_search li h2", "Mercè Prova"
+    assert_select "[role=status]", /1 contacte amb «MERCE»/
+  end
+
+  test "the list is cut in pages, and asks for all the people at once" do
+    get gestio_contacts_path
+    before = queries { get gestio_contacts_path }
+    50.times { |number| Contact.create! name: "Persona #{number}", email_address: "persona#{number}@example.com" }
+
+    assert_equal before, queries { get gestio_contacts_path }
+    assert_select "turbo-frame li h2", 50
+    get gestio_contacts_path(page: 2)
+    assert_select "turbo-frame li h2", 3
+  end
+
+  test "another address is added and removed" do
+    post gestio_contact_addresses_path(@merce), params: {email_address: "jordi@example.com"}
+    assert_equal "Aquesta adreça ja és d'un altre contacte. Si són la mateixa persona, ajunta'ls.", flash[:alert]
+    post gestio_contact_addresses_path(@merce), params: {email_address: "merce@third.example.com"}
+    follow_redirect!
+    assert_select "li", /merce@third.example.com/
+
+    delete gestio_contact_address_path(@merce, identities(:merce_work))
+    assert_equal %w[merce@example.com merce@third.example.com], @merce.identities.map(&:email_address).sort
+  end
+
+  test "two contacts are joined after somebody has seen both" do
+    double = Contact.create!(name: "mercè  prova", email_address: "m.prova@example.com")
+    double.photo_refusals.create! name: "Mercè Prova", source: "message"
+
+    get new_gestio_contact_merge_path(@merce)
+    assert_select "li a[href=?]", new_gestio_contact_merge_path(@merce, other: double)
+    post gestio_contact_search_path, params: {query: "prova", merge_into: @merce.id}
+    assert_select "li a[href=?]", new_gestio_contact_merge_path(@merce, other: double)
+    assert_select "li a[href=?]", new_gestio_contact_merge_path(@merce, other: @merce), 0
+
+    get new_gestio_contact_merge_path(@merce, other: double)
+    assert_select "section", text: /Es queda.*merce@example.com/m, count: 1
+    assert_select "section", text: /Hi desapareix.*No vol sortir a les fotos/m, count: 1
+    post gestio_contact_merge_path(@merce), params: {other: double.id}
+    follow_redirect!
+
+    assert_select "#photos p", "No vol sortir a les fotos."
+    assert_not Contact.exists?(double.id)
+    post gestio_contact_merge_path(@merce), params: {other: @merce.id}
+    assert_response :not_found
+  end
+
+  test "what somebody accepted can be read as it was then" do
+    questions = Consent.missing(:data_abroad, language: "ca")
+    Consent.give @merce, questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up"
+    policy = legal_texts(:privacy)
+    policy.save_draft("ca", seen: policy.newest_edition("ca").mark, by: members(:anna), title: "Una altra política", blocks: [{kind: "text", body: "<p>Tot nou.</p>"}]).publish(by: members(:anna))
+
+    get gestio_contact_path(@merce)
+    assert_select "#consents li", /El text ha canviat des de llavors/
+    get css_select("#consents a").last["href"]
+    assert_select "article", /Política de privacitat.*Desem les dades\./m
+  end
+
+  test "a family is started from a contact, and the other parent sees the same children" do
+    post gestio_contact_family_path(contacts(:roger))
+    family = contacts(:roger).reload.family
+    assert_redirected_to gestio_family_path(family)
+
+    post gestio_family_children_path(family), params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "", photos_allowed: "false"}}
+    post gestio_family_adults_path(family), params: {adult: {name: "Núria Prova", email_address: "nuria@example.com"}}
+    get gestio_family_path(Contact.for("nuria@example.com").family)
+    assert_select "h3", "Nil Inventat"
+    assert_select "li", /No pot sortir a les fotos \(resposta del/
+
+    post gestio_contact_family_path(contacts(:roger))
+    assert_redirected_to gestio_family_path(family)
+  end
+
+  test "somebody of another family is not taken from it, and the last adult stays" do
+    family = families(:patufet)
+    contacts(:roger).update! family: Family.new, email_address: "roger@example.com"
+    post gestio_family_adults_path(family), params: {adult: {name: "", email_address: "roger@example.com"}}
+    assert_match(/ja és d'una altra família/, flash[:alert])
+
+    delete gestio_family_adult_path(family, contacts(:jordi))
+    assert_nil contacts(:jordi).reload.family
+    delete gestio_family_adult_path(family, @merce)
+    assert_match(/És l'últim adult/, flash[:alert])
+    assert_equal family, @merce.reload.family
+  end
+
+  test "a child is changed and deleted, and only through its own family" do
+    family, pau = families(:patufet), children(:pau)
+    patch gestio_family_child_path(family, pau), params: {child: {name: "Pau Inventat", birth_date: "2021-02-28", allergies: "Cap", photos_allowed: ""}}
+    assert_equal ["Cap", nil], pau.reload.then { [it.allergies, it.photos_allowed] }
+
+    get edit_gestio_family_child_path(Family.create!, pau)
+    assert_response :not_found
+    delete gestio_family_child_path(family, pau)
+    assert_not Child.exists?(pau.id)
+  end
+
+  test "nobody else than the board opens any of it" do
+    addresses = [gestio_contacts_path, gestio_contact_path(@merce), gestio_family_path(families(:patufet)), gestio_photo_refusals_path, gestio_legal_texts_path]
+    {identities(:merce) => :not_found, nil => :see_other}.each do |person, status|
+      reset!
+      sign_in person if person
+      addresses.each { get(it) && assert_response(status, it) }
+      post gestio_contact_search_path, params: {query: "a"}
+      assert_response status
+    end
+  end
+end

@@ -132,6 +132,22 @@ The private list of names is a file outside the repository, one name per line. I
 - In an address of an `Open` page, name the identifier: `passkey_path(id: passkey)`. Without the name it is taken for the language.
 - In tests, `sign_in(members(:anna))` or `sign_in(identities(:carla))`, who is not of the board. In development the seeds add anna@example.com, and the mail with the code is in `log/development.log`.
 
+**Contacts and families.** A `Contact` is one person, with one address for the mail (`email_address`) and any number of others that can sign in (`identities`).
+- `Contact.for(address, name:, language:)` gives the person with an address, or a new one. It changes nothing of one who is here already, because an address that somebody types proves nothing. Of somebody signed in, `Current.identity.contact`.
+- What a part keeps of a person `belongs_to :contact`, and `Contact` gets a `has_many` with `dependent:`. Then it moves by itself when the board joins two contacts (`Contact::Merge`), and the test that lists what moves asks for its name.
+- A `Family` has adults (`contacts`) and `children`. `child.photos_allowed?` is no without an answer. Names are encrypted, so they are sorted and searched in memory: `Contact.in_order`, `Contact.search`, `Child.oldest_first`.
+- `contact.refuses_photos?` asks for a refusal of that person or of any of their addresses. `PhotoRefusal` holds it with a `source`, and it stays when the contact is deleted.
+
+**Children and attendees.** Their model includes `Sensitive` and names what is encrypted: `sensitive :name, :birth_date, :allergies`. It then raises in a public page, and `test/integration/sensitive_data_test.rb` tries every other way out: the assistant, the log, incidents, error reports and the subjects of mails. Add the names of its parameters to `filter_parameter_logging.rb`.
+- Reading one of these fields of a child in a request writes an `AccessRecord` with who read it, before the answer leaves. No controller asks for it. One that answers without knowing who asks raises. `pluck` reads without a record and is not seen: load the records.
+- A list that does not need the names does not read them, or each visit to it counts as opening every child: show `children.count`.
+- The keys are in the credentials, under `active_record_encryption`. Without `config/master.key` nobody can read that data again, not even from a good copy of the database.
+
+**Legal texts and consents.** `LegalText` holds the four pages of the footer and the sentences of the forms and mails, each with editions. `LegalText.write_missing` writes those that are missing as drafts, from `config/legal_texts/`, at each start of the server: a change in these files does not reach a text that exists. What is in square brackets is a gap, and a text with one cannot be published.
+- A form asks with `questions = Consent.missing(:data_abroad, contact:, language:)`, shows them with `render "open/consents/fields", questions:`, and keeps them with `Consent.give(contact, questions, answers: params[:consents], form: "sign_up")`, which is false when one is missing or its text has changed. Pass `contact:` only for somebody signed in.
+- A consent points at the editions that were read, and counts while these are the published ones. It raises `Consent::NotPublished` while the board has not published the text.
+- A new sentence is a purpose in `LegalText::SENTENCES`, its texts in `sentences.yml` and its name under `gestio.legal_texts.purposes`.
+
 **Personal links.** For somebody without an account who does one task: `PersonalLink.create!(task: "teacher_sheet", subject: session, person: "Dolors", expires_at: 1.day.from_now)`, made in the workspace, and `teacher_sheet_url(secret: link.secret)`. The controller says `opened_by_personal_link "teacher_sheet"`, has the link in `@personal_link`, and its forms send `secret` again. `link.cancel(by: Current.member)` stops it at once; the page of the workspace where the link is made also shows the button to cancel it. The parameter must be called `secret` and stay out of the path (`get "sheet"`, not `get "sheet/:secret"`), which keeps it out of the application's log. A proxy in front can still write whole addresses in its own log, so every link has an `expires_at`: as near as the task allows.
 
 **Files and photos.**

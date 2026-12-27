@@ -23,4 +23,11 @@ class Gestio::BaseController < ApplicationController
     @pages = [total.ceildiv(IN_A_LIST), 1].max
     records.limit(IN_A_LIST).offset((@page - 1) * IN_A_LIST)
   end
+
+  # The same for a list in memory.
+  def one_page_of(list)
+    @page = [params[:page].to_i, 1].max
+    @pages = [list.size.ceildiv(IN_A_LIST), 1].max
+    list.slice((@page - 1) * IN_A_LIST, IN_A_LIST) || []
+  end
 end

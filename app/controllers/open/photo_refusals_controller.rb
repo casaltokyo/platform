@@ -1,0 +1,20 @@
+# For whoever does not want to appear in photos. The page about photos shows the form in a frame. The answer
+# is the same for everybody: it says nothing about what is stored for an address.
+class Open::PhotoRefusalsController < Open::BaseController
+  rate_limit to: 20, within: 1.minute, only: :create, with: -> { redirect_to new_photo_refusal_path, status: :see_other, alert: t("open.too_many_tries") }
+
+  def new
+    @refusal = PhotoRefusal.new
+  end
+
+  def create
+    @refusal = PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(source: "photo_page"))
+    return render(:new, status: :unprocessable_content) if @refusal.invalid?
+
+    @refusal.save! unless @refusal.repeated?
+    redirect_to photo_refusal_path, status: :see_other
+  end
+
+  def show
+  end
+end

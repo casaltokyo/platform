@@ -1,0 +1,84 @@
+require "test_helper"
+require "support/rate_limits"
+
+class PhotoRefusalsTest < ActionDispatch::IntegrationTest
+  include RateLimits
+
+  FRAME = {"Turbo-Frame" => "photo_refusal"}
+
+  test "somebody says no in the page about photos, in either language" do
+    {"" => "No vull sortir a les fotos", "/ja" => "写真の掲載を断る"}.each do |language, title|
+      get "#{language}/no-vull-sortir-a-les-fotos/formulari", headers: FRAME
+      assert_select "turbo-frame#photo_refusal h2", title
+      assert_select "form[action='#{language}/no-vull-sortir-a-les-fotos']"
+    end
+
+    freeze_time
+    refuse "Mercè Prova", "ＭＥＲＣＥ＠example.com"
+    refusal = PhotoRefusal.photo_page.sole
+    assert_equal ["Mercè Prova", "merce@example.com", "photo_page", Time.current], [refusal.name, refusal.email_address, refusal.source, refusal.created_at]
+    assert contacts(:merce).refuses_photos?
+  end
+
+  test "the answer is the same for an address that is known, unknown or has said it before" do
+    answers = %w[merce@example.com ningu@example.com merce@example.com].map do |address|
+      refuse "Mercè Prova", address
+      assert_redirected_to photo_refusal_path
+      follow_redirect!
+      response.body
+    end
+
+    assert_equal 1, answers.uniq.size
+    assert_equal 2, PhotoRefusal.photo_page.count
+    assert_equal "Mercè Prova", contacts(:merce).name
+  end
+
+  test "it holds again for somebody who had changed their mind" do
+    refuse "Mercè Prova", "merce@example.com"
+    PhotoRefusal.photo_page.sole.lift by: members(:anna)
+    assert_not contacts(:merce).refuses_photos?
+
+    refuse "Mercè Prova", "merce@example.com"
+    assert contacts(:merce).refuses_photos?
+  end
+
+  test "without a name or an address that can be read nothing is kept" do
+    [["", "merce@example.com"], ["Mercè", ""], ["Mercè", "merce"]].each do |name, address|
+      assert_no_difference(-> { PhotoRefusal.count }) { refuse name, address }
+      assert_response :unprocessable_content
+      assert_select "[role=alert] li"
+    end
+  end
+
+  test "twenty in a minute from one place are the most" do
+    with_rate_limits do
+      20.times { |number| refuse "Persona #{number}", "persona#{number}@example.com" }
+      assert_no_difference(-> { PhotoRefusal.count }) { refuse "Una més", "mes@example.com" }
+      follow_redirect!
+      assert_select "[role=alert]", /massa intents/
+    end
+  end
+
+  test "the board writes down who said it, and lifts it when they change their mind" do
+    sign_in members(:anna)
+    post gestio_photo_refusals_path, params: {photo_refusal: {name: "Pere Prova", email_address: ""}}
+    follow_redirect!
+    assert_select "li", /Pere Prova.*ho ha apuntat la junta/m
+
+    refusal = photo_refusals(:roger)
+    get gestio_contact_path(contacts(:roger))
+    assert_select "#photos p", "No vol sortir a les fotos."
+    post gestio_photo_refusal_lifting_path(refusal)
+    get gestio_contact_path(contacts(:roger))
+    assert_select "#photos li", /Ho va apuntar Anna Prova/
+    assert_not contacts(:roger).refuses_photos?
+
+    form = css_select("#photos form").sole
+    post form["action"], params: Rack::Utils.parse_nested_query(form.css("input[type=hidden]").map { "#{it["name"]}=#{it["value"]}" }.join("&"))
+    assert contacts(:roger).refuses_photos?
+  end
+
+  private
+
+  def refuse(name, email_address) = post(photo_refusal_path, params: {photo_refusal: {name:, email_address:}})
+end

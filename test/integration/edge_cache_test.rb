@@ -12,6 +12,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   # What a route with a parameter is visited with, by the name of the route.
   ALBUM = ActiveRecord::FixtureSet.identify(:castanyada, :string)
+  CONTACT, FAMILY = %i[merce patufet].map { ActiveRecord::FixtureSet.identify(it, :string) }
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
     "edit_gestio_glossary_entry" => {id: "none"},
@@ -20,13 +21,19 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "activities_page" => {page: 2},
     "activity" => {slug: "castanyada-2126"},
     "gestio_album" => {id: ALBUM},
+    "edit_gestio_contact" => {id: CONTACT},
+    "edit_gestio_family_child" => {family_id: FAMILY, id: ActiveRecord::FixtureSet.identify(:pau, :string)},
+    "gestio_contact" => {id: CONTACT},
+    "gestio_family" => {id: FAMILY},
+    "new_gestio_contact_merge" => {contact_id: CONTACT},
+    "new_gestio_family_child" => {family_id: FAMILY},
     "gestio_photo_choice" => {id: ALBUM},
     "private_file" => {id: "none"},
     "public_file" => {key: "none"},
     "page" => {path: "qui-som"},
     "post" => {slug: "calcotada"},
     "posts_page" => {page: 2},
-    **[["page", :about], ["post", :calcotada], ["activity", :chestnuts]].each_with_object({}) { |(kind, name), samples|
+    **[["activity", :chestnuts], ["legal_text", :privacy], ["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
       text = {"#{kind}_id": ActiveRecord::FixtureSet.identify(name, :string), text_language: "ca"}
       samples["#{kind}_preview"] = text.except(:text_language)
       samples["gestio_#{kind}_text"] = {**text.except(:text_language), language: "ca"}

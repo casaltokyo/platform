@@ -1,0 +1,83 @@
+<% content_for :title, @contact.label %>
+
+<p class="mb-6"><%= link_to t("gestio.contacts.back"), gestio_contacts_path, class: "underline" %></p>
+
+<dl class="mb-4 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+  <% { email_address: @contact.email_address, phone: @contact.phone, language: @contact.language&.then { language_name it }, roles: @contact.kinds.to_sentence(locale: :ca).presence }.each do |name, value| %>
+    <dt class="font-bold"><%= Contact.human_attribute_name name %></dt>
+    <dd class="wrap-anywhere"><%= value || t(".unknown") %></dd>
+  <% end %>
+</dl>
+<%= link_to t(".edit"), edit_gestio_contact_path(@contact), class: "button-quiet inline-block" %>
+
+<section class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".addresses" %></h2>
+  <% if @contact.other_identities.any? %>
+    <ul class="mb-4 divide-y divide-line border border-line sm:max-w-xl">
+      <% @contact.other_identities.each do |identity| %>
+        <li id="<%= dom_id identity %>" class="flex items-center justify-between gap-4 px-4 py-2">
+          <span class="wrap-anywhere"><%= identity.email_address %></span>
+          <%= gestio_button_to t(".remove"), gestio_contact_address_path(@contact, identity), method: :delete, form: { data: { turbo_confirm: t(".confirm_address_removal", address: identity.email_address) } } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with url: gestio_contact_addresses_path(@contact), class: "flex flex-wrap items-end gap-2" do |form| %>
+    <div>
+      <%= form.label :email_address, t(".other_address"), class: "mb-1 block font-bold" %>
+      <%= form.email_field :email_address, required: true, autocomplete: "off", class: "field" %>
+    </div>
+    <%= form.submit t(".add_address"), class: "button-quiet" %>
+  <% end %>
+</section>
+
+<section class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".family" %></h2>
+  <% if @contact.family %>
+    <p class="mb-4"><%= t ".children", count: @contact.family.children.count %></p>
+    <%= link_to t(".open_family"), gestio_family_path(@contact.family), class: "button-quiet inline-block" %>
+  <% else %>
+    <p class="mb-4"><%= t ".family_help" %></p>
+    <%= gestio_button_to t(".start_family"), gestio_contact_family_path(@contact) %>
+  <% end %>
+</section>
+
+<section id="photos" class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".photos" %></h2>
+  <% refusals = @contact.all_photo_refusals.includes(:added_by, :lifted_by).newest_first.to_a %>
+  <p class="mb-4"><%= t(refusals.any? { it.lifted_at.nil? } ? ".refuses_photos" : ".no_refusal") %></p>
+  <% if refusals.any? %>
+    <%= render "gestio/photo_refusals/list", refusals: %>
+  <% end %>
+  <% if refusals.none? { it.lifted_at.nil? } %>
+    <%= gestio_button_to t(".refuse_photos"), gestio_photo_refusals_path,
+          params: { photo_refusal: { contact_id: @contact.id, name: @contact.label, email_address: @contact.email_address } }, form_class: "mt-4" %>
+  <% end %>
+</section>
+
+<section id="consents" class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".consents" %></h2>
+  <% consents = @contact.consents.includes(:sentence, edition: :owner, policy_edition: :owner).newest_first.to_a %>
+  <% if consents.empty? %>
+    <p><%= t ".no_consents" %></p>
+  <% else %>
+    <ul class="divide-y divide-line border border-line">
+      <% consents.each do |consent| %>
+        <li id="<%= dom_id consent %>" class="px-4 py-3">
+          <h3 class="font-bold"><%= consent.sentence.label %></h3>
+          <p class="text-sm text-quiet"><%= t(consent.current? ? ".accepted" : ".accepted_before", time: l(consent.created_at, format: :long)) %></p>
+          <ul class="mt-1 text-sm">
+            <% [consent.edition, consent.policy_edition].compact.each do |edition| %>
+              <li><%= link_to t(".text_read", name: edition.owner.label, language: language_name(edition.language)), gestio_legal_text_text_edition_path(edition.owner, text_language: edition.language, id: edition), class: "underline" %></li>
+            <% end %>
+          </ul>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
+
+<div class="mt-12 flex flex-wrap gap-2 border-t border-line pt-6">
+  <%= link_to t(".join"), new_gestio_contact_merge_path(@contact), class: "button-quiet" %>
+  <%= gestio_button_to t(".delete"), gestio_contact_path(@contact), method: :delete, form: { data: { turbo_confirm: t(@contact.last_of_family? ? ".confirm_deletion_with_family" : ".confirm_deletion", name: @contact.label) } } %>
+</div>
