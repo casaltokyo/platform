@@ -267,6 +267,20 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "#missing", 0
   end
 
+  test "a product that was emptied stays emptied when the address of the same save is refused" do
+    apron = rates(:chestnuts_apron)
+    emptied = {id: apron.id, category: "product", name_ca: "", name_ja: "", price: "", stock: ""}
+    save_settings path: activities(:walk).path.delete_prefix("/activitats/"), places: "30", rates_attributes: {"0" => emptied, "1" => {category: "product", name_ca: "Tassa", name_ja: "カップ", price: "800"}}
+    assert_response :unprocessable_content
+    assert_select "#settings input[name='record[places]'][value='30']"
+    assert_equal ["", "Tassa", ""], css_select("#settings input[name$='[name_ca]']").map { it["value"].to_s }
+
+    rows = css_select("#settings [name*='[rates_attributes]']").to_h { [it["name"], it["value"].to_s] }
+    save_settings places: "30", rates_attributes: Rack::Utils.parse_nested_query(rows.to_query).dig("record", "rates_attributes")
+    assert_redirected_to gestio_activity_text_path(@activity, "ca")
+    assert_equal ["Tassa"], @activity.reload.rates.select(&:product?).map(&:name_ca)
+  end
+
   test "an activity cannot lose its day" do
     save_settings starts_at: "", ends_at: ""
     assert_response :unprocessable_content
@@ -435,7 +449,7 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     post gestio_activities_path, params: {edition: {title:, language: "ca"}, record: {kind_name:, starts_at: "2028-04-23T11:00", ends_at:}}
   end
 
-  def save_settings(**record)
-    patch gestio_activity_path(@activity), params: {settings_read: @activity.reload.settings_read, path: "castanyada-2126", text_language: "ca", record:}
+  def save_settings(path: "castanyada-2126", **record)
+    patch gestio_activity_path(@activity), params: {settings_read: @activity.reload.settings_read, path:, text_language: "ca", record:}
   end
 end
