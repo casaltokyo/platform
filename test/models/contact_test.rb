@@ -56,6 +56,25 @@ class ContactTest < ActiveSupport::TestCase
     assert_equal [nil, []], [@merce.reload.email_address, @merce.identities.to_a]
   end
 
+  test "the main address of somebody without a name can be cleared while there is another" do
+    jordi = contacts(:jordi)
+    jordi.add_address "jordi@work.example.com"
+    assert jordi.update(email_address: "")
+    assert_equal "jordi@work.example.com", jordi.reload.email_address
+    assert_not Identity.exists?(email_address: "jordi@example.com")
+
+    assert_not jordi.update(email_address: "")
+    assert_equal "jordi@work.example.com", jordi.reload.email_address
+  end
+
+  test "a corrected address does not hide who opened the data of a child" do
+    jordi = contacts(:jordi)
+    AccessRecord.keep [children(:pau)], member: nil, identity: jordi.identity, personal_link: nil, exported: false
+    jordi.update! email_address: "jordi.prova@example.com"
+
+    assert_equal "jordi.prova@example.com", AccessRecord.sole.who
+  end
+
   test "nobody takes the address of somebody else" do
     assert_not @merce.update(email_address: "jordi@example.com")
     assert_equal %i[taken], @merce.errors.map(&:type)

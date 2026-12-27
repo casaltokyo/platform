@@ -16,6 +16,7 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
           element.firstChild.value = token
           options.callback(token)
         }
+        window.beginInteraction = () => options['before-interactive-callback']()
         window.failCheck = () => options['error-callback']('300030')
         return 'widget-1'
       },
@@ -78,6 +79,34 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
       assert_current_path new_photo_refusal_path
       go_back
       assert_field "Correu electrònic"
+      assert_no_selector "form [role=alert]"
+    end
+  end
+
+  test "whoever gets no answer from Cloudflare is told where to write, and an answer that comes late still sends the form" do
+    with_cloudflare do
+      visit root_path
+      assert_selector "form[data-controller=turnstile]"
+      execute_script "document.querySelector('form[data-controller=turnstile]').dataset.turnstilePatienceValue = 300"
+      subscribe_in_box "nova@example.com"
+      assert_selector "form [role=alert]", text: "escriu-nos a info@casal.tokyo"
+      assert_empty SubscriptionRequest.all
+
+      execute_script "window.answer('token')"
+      assert_selector "h1", text: "Mira el correu"
+    end
+  end
+
+  test "whoever is solving the check of Cloudflare is not told that it failed" do
+    with_cloudflare do
+      visit root_path
+      assert_selector "form[data-controller=turnstile]"
+      execute_script "document.querySelector('form[data-controller=turnstile]').dataset.turnstilePatienceValue = 300"
+      fill_in "Correu electrònic", with: "nova@example.com"
+      # In one go, so that the time cannot run out between the two.
+      execute_script "document.querySelector('form[data-controller=turnstile]').requestSubmit(); window.beginInteraction()"
+      sleep 0.6
+      assert_equal 1, evaluate_script("window.asked")
       assert_no_selector "form [role=alert]"
     end
   end

@@ -78,6 +78,15 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a refusal for a contact deleted meanwhile is not found" do
+    sign_in members(:anna)
+    contacts(:roger).destroy!
+    assert_no_difference -> { PhotoRefusal.count } do
+      post gestio_photo_refusals_path, params: {photo_refusal: {contact_id: contacts(:roger).id, name: "Roger Prova", email_address: ""}}
+    end
+    assert_response :not_found
+  end
+
   test "a refusal without a name goes back to the board with what is missing" do
     sign_in members(:anna)
     assert_no_difference -> { PhotoRefusal.count } do

@@ -31,9 +31,6 @@ ja:
         left: 配信を停止しました。今後、ニュースレターは届きません。
         saved: 変更を保存しました。
         text_changed: 個人情報についての説明文が変わりました。内容をご確認のうえ、追加するテーマをもう一度選んでください。停止したテーマは、すでに停止しています。
-    spam_guard:
-      refused: 自動送信ではないことを確認できませんでした。もう一度お試しください。それでも送信できない場合は、info@casal.tokyo までご連絡ください。
-      without_javascript: このフォームの送信には JavaScript が必要です。お使いになれない場合は、info@casal.tokyo までご連絡ください。
     subscription_confirmations:
       create:
         done: 登録しました。「全般のお知らせ」をお送りします。ほかのテーマも選べます。

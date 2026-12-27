@@ -31,9 +31,6 @@ ca:
         left: Fet. No rebràs cap més butlletí del Casal.
         saved: Canvis desats.
         text_changed: Hem canviat el text de privacitat. Llegeix-lo i torna a triar els temes nous que vols rebre. Els que has tret ja estan trets.
-    spam_guard:
-      refused: "No hem pogut comprovar que ho enviï una persona. Torna-ho a provar i, si no funciona, escriu-nos a info@casal.tokyo."
-      without_javascript: "Per enviar aquest formulari cal tenir JavaScript activat. Si no pot ser, escriu-nos a info@casal.tokyo."
     subscription_confirmations:
       create:
         done: Ja està! Rebràs el butlletí general. Si vols, tria també altres temes.
@@ -65,9 +62,6 @@ ca:
       subscriptions:
         destroy:
           done: Apuntat. No rebrà cap més butlletí.
-    incidents:
-      what:
-        turnstile: La comprovació que un formulari l'envia una persona
     parts:
       explanations:
         newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."

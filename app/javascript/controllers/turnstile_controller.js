@@ -25,12 +25,13 @@ function load () {
 // form, and whoever is quicker than the check waits for it.
 export default class extends Controller {
   static targets = ['failure', 'widget']
-  static values = { key: String }
+  static values = { key: String, patience: { type: Number, default: 10000 } }
 
   #answered = false
   #asked = false
   #failed = false
   #held
+  #timer
   #widget
 
   disconnect () {
@@ -59,9 +60,12 @@ export default class extends Controller {
     this.#held = event.submitter
     this.ask()
     this.failureTarget.hidden = !this.#failed
+    this.#stopWaiting()
+    this.#timer = setTimeout(() => this.#fail(), this.patienceValue)
   }
 
   remove () {
+    this.#stopWaiting()
     if (this.#widget) window.turnstile.remove(this.#widget)
     this.#widget = undefined
     this.#held = undefined
@@ -76,6 +80,7 @@ export default class extends Controller {
       size: 'flexible',
       theme: 'light',
       callback: () => this.#answer(),
+      'before-interactive-callback': () => this.#stopWaiting(),
       'error-callback': () => this.#fail(),
       'expired-callback': () => { this.#answered = false },
       'unsupported-callback': () => this.#fail()
@@ -83,12 +88,18 @@ export default class extends Controller {
   }
 
   #answer () {
+    this.#stopWaiting()
     this.#answered = true
     this.#failed = false
     this.failureTarget.hidden = true
     const held = this.#held
     this.#held = undefined
     if (held) this.element.requestSubmit(held)
+  }
+
+  // Where Cloudflare is blocked, a request can hang for minutes without an error.
+  #stopWaiting () {
+    clearTimeout(this.#timer)
   }
 
   // Cloudflare tries again by itself, and then the form that waits is sent.

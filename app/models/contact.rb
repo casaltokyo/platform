@@ -56,8 +56,9 @@ class Contact < ApplicationRecord
 
   def email_address=(address)
     before = identity
-    self.identity = address.presence && Identity.find_or_initialize_by(email_address: address)
-    theirs_already = identity && (identity == before || identity.contact_id == id)
+    # Whoever has another address can still get mail.
+    self.identity = address.present? ? Identity.find_or_initialize_by(email_address: address) : other_identities.min_by(&:created_at)
+    theirs_already = address.present? && (identity == before || identity.contact_id == id)
     @_left = before unless theirs_already
   end
 
@@ -108,6 +109,8 @@ class Contact < ApplicationRecord
       ours, of_the_address = standing.select { it.email_address == identity.email_address }.partition(&:contact_id)
       of_the_address.each { it.copy contact: self } if ours.empty?
       standing.first&.copy contact: nil, email_address: identity.email_address if of_the_address.empty?
+      # Who opened the data of a child is still known when an address is corrected.
+      AccessRecord.where(identity:).update_all identity_id: identity_id
       identity.leave_contact
     end
   end
@@ -118,8 +121,6 @@ class Contact < ApplicationRecord
     identities.reset
     let_go_of left if left && left.contact_id == id
     identities.reset
-    # Whoever has an address can get mail.
-    update! identity: identities.min_by(&:created_at) if identity.nil? && identities.any?
   end
 
   def leave_behind

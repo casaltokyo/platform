@@ -1,0 +1,9 @@
+ca:
+  gestio:
+    incidents:
+      what:
+        turnstile: La comprovació que un formulari l'envia una persona
+  open:
+    spam_guard:
+      refused: "No hem pogut comprovar que ho enviï una persona. Torna-ho a provar i, si no funciona, escriu-nos a info@casal.tokyo."
+      without_javascript: "Per enviar aquest formulari cal tenir JavaScript activat. Si no pot ser, escriu-nos a info@casal.tokyo."
