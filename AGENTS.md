@@ -103,6 +103,13 @@ The private list of names is a file outside the repository, one name per line. I
 - `activity.duplicate(by:, starts_at:)` copies what `Activity::Duplication::COPIED` names. A part adds its association there, and its record defines `copy_to(activity, days:)`.
 - `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February: run `bin/rails holidays:renew` and commit the file.
 
+**Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.
+- `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or an import, call it.
+- What an event shows is decided in `CalendarEvent`. Its identifier is that of the activity without hyphens, and any other event was added by somebody and stays.
+- `CalendarCheckJob` compares them each night. What it had to write is a `CalendarRepair`, which the workspace shows.
+- While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
+- `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold what the lists of the site show, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.
+
 **Expenses.** An `Expense` is one receipt: a `draft` when its photo arrives, then `sent`, then `approved` or `refused`. Only approved ones count.
 - `submit(seen:, **fields)`, `approve(by:, seen:, **fields)`, `refuse(by:, seen:, reason:)`, `correct(by:, seen:, **fields)`, `replace_receipt(arrival, by:, seen:)` and `delete_unsent(seen:)` are the only ways to change one, also from another service. `seen` is the `version` that the person had read: another one by now raises `Expense::Conflict`. Each says false when it was not done, so a button that is pressed twice approves once.
 - A change in one of `Expense::APPROVED_FIELDS`, or another receipt, sends an approved expense back to `sent`.
