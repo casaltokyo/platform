@@ -275,6 +275,9 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     Rails.application.load_tasks unless Rake::Task.task_defined?("db:prepare")
     Rake::Task["db:prepare"].actions.last.call
     carry_out
+    assert_not_includes ids("board"), "festiu20270101"
+    travel 5.minutes
+    carry_out
 
     assert_includes ids("board"), "festiu20270101"
     assert_empty CalendarRepair.all

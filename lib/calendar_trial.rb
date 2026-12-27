@@ -15,7 +15,8 @@ class CalendarTrial
 
   def run
     gateway = GoogleCalendarGateway.current(part: nil)
-    @output.puts "#{@calendar}:"
+    # With the two keys exchanged everything else would work, and the public one get what is of the board.
+    @output.puts "#{@calendar}, which Google calls “#{gateway.title(@calendar)}”:"
     step("read") { gateway.events(@calendar) && true }
     step("a new event appears as it was written") { gateway.write(@calendar, @event, there: false) && shown?(gateway) }
     # As when the answer of the first time was lost.

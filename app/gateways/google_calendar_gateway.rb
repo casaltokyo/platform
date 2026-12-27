@@ -24,6 +24,9 @@ class GoogleCalendarGateway < GoogleGateway
     end
   end
 
+  # The name that its owner gave it.
+  def title(calendar) = ask(Net::HTTP::Get.new(address(calendar, maxResults: 1))).fetch("summary")
+
   # there says whether events gave it. Google remembers the identifier of one that was deleted, or that it
   # wrote without the answer reaching us, and the whole event is then written over that one.
   def write(calendar, event, there:)

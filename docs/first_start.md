@@ -166,7 +166,7 @@ Somebody of the Casal owns both calendars, not the service account: one that bel
 bin/service_key google_service_account=file:~/account.json google_public_calendar_id google_board_calendar_id
 ```
 
-5. Try them, from the same checkout. It writes one invented event in each calendar, changes it, removes it and says each step:
+5. Try them, from the same checkout. It writes one invented event in each calendar, changes it, removes it and says each step. See that "public" has the name that you gave to the public calendar: with the two keys exchanged, everybody would read what is of the board.
 
 ```sh
 bin/rails calendars:try

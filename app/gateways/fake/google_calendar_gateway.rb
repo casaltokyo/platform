@@ -31,7 +31,7 @@ class Fake::GoogleCalendarGateway < GoogleCalendarGateway
     send :"#{method}_event", self.class.calendars[calendar], id, body
   end
 
-  def get_event(events, _id, _body) = {"items" => events.values.reject { it["status"] == "cancelled" }}
+  def get_event(events, _id, _body) = {"summary" => "Calendari inventat", "items" => events.values.reject { it["status"] == "cancelled" }}
 
   def post_event(events, _id, body)
     refuse AlreadyThere, "409 duplicate" if events.key?(body["id"])

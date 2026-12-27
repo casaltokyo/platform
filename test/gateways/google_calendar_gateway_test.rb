@@ -34,6 +34,12 @@ class GoogleCalendarGatewayTest < ActiveSupport::TestCase
     assert_equal [EVENT, CalendarEvent.new(id: "festiu20270101", title: "Festiu", starts: Date.new(2027, 1, 1), ends: Date.new(2027, 1, 2))], google { it.events "public" }
   end
 
+  test "it gives the name of a calendar" do
+    stub_request(:get, EVENTS).with(query: {maxResults: 1}).to_return body: {summary: "Activitats", items: []}.to_json
+
+    assert_equal "Activitats", google { it.title "public" }
+  end
+
   test "a new event is inserted with its identifier" do
     request = stub_request(:post, EVENTS).with(body: EVENT.to_google).to_return body: "{}"
     google { it.write "public", EVENT, there: false }

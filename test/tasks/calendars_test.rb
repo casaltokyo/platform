@@ -8,6 +8,7 @@ class CalendarsTaskTest < ActiveSupport::TestCase
     output = StringIO.new
 
     assert CalendarTrial.run(output:, pause: 0)
+    assert_match(/^public, which Google calls “Calendari inventat”:$/, output.string)
     assert_equal 22, output.string.scan("ok:").size
     assert_equal %w[board public], Fake::GoogleCalendarGateway.calendars.keys.sort
     assert_empty %w[public board].flat_map { Fake::GoogleCalendarGateway.shown it }
@@ -23,6 +24,14 @@ class CalendarsTaskTest < ActiveSupport::TestCase
     assert_empty Fake::GoogleCalendarGateway.shown("public")
   ensure
     Fake::GoogleCalendarGateway.define_method :keep, keep
+  end
+
+  test "the same calendar in both keys is refused" do
+    output = with_keys(google_service_account: "{}", google_public_calendar_id: "a@example.com", google_board_calendar_id: "a@example.com") do
+      capture_io { assert_raises(SystemExit) { Rake::Task["calendars:try"].execute } }
+    end
+
+    assert_includes output.last, "the same calendar"
   end
 
   test "without the keys nothing is asked, and never the stand-in" do

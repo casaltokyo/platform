@@ -2,8 +2,9 @@ Rake::Task["db:prepare"].enhance do
   FirstContent.create
   LegalText.write_missing
   LegacyAddresses.new.write
-  # New holidays, or events that say something else, are no repair of the night.
-  GoogleCalendar.ask
+  # New holidays, or events that say something else, are no repair of the night. The server
+  # of before still works for some minutes, and would write them as it knows them.
+  GoogleCalendar.ask due_at: 5.minutes.from_now
 end
 
 namespace :old_site do
