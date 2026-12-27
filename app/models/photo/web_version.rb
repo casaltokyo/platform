@@ -1,0 +1,57 @@
+# One size of a photo, for visitors. It keeps nothing of what the camera wrote in the file, such as the
+# position, except the colour profile.
+class Photo::WebVersion < ApplicationRecord
+  # The widest each one gets, in pixels. A phone or a good screen needs about twice the width that the
+  # page gives to the picture.
+  WIDTHS = {
+    thumbnail: 400, # Four in a row, in a gallery and in the workspace.
+    medium: 800,    # Three in a row, as the posters, or the width of a phone.
+    large: 1480,    # The column of a post, or the whole page on an ordinary screen.
+    full: 2280      # The whole page on a good screen, and a picture opened by itself.
+  }
+  # What Facebook, X and LINE show next to a link. Not all of them read WebP.
+  SOCIAL = [1200, 630]
+  # A long picture stops here, because WebP ends at 16,383 pixels.
+  MOST_TIMES_AS_TALL = 3
+
+  belongs_to :photo
+  has_one_attached :file, service: PublicFile::STORE, dependent: false
+
+  enum :name, [*WIDTHS.keys, :social].index_with(&:to_s)
+
+  class << self
+    def make_all(photo, path)
+      whole = shrink(path, WIDTHS[:full]).copy_memory
+
+      WIDTHS.each do |name, width|
+        picture = (width < whole.width || whole.height > width * MOST_TIMES_AS_TALL) ? whole.thumbnail_image(width, height: width * MOST_TIMES_AS_TALL, size: :down) : whole
+        keep photo, name, picture, ".webp", picture.webpsave_buffer(Q: 80, keep: :icc)
+        break if picture.equal? whole
+      end
+
+      social = for_social_networks(whole)
+      keep photo, :social, social, ".jpg", social.jpegsave_buffer(Q: 82, keep: :icc, interlace: true)
+    end
+
+    private
+
+    # Upright, and in the colours of a screen when the file has those of a printer.
+    def shrink(path, width) = Vips::Image.thumbnail(path, width, height: width * MOST_TIMES_AS_TALL, size: :down)
+
+    # A wide picture fills the frame. A poster stands whole on white, because a cut would take its text.
+    def for_social_networks(picture)
+      width, height = SOCIAL
+      picture = picture.flatten(background: 255) if picture.has_alpha?
+      return picture.thumbnail_image(width, height:, crop: :centre) if picture.width >= picture.height * 4 / 3.0
+
+      picture.thumbnail_image(width, height:, size: :down).gravity(:centre, width, height, extend: :white)
+    end
+
+    def keep(photo, name, picture, ending, content)
+      create! photo:, name:, width: picture.width, height: picture.height,
+        file: {io: StringIO.new(content), filename: "#{name}#{ending}", content_type: Mime[ending.delete(".")].to_s, identify: false, metadata: {analyzed: true}}
+    end
+  end
+
+  def address = file.url
+end

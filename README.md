@@ -9,7 +9,7 @@ It is a Ruby on Rails application with SQLite. The site is in Catalan and Japane
 
 ## Run it
 
-You need the Ruby of `.ruby-version`, libvips, and Chrome for the browser tests.
+You need the Ruby of `.ruby-version`, libvips with the HEVC decoder of libheif (`libheif-plugin-libde265` in Debian and Ubuntu), and Chrome for the browser tests.
 
 ```sh
 bin/setup   # installs the gems, turns on the git hooks, prepares the database, starts the server

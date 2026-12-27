@@ -1,0 +1,78 @@
+# A picture of an album. The original stays private, and visitors get its web versions, which the row's
+# work makes in the background.
+class Photo < ApplicationRecord
+  # Before Claimable, so that the file is on the disk when the work starts.
+  has_one_attached :original
+
+  include Claimable
+
+  # One that was uploaded meanwhile must not stop the deletion, so the list is read again.
+  before_destroy -> { web_versions.reset }
+
+  belongs_to :album
+  has_many :web_versions, dependent: :destroy
+
+  normalizes :description_ca, :description_ja, with: -> { it.squish.presence }
+
+  validates :description_ca, :description_ja, length: {maximum: 500}
+  validate { errors.add :base, @arrival.refusal if @arrival&.refusal }
+  validates :original, :width, :height, presence: true, unless: -> { @arrival&.refusal }
+
+  # Held back until a member has looked at it. It has no web versions, so nothing public.
+  scope :held, -> { where.not(held_at: nil) }
+  scope :due, -> { pending.where(due_at: ..Time.current, held_at: nil) }
+
+  scope :in_order, -> { order(:id) }
+  scope :with_web_versions, -> { includes(web_versions: {file_attachment: :blob}) }
+
+  # Which photos a member may choose, in every part of the platform. The picker offers these, and
+  # chosen reads back these and no others. A rule about who may appear in a picture goes here.
+  scope :choosable, -> { where(held_at: nil).not_failed }
+
+  class << self
+    # The photos behind the identifiers that the picker gives back, in the same order.
+    def chosen(ids) = choosable.in_order_of(:id, Array(ids))
+
+    # The jobs of the others are waiting for their turn behind the one that is being worked on.
+    def carry_out_unfinished
+      super if in_progress.where(claimed_at: Claimable::ABANDONED_AFTER.ago..).none?
+    end
+  end
+
+  # Takes an uploaded file. A file that is refused leaves the reason in the errors.
+  def picture=(upload)
+    @arrival = Arrival.new(upload.path, upload.original_filename)
+    return if @arrival.refusal
+
+    assign_attributes width: @arrival.width, height: @arrival.height
+    self.original = {io: File.open(upload.path, "rb"), filename: upload.original_filename, content_type: @arrival.content_type,
+                     identify: false, metadata: {analyzed: true}}
+  end
+
+  def carry_out_later = PhotoProcessingJob.perform_later(self)
+
+  def release
+    update! held_at: nil
+    carry_out_later
+  end
+
+  def waiting? = pending? || in_progress?
+
+  def description(locale = I18n.locale) = {ca: description_ca, ja: description_ja}[locale]
+
+  # The address of one size: thumbnail, medium, large, full or social. A small original has only the
+  # sizes up to its own, and then the largest of those answers. Nil until the sizes are made.
+  def address(size)
+    version = web_versions.find { it.name == size.to_s }
+    version ||= web_versions.reject(&:social?).max_by(&:width) unless size.to_sym == :social
+    version&.address
+  end
+
+  private
+
+  # Anew each time: an earlier try may have stopped halfway.
+  def work
+    web_versions.destroy_all
+    original.open { WebVersion.make_all self, it.path }
+  end
+end

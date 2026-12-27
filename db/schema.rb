@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -56,6 +56,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
     t.string "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "albums", id: :string, force: :cascade do |t|
+    t.string "name", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "board_notices", id: :string, force: :cascade do |t|
@@ -173,6 +180,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
     t.index ["subject_type", "subject_id"], name: "index_personal_links_on_subject"
   end
 
+  create_table "photo_web_versions", id: :string, force: :cascade do |t|
+    t.string "photo_id", null: false
+    t.string "name", null: false
+    t.integer "width", null: false
+    t.integer "height", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["photo_id", "name"], name: "index_photo_web_versions_on_photo_id_and_name", unique: true
+  end
+
+  create_table "photos", id: :string, force: :cascade do |t|
+    t.string "album_id", null: false
+    t.string "description_ca"
+    t.string "description_ja"
+    t.integer "width", null: false
+    t.integer "height", null: false
+    t.datetime "held_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["album_id"], name: "index_photos_on_album_id"
+    t.index ["state", "due_at"], name: "index_photos_on_state_and_due_at"
+  end
+
+  create_table "public_files", id: :string, force: :cascade do |t|
+    t.string "key", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_public_files_on_key", unique: true
+    t.index ["state", "due_at"], name: "index_public_files_on_state_and_due_at"
+  end
+
   create_table "sessions", id: :string, force: :cascade do |t|
     t.string "identity_id", null: false
     t.string "opened_by", null: false
@@ -205,5 +252,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
+  add_foreign_key "photo_web_versions", "photos"
+  add_foreign_key "photos", "albums"
   add_foreign_key "sessions", "identities"
 end
