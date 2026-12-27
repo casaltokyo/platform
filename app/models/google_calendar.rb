@@ -37,7 +37,7 @@ class GoogleCalendar < ApplicationRecord
   def label = I18n.t(name, scope: "gestio.calendars.names", locale: :ca)
 
   def finish!(**)
-    super(state: Arel.sql("CASE WHEN due_at > claimed_at THEN 'pending' ELSE 'done' END"), attempts: 0, written_at: claimed_at, **)
+    super(state: Arel.sql("CASE WHEN due_at > claimed_at THEN 'pending' ELSE 'done' END"), attempts: 0, written_at:, **)
   end
 
   # What somebody changed while it was at work would wait for the night if the row stayed as failed.
@@ -59,6 +59,7 @@ class GoogleCalendar < ApplicationRecord
       # Also what was done before an error: the next try no longer finds it.
       repairs.create! repaired: written if written.any? && check_asked_at
     end
+    self.written_at = claimed_at
   end
 
   # From now on a difference is a change of ours. One that was asked for meanwhile is still to be done.

@@ -341,10 +341,12 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     carry_out
     assert_empty google.sent
     assert_empty Incident.all
+    assert_equal [["done", nil]], GoogleCalendar.distinct.pluck(:state, :written_at)
 
     Part[:calendars].switch_on
     carry_out
     assert_equal 3, ids("public").size
+    assert_equal 2, GoogleCalendar.where.not(written_at: nil).count
     assert_empty CalendarRepair.all
   end
 
