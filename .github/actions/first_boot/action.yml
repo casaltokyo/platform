@@ -1,11 +1,12 @@
 name: First boot
 description: >-
-  Creates the database when there never was one, starts its copies and then the application. It can run
-  again after a failure. The rehearsal runs these same steps against an invented server.
+  Creates the database when there never was one, or restores it, starts its copies and then the
+  application. It can run again after a failure. The rehearsal runs these same steps against an
+  invented server.
 
 inputs:
-  new_database:
-    description: "true when this application has never had a database"
+  no_database:
+    description: "What to do when the server has no database: stop, create or restore"
     required: true
 
 runs:
@@ -15,10 +16,10 @@ runs:
       shell: bash
       run: bundle exec kamal build deliver
 
-    - name: Create the database, unless it exists or has copies
+    - name: Create or restore the database, unless it exists
       shell: bash
       env:
-        NEW_DATABASE: ${{ inputs.new_database }}
+        NO_DATABASE: ${{ inputs.no_database }}
       run: |
         image="localhost:$REGISTRY_PORT/casal:$(git rev-parse HEAD)"
         database=/rails/storage/production.sqlite3
@@ -31,21 +32,45 @@ runs:
           exit 0
         fi
 
+        litestream() {
+          ruby -pe '$_.gsub!(/\$\{(\w+)\}/) { ENV.fetch($1) }' config/litestream.yml |
+            ssh server docker run --rm --interactive --user 0:0 \
+              --volume casal_storage:/rails/storage \
+              --volume "$LITESTREAM_SSH_KEY_HOST_PATH:/etc/litestream/sftp_key:ro" \
+              "$(grep --only-matching 'litestream/litestream@sha256:[0-9a-f]*' config/deploy.yml)" "$@"
+        }
+
         # Litestream prints one line of titles, and one line for each file of the copies.
-        litestream=$(grep --only-matching 'litestream/litestream@sha256:[0-9a-f]*' config/deploy.yml)
-        copies=$(ruby -pe '$_.gsub!(/\$\{(\w+)\}/) { ENV.fetch($1) }' config/litestream.yml |
-          ssh server docker run --rm --interactive --user 0:0 \
-            --volume "$LITESTREAM_SSH_KEY_HOST_PATH:/etc/litestream/sftp_key:ro" \
-            "$litestream" ltx -level all -config - "$database")
+        copies=$(litestream ltx -level all -config - "$database")
+        if [[ "$copies" == level*$'\n'* && "$NO_DATABASE" = "restore" ]]; then
+          # Under another name until it is whole and belongs to the application, so that a restore that
+          # was cut never counts as the database. What is left of the old one is kept.
+          litestream restore -force -integrity-check quick -o /rails/storage/restored.sqlite3 -config - "$database"
+          ssh server docker run --rm --interactive --user 0:0 --volume casal_storage:/rails/storage "$image" bash -s <<'END'
+        set -e
+        shopt -s nullglob
+        cd /rails/storage
+        chown 1000:1000 restored.sqlite3
+        left=(production.sqlite3* .production.sqlite3*)
+        if [ "${#left[@]}" -gt 0 ]; then
+          before="before-$(date +%s)"
+          mkdir "$before"
+          mv "${left[@]}" "$before"
+        fi
+        mv restored.sqlite3 production.sqlite3
+        END
+          echo "::notice::The database was restored from its copies."
+          exit 0
+        fi
         if [[ "$copies" != level* || "$copies" == *$'\n'* ]]; then
-          echo "::error::There is no database, but there may be copies of one. Restore them first."
+          echo "::error::There is no database, but there may be copies of one. Nothing was done. Choose restore."
           echo "$copies"
           exit 1
         fi
 
         # The list is also empty when the folder of the copies is missing or its disk is away.
-        if [ "$NEW_DATABASE" != "true" ]; then
-          echo "::error::There is no database. Restore it, or tick the box if there never was one."
+        if [ "$NO_DATABASE" != "create" ]; then
+          echo "::error::There is no database and there are no copies. Choose create if there never was one."
           exit 1
         fi
 

@@ -127,7 +127,7 @@ class DeployTest < ActiveSupport::TestCase
     rehearsal, told = %w[.github/workflows/rehearsal.yml docs/first_start.md].map { Rails.root.join(it).read }
     commands = told[/^## 4\..*?(?=^## )/m].scan(/^bin\/kamal .*/)
 
-    assert_equal 6, commands.size
+    assert_equal 3, commands.size
     commands.each { assert_includes rehearsal, it }
   end
 

@@ -1,15 +1,14 @@
 name: First boot
 
-# Creates the database on a new server and starts the application there. If the server has a
-# database already, it only deploys. If it has none but copies exist, it stops: they have to be
-# restored, and an empty database would take their place.
+# Starts the application on a server that has none. If there is a database already, it only deploys.
 on:
   workflow_dispatch:
     inputs:
-      new_database:
-        description: This application has never had a database. Create it.
-        type: boolean
-        default: false
+      no_database:
+        description: If the server has no database (create only if there never was one)
+        type: choice
+        options: [stop, create, restore]
+        default: stop
 
 permissions:
   contents: read
@@ -78,4 +77,4 @@ jobs:
       - name: Start the application for the first time
         uses: ./.github/actions/first_boot
         with:
-          new_database: ${{ inputs.new_database }}
+          no_database: ${{ inputs.no_database }}

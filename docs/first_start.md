@@ -41,7 +41,7 @@ It prints names and never values. Keep the file where you keep passwords: the co
 
 ## 2. Start
 
-1. In GitHub: Actions, "First boot", "Run workflow", on `main`. Tick "This application has never had a database".
+1. In GitHub: Actions, "First boot", "Run workflow", on `main`. For "If the server has no database", choose `create`.
 2. It takes 5 to 10 minutes. It ends with "The database has a copy."
 3. Open the site's address with `/entra` at the end. The form for signing in answers. The home page says "not found" until the board switches the public site on.
 
@@ -73,20 +73,17 @@ Do this before the platform has anything that matters, and before the automatic 
 bin/deploy_settings ~/casal-deploy.txt -- bash
 ```
 
-In that shell, which has the values:
+In that shell, which has the values, stop everything and put the database aside:
 
 ```sh
 bin/kamal app stop
 bin/kamal accessory stop litestream
-bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash \$(docker image ls --quiet localhost:$REGISTRY_PORT/casal | head --lines 1) -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
-bin/kamal accessory upload litestream
-bin/kamal accessory exec litestream "restore -config /etc/litestream.yml /rails/storage/production.sqlite3"
-bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint chown \$(docker image ls --quiet localhost:$REGISTRY_PORT/casal | head --lines 1) 1000:1000 /rails/storage/production.sqlite3"
+bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
 ```
 
-Then run "First boot" again without the tick. The member is there: `Member.count` in the console. Delete `/rails/storage/before` only then.
+Then run "First boot" and choose `restore`. The member is there: `Member.count` in the console. Delete `/rails/storage/before` only then.
 
-**When the server itself is lost:** run "First boot" on the new one without the tick. It is refused, and leaves the image there. Then run the last three commands, and "First boot" again without the tick.
+**When the server itself is lost:** run "First boot" with `restore` on the new one. Nothing else is needed.
 
 The job queue starts empty after a restore. What must happen is in the main database, and is taken up from there within a minute.
 
@@ -101,8 +98,8 @@ Everything can be run again. A step that was done is not done twice, and an exis
 | `HostKeyMismatch` or `Host key verification failed` | The server has another key than `DEPLOY_HOST_KEY` | Compare with the server itself, not over the network. Do not go on until they agree |
 | `AuthenticationFailed` or `Permission denied (publickey)` | `deploy` does not know the key | Put its public half on the server |
 | `Timed out waiting for port forwarding` | `REGISTRY_PORT` is taken on the server | Choose another |
-| `There is no database. Restore it, or tick the box…` | The box was not ticked | Tick it only if there never was a database. An empty list can also mean that the disk of the copies is away |
-| `There may be copies of one. Restore them first` | There were data | Restore, as above. Never delete the copies to get further |
+| `There is no database and there are no copies…` | `stop` or `restore` was chosen, and the list of copies is empty | Choose `create` only if there never was a database. An empty list can also mean that the disk of the copies is away |
+| `There is no database, but there may be copies of one…` | There were data | Choose `restore`. Never delete the copies to get further. If the lines below it are no list of copies, solve that first |
 | An error of Litestream before that line | The machine of the copies did not answer, or refused the login | Correct it. No database was created |
 | `kamal-proxy version … is too old` | The proxy of the server is older than Kamal wants | Whoever keeps the server updates it. That stops every site there for some seconds |
 | `Deploy lock already in place` | A run was cut halfway | When no other run is going: `bin/deploy_settings FILE -- bin/kamal lock release` |

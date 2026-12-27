@@ -5,7 +5,7 @@ require "open3"
 
 # Runs the step that creates the database, with a stand-in for the server that says what it holds.
 class FirstBootTest < ActiveSupport::TestCase
-  STEP = "Create the database, unless it exists or has copies"
+  STEP = "Create or restore the database, unless it exists"
   TITLES = "level  min_txid  max_txid"
   # As GitHub runs `shell: bash`.
   SHELL = %w[bash --noprofile --norc -eo pipefail -c]
@@ -18,25 +18,42 @@ class FirstBootTest < ActiveSupport::TestCase
   end
 
   test "the first database is created" do
-    output, status, commands = create_database(tables: "0", copies: TITLES, new_database: true)
+    output, status, commands = create_database(tables: "0", copies: TITLES, no_database: "create")
 
     assert_predicate status, :success?, output
     assert_includes commands, "db:prepare"
   end
 
   test "a missing database that has copies is not replaced by an empty one" do
-    output, status, commands = create_database(tables: "0", copies: "#{TITLES}\n0  1  1", new_database: true)
+    output, status, commands = create_database(tables: "0", copies: "#{TITLES}\n0  1  1", no_database: "create")
 
     assert_equal 1, status.exitstatus
-    assert_includes output, "Restore them first"
+    assert_includes output, "Choose restore"
     assert_not_includes commands, "db:prepare"
+  end
+
+  test "a missing database is restored from its copies" do
+    output, status, commands = create_database(tables: "0", copies: "#{TITLES}\n0  1  1", no_database: "restore")
+
+    assert_predicate status, :success?, output
+    assert_match(/restore .*-o \/rails\/storage\/restored\.sqlite3.*bash -s$/m, commands)
+    assert_not_includes commands, "db:prepare"
+  end
+
+  test "a restore without a list of copies does nothing" do
+    [TITLES, "no such folder\nat all"].each do |copies|
+      _, status, commands = create_database(tables: "0", copies:, no_database: "restore")
+
+      assert_equal 1, status.exitstatus
+      assert_no_match(/restored|db:prepare/, commands)
+    end
   end
 
   test "without copies, a person says that there never was a database" do
     output, status, commands = create_database(tables: "0", copies: TITLES)
 
     assert_equal 1, status.exitstatus
-    assert_includes output, "tick the box"
+    assert_includes output, "Choose create if there never was one"
     assert_not_includes commands, "db:prepare"
   end
 
@@ -78,7 +95,7 @@ class FirstBootTest < ActiveSupport::TestCase
 
   test "an answer that is not an empty list of copies creates nothing" do
     [" ", "no such folder"].each do |copies|
-      _, status, commands = create_database(tables: "0", copies:, new_database: true)
+      _, status, commands = create_database(tables: "0", copies:, no_database: "create")
 
       assert_equal 1, status.exitstatus
       assert_not_includes commands, "db:prepare"
@@ -87,7 +104,7 @@ class FirstBootTest < ActiveSupport::TestCase
 
   test "a server that does not answer creates nothing" do
     [{tables: ""}, {tables: "0", copies: ""}].each do |answers|
-      _, status, commands = create_database(**answers, new_database: true)
+      _, status, commands = create_database(**answers, no_database: "create")
 
       assert_not_predicate status, :success?
       assert_not_includes commands, "db:prepare"
@@ -102,7 +119,7 @@ class FirstBootTest < ActiveSupport::TestCase
   end
 
   # An empty answer stands for a command that failed.
-  def create_database(tables:, copies: "", new_database: false)
+  def create_database(tables:, copies: "", no_database: "stop")
     Dir.mktmpdir do |folder|
       log = File.join(folder, "log")
       File.write File.join(folder, "ssh"), <<~BASH, perm: 0o755
@@ -115,7 +132,7 @@ class FirstBootTest < ActiveSupport::TestCase
         esac
         [ -n "$answer" ] && echo "$answer"
       BASH
-      output, status = Open3.capture2e(settings.merge("NEW_DATABASE" => new_database.to_s, "PATH" => "#{folder}:#{ENV["PATH"]}"), *SHELL, script(STEP), chdir: Rails.root.to_s)
+      output, status = Open3.capture2e(settings.merge("NO_DATABASE" => no_database, "PATH" => "#{folder}:#{ENV["PATH"]}"), *SHELL, script(STEP), chdir: Rails.root.to_s)
       [output, status, File.read(log)]
     end
   end
