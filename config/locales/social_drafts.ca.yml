@@ -9,7 +9,7 @@ ca:
       above_texts:
         social_post: Textos i imatges per a les xarxes
       refusals:
-        photos_out: "No es pot esborrar mentre una foto seva sigui en una xarxa social. Esborra-la d'allà i digues-ho a «Xarxes socials», o anul·la l'activitat."
+        photos_out: "No es pot esborrar mentre una foto seva sigui en una xarxa social. Esborra-la d'allà i digues-ho a «Textos i imatges per a les xarxes», o anul·la l'activitat."
       social_posts:
         show:
           title: "Xarxes: %{name}"
@@ -79,7 +79,7 @@ ca:
           other: "Sobren %{count} caràcters: n'hi caben %{longest}."
       mark_posted: Ja l'he publicat
       name: "%{network} en %{language}"
-      not_posted: No s'ha publicat, ha estat un error
+      not_posted: No està publicat
       not_translated: "L'activitat encara no té el text publicat en %{language}. Aquí hi ha el títol de l'altre idioma: canvia'l o publica primer la traducció."
       outdated: "L'activitat ha canviat després d'aquest text. Mira que la data, el lloc i els preus encara siguin els bons."
       posted: "Publicat per %{name}, %{time}"

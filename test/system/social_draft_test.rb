@@ -92,6 +92,10 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
     execute_script "document.dispatchEvent(new Event('visibilitychange'))"
     within("#instagram") { assert_no_button "Desa o comparteix la imatge" }
     assert_link "Baixa la imatge", minimum: 1
+
+    PhotoRefusal.delete_all
+    execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+    within("#instagram") { assert_button "Desa o comparteix la imatge" }
   end
 
   test "the assistant writes a proposal while the page waits, and it goes into the text with one click" do

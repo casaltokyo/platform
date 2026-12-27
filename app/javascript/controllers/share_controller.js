@@ -26,11 +26,11 @@ export default class extends Controller {
 
   // A page stays open for days on a phone, and somebody can refuse meanwhile.
   refresh () {
-    if (document.hidden || !this.#file) return
+    if (document.hidden || !this.#observer) return
 
     this.buttonTarget.hidden = true
     this.#file = null
-    this.#fetch()
+    this.#observer.observe(this.element)
   }
 
   // Closing the window of the phone without choosing anything is no error.
