@@ -1,0 +1,101 @@
+require "test_helper"
+require "rake"
+
+class EdgeTaskTest < ActiveSupport::TestCase
+  ZONE = "https://api.cloudflare.com/client/v4/zones/zone"
+  HOST = "casal.example.com"
+
+  setup do
+    Rails.application.load_tasks unless Rake::Task.task_defined?("edge:apply")
+    Rails.configuration.x.site_hosts = [HOST]
+  end
+
+  teardown { Rails.configuration.x.site_hosts = [] }
+
+  test "apply sends every setting, and the rules name the site's hosts" do
+    stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
+    output = on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" }
+
+    assert_equal "Sent 10 settings to Cloudflare.\n", output
+    assert_requested :patch, "#{ZONE}/settings/browser_cache_ttl", body: {value: 0}
+    assert_requested :put, "#{ZONE}/bot_management", body: {fight_mode: false}
+    assert_requested(:put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint") do |request|
+      store, never = JSON.parse(request.body).fetch("rules")
+      assert_equal "(http.host in {\"#{HOST}\"})", store["expression"]
+      assert_equal "bypass_by_default", store.dig("action_parameters", "edge_ttl", "mode")
+      assert_includes never["expression"], "/gestio"
+      assert_equal false, never.dig("action_parameters", "cache")
+    end
+  end
+
+  test "apply without keys sends nothing and names them" do
+    output = on_the_server { run_task "edge:apply" }
+
+    assert_equal "Nothing sent to Cloudflare. Missing keys: cloudflare_api_token, cloudflare_zone_id\n", output
+  end
+
+  test "purge asks for the whole site" do
+    run_task "edge:purge"
+
+    assert_equal ["site"], EdgePurge.pluck(:tag)
+  end
+
+  test "every deploy applies the settings and purges the site" do
+    assert_match(/^kamal app exec .*edge:apply edge:purge"$/, Rails.root.join(".kamal/hooks/post-deploy").read)
+  end
+
+  test "verify is content when public pages are stored and the others are not" do
+    answer "/", hit
+    answer "/gestio", private_page
+
+    assert_empty problems
+  end
+
+  test "verify gives a page that was just purged another chance" do
+    stub_request(:get, "https://#{HOST}/").to_return({headers: hit.merge("CF-Cache-Status" => "MISS")}, {headers: hit})
+    answer "/gestio", private_page
+
+    assert_empty problems
+  end
+
+  test "verify names each address that is wrong, and why" do
+    {
+      ["/", hit.merge("CF-Cache-Status" => "BYPASS")] => "is not stored",
+      ["/", hit.merge("Set-Cookie" => "a=1")] => "sets a cookie",
+      ["/", hit.merge("Cache-Control" => "public, max-age=14400")] => "browsers may keep it",
+      ["/gestio", private_page.merge("CF-Cache-Status" => "HIT")] => "is stored",
+      ["/gestio", {}] => "does not forbid storing it"
+    }.each do |(path, headers), problem|
+      answer "/", hit
+      answer "/gestio", private_page
+      answer path, headers
+
+      assert_match(/\A#{HOST}#{path}: #{problem}/, problems.sole)
+    end
+  end
+
+  test "verify does not take a list without public pages for a success" do
+    assert_raises(RuntimeError) { EdgeCheck.new(HOST, pause: 0).problems [] }
+  end
+
+  test "verify has nothing to look at while the public site is off" do
+    Part[:public_site].switch_off
+
+    assert_equal "The public site is off, so nothing is stored.\n", run_task("edge:verify")
+  end
+
+  private
+
+  def run_task(name)
+    capture_io { Rake::Task[name].execute }.first
+  end
+
+  def problems
+    addresses = [["/", "public/home"], ["/gestio", "gestio/parts"]].map { |path, controller| SiteAddresses::Address.new(path:, controller:) }
+    EdgeCheck.new(HOST, pause: 0).problems addresses
+  end
+
+  def answer(path, headers) = stub_request(:get, "https://#{HOST}#{path}").to_return(headers:)
+  def hit = {"Cache-Control" => "max-age=0, public, s-maxage=86400", "CF-Cache-Status" => "HIT"}
+  def private_page = {"Cache-Control" => "no-store", "CF-Cache-Status" => "BYPASS"}
+end

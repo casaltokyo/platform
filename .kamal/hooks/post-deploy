@@ -7,3 +7,6 @@ set -eu
 kamal accessory stop prometheus-exporter
 kamal accessory remove_container prometheus-exporter
 kamal accessory boot prometheus-exporter
+
+# The stored pages name the styles and scripts of the version before.
+kamal app exec --primary --reuse "bin/rails edge:apply edge:purge"

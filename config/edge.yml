@@ -1,0 +1,49 @@
+# What Cloudflare has to know about the zone. `bin/rails edge:apply` sends it on each deploy, so a
+# rule or one of these settings changed by hand there is lost.
+<% site = "http.host in {#{Rails.configuration.x.site_hosts.map(&:to_json).join " "}}" %>
+shared:
+  changes:
+    # The application says how long. Cloudflare's own 4 hours would keep old pages in browsers.
+    - path: settings/browser_cache_ttl
+      body: { value: 0 }
+    # They would change the pages, or show old ones.
+    - path: settings/always_online
+      body: { value: "off" }
+    - path: settings/email_obfuscation
+      body: { value: "off" }
+    - path: settings/rocket_loader
+      body: { value: "off" }
+    # The application limits by the visitor's true address.
+    - path: settings/pseudo_ipv4
+      body: { value: "off" }
+    # A copy in one city serves the others.
+    - path: argo/tiered_caching
+      body: { value: "on" }
+    - path: cache/tiered_cache_smart_topology_enable
+      body: { value: "on" }
+    # It challenges the browsers inside LINE and Instagram, and the button of a form then does nothing.
+    - path: bot_management
+      method: PUT
+      body: { fight_mode: false }
+    # Counts visits without cookies.
+    - path: settings/rum
+      body: { value: "on" }
+
+    # This replaces all the cache rules of the zone. When two match, the last one wins.
+    - path: rulesets/phases/http_request_cache_settings/entrypoint
+      method: PUT
+      body:
+        rules:
+          - description: Store what the application marks as public
+            expression: <%= "(#{site})".to_json %>
+            action: set_cache_settings
+            action_parameters:
+              cache: true
+              edge_ttl: { mode: bypass_by_default }
+              browser_ttl: { mode: respect_origin }
+              cache_key: { cache_deception_armor: true, ignore_query_strings_order: true }
+          - description: Never store the workspace
+            expression: <%= "(#{site} and (http.request.uri.path eq \"/gestio\" or starts_with(http.request.uri.path, \"/gestio/\")))".to_json %>
+            action: set_cache_settings
+            action_parameters:
+              cache: false
