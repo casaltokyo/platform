@@ -45,7 +45,15 @@ class ApplicationMailerTest < ActiveSupport::TestCase
 
     assert_empty Fake::PostmarkGateway.sent
     assert_performed_jobs 1
-    assert_includes Incident.unsolved.sole.reason, "o…@example.org"
+    assert_includes Incident.unsolved.sole.reason, "…@example.org"
+  end
+
+  test "a message that Postmark cannot take now is tried five times and leaves one incident" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Unavailable.new("503")
+    perform_enqueued_jobs { SingleMailer.hello("anna@example.com").deliver_later }
+
+    assert_performed_jobs 5
+    assert_equal ["503", 1], Incident.sole.then { [it.reason, it.times] }
   end
 
   test "the log names no address" do

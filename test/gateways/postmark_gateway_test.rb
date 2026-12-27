@@ -15,7 +15,7 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
     assert_equal 2, Fake::PostmarkGateway.sent.size
 
     error = assert_raises(ApplicationGateway::Refused) { deliver to: "other@example.org" }
-    assert_includes error.message, "o…@example.org"
+    assert_includes error.message, "…@example.org"
     assert_not_includes error.message, "other"
     assert_equal 2, Fake::PostmarkGateway.sent.size
   end
@@ -70,10 +70,10 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
 
   test "Postmark's refusals are told apart from what may work later" do
     on_the_server postmark_api_token: "token" do
-      [[401, 10], [422, 406]].each do |status, code|
-        answer status, ErrorCode: code, Message: "Inactive: anna@example.com"
+      {[401, 10] => "InvalidApiKeyError 401", [422, 300] => "InvalidEmailRequestError 300"}.each do |(status, code), name|
+        answer status, ErrorCode: code, Message: "Invalid 'To' address: Anna Prova <anna@example.com>."
         error = assert_raises(ApplicationGateway::Refused) { deliver to: "anna@example.com" }
-        assert_equal "Postmark: Inactive: a…@example.com", error.message
+        assert_equal "Postmark: #{name}", error.message
       end
       [429, 500, 503].each do |status|
         answer status, Message: "Later"

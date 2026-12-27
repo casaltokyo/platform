@@ -59,7 +59,7 @@ class GestioTest < ActionDispatch::IntegrationTest
     get gestio_incidents_path
     assert_select "##{ActionView::RecordIdentifier.dom_id incident}" do
       assert_select "h2", "Un correu que no ha sortit"
-      assert_select "p", /o…@example.org/
+      assert_select "p", /…@example.org/
     end
 
     Rails.configuration.x.mail_allow_list.push "other@example.org"

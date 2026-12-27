@@ -40,13 +40,19 @@ class Incident < ApplicationRecord
     self.class.unsolved.not_being_retried.exists?(id) && (job.present? || record.present? && record.retryable?)
   end
 
-  # The incident closes when the new try works. One UPDATE takes the retry, so two clicks start one.
+  # Says whether a new try started. The incident closes when it works.
   def try_again
-    return if self.class.unsolved.not_being_retried.where(id:).update_all(retried_at: Time.current).zero?
-    return record.try_again unless job
-
-    ActiveJob::Base.deserialize(job.merge("executions" => 0, "exception_executions" => {}, "scheduled_at" => nil)).enqueue
+    transaction do
+      take_retry && (job ? retried_job.enqueue : record&.try_again) || raise(ActiveRecord::Rollback)
+    end
   end
 
   def label = I18n.t(kind, scope: "gestio.incidents.what", locale: :ca)
+
+  private
+
+  # One UPDATE, so two clicks start one try.
+  def take_retry = self.class.unsolved.not_being_retried.where(id:).update_all(retried_at: Time.current) == 1
+
+  def retried_job = ActiveJob::Base.deserialize(job.merge("executions" => 0, "exception_executions" => {}, "scheduled_at" => nil))
 end

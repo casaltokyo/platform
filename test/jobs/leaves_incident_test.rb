@@ -123,6 +123,16 @@ class LeavesIncidentTest < ActiveJob::TestCase
     Rails.logger = before
   end
 
+  test "a retry that could not be put in the queue can be asked for again" do
+    CalendarJob.failure = ApplicationGateway::Refused.new("no")
+    perform_enqueued_jobs { CalendarJob.perform_later "2027-03-14" }
+    incident = Incident.sole
+    incident.define_singleton_method(:retried_job) { raise ActiveRecord::StatementTimeout }
+
+    assert_raises(ActiveRecord::StatementTimeout) { incident.try_again }
+    assert_predicate Incident.sole, :retryable?
+  end
+
   test "the log of a job that fails names the error without its message" do
     CalendarJob.failure = ArgumentError.new("anna@example.com")
     log = StringIO.new

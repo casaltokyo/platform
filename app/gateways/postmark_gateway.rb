@@ -4,7 +4,7 @@ class PostmarkGateway < ApplicationGateway
   # Returns Postmark's number for the message.
   def deliver(mail)
     strangers = open_to_everybody? ? [] : mail.destinations.reject { allowed? it }
-    raise Refused.because(:not_on_allow_list, addresses: hide(strangers.join(", "))) if strangers.any?
+    raise Refused.because(:not_on_allow_list, addresses: strangers.map { "…#{it[/@[^@]*\z/]}" }.join(", ")) if strangers.any?
 
     mail.track_opens = false
     mail.track_links = :none
@@ -17,15 +17,17 @@ class PostmarkGateway < ApplicationGateway
     client = Postmark::ApiClient.new(ServiceKeys[:postmark_api_token], http_open_timeout: 10, http_read_timeout: 60)
     client.deliver_message(mail)[:message_id]
   rescue Postmark::Error => error
-    raise (later?(error) ? Unavailable : Refused).new("Postmark: #{hide error.message}")
+    raise (later?(error) ? Unavailable : Refused).new("Postmark: #{name_of error}")
   rescue *NETWORK_ERRORS => error
     raise Unavailable, "Postmark: #{error.class}"
   end
 
   def later?(error) = error.retry? || (error.try(:status_code) == 429)
 
-  # The message of an error reaches the log. The first letter and the domain are enough for the board.
-  def hide(text) = text.gsub(/([^\s@,:<"])[^\s@,:<"]*@/, '\1…@')
+  # Postmark's own message quotes the addresses, and this one reaches the log.
+  def name_of(error)
+    [error.class.name.demodulize, error.try(:error_code) || error.try(:status_code)].compact.join(" ")
+  end
 
   def open_to_everybody? = Rails.configuration.x.live_services && Part.on?(:public_site)
 

@@ -78,6 +78,29 @@ class WebhookEventTest < ActiveJob::TestCase
     assert_equal events.last(1), WebhookEvent.claim(limit: 2)
   end
 
+  test "a row deleted while others are claimed does not hold them back" do
+    first, second = receive("message-1"), receive("message-2")
+    second.class.where(id: second.id).delete_all
+
+    assert_equal [true, false], [first, second].map(&:claim)
+  end
+
+  test "a model whose rows cannot be read does not stop the others, and its error is told" do
+    event = receive
+    clear_enqueued_jobs
+    Batch.define_singleton_method(:give_up_abandoned) { raise ActiveRecord::StatementTimeout }
+
+    [Batch, WebhookEvent].permutation.each do |models|
+      ApplicationRecord.define_singleton_method(:descendants) { models }
+      assert_enqueued_with(job: CarryOutJob, args: [event]) do
+        assert_raises(ActiveRecord::StatementTimeout) { UnfinishedWorkJob.new.perform }
+      end
+    end
+  ensure
+    ApplicationRecord.singleton_class.remove_method :descendants
+    Batch.singleton_class.remove_method :give_up_abandoned
+  end
+
   test "a model that sends its rows together does not send them one by one" do
     Batch.requests = []
     %w[1 2].each { Batch.create! outside_id: it }
@@ -187,8 +210,9 @@ class WebhookEventTest < ActiveJob::TestCase
   test "a retry that arrives when the content has just gone starts nothing" do
     event = fail_for_good
     WebhookEvent.update_all payload: nil
-    event.try_again
 
+    assert_not Incident.sole.try_again
+    assert_nil Incident.sole.retried_at
     assert_predicate event.reload, :failed?
   end
 

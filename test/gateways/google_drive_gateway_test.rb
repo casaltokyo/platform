@@ -99,6 +99,15 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "an answer that says no reason is still told apart by its status" do
+    ["<html>", "[]", "null", {error: {errors: [{domain: "global"}]}}.to_json].each do |body|
+      {403 => ApplicationGateway::Refused, 503 => ApplicationGateway::Unavailable}.each do |status, expected|
+        stub_request(:get, ANY_FILE).to_return(status:, body:)
+        assert_match(/\Awww.googleapis.com: #{status}/, assert_raises(expected) { drive { it.list folder: "f" } }.message)
+      end
+    end
+  end
+
   test "a key that Google does not accept is refused with Google's reason" do
     stub_request(:post, "https://oauth2.googleapis.com/token").to_return status: 400, body: {error: "invalid_grant", error_description: "Invalid JWT Signature."}.to_json
 

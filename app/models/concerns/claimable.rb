@@ -59,7 +59,7 @@ module Claimable
   def claim
     now = Time.current
     taken = transaction do
-      self.class.unfinished.where(id:).update_all(["state = 'in_progress', claimed_at = ?, attempts = attempts + 1, updated_at = ?", now, now]).tap { reload }
+      self.class.unfinished.where(id:).update_all(["state = 'in_progress', claimed_at = ?, attempts = attempts + 1, updated_at = ?", now, now]).tap { reload if it == 1 }
     end
     return false unless taken == 1
     return true if attempts <= ATTEMPTS
@@ -92,9 +92,11 @@ module Claimable
 
   def retryable? = self.class.retryable.exists?(id)
 
+  # Says whether there was something to start.
   def try_again
-    restarted = self.class.retryable.where(id:).update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
-    reload.carry_out_later if restarted == 1
+    restarted = self.class.retryable.where(id:).update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current) == 1
+    reload.carry_out_later if restarted
+    restarted
   end
 
   private
