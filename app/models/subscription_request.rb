@@ -23,16 +23,21 @@ class SubscriptionRequest < ApplicationRecord
   def usable? = created_at.after?(LIFETIME.ago)
   def secret = generate_token_for(:confirmation)
 
-  # Only once: the person can have left since.
+  # Only once: since then the person can have left, or the board can have deleted the contact. Then there is no
+  # identity to give.
   def confirm
     with_lock do
-      contact = Contact.for(email_address, language:)
-      unless confirmed_at
-        contact.update! language: contact.language || language
-        contact.subscribe(%w[general], source: :site, sentence: edition.owner, edition:, policy_edition:)
-        update! confirmed_at: Time.current
-      end
-      Identity.find_by!(email_address:)
+      subscribe_reader unless confirmed_at
+      Identity.find_by(email_address:)
     end
+  end
+
+  private
+
+  def subscribe_reader
+    contact = Contact.for(email_address, language:)
+    contact.update! language: contact.language || language
+    contact.subscribe(%w[general], source: :site, sentence: edition.owner, edition:, policy_edition:)
+    update! confirmed_at: Time.current
   end
 end

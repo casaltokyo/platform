@@ -1,6 +1,9 @@
 class PostmarkGateway < ApplicationGateway
   self.keys = %i[postmark_api_token]
 
+  # The fault is in the address, not in our account.
+  Undeliverable = Class.new(Refused)
+
   # Two switches: the board looks at the public site on the server, with invented people, for weeks
   # before it opens.
   def self.reaches?(address)
@@ -27,6 +30,8 @@ class PostmarkGateway < ApplicationGateway
   def post(mail)
     client = Postmark::ApiClient.new(ServiceKeys[:postmark_api_token], http_open_timeout: 10, http_read_timeout: 60)
     client.deliver_message(mail)[:message_id]
+  rescue Postmark::InactiveRecipientError, Postmark::InvalidEmailRequestError => error
+    raise Undeliverable, "Postmark: #{name_of error}"
   rescue Postmark::Error => error
     raise (later?(error) ? Unavailable : Refused).new("Postmark: #{name_of error}")
   rescue *NETWORK_ERRORS => error

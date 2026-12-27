@@ -6,9 +6,10 @@ class Open::SubscriptionConfirmationsController < Open::BaseController
   end
 
   def create
-    return redirect_to(subscription_confirmation_path, status: :see_other) unless @subscription_request
+    first_time = @subscription_request&.confirmed_at.nil?
+    identity = @subscription_request&.confirm
+    return redirect_to(subscription_confirmation_path, status: :see_other) unless identity
 
-    first_time = @subscription_request.confirmed_at.nil?
-    redirect_to preferences_path(secret: @subscription_request.confirm.newsletter_secret), status: :see_other, notice: (t(".done") if first_time)
+    redirect_to preferences_path(secret: identity.newsletter_secret), status: :see_other, notice: (t(".done") if first_time)
   end
 end

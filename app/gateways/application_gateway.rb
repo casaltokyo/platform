@@ -1,5 +1,6 @@
 # The one door to an outside service. Call it from a job or a Claimable row, which turn its two
-# errors into another try or an incident, or from a task that has to fail.
+# errors into another try or an incident, or from a task that has to fail. Only SpamGuarded calls one while a
+# visitor waits.
 class ApplicationGateway
   # What goes wrong at an outside service. The board reads its message.
   class Failure < StandardError

@@ -27,6 +27,4 @@ class Open::SubscriptionsController < Open::BaseController
   private
 
   def asked = @subscription_request ||= SubscriptionRequest.new(params.expect(subscription_request: [:email_address]).merge(language: I18n.locale))
-
-  def too_many_tries = redirect_to(new_subscription_path, status: :see_other, alert: t("open.too_many_tries"))
 end

@@ -22,6 +22,4 @@ class Open::PhotoRefusalsController < Open::BaseController
   private
 
   def asked = @refusal ||= PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(source: "photo_page"))
-
-  def too_many_tries = redirect_to(new_photo_refusal_path, status: :see_other, alert: t("open.too_many_tries"))
 end

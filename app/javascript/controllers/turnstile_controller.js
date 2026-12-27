@@ -29,6 +29,7 @@ export default class extends Controller {
 
   #answered = false
   #asked = false
+  #failed = false
   #held
   #widget
 
@@ -40,6 +41,7 @@ export default class extends Controller {
     if (!this.keyValue || this.#asked) return
 
     this.#asked = true
+    this.#failed = false
     try {
       const turnstile = await load()
       // The page can have changed, or been stored by Turbo, while the script was on its way.
@@ -55,15 +57,16 @@ export default class extends Controller {
 
     event.preventDefault()
     this.#held = event.submitter
-    this.failureTarget.hidden = true
     this.ask()
+    this.failureTarget.hidden = !this.#failed
   }
 
   remove () {
     if (this.#widget) window.turnstile.remove(this.#widget)
     this.#widget = undefined
     this.#held = undefined
-    this.#asked = this.#answered = false
+    this.#asked = this.#answered = this.#failed = false
+    this.failureTarget.hidden = true
   }
 
   get #options () {
@@ -81,6 +84,7 @@ export default class extends Controller {
 
   #answer () {
     this.#answered = true
+    this.#failed = false
     this.failureTarget.hidden = true
     const held = this.#held
     this.#held = undefined
@@ -89,6 +93,7 @@ export default class extends Controller {
 
   // Cloudflare tries again by itself, and then the form that waits is sent.
   #fail () {
+    this.#failed = true
     if (this.#held) this.failureTarget.hidden = false
     return true
   }

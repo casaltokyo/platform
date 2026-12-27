@@ -65,6 +65,39 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
     end
   end
 
+  test "whoever presses after the check has failed is told so, and coming back begins again" do
+    with_cloudflare do
+      visit root_path
+      fill_in "Correu electrònic", with: "nova@example.com"
+      execute_script "window.failCheck()"
+      assert_no_selector "form [role=alert]"
+      click_on "Enviar"
+      assert_selector "form [role=alert]", text: "comprovar que ho enviï una persona"
+
+      execute_script "Turbo.visit('#{new_photo_refusal_path}')"
+      assert_current_path new_photo_refusal_path
+      go_back
+      assert_field "Correu electrònic"
+      assert_no_selector "form [role=alert]"
+    end
+  end
+
+  test "without the script of Cloudflare the form says that it cannot be sent" do
+    on_the_server(turnstile_site_key: "site", turnstile_secret_key: "secret", postmark_api_token: "token") do
+      page.driver.browser.execute_cdp("Network.enable")
+      page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: ["*challenges.cloudflare.com*"])
+      visit root_path
+      assert_field "Correu electrònic"
+      assert_no_selector "script[src*='challenges.cloudflare.com']", visible: :all
+
+      subscribe_in_box "nova@example.com"
+      assert_selector "form [role=alert]", text: "comprovar que ho enviï una persona"
+      assert_empty SubscriptionRequest.all
+    ensure
+      page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [])
+    end
+  end
+
   test "after a refusal the form asks again" do
     with_cloudflare(success: false) do
       visit root_path

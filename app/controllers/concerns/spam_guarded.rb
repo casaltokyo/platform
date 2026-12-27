@@ -21,6 +21,8 @@ module SpamGuarded
     render :new, status: :unprocessable_content
   end
 
+  def too_many_tries = redirect_to(url_for(action: :new), status: :see_other, alert: t("open.too_many_tries"))
+
   def sent_by_person?
     TurnstileGateway.current(part: nil).person?(params["cf-turnstile-response"], address: request.remote_ip).tap { |accepted| Incident.solve key: "turnstile" if accepted }
   rescue ApplicationGateway::Unavailable => error

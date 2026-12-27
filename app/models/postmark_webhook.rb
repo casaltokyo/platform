@@ -1,5 +1,5 @@
-# What Postmark tells about a mail that it sent. Whoever complains, or whose address does not exist, gets
-# nothing more of any subject.
+# What Postmark tells about a mail that it sent. Whoever complains gets nothing more of any subject, and so does
+# whoever has a main address that does not exist: a second one gets no newsletter.
 module PostmarkWebhook
   REASONS = {"SpamComplaint" => "complaint", "HardBounce" => "dead_address"}
 
@@ -9,6 +9,8 @@ module PostmarkWebhook
 
     address = event.data.fetch("Email")
     SubscriptionRequest.where(email_address: address).delete_all
-    Identity.find_by(email_address: address)&.contact&.leave_newsletter because: reason
+    identity = Identity.find_by(email_address: address)
+    contact = identity&.contact
+    contact&.leave_newsletter because: reason if reason == "complaint" || contact&.identity == identity
   end
 end

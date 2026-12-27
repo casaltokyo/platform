@@ -100,6 +100,7 @@ class NewsletterTest < ActionDispatch::IntegrationTest
       20.times { subscribe "persona#{it}@example.com", place: "192.0.2.1" }
       assert_equal 20, SubscriptionRequest.count
       assert_nothing_asked { subscribe "mes@example.com", place: "192.0.2.1" }
+      assert_redirected_to new_subscription_path
       follow_redirect!
       assert_select "[role=alert]", /massa intents/
 
@@ -113,6 +114,14 @@ class NewsletterTest < ActionDispatch::IntegrationTest
       5.times { subscribe "merce@example.com", place: "192.0.2.#{it + 1}" }
       assert_nothing_asked { subscribe "MERCE@example.com", place: "192.0.2.9" }
       assert_equal 5, SubscriptionRequest.count
+    end
+  end
+
+  test "programs do not use up the tries of an address" do
+    with_rate_limits do
+      6.times { subscribe "merce@example.com", place: "192.0.2.#{it + 1}", answer: "invented" }
+      subscribe "merce@example.com", place: "192.0.2.9"
+      assert_equal 1, SubscriptionRequest.count
     end
   end
 
@@ -167,6 +176,17 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", 0
   end
 
+  test "a used link does not bring back a contact that the board deleted" do
+    perform_enqueued_jobs { subscribe "nova@example.com" }
+    get last_link
+    press_confirmation
+    Identity.find_by!(email_address: "nova@example.com").contact.destroy!
+
+    get last_link
+    assert_no_difference(-> { Contact.count }) { press_confirmation }
+    assert_select "h1", "Aquest enllaç ja no serveix"
+  end
+
   test "a contact without a language gets that of the page, and one with a language keeps it" do
     {contacts(:jordi) => "ja", contacts(:merce) => "ca"}.each do |contact, language|
       perform_enqueued_jobs { subscribe contact.email_address, path: "/ja/butlleti" }
@@ -184,6 +204,17 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_empty Incident.all
   end
 
+  test "an address that Postmark refuses leaves no incident, and another refusal does" do
+    Fake::PostmarkGateway.fail_with PostmarkGateway::Undeliverable.new("406")
+    perform_enqueued_jobs { subscribe "nova@example.com" }
+    assert_redirected_to subscription_sent_path
+    assert_empty Incident.all
+
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("401")
+    perform_enqueued_jobs { subscribe "nova@example.com" }
+    assert_equal 1, Incident.unsolved.count
+  end
+
   test "a person leaves one subject, adds another and leaves all, without signing in" do
     secret = reader %w[general activities]
     get preferences_path(secret:)
@@ -199,6 +230,16 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", "Fet. No rebràs cap més butlletí del Casal."
     assert_empty contacts(:merce).subjects
     assert_equal %w[asked], contacts(:merce).subscriptions.distinct.pluck(:left_because)
+  end
+
+  test "while the text is not published a person can still leave" do
+    secret = reader %w[general]
+    editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }
+    get preferences_path(secret:)
+    assert_select "input[type=checkbox][checked]", 1
+
+    choose secret, []
+    assert_empty contacts(:merce).subjects
   end
 
   test "whoever adds a subject after the text has changed reads it first" do
@@ -239,6 +280,16 @@ class NewsletterTest < ActionDispatch::IntegrationTest
       get preferences_path(secret:)
       assert_select "input[type=checkbox]", 4
     end
+  end
+
+  test "a second address stops the newsletter with a complaint, and not when it no longer exists" do
+    reader %w[general]
+    contacts(:merce).add_address "old@example.com"
+    postmark({Type: "HardBounce", Email: "old@example.com", ID: 1})
+    assert_equal %w[general], contacts(:merce).subjects
+
+    postmark({Type: "SpamComplaint", Email: "old@example.com", ID: 2})
+    assert_empty contacts(:merce).subjects
   end
 
   test "what is not a complaint, is about somebody unknown, or does not come from Postmark changes nothing" do

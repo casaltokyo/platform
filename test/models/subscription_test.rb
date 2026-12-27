@@ -64,6 +64,22 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal %w[complaint complaint], @merce.subscriptions.where(subject: "general").pluck(:left_because)
   end
 
+  test "of two contacts that are joined, what one of them or the board stopped stays stopped since then" do
+    jordi = contacts(:jordi)
+    subscribe %w[general activities]
+    travel 1.day
+    freeze_time
+    subscribe %w[general activities], jordi
+    jordi.leave_newsletter because: :asked, subjects: %w[general]
+    jordi.leave_newsletter because: :board, subjects: %w[activities]
+    left = Time.current
+    travel 1.day
+    Contact::Merge.new(@merce, jordi).call
+
+    assert_empty @merce.reload.subjects
+    assert_equal [left] * 4, @merce.subscriptions.pluck(:left_at)
+  end
+
   test "whoever left before the other one asked for it keeps getting it" do
     subscribe %w[general], contacts(:jordi)
     contacts(:jordi).leave_newsletter because: :asked

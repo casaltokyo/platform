@@ -1,8 +1,10 @@
 class NewsletterMailer < ApplicationMailer
   self.part = :newsletter
 
-  # As with the codes to sign in: while mail does not reach everybody, anybody could fill the incidents of the
-  # board.
+  # Anybody can type any address in the box, and must not fill the incidents of the board with those that get
+  # no mail.
+  rescue_from(PostmarkGateway::Undeliverable) { Rails.error.report it, handled: true }
+
   def confirmation(request)
     return unless request.usable? && PostmarkGateway.reaches?(request.email_address)
 
