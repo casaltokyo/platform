@@ -91,7 +91,7 @@ export default class extends Controller {
   #answer () {
     this.#stopWaiting()
     this.#answered = true
-    this.#failed = false
+    this.#failed = this.#interacting = false
     this.failureTarget.hidden = true
     const held = this.#held
     this.#held = undefined
@@ -124,6 +124,7 @@ export default class extends Controller {
   // Cloudflare tries again by itself, and then the form that waits is sent.
   #fail () {
     this.#failed = true
+    this.#interacting = false
     if (this.#held) this.failureTarget.hidden = false
     return true
   }

@@ -40,6 +40,21 @@ class ContactMergeTest < ActiveSupport::TestCase
     assert_equal ["roger@work.example.com"], kept.identities.map(&:email_address)
   end
 
+  test "the newsletter goes on to the address that was confirmed last" do
+    read = Consent.question(:newsletter).to_consent
+    @kept.subscribe %w[general], source: :site, **read
+    travel 1.minute
+    @other.subscribe %w[general], source: :site, **read
+    join
+
+    assert_equal "roger@work.example.com", @kept.email_address
+    assert_equal %w[roger@example.com roger@work.example.com], @kept.identities.map(&:email_address).sort
+
+    third = Contact.create!(name: "Roger P.", email_address: "roger.prova@example.com")
+    Contact::Merge.new(@kept, third).call
+    assert_equal "roger@work.example.com", @kept.reload.email_address
+  end
+
   test "two families become one, and both keep the children" do
     @other.update! family: Family.new
     @other.family.children.create! name: "Nil Inventat"

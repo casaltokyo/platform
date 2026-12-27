@@ -42,6 +42,16 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal "preferences", @merce.subscriptions.current.sole.source
   end
 
+  test "only what changed on the page of the subjects counts" do
+    subscribe %w[general patufets]
+    assert @merce.choose_subjects(%w[general], shown: %w[general], read: nil)
+    assert_equal %w[general patufets], @merce.subjects.sort
+
+    @merce.leave_newsletter because: :asked
+    assert @merce.choose_subjects(%w[general classes], shown: %w[general], read: @read.read)
+    assert_equal %w[classes], @merce.subjects
+  end
+
   test "leaving needs no published text" do
     subscribe %w[general activities]
     editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }
