@@ -75,7 +75,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", "Publicat. Els formularis i els correus ja fan servir aquest text."
     get sitemap_path
     assert_response :success
-    assert_includes response.body, "/privacitat"
+    assert_not text.reload.visible?
   end
 
   test "a text that is published is not taken off the site" do

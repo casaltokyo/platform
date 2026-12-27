@@ -1,5 +1,4 @@
 <%# locals: (questions:) -%>
-<%# One box for each question, empty at first. Its value says which editions were on the screen: see Consent.give. %>
 <% questions.each do |question| %>
   <div class="flex items-start gap-3" lang="<%= question.edition.language %>">
     <%= check_box_tag "consents[#{question.purpose}]", question.read, false, required: true, id: "consent-#{question.purpose}", class: "mt-1 size-5 shrink-0", aria: { labelledby: "consent-text-#{question.purpose}" } %>

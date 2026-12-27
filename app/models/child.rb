@@ -19,7 +19,6 @@ class Child < ApplicationRecord
 
   def self.oldest_first = all.sort_by { [it.birth_date || Date.current, it.name] }
 
-  # Without an answer it is no.
   def photos_allowed? = photos_allowed == true
 
   def age(on: Date.current)

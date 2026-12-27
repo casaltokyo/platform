@@ -131,7 +131,6 @@ class InventedContent
       ActionDispatch::Http::UploadedFile.new(tempfile: Tempfile.create(filename, binmode: true, anonymous: false).tap { it << content }.tap(&:rewind), filename:)
     end
 
-    # With something invented in each gap, because a form cannot ask for a text that is not published.
     def legal_texts
       LegalText.find_each do |text|
         %w[ja ca].each do |language|

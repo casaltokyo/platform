@@ -1,4 +1,3 @@
-# Those that the forms count on, published. The others are written by LegalText.write_missing.
 <% %w[privacy data_abroad confirmation_by_email newsletter].each do |purpose| %>
 <%= purpose %>:
   purpose: <%= purpose %>

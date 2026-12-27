@@ -5,8 +5,7 @@ class Family < ApplicationRecord
   has_many :children, dependent: :destroy
   has_many :contacts, dependent: :nullify
 
-  # Of the adults: those of the children are only for whoever opens it.
-  def name = contacts.map(&:label).sort.to_sentence(locale: :ca)
+  def name = contacts.includes(:identity).map(&:label).sort.to_sentence(locale: :ca)
 
   def take_in(other)
     transaction do
@@ -17,6 +16,5 @@ class Family < ApplicationRecord
     end
   end
 
-  # The last adult stays: nobody would find the children any more.
   def let_go(contact) = with_lock { contacts.excluding(contact).exists? && contact.update!(family: nil) }
 end

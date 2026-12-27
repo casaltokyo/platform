@@ -4,7 +4,6 @@ bernat:
   email_address: bernat@example.com
 carla:
   email_address: carla@example.com
-# Of contacts.
 merce:
   email_address: merce@example.com
   contact: merce

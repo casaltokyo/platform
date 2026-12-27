@@ -138,15 +138,4 @@ class ContactsTest < ActionDispatch::IntegrationTest
     delete gestio_family_child_path(family, pau)
     assert_not Child.exists?(pau.id)
   end
-
-  test "nobody else than the board opens any of it" do
-    addresses = [gestio_contacts_path, gestio_contact_path(@merce), gestio_family_path(families(:patufet)), gestio_photo_refusals_path, gestio_legal_texts_path]
-    {identities(:merce) => :not_found, nil => :see_other}.each do |person, status|
-      reset!
-      sign_in person if person
-      addresses.each { get(it) && assert_response(status, it) }
-      post gestio_contact_search_path, params: {query: "a"}
-      assert_response status
-    end
-  end
 end

@@ -1,4 +1,3 @@
-# Outside the part of the public site: the board looks at the page of the photos before that is on.
 scope "(:locale)", locale: /ja/, module: :open do
   resource :photo_refusal, path: "no-vull-sortir-a-les-fotos", path_names: {new: "formulari"}, only: %i[new create show]
 end
@@ -11,7 +10,6 @@ namespace :gestio do
       resource :merge, path: "unio", path_names: {new: "nova"}, only: %i[new create]
     end
   end
-  # With POST, so that a name that somebody looks for stays out of the addresses and the logs.
   resource :contact_search, path: "cerca-de-contactes", only: :create
 
   resources :families, path: "families", only: :show do

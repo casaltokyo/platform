@@ -1,6 +1,3 @@
-# The sentences that a form or a mail shows, by the purpose of their LegalText. The title is only for the
-# workspace. What is in square brackets in places_full is written by the program, except the address and
-# the telephone.
 data_abroad:
   title:
     ca: Formularis d'inscripció i de contacte

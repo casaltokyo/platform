@@ -6,7 +6,6 @@ class CreateContactsAndFamilies < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    # What is text here and is not a word of ours is encrypted.
     create_table :children, id: :string do |t|
       t.references :family, type: :string, null: false, foreign_key: true
       t.text :name, null: false

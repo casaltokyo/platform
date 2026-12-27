@@ -104,7 +104,6 @@ class Edition < ApplicationRecord
     shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
   end
 
-  # Everything that visitors read, on one line.
   def words
     load_texts
     [title, *shown_blocks.map(&:words)].compact.join(" ").squish

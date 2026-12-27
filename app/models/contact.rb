@@ -6,7 +6,6 @@ class Contact < ApplicationRecord
   ROLES = %w[creator institution pupil speaker teacher volunteer]
 
   belongs_to :family, optional: true
-  # The one that the mail goes to. It is also among the identities.
   belongs_to :identity, optional: true, autosave: true
   has_many :identities, inverse_of: :contact
   has_many :consents, dependent: :destroy
@@ -49,7 +48,6 @@ class Contact < ApplicationRecord
     def fold(text) = text.to_s.unicode_normalize(:nfkd).gsub(/[\u0300-\u036f]/, "").downcase.squish
   end
 
-  # The old one is not theirs any more, unless the new one was theirs already.
   def email_address=(address)
     before = identity
     self.identity = address.presence && Identity.find_or_initialize_by(email_address: address)
@@ -59,15 +57,12 @@ class Contact < ApplicationRecord
 
   def label = name || email_address
 
-  # What the board knows them as.
   def kinds = [*roles, ("family" if family_id), ("board" if identities.any?(&:member))].compact.map { I18n.t(it, scope: "gestio.contacts.roles", locale: :ca) }
 
-  # Without this one nobody would find the children, so they are deleted together.
   def last_of_family? = family.present? && family.contacts.excluding(self).none?
 
   def searched_in = [name, phone, phone&.delete("^0-9"), *identities.map(&:email_address), *kinds].compact
 
-  # Others that can be the same person.
   def look_alikes
     Contact.where.not(id:).in_order.select { |other| %i[name phone].any? { self[it] && Contact.fold(self[it]) == Contact.fold(other[it]) } }
   end
@@ -88,7 +83,6 @@ class Contact < ApplicationRecord
 
   def remove_address(id) = other_identities.find { it.id == id }&.then { let_go_of it }
 
-  # Those written down for this person, and those that came with one of their addresses.
   def all_photo_refusals = PhotoRefusal.where(contact: self).or(PhotoRefusal.where(contact: nil, email_address: identities.map(&:email_address)))
 
   def refuses_photos? = all_photo_refusals.standing.exists?
@@ -100,7 +94,6 @@ class Contact < ApplicationRecord
     false
   end
 
-  # What was said with that address still holds for this person.
   def let_go_of(identity)
     transaction do
       PhotoRefusal.where(contact: nil, email_address: identity.email_address).find_each { it.update! contact: self }
@@ -115,7 +108,6 @@ class Contact < ApplicationRecord
     identities.reset
   end
 
-  # Their photos are not used either once they are gone.
   def leave_behind
     all_photo_refusals.each { it.outlive self }
     @_addresses = identities.to_a

@@ -1,6 +1,5 @@
 class Current < ActiveSupport::CurrentAttributes
   attribute :session
-  # See Sensitive.
   attribute :sensitive_reads, default: -> { Set.new }
 
   delegate :identity, to: :session, allow_nil: true

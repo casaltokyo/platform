@@ -7,8 +7,8 @@
   </div>
   <div>
     <%= form.label :email_address, class: "mb-1 block font-bold" %>
-    <%= form.email_field :email_address, autocomplete: "off", class: "field", aria: { describedby: ("address-help" if contact.persisted?) } %>
-    <% if contact.persisted? && contact.identity %>
+    <%= form.email_field :email_address, autocomplete: "off", class: "field", aria: { describedby: ("address-help" if contact.identity&.persisted?) } %>
+    <% if contact.identity&.persisted? %>
       <p id="address-help" class="mt-1 text-sm text-quiet"><%= t "gestio.contacts.form.address_help" %></p>
     <% end %>
   </div>

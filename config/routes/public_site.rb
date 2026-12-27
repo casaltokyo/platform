@@ -37,7 +37,6 @@ namespace :gestio do
     concerns :texts
   end
 
-  # Nobody creates or deletes one of these.
   resources :legal_texts, path: "textos-legals", only: :index, concerns: :texts
 
   with_options only: %i[index create update destroy], concerns: :with_texts do

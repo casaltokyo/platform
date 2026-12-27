@@ -19,7 +19,6 @@ class Consent < ApplicationRecord
   belongs_to :edition
   belongs_to :policy_edition, class_name: "Edition", optional: true
 
-  # Where it was accepted, such as "sign_up".
   validates :form, presence: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
@@ -28,7 +27,7 @@ class Consent < ApplicationRecord
     # The questions for a form, without those that the contact has accepted already. Pass a contact only when
     # the person is signed in: whoever types an address must not learn what its owner accepted.
     def missing(*purposes, contact: nil, language: I18n.locale)
-      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.any?(&:current?) }.map { question it, language }
+      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question it, language }
     end
 
     # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
@@ -43,7 +42,7 @@ class Consent < ApplicationRecord
     private
 
     def question(sentence, language)
-      policy = LegalText.privacy.sole if sentence.about_privacy?
+      policy = LegalText.of "privacy" if sentence.about_privacy?
       Question.new(sentence:, edition: edition_of(sentence, language), policy: policy && edition_of(policy, language))
     end
 

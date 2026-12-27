@@ -22,7 +22,7 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
 
   test "the answer is the same for an address that is known, unknown or has said it before" do
     answers = %w[merce@example.com ningu@example.com merce@example.com].map do |address|
-      refuse "Mercè Prova", address
+      refuse "Algú Altre", address
       assert_redirected_to photo_refusal_path
       follow_redirect!
       response.body
@@ -42,6 +42,13 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
     assert contacts(:merce).refuses_photos?
   end
 
+  test "the form answers while the public site is off" do
+    parts(:public_site).switch_off
+
+    get new_photo_refusal_path
+    assert_response :success
+  end
+
   test "without a name or an address that can be read nothing is kept" do
     [["", "merce@example.com"], ["Mercè", ""], ["Mercè", "merce"]].each do |name, address|
       assert_no_difference(-> { PhotoRefusal.count }) { refuse name, address }
@@ -53,6 +60,7 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
   test "twenty in a minute from one place are the most" do
     with_rate_limits do
       20.times { |number| refuse "Persona #{number}", "persona#{number}@example.com" }
+      assert_equal 20, PhotoRefusal.photo_page.count
       assert_no_difference(-> { PhotoRefusal.count }) { refuse "Una més", "mes@example.com" }
       follow_redirect!
       assert_select "[role=alert]", /massa intents/

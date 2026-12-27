@@ -44,12 +44,12 @@
 
 <section id="photos" class="mt-10">
   <h2 class="mb-4 text-xl font-bold"><%= t ".photos" %></h2>
-  <% refusals = @contact.all_photo_refusals.includes(:added_by, :lifted_by).newest_first.to_a %>
-  <p class="mb-4"><%= t(refusals.any? { it.lifted_at.nil? } ? ".refuses_photos" : ".no_refusal") %></p>
+  <% refusals = @contact.all_photo_refusals.includes(:lifted_by).newest_first.to_a %>
+  <p class="mb-4"><%= t(refusals.any?(&:standing?) ? ".refuses_photos" : ".no_refusal") %></p>
   <% if refusals.any? %>
     <%= render "gestio/photo_refusals/list", refusals: %>
   <% end %>
-  <% if refusals.none? { it.lifted_at.nil? } %>
+  <% if refusals.none?(&:standing?) %>
     <%= gestio_button_to t(".refuse_photos"), gestio_photo_refusals_path,
           params: { photo_refusal: { contact_id: @contact.id, name: @contact.label, email_address: @contact.email_address } }, form_class: "mt-4" %>
   <% end %>

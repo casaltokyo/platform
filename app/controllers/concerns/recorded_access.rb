@@ -11,7 +11,8 @@ module RecordedAccess
   # Here and not in a callback, which would not run after one that answers before the action.
   def process_action(*)
     super
-    children = Current.sensitive_reads.grep(Child).select { Child.exists? it.id }
+    # One that was deleted has nothing left to open.
+    children = Child.where(id: Current.sensitive_reads.grep(Child).map(&:id)).to_a
     record_access_to children if children.any?
   end
 

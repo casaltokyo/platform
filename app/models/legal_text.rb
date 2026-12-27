@@ -10,9 +10,7 @@ class LegalText < ApplicationRecord
 
   PAGES = {"privacy" => "privacitat", "legal_notice" => "avis-legal", "refunds" => "devolucions", "photos" => "fotos-de-les-activitats"}
   SENTENCES = %w[data_abroad confirmation_by_email newsletter places_full]
-  # Those that accept the privacy policy too.
   ABOUT_PRIVACY = %w[data_abroad newsletter]
-  # Not gaps: the program writes them in each mail.
   WRITTEN_BY_THE_PROGRAM = {"places_full" => ["mitjà de devolució", "activitat, persones i productes", "import", "data"]}
 
   FOLDER = Rails.root.join("config/legal_texts")
@@ -31,7 +29,7 @@ class LegalText < ApplicationRecord
 
     def of(purpose) = find_by!(purpose:)
 
-    def in_order = includes(:current_address, :live_editions, current_editions: [:source, :blocks]).sort_by { purposes.keys.index it.purpose }
+    def in_order = includes(:current_address, current_editions: [:source, {blocks: :rich_text_body}]).sort_by { purposes.keys.index it.purpose }
   end
 
   def has_page? = PAGES.key?(purpose)
@@ -48,7 +46,6 @@ class LegalText < ApplicationRecord
   end
 
   def gaps(edition)
-    edition.load_texts
     edition.words.scan(GAP).flatten.map(&:squish).uniq - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])
   end
 
@@ -56,7 +53,6 @@ class LegalText < ApplicationRecord
 
   def address_word = PAGES.fetch(purpose)
 
-  # Always there, as far as the page is.
   def shown_since = (created_at if has_page?)
 
   def first_text(language)

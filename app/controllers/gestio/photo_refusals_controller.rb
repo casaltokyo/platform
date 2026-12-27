@@ -4,7 +4,6 @@ class Gestio::PhotoRefusalsController < Gestio::BaseController
     show_list
   end
 
-  # From a message that a member has read.
   def create
     @refusal = PhotoRefusal.new(params.expect(photo_refusal: %i[contact_id email_address name]).merge(source: "message", added_by: Current.member))
     return show_list(status: :unprocessable_content) unless @refusal.save
@@ -15,7 +14,7 @@ class Gestio::PhotoRefusalsController < Gestio::BaseController
   private
 
   def show_list(**)
-    @standing, @lifted = PhotoRefusal.newest_first.includes(:added_by, :lifted_by, :contact).partition { it.lifted_at.nil? }
+    @standing, @lifted = PhotoRefusal.newest_first.includes(:lifted_by).partition(&:standing?)
     render(:index, **)
   end
 end

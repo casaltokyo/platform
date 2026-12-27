@@ -25,13 +25,7 @@
 <section class="mt-10">
   <h2 class="mb-4 text-xl font-bold"><%= t ".add_title" %></h2>
   <%= form_with model: @member, url: gestio_members_path, class: "flex flex-col gap-4 sm:max-w-md" do |form| %>
-    <% if @member.errors.any? %>
-      <ul role="alert" class="bg-red-100 px-4 py-3 text-red-900">
-        <% @member.errors.full_messages.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    <% end %>
+    <%= render "shared/errors", record: @member %>
     <div>
       <%= form.label :name, class: "mb-1 block font-bold" %>
       <%= form.text_field :name, required: true, autocomplete: "off", class: "field" %>

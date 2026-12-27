@@ -8,7 +8,6 @@ class Identity < ApplicationRecord
   has_many :passkeys, dependent: :delete_all
   has_many :sessions, dependent: :delete_all
   has_one :member, -> { current }
-  # Whose address it is. See Contact.
   belongs_to :contact, optional: true, inverse_of: :identities
 
   # NFKC, because a Japanese keyboard can write the letters in full width.
@@ -29,7 +28,6 @@ class Identity < ApplicationRecord
     end
   end
 
-  # Nobody of the contacts has this address any more. Somebody who is or was of the board keeps it.
   def leave_contact = Member.exists?(identity: self) ? update!(contact: nil) : destroy!
 
   def shut_out = [sessions, passkeys, access_codes].each(&:delete_all)

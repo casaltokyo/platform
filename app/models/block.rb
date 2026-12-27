@@ -70,7 +70,6 @@ class Block < ApplicationRecord
 
   def copy_to(edition, **) = dup.tap { it.assign_attributes edition:, ** }
 
-  # On one line.
   def words = settings.values.join(" ")
 
   # What two texts are compared by.

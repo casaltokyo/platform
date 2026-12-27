@@ -5,11 +5,11 @@
       <div class="min-w-0">
         <h3 class="font-bold wrap-anywhere"><%= refusal.name %></h3>
         <p class="text-sm wrap-anywhere text-quiet"><%= [refusal.email_address, t(refusal.source, scope: "gestio.photo_refusals.sources"), l(refusal.created_at.to_date, format: :long)].compact.join(" · ") %></p>
-        <% if refusal.lifted_at %>
+        <% unless refusal.standing? %>
           <p class="text-sm text-quiet"><%= t "gestio.photo_refusals.lifted_by", name: refusal.lifted_by.name, day: l(refusal.lifted_at.to_date, format: :long) %></p>
         <% end %>
       </div>
-      <% unless refusal.lifted_at %>
+      <% if refusal.standing? %>
         <%= gestio_button_to t("gestio.photo_refusals.lift"), gestio_photo_refusal_lifting_path(refusal), form: { data: { turbo_confirm: t("gestio.photo_refusals.confirm_lifting", name: refusal.name) } } %>
       <% end %>
     </li>

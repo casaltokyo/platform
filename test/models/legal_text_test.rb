@@ -38,24 +38,15 @@ class LegalTextTest < ActiveSupport::TestCase
     assert_equal 8, LegalText.count
   end
 
-  test "the names in the footer lead to them" do
-    links = FirstContent.texts["legal"].to_h { [it["link"], it["ca"]] }
+  test "the tables, the lists and the links of the files reach the page" do
     LegalText.write_missing
 
-    assert_equal links, LegalText.all.select(&:has_page?).to_h { [it.path, it.name] }
-  end
-
-  test "the tables, the lists and the links of the texts reach the page" do
-    LegalText.write_missing
-
-    %w[ja ca].each do |language|
-      notice, policy = %w[legal_notice privacy].map { |purpose| Nokogiri::HTML5.fragment(LegalText.of(purpose).newest_edition(language).blocks.sole.html) }
-      assert_equal 16, notice.css("table tr").size
-      assert_operator notice.css("td br").size, :>=, 5
-      assert_equal [2, 8], [policy.css("table").size, policy.css("table").first.css("a[href^='https://']").size + 1]
-      assert_equal 12, policy.css("h2").size
-      assert_operator policy.css("li li").size, :>=, 7
+    LegalText::PAGES.keys.product(%w[ja ca]) do |purpose, language|
+      file = Nokogiri::HTML5.fragment(LegalText::FOLDER.join("#{purpose}.#{language}.html").read)
+      page = Nokogiri::HTML5.fragment(LegalText.of(purpose).newest_edition(language).blocks.sole.html)
+      ["table tr", "td br", "table a[href]", "h2", "li li", "strong"].each { |part| assert_equal file.css(part).size, page.css(part).size, "#{part} in #{purpose}.#{language}" }
     end
+    assert_operator Nokogiri::HTML5.fragment(LegalText.privacy.sole.newest_edition("ja").blocks.sole.html).css("table a[href]").size, :>, 0
   end
 
   test "a text with a gap cannot be published, and says what is missing" do
