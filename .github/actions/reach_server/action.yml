@@ -11,6 +11,14 @@ inputs:
 runs:
   using: composite
   steps:
+    # GitHub hides a secret in the log only where all of it appears, and Kamal prints each address alone.
+    - name: Hide each address
+      shell: bash
+      run: |
+        for address in ${APP_HOSTS//,/ } "${LITESTREAM_SFTP_HOST%:*}"; do
+          echo "::add-mask::$address"
+        done
+
     # With a key that does not open them, the image is built and sent, and dies when it starts.
     - name: Check that the key opens the credentials
       shell: bash

@@ -90,6 +90,14 @@ class FirstBootTest < ActiveSupport::TestCase
     end
   end
 
+  test "each address is hidden in the log before anything can print it" do
+    steps = YAML.load_file(Rails.root.join(".github/actions/reach_server/action.yml")).dig("runs", "steps")
+    assert_equal "Hide each address", steps.first["name"]
+
+    output, = Open3.capture2e({"APP_HOSTS" => "one.example.com,two.example.com", "LITESTREAM_SFTP_HOST" => "copies.example.com:22"}, *SHELL, steps.first["run"])
+    assert_equal %w[one two copies].map { "::add-mask::#{it}.example.com" }, output.lines(chomp: true)
+  end
+
   test "SSH finds the key of the server on the usual port and on another one" do
     {"22" => "server.example.com", "2222" => "[server.example.com]:2222"}.each do |port, name|
       Dir.mktmpdir do |home|

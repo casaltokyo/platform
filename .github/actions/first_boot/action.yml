@@ -88,7 +88,7 @@ runs:
       shell: bash
       run: bundle exec kamal deploy --skip-push
 
-    # Copies from before a restore prove nothing, so it writes something without effect and waits for that.
+    # Copies from before a restore prove nothing, so it writes something without effect and waits for a new one.
     - name: Check that the database is being copied
       shell: bash
       run: |
@@ -103,9 +103,9 @@ runs:
         for _ in $(seq 12); do
           sleep 10
           if [[ "$(newest)" > "$before" ]]; then
-            echo "What was written last has a copy."
+            echo "A new copy has arrived."
             exit 0
           fi
         done
-        echo "::error::After two minutes there is no copy of what was written last."
+        echo "::error::After two minutes there is no new copy of the database."
         exit 1

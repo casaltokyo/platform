@@ -42,7 +42,7 @@ It prints names and never values. Keep the file where you keep passwords: the co
 ## 2. Start
 
 1. In GitHub: Actions, "First boot", "Run workflow", on `main`. For "If the server has no database", choose `create`.
-2. It takes 5 to 10 minutes. It ends with "What was written last has a copy."
+2. It takes 5 to 10 minutes. It ends with "A new copy has arrived."
 3. Open the site's address with `/entra` at the end. The form for signing in answers. The home page says "not found" until the board switches the public site on.
 
 The keys of the outside services can be missing: their parts are off, and no mail leaves.
@@ -81,9 +81,15 @@ bin/kamal accessory stop litestream
 bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
 ```
 
-Then run "First boot" and choose `restore`. The member is there: `Member.count` in the console. Delete `/rails/storage/before` only then.
+Then run "First boot" and choose `restore`. The member is there: `Member.count` in the console.
 
-**When the server itself is lost:** run "First boot" with `restore` on the new one. Nothing else is needed.
+Only then delete what was put aside, in the same shell. A restore that finds something of an old database leaves it in `before-` and a number, and this deletes that too:
+
+```sh
+bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'rm -r /rails/storage/before*'"
+```
+
+**When the server itself is lost:** prepare the new one as in "What has to be ready", with the private key for the copies in its place before anything runs. In the file with the values, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings` again. Then run "First boot" with `restore`.
 
 The job queue starts empty after a restore. What must happen is in the main database, and is taken up from there within a minute.
 
@@ -101,11 +107,12 @@ Everything can be run again. A step that was done is not done twice, and an exis
 | `Timed out waiting for port forwarding` | `REGISTRY_PORT` is taken on the server | Choose another |
 | `There is no database and there are no copies…` | `stop` or `restore` was chosen, and the list of copies is empty | Choose `create` only if there never was a database. An empty list can also mean that the disk of the copies is away |
 | `There is no database, but there may be copies of one…` | There were data | Choose `restore`. Never delete the copies to get further. If the lines below it are no list of copies, solve that first |
-| An error of Litestream before that line | The machine of the copies did not answer, or refused the login | Correct it. No database was created |
+| An error of Litestream that names `sftp_key` | The private key for the copies was not on the server, and Docker made a folder in its place | Delete that folder on the server, put the key there and start again |
+| Another error of Litestream before that line | The machine of the copies did not answer, or refused the login | Correct it. No database was created |
 | `kamal-proxy version … is too old` | The proxy of the server is older than Kamal wants | Whoever keeps the server updates it. That stops every site there for some seconds |
 | `Deploy lock already in place` | A run was cut halfway | When no other run is going: `bin/deploy_settings FILE -- bin/kamal lock release` |
 | `target failed to become healthy` | The application did not start | Its last lines are in the run. The version before, if there is one, goes on answering |
-| `After two minutes there is no copy…` | The site answers, but nothing is copied | `bin/deploy_settings FILE -- bin/kamal accessory logs litestream`. Enter nothing until this is solved |
+| `After two minutes there is no new copy…` | The site answers, but nothing is copied | `bin/deploy_settings FILE -- bin/kamal accessory logs litestream`. Enter nothing until this is solved |
 
 ## Going back
 

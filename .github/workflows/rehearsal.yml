@@ -238,6 +238,11 @@ jobs:
           test "$(docker exec "$web" ./bin/rails runner 'puts Member.sole.name')" = "Anna Prova"
           sudo sh -c "ls $STORAGE/before-*/production.sqlite3-wal $STORAGE/before-*/production_queue.sqlite3-wal"
 
+      - name: Delete what was put aside
+        run: |
+          bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'rm -r /rails/storage/before*'"
+          sudo sh -c "! ls -d $STORAGE/before*"
+
       - name: Write something more, and lose the whole server
         run: |
           web=$(docker ps --quiet --filter label=service=casal --filter label=role=web)
