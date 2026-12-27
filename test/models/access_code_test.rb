@@ -109,7 +109,7 @@ class AccessCodeTest < ActiveSupport::TestCase
   end
 
   test "the queued mail does not carry the code" do
-    queued = enqueued_jobs.sole.except("enqueued_at", "scheduled_at").to_s
+    queued = enqueued_jobs.select { it["job_class"] == "MailJob" }.sole.except("enqueued_at", "scheduled_at").to_s
 
     assert_includes queued, @access_code.id
     assert_not_includes queued, @access_code.code
