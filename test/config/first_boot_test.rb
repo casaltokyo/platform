@@ -28,6 +28,15 @@ class FirstBootTest < ActiveSupport::TestCase
     assert_not_includes commands, "db:prepare"
   end
 
+  test "an answer that is not an empty list of copies creates nothing" do
+    [" ", "no such folder"].each do |copies|
+      _, status, commands = create_database(tables: "0", copies:)
+
+      assert_equal 1, status.exitstatus
+      assert_not_includes commands, "db:prepare"
+    end
+  end
+
   test "a server that does not answer creates nothing" do
     [{tables: ""}, {tables: "0", copies: ""}].each do |answers|
       _, status, commands = create_database(**answers)

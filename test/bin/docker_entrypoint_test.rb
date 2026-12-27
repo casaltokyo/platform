@@ -24,12 +24,14 @@ class DockerEntrypointTest < ActiveSupport::TestCase
   teardown { @root.rmtree }
 
   test "the server does not start without a database, and none is created" do
-    output, status = start(*SERVER)
+    [SERVER, [*SERVER, "--port", "80"]].each do |command|
+      output, status = start(*command)
 
-    assert_equal 1, status.exitstatus
-    assert_includes output, REFUSAL
-    assert_not_includes output, "db:prepare"
-    assert_not @database.exist?
+      assert_equal 1, status.exitstatus
+      assert_includes output, REFUSAL
+      assert_not_includes output, "db:prepare"
+      assert_not @database.exist?
+    end
   end
 
   test "the server does not start with an empty file" do
