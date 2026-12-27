@@ -121,6 +121,17 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal [editions(:privacy_ca), nil], booked.contact.consents.map(&:policy_edition).sort_by { it ? 0 : 1 }
   end
 
+  test "the lines of the bank account stay apart in the mail without HTML" do
+    @activity.update! pay_later: %w[transfer]
+    account = legal_texts(:bank_account)
+    account.save_draft "ca", seen: account.newest_edition("ca").mark, by: nil, title: "Compte", blocks: [{kind: "text", body: "<p>Banc Prova &amp; Fills, sucursal 000</p><p>0000000<br>Titular Prova</p>"}]
+    assert account.newest_edition("ca").publish(by: nil)
+    sign_up
+    deliver_mail
+
+    assert_match(/^Banc Prova & Fills, sucursal 000\s+^0000000\r?\nTitular Prova\r?$/, mails.last.text_part.body.decoded)
+  end
+
   test "the details that are sent after a text was withdrawn are refused" do
     get FORM, params: {places: {adult: 1}}
     consent = css_select("input[name=consent]").sole["value"]
@@ -656,6 +667,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     confirm
     assert_select "[role=alert]", "Tria com vols pagar."
     assert_equal %w[cash transfer], css_select("input[type=radio][name=way_to_pay][required]").pluck("value")
+    assert_select "dd", "T'enviem el número de compte per correu."
     confirm way_to_pay: "transfer"
     assert_equal ["confirmed", "transfer"], [booked.state, booked.way_to_pay]
 

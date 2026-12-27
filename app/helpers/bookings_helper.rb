@@ -65,6 +65,9 @@ module BookingsHelper
     booked + gone.group_by { kind_of_piece it }.map { |label, alike| "#{label} × #{alike.size}: #{t("open.places.form.sold_out")}" }
   end
 
+  # For a mail without HTML: strip_tags would run the lines of a bank account together.
+  def on_lines(html) = html && ActionText::Fragment.wrap(html).to_plain_text
+
   def payment_in_words(booking)
     ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.ways_on_offer
     [ways.map { way_to_pay_in_words it }.join(" / ").presence, t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
