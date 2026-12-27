@@ -1,5 +1,5 @@
 <%# locals: (form:, files:, accept:) -%>
-<div data-controller="upload" data-upload-url-value="<%= gestio_site_files_path %>" data-upload-failed-value="<%= t "gestio.site_files.upload.failed" %>" data-action="submit@document->upload#hold">
+<div data-controller="upload" data-upload-url-value="<%= gestio_site_files_path %>" data-upload-failed-value="<%= t "gestio.site_files.upload.failed" %>" data-action="submit@document->upload#hold turbo:before-visit@document->upload#hold beforeunload@window->upload#hold">
   <%= form.label :site_file_id, t("gestio.blocks.fields.site_file"), class: "mb-1 block font-bold" %>
   <%= form.select :site_file_id, files.latest.pluck(:name, :id), { include_blank: t("gestio.site_files.upload.none") }, class: "field", data: { upload_target: "choice" } %>
   <label class="mt-2 block text-sm">

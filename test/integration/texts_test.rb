@@ -410,6 +410,11 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_equal photos(:hill), @post.reload.poster
     patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "", published_at: "2026-02-01T12:00", poster_id: ""}}
     assert_nil @post.reload.poster
+
+    gone = photos(:hill).id
+    photos(:hill).destroy!
+    patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "Anna", published_at: "2026-02-01T12:00", poster_id: gone}}
+    assert_equal ["Anna", nil], @post.reload.values_at(:author, :poster_id)
   end
 
   test "a participant and a visitor find nothing here" do

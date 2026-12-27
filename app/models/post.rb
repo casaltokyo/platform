@@ -8,9 +8,8 @@ class Post < ApplicationRecord
   self.untitled_address = "noticia"
 
   # The picture in the lists and in what social networks show. The page itself does not have it.
-  belongs_to :poster, class_name: "Photo", optional: true
+  belongs_to :poster, -> { listed.choosable }, class_name: "Photo", optional: true
 
-  normalizes :poster_id, with: -> { it.presence }
   normalizes :author, with: -> { it.squish.presence }
 
   # Without one it would disappear.
@@ -28,6 +27,10 @@ class Post < ApplicationRecord
   def edition_published = published_at || update!(published_at: Time.current)
 
   def picture = poster
+
+  def poster_id=(id)
+    super(Photo.chosen(id.presence).first&.id)
+  end
 
   private
 

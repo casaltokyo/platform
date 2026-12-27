@@ -38,7 +38,7 @@ class Block < ApplicationRecord
     # Somebody who types www.example.com or an address of email means a link.
     def link_setting
       setting(:link) { tidy_link it.to_s.strip }
-      validate -> { errors.add :link, I18n.t("gestio.refusals.link") }, on: :publication, if: -> { link && !hidden && !SafeText.link?(link) }
+      validate -> { errors.add :link, I18n.t("gestio.refusals.link") }, on: :publication, if: -> { link && !left_out? && !SafeText.link?(link) }
     end
 
     def one_of(name, values)
@@ -65,7 +65,7 @@ class Block < ApplicationRecord
   def copy_to(edition, **) = dup.tap { it.assign_attributes edition:, ** }
 
   # What two texts are compared by.
-  def content = [kind, hidden, column, settings.compact_blank, body.body&.to_html.presence]
+  def content = [kind, hidden, column, self.class.field_names.excluding(:body).to_h { [it, public_send(it)] }.compact_blank, body.body&.to_html.presence]
 
   # The blocks inside. The columns are counted from 0, and a band has one.
   def inside(column = 0) = edition.blocks_in(id, column)
@@ -76,6 +76,9 @@ class Block < ApplicationRecord
   # Visitors do not get an empty place.
   def shown? = !hidden && !nothing_to_show?
   def nothing_to_show? = false
+
+  # It is hidden, or what holds it is. Then it may be unfinished.
+  def left_out? = hidden || !!edition&.blocks&.find { it.id == parent_id }&.left_out?
 
   # Those that exist, in order. A page leaves out one that is not ready.
   def photo_ids = []

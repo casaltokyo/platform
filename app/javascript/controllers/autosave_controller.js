@@ -16,6 +16,7 @@ export default class extends Controller {
     states: Object
   }
 
+  #published
   #renewed
   #running
   #saved
@@ -45,6 +46,11 @@ export default class extends Controller {
 
   change () {
     if (this.#changed) this.#saveIn(this.delayValue)
+  }
+
+  // Something else could not be done. A save says why, and brings the token of a new session.
+  ask () {
+    this.#save()
   }
 
   // Whoever had to sign in in another tab comes back to this one, and is told that all is well again.
@@ -97,7 +103,8 @@ export default class extends Controller {
     const { target: form, submitter } = event
     if (event.defaultPrevented || (form !== this.element && this.element.contains(form))) return
     if (form !== this.element && this.element.inert) return event.preventDefault()
-    if (form === this.element || this.#stuck || (!this.#running && !this.#changed)) return
+    if (form === this.element || (!this.#running && !this.#changed)) return
+    if (this.#stuck) return this.#askBeforePublishing(form, event)
 
     event.preventDefault()
     form.inert = true
@@ -119,13 +126,21 @@ export default class extends Controller {
   async saveBeforeLeaving (event) {
     if (!this.#running && !this.#changed) return
     if (this.#stuck) {
-      if (!window.confirm(this.confirmValue)) event.preventDefault()
+      if (!this.#published?.inert && !window.confirm(this.confirmValue)) event.preventDefault()
       return
     }
 
     event.preventDefault()
     const { url } = event.detail
     if (await this.#save()) Turbo.visit(url)
+  }
+
+  // A no once the other text is published would leave it waiting for its page.
+  #askBeforePublishing (form, event) {
+    if (!form.matches('[data-controller~=autosave]')) return
+
+    if (window.confirm(this.confirmValue)) this.#published = form
+    else event.preventDefault()
   }
 
   #current (button) {

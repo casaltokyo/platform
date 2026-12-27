@@ -1,10 +1,12 @@
 import { Controller } from '@hotwired/stimulus'
+import { Turbo } from '@hotwired/turbo-rails'
 
 // The order of the blocks in the page is the order in which their fields are sent. A block can hold
 // lists of others, and each list says which kinds may be in it.
 export default class extends Controller {
   static targets = ['block', 'list', 'mark']
 
+  #adding = Promise.resolve()
   #dragged
   #line
   #pointer
@@ -17,6 +19,11 @@ export default class extends Controller {
 
   blockTargetConnected () {
     this.announce()
+  }
+
+  // One after the other, in the order of the clicks.
+  add ({ params: { url } }) {
+    this.#adding = this.#adding.then(() => this.#fetch(url))
   }
 
   moveUp ({ currentTarget: button }) {
@@ -40,7 +47,7 @@ export default class extends Controller {
   }
 
   grab (event) {
-    if (event.button !== 0) return
+    if (event.button !== 0 || this.#dragged) return
 
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -74,6 +81,13 @@ export default class extends Controller {
 
   announce () {
     this.dispatch('change')
+  }
+
+  async #fetch (url) {
+    const response = await fetch(url, { headers: { Accept: 'text/vnd.turbo-stream.html' } }).catch(() => null)
+    const stream = response?.ok && !response.redirected && await response.text().catch(() => null)
+    if (stream) Turbo.renderStreamMessage(stream)
+    else this.dispatch('failed')
   }
 
   #move (block, button, place) {

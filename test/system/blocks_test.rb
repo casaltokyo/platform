@@ -133,6 +133,64 @@ class BlocksTest < ApplicationSystemTestCase
     end
   end
 
+  test "a file that is sent signed out is not taken, and is after signing in again" do
+    open_with []
+    within_language("Català") do
+      click_on "Afegeix un fitxer"
+      wait_until { saved.draft_edition("ca")&.blocks&.size == 1 }
+      sessions = Session.all.map(&:attributes)
+      Session.delete_all
+      attach_file "O puja'n un de nou:", with_ending(".pdf", "%PDF-1.4 prova")
+      assert_selector "[role=alert]", text: "No s'ha pogut pujar"
+      assert_text "la sessió s'ha tancat"
+      assert_equal "", find_field("Fitxer").value
+
+      Session.insert_all sessions
+      attach_file "O puja'n un de nou:", with_ending(".pdf", "%PDF-1.4 prova")
+      wait_until { saved.draft_edition("ca").blocks.sole.site_file_id == SiteFile.latest.first.id }
+    end
+  end
+
+  test "publishing one language waits for the file that is on its way in the other" do
+    open_with []
+    within_language("Japonès") { click_on "Afegeix un fitxer" }
+    wait_until { saved.draft_edition("ja")&.blocks&.last&.kind == "file" }
+    page.driver.browser.network_conditions = {offline: false, latency: 3000, throughput: -1}
+    within_language("Japonès") { attach_file "O puja'n un de nou:", with_ending(".pdf", "%PDF-1.4 prova") }
+    assert evaluate_script("!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))")
+    click_on "Glossari"
+    within_language("Català") { click_on "Publica" }
+    within_language("Japonès") { assert_no_text "S'està pujant", wait: 15 }
+    assert_nil saved.live_edition("ca").blocks.find { it.kind == "file" }
+    assert saved.draft_edition("ca")
+    page.driver.browser.network_conditions = {offline: false, latency: 0, throughput: -1}
+    wait_until { saved.draft_edition("ja").blocks.last.site_file_id }
+  ensure
+    page.driver.browser.network_conditions = {offline: false, latency: 0, throughput: -1}
+  end
+
+  test "two blocks that are asked for at once both come, in their order" do
+    open_with []
+    execute_script "document.querySelectorAll('#text-ca [data-action=\"block-list#add\"]').forEach(button => ['Afegeix un botó', 'Afegeix una llista'].includes(button.ariaLabel) && button.click())"
+    wait_until { saved.draft_edition("ca")&.blocks&.map(&:kind) == %w[button list] }
+  end
+
+  test "publishing one language asks first when the other cannot be saved" do
+    open_with []
+    saved.save_draft("ja", seen: saved.newest_edition("ja").mark, by: nil, title: "別の", blocks: [])
+    within_language("Japonès") do
+      fill_in "Títol", with: "新しい"
+      assert_text "algú ha canviat"
+    end
+    dismiss_confirm { within_language("Català") { click_on "Publica" } }
+    within_language("Català") { fill_in "Títol", with: "Calçotada d'hivern" }
+    wait_until { saved.draft_edition("ca")&.title == "Calçotada d'hivern" }
+
+    accept_confirm { within_language("Català") { click_on "Publica" } }
+    assert_text "Publicat. A la web es veurà d'aquí a uns segons."
+    assert_equal "Calçotada d'hivern", saved.live_edition("ca").title
+  end
+
   test "a photo that is uploaded from the text leaves the text to be written" do
     open_with [button("Un")]
     within_language("Català") do

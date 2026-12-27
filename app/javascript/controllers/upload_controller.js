@@ -16,15 +16,19 @@ export default class extends Controller {
     const answer = await response?.text().catch(() => null)
     this.#busy = false
     this.fileTarget.value = ''
-    if (response?.ok && answer) return this.#choose(answer)
+    // Whoever has signed out is led to the form for signing in, which is no option of the list.
+    if (response?.ok && !response.redirected && answer) return this.#choose(answer)
 
-    this.errorTarget.textContent = response?.status === 422 && answer ? answer : this.failedValue
+    const refused = response?.status === 422 && response.headers.get('Content-Type')?.startsWith('text/plain')
+    this.errorTarget.textContent = refused && answer ? answer : this.failedValue
     this.errorTarget.hidden = false
+    if (!refused) this.dispatch('failed')
   }
 
-  // Without the file that is on its way, the text would be published with less than was chosen.
+  // Without the file that is on its way, the text would be saved with less than was chosen. A form
+  // inside a text, such as the one that sends photos, leaves the page as it is.
   hold (event) {
-    if (this.busyTarget.hidden || !event.target.contains(this.element)) return
+    if (this.busyTarget.hidden || event.target.parentElement?.closest('form')) return
 
     event.preventDefault()
     this.busyTarget.scrollIntoView({ block: 'center' })

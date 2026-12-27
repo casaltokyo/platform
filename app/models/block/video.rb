@@ -8,7 +8,7 @@ class Block::Video < Block
   setting :site_file_id, :caption
   link_setting
 
-  validate -> { errors.add :link, I18n.t("gestio.refusals.video") }, on: :publication, if: -> { link && !player && errors.empty? }
+  validate -> { errors.add :link, I18n.t("gestio.refusals.video") }, on: :publication, if: -> { link && !left_out? && !player && errors.empty? }
 
   # It starts at once, because the visitor has pressed play already.
   def player

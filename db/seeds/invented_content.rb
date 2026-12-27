@@ -72,7 +72,7 @@ class InventedContent
       words = {"ca" => ["Una tarda de foc", "Apunta-t'hi", "El programa en PDF", "Què cal saber"], "ja" => ["炭火の午後", "申し込む", "プログラム（PDF）", "知っておきたいこと"]}.fetch(language)
       [{kind: "text", body: EVERYTHING[language.to_sym]}, {kind: "picture", photo_id: @photos[0].id, caption: words[0]}, {kind: "gallery", photo_ids: @photos.map(&:id)},
         {kind: "file", site_file_id: programme.id, label: words[2]}, {kind: "video", link: "https://vimeo.com/1", caption: words[0]}, {kind: "button", label: words[1], link: "/blog", colour: "black"},
-        {kind: "columns", count: "2", columns: [[{kind: "text", body: "<p>#{LONG}</p>"}], [{kind: "picture", photo_id: @photos[1].id, caption: words[0], link: "/blog"}]]},
+        {kind: "columns", count: "2", columns: [[{kind: "text", body: "<p>#{(language == "ja") ? LONG_JA : LONG}</p>"}], [{kind: "picture", photo_id: @photos[1].id, caption: words[0], link: "/blog"}]]},
         {kind: "band", title: words[3], colour: "burgundy", columns: [[{kind: "text", body: "<p>#{(language == "ca") ? LONG : LONG_JA}</p>"}, {kind: "button", label: words[1], link: "/blog", colour: "yellow"}]]},
         {kind: "list", source: "posts", count: "4"}]
     end

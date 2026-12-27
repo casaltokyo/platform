@@ -6,7 +6,7 @@
 <div class="mt-3 flex flex-wrap items-center gap-2">
   <span class="text-sm text-quiet" aria-hidden="true"><%= t "gestio.blocks.add" %></span>
   <% holds.each do |kind| %>
-    <%= link_to t("gestio.blocks.kinds.#{kind}"), new_polymorphic_path([:gestio, @record, :text, :block], text_language: language, kind:, into: id),
-          data: { turbo_stream: true }, aria: { label: t("gestio.blocks.add_kind.#{kind}") }, class: "border border-quiet bg-white px-3 py-2 text-sm hover:bg-line" %>
+    <%= tag.button t("gestio.blocks.kinds.#{kind}"), type: "button", aria: { label: t("gestio.blocks.add_kind.#{kind}") }, class: "cursor-pointer border border-quiet bg-white px-3 py-2 text-sm hover:bg-line",
+          data: { action: "block-list#add", block_list_url_param: new_polymorphic_path([:gestio, @record, :text, :block], text_language: language, kind:, into: id) } %>
   <% end %>
 </div>

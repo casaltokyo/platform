@@ -2,7 +2,7 @@
 <%# The key Enter in the title presses the first button of the form, wherever it is. %>
 <%= form_with url: editor_path(language:), method: :patch, id: "text-#{language}", novalidate: true,
       data: { controller: "autosave", autosave_confirm_value: t("gestio.texts.show.leave_anyway"), autosave_states_value: { 401 => "signedOut", 409 => "conflict", 412 => "idle" },
-              action: %w[input->autosave#change lexxy:change->autosave#change lexxy:initialize->autosave#initialized block-list:change->autosave#change photo-picker:change->autosave#change upload:change->autosave#change
+              action: %w[input->autosave#change lexxy:change->autosave#change lexxy:initialize->autosave#initialized block-list:change->autosave#change photo-picker:change->autosave#change upload:change->autosave#change block-list:failed->autosave#ask upload:failed->autosave#ask
                 submit->autosave#submit:self submit@document->autosave#saveBeforeOthers turbo:submit-start->autosave#start:self turbo:submit-end->autosave#finish:self turbo:before-fetch-response->autosave#keepScreen
                 visibilitychange@document->autosave#saveWhenSeenOrHidden beforeunload@window->autosave#warn turbo:before-visit@document->autosave#saveBeforeLeaving].join(" ") } do |form| %>
   <button hidden></button>

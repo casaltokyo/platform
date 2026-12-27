@@ -82,7 +82,7 @@ class Edition < ApplicationRecord
   def blocks_in(parent_id = nil, column = nil) = blocks.select { it.parent_id == parent_id && it.column == column }
 
   # Of all the blocks at once, by identifier. A page is purged when one of them changes.
-  def photos = @_photos ||= Photo.with_web_versions.where(id: blocks.flat_map(&:photo_ids).uniq).index_by(&:id)
+  def photos = @_photos ||= blocks.flat_map(&:photo_ids).uniq.then { it.any? ? Photo.listed.with_web_versions.chosen(it).index_by(&:id) : {} }
   def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
 
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }

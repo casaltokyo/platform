@@ -54,6 +54,26 @@ class BlockTest < ActiveSupport::TestCase
 
     draft = write([{kind: "button", label: "", link: "contacte", hidden: true}])
     assert draft.publish(by: @anna)
+
+    draft = write([{kind: "video", link: "https://example.com/film", hidden: true}, {kind: "band", hidden: true, columns: [[{kind: "columns", columns: [[{kind: "button", label: ""}], [{kind: "video", link: "https://example.com/film"}]]}]]}])
+    assert draft.publish(by: @anna)
+  end
+
+  test "a choice that was never made says the same as the first one" do
+    band = {id: Block.new_id, kind: "band", title: "Secció"}
+    draft = write([band])
+    assert draft.says?(title: "Calçotada", blocks: [band.merge(colour: "white", photo_id: "")])
+    assert_not draft.says?(title: "Calçotada", blocks: [band.merge(colour: "navy")])
+  end
+
+  test "a photo that may not be chosen is in no text and no list" do
+    draft = write([{kind: "picture", photo_id: photos(:hill).id}])
+    assert_equal [photos(:hill)], draft.blocks.first.photos
+    @post.update! poster: photos(:hill)
+
+    Photo.where(id: photos(:hill).id).update_all held_at: Time.current
+    assert_empty Edition.find(draft.id).blocks.first.photos
+    assert_nil Post.find(@post.id).picture
   end
 
   test "a video of YouTube or Vimeo is found in any form of its address" do

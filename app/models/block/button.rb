@@ -4,7 +4,7 @@ class Block::Button < Block
 
   setting :label
   link_setting
-  validates :label, :link, presence: true, on: :publication, unless: :hidden
+  validates :label, :link, presence: true, on: :publication, unless: :left_out?
   one_of :colour, COLOURS
 
   def nothing_to_show? = label.nil? || !SafeText.link?(link)
