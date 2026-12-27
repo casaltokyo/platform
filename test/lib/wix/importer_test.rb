@@ -36,7 +36,7 @@ class Wix::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a translation goes with its pair also when only one of the two is in the list" do
-    import posts: [old_post("nova", "新", language: "ja", translationId: "t"), old_post("una", "Una", translationId: "t")], files: ADDRESSES
+    import posts: [old_post("nova", "新", language: "ja", translationId: "t"), old_post("una", "Una sortida", translationId: "t")], files: ADDRESSES
 
     assert_equal [here("una").record] * 2, [here("nova").record, Address.leading_from("/blog/una").owner]
   end
@@ -63,6 +63,7 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
     assert_equal %w[/blog/festa /blog/festa-2026], %w[vella nova].map { here(it).record.path }
     assert_equal here("nova").record, Address.leading_from("/single-post/festa").owner
+    assert_equal [[%w[address_taken /blog/festa-2026]], []], %w[vella nova].map { reasons it }
   end
 
   test "a page that is at the address already keeps it, and a person is told" do
@@ -131,14 +132,14 @@ class Wix::ImporterTest < ActiveSupport::TestCase
         - {kind: columns, count: "2", columns: [[{kind: picture, photo: sun~mv2.jpg}], [{kind: gallery, photos: [sun~mv2.jpg]}]]}
         - {kind: file, file: ugd/p.pdf, label: PDF}
     YAML
-    import files: {"pages/entitat.yml" => page, "pages/nomes.yml" => "{address: /nomes, title: {ca: Només}, blocks: []}"}
+    import files: {"pages/entitat.yml" => page, "pages/nomes.yml" => "{address: /nomes, title: {ca: Només}, blocks: [{kind: text, body: {ca: <p>Sol</p>}}]}"}
     record = here("ca /entitat").record
 
     assert_equal [record, "/entitat"], [here("ja /entitat").record, record.path]
     assert_equal ["Entitat <p>Hola</p>", "団体 <p>はい</p>"], %w[ca ja].map { |language| record.live_edition(language).then { "#{it.title} #{it.blocks.first.body.body.to_html}" } }
     assert_equal [photos(:sun).id] * 2, record.live_edition("ca").blocks.flat_map(&:photo_ids)
     assert_equal site_files(:programme).id, record.live_edition("ca").blocks.last.site_file_id
-    assert_equal %w[ca], here("ca /nomes").record.live_editions.map(&:language)
+    assert_equal [["ca", "<p>Sol</p>"]], here("ca /nomes").record.live_editions.map { [it.language, it.blocks.sole.body.body.to_html] }
   end
 
   test "twice changes nothing, and keeps what a person changed in between" do
@@ -247,7 +248,10 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal Time.utc(2021, 12, 4, 12), here("sopar").record.ends_at
     assert_equal [%w[settings_changed Sopar]], reasons("sopar")
 
-    import events: [old_event("sopar", "Sopar nou", ends: "2021-12-04T13:00:00Z")]
+    import events: [old_event("sopar", "Sopar", ends: "2021-12-04T14:00:00Z")]
+    assert_equal [%w[settings_changed Sopar]], reasons("sopar")
+
+    import events: [old_event("sopar", "Sopar nou", ends: "2021-12-04T14:00:00Z")]
     assert_equal [%w[settings_changed Sopar]], reasons("sopar")
   end
 
@@ -269,6 +273,7 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     good = old_post("una", "Una")
     assert_stops("Estrany: a POLL, which nobody has seen in this site") { import posts: [good, old_post("x", "Estrany", node("POLL"))] }
     assert_stops("Sense fi: ") { import posts: [good], events: [old_event("x", "Sense fi", ends: nil)] }
+    assert_stops("Sense etiqueta: ") { import posts: [good], files: {"pages/x.yml" => "{address: /x, title: {ca: Sense etiqueta}, blocks: [{kind: button, label: '', link: /blog}]}"} }
     assert_stops("Llargg") { import posts: [good, old_post("x", "Llarg" + "g" * 250)] }
   end
 
@@ -298,6 +303,85 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert rows.map(&:record).all?(&:test_data)
     rows.where.not(record_type: "Venue").map(&:record).each(&:destroy!)
     assert_equal %w[Venue], ImportedRecord.pluck(:record_type)
+  end
+
+  test "a pair has the address of the list also when only the Japanese one has a line" do
+    import posts: [old_post("hitotsu", "一", language: "ja", translationId: "t"), old_post("altra", "Una altra", translationId: "t")], files: ADDRESSES
+
+    assert_equal ["/blog/una", here("hitotsu").record], here("altra").record.then { [it.path, it] }
+  end
+
+  test "an old address leads here also when the site gives it in code, and when it changes there later" do
+    import posts: [old_post("nova", "Nova", path: "/single-post/cal%C3%A7ots")]
+    import posts: [old_post("nova", "Nova", path: "/single-post/altra")]
+
+    assert_equal [here("nova").record] * 2, ["/single-post/cal%C3%A7ots", "/single-post/altra"].map { Address.leading_from(it).owner }
+  end
+
+  test "of two posts at one address, one goes on when the other is deleted here" do
+    list = {"addresses.tsv" => "/single-post/festa\t/blog/festa-2026\n/single-post/festa2026\t/blog/festa-2026\n"}
+    old = ->(title) { [old_post("vella", title, path: "/single-post/festa", date: "2017-04-23T01:00:00Z"), old_post("nova", "Festa 2026", path: "/single-post/festa2026", date: "2026-04-07T01:00:00Z")] }
+    import posts: old["Festa"], files: list
+    here("nova").record.destroy!
+
+    counts = import posts: old["Festa major"], files: list
+    assert_equal [1, 1], counts.values_at(:deleted_here, :changed)
+    assert_equal "Festa major", here("vella").record.draft_edition("ca").title
+  end
+
+  test "a copy that is made after the import does not take the place of the one that is here" do
+    list = {"addresses.tsv" => "/event-details/concert\t/activitats/concert\n/event-details/copia\t/activitats/concert\n"}
+    import events: [old_event("concert", "Concert")], files: list
+    counts = assert_no_difference(-> { Activity.count }) { import events: [old_event("concert", "Concert"), old_event("copia", "Concert nou", createdDate: "2022-01-01T01:00:00Z")], files: list }
+
+    assert_equal [1, 1], counts.values_at(:left_out_copy, :same)
+    assert_not ImportedRecord.exists?(outside_id: "copia")
+  end
+
+  test "an activity stays in its language when words in the other one are added, and its pair still finds it" do
+    list = {"addresses.tsv" => "/event-details/concert\t/activitats/concert\n/event-details/concert-jpn\t/activitats/concert\n"}
+    import events: [old_event("concert-jpn", "コンサート", paragraph("コンサート"))], files: list
+    import events: [old_event("concert-jpn", "コンサート", paragraph("コンサート"), paragraph("Un concert amb moltes paraules en català")), old_event("concert", "Concert", paragraph("Un concert"))], files: list
+
+    assert_equal ["ja", "ca"], %w[concert-jpn concert].map { here(it).language }
+    assert_equal here("concert-jpn").record, here("concert").record
+  end
+
+  test "a page of a file follows it, and shows both texts when they changed in both places" do
+    brought photos(:sun), as: "sun.jpg"
+    page = ->(title) { {"pages/entitat.yml" => "{address: /entitat, title: {ca: #{title}}, blocks: [{kind: columns, count: '2', columns: [[{kind: picture, photo: sun.jpg}], []]}]}"} }
+    import files: page["Entitat"]
+    assert_equal 1, assert_no_difference(-> { [Page, Edition, Block, ImportedRecord].sum(&:count) }) { import(files: page["Entitat"]) }[:same]
+
+    row = here("ca /entitat")
+    edit row.record, "La nostra"
+    import files: page["La seva"]
+    assert row.reload.take_theirs(by: members(:anna), seen: row.edition.mark, digest: row.text_digest)
+    assert_equal ["La seva", [photos(:sun).id]], row.record.reload.draft_edition("ca").then { [it.title, it.blocks.flat_map(&:photo_ids)] }
+  end
+
+  test "a translation that arrives after its post was deleted here does not bring it back" do
+    import posts: [old_post("una", "Una")], files: ADDRESSES
+    here("una").record.destroy!
+
+    counts = assert_no_difference(-> { Post.count }) { import posts: [old_post("una", "Una"), old_post("hitotsu", "一", language: "ja")], files: ADDRESSES }
+    assert_equal 2, counts[:deleted_here]
+  end
+
+  test "what nobody has looked at yet stays when the words change, unless it was about the words" do
+    posts(:calcotada).move_to "/blog/una"
+    more = {memberId: "w9", media: {wixMedia: {videoV2: {id: "x"}}, displayed: true}}
+    import posts: [old_post("una", "Una", paragraph(words("mapa", link("mapa:"))), **more)], files: ADDRESSES
+    assert_equal %w[address_taken cover_not_a_picture link_dropped unknown_writer], reasons("una").map(&:first).sort
+
+    import posts: [old_post("una", "Una de nova", **more)], files: ADDRESSES
+    assert_equal %w[address_taken cover_not_a_picture unknown_writer], reasons("una").map(&:first).sort
+  end
+
+  test "a place that the board has already is the one of the activity" do
+    hall = venues(:hall)
+    import events: [old_event("sopar", "Sopar", location: {name: hall.name_ca, address: {formattedAddress: hall.address}})]
+    assert_equal hall, here("sopar").record.venue
   end
 
   test "a place that was deleted here does not come back with a later activity" do

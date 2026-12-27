@@ -23,9 +23,29 @@ class ImportedRecordsTest < ActionDispatch::IntegrationTest
     end
     assert_select "##{dom_id(here("dues"))} li", /mateix text: Dos/
 
-    delete gestio_imported_record_notes_path(here("dues"))
+    form = css_select("##{dom_id(here("dues"))} form").first
+    delete form["action"], params: {digest: form.at_css("input[name=digest]")["value"]}
     follow_redirect!
     assert_select "main li h2", 1
+  end
+
+  test "a note that nobody had on the screen is not put away with the others" do
+    seen = here("dues").notes_digest
+    here("dues").update! notes: [*here("dues").notes, {reason: "settings_changed", detail: "Dues"}]
+    delete gestio_imported_record_notes_path(here("dues")), params: {digest: seen}
+
+    assert_match(/Mentrestant/, flash[:alert])
+    assert_equal 2, here("dues").notes.size
+  end
+
+  test "an activity and a page can be compared too" do
+    [activities(:chestnuts), pages(:about)].each do |record|
+      row = ImportedRecord.create!(source: "wix", outside_id: record.id, record:, language: "ca", text_digest: "x", theirs: {title: "Seva", blocks: [{kind: "columns", count: "2", columns: [[{kind: "text", body: "<p>Dins</p>"}], []]}]})
+      get gestio_imported_record_path(row)
+      assert_select "section[aria-labelledby=theirs]", /Dins/
+      post gestio_imported_record_choice_path(row), params: {seen: record.newest_edition("ca").mark, digest: "x"}
+      assert_redirected_to polymorphic_path([:gestio, record, :text], language: "ca")
+    end
   end
 
   test "both texts are there to compare, and ours can stay" do

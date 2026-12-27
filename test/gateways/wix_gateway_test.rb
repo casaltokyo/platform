@@ -29,6 +29,12 @@ class WixGatewayTest < ActiveSupport::TestCase
     assert_requested asked, times: 2
   end
 
+  test "a text that is removed between two pages is missed in the total" do
+    stub_request(:get, %r{/v3/posts}).to_return({body: {posts: [{id: "a"}], metaData: {total: 3}}.to_json}, {body: {posts: [{id: "c"}], metaData: {total: 2}}.to_json})
+
+    assert_equal [2, 3], wix(&:posts).then { [it.items.size, it.total] }
+  end
+
   private
 
   def wix = on_the_server(wix_api_key: "key", wix_site_id: "site") { yield WixGateway.current(part: nil) }

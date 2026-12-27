@@ -15,11 +15,13 @@ class WixGateway < ApplicationGateway
   private
 
   def whole_list(limit)
-    items = []
+    items, total = [], nil
     loop do
       page = yield limit, items.size
       items.concat page.items
-      return List.new(items:, total: page.total) if page.items.empty? || items.size >= page.total
+      # A text that is removed between two pages moves the others, and one is skipped. The first total shows it.
+      total ||= page.total
+      return List.new(items:, total:) if page.items.empty? || items.size >= page.total
     end
   end
 

@@ -3,7 +3,7 @@ ca:
     menu:
       imported_records: La web antiga
     imported_records:
-      changed: "Mentrestant ha canviat un dels dos textos. Torna-te'ls a mirar."
+      changed: "Mentrestant això ha canviat. Torna-ho a mirar."
       index:
         compare: Compara'ls i tria
         compare_name: "Compara els dos textos de «%{name}» i tria"

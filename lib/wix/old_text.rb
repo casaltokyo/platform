@@ -26,7 +26,7 @@ class Wix::OldText
     {title:, blocks: converted.blocks}.tap { note(*converted.notes) }
   end
 
-  def note(*notes) = @notes.concat(notes.map { it.to_h.stringify_keys })
+  def note(*notes) = @notes.concat(notes.map { it.to_h.stringify_keys.transform_values(&:to_s) })
 
   private
 

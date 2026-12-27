@@ -1,5 +1,7 @@
 class Wix::Importer
   Stopped = Class.new(StandardError)
+  # They are about the record, and stay when the words change. The others are made again with each text.
+  NOTES_OF_RECORD = %w[address_taken cover_not_a_picture settings_changed unknown_writer]
 
   def initialize(gateway:, folder: Wix::Folder.new, test_data: false)
     @gateway, @folder, @test_data = gateway, folder, test_data
@@ -40,31 +42,40 @@ class Wix::Importer
 
   def bring_record(texts)
     mains = texts.group_by { language_of it }.sort.map { |_, same| same.max_by { [@rows.key?(it.id) ? 1 : 0, it.rank].flatten } }
-    others = texts - mains
-    record = mains.filter_map { @rows[it.id] }.first&.then { it.deleted? ? (return count_all(:deleted_here, texts)) : it.record }
-    mains.each { record = bring_text(it, record) }
+    known = mains.filter_map { @rows[it.id] }.first
+    record = known&.record
+    address = texts.filter_map(&:new_path).first
 
-    # Two posts had one address, and the older could not be opened. Two activities are one that was copied.
-    others.each { (it.model == Activity) ? @counts[:left_out_copy] += 1 : bring_text(it, @rows[it.id]&.record) }
+    (mains | texts).each do |text|
+      if @rows.key? text.id then follow text, @rows[text.id]
+      elsif mains.exclude?(text) then bring_other(text, address)
+      elsif known&.deleted? then @counts[:deleted_here] += 1
+      else record = bring_new(text, record, address)
+      end
+    rescue ActiveRecord::RecordInvalid => error
+      raise Stopped, "#{text.title}: #{error.message}"
+    end
   end
 
-  def count_all(name, texts) = @counts[name] += texts.size
+  # Two posts had one address, and the older could not be opened. Two activities are one that was copied.
+  def bring_other(text, address)
+    (text.model == Activity) ? @counts[:left_out_copy] += 1 : bring_new(text, nil, address)
+  end
 
-  def bring_text(text, record)
-    text.counts.each { |what, number| @counts[what] += number }
-    row = @rows[text.id]
-    return record.tap { follow text, row } if row
+  def bring_new(text, record, address)
+    count_media text
     record ||= create(text)
 
     row = ImportedRecord.new(source: "wix", outside_id: text.id, record:, language: language_of(text), settings_digest: text.settings_digest, test_data: @test_data)
     record.newest_edition(row.language) ? keep_theirs(text, row) : write(text, row, :new)
-    give_addresses(record, text)
+    give_address(record, text, address)
+    keep_old_address(record, text)
     publish row, text if @first_time
     row.update! notes: text.notes.uniq.presence
     record
-  rescue ActiveRecord::RecordInvalid => error
-    raise Stopped, "#{text.title}: #{error.message}"
   end
+
+  def count_media(text) = text.counts.each { |what, number| @counts[what] += number }
 
   def create(text)
     text.model.create!(**text.settings(@media, author: writer_of(text)), test_data: @test_data)
@@ -78,6 +89,8 @@ class Wix::Importer
   def follow(text, row)
     return @counts[:deleted_here] += 1 if row.deleted?
 
+    count_media text
+    keep_old_address row.record, text
     text.note({reason: :settings_changed, detail: text.title}) if row.settings_digest != text.settings_digest
     row.settings_digest = text.settings_digest
     if row.text_digest == text.text_digest
@@ -104,19 +117,22 @@ class Wix::Importer
   end
 
   def save(text, row, **)
-    kept = row.notes.to_a.select { it["reason"] == "settings_changed" }
+    kept = row.notes.to_a.select { it["reason"].in? NOTES_OF_RECORD }
     row.update!(text_digest: text.text_digest, notes: [*kept, *text.notes].uniq.presence, **)
   end
 
-  def give_addresses(record, text)
-    wanted = text.new_path
-    if record.path.nil? && !(wanted && record.move_to(wanted))
-      record.give_address
-      text.note({reason: :address_taken, detail: wanted}) if wanted
-    end
-    return if text.old_path.nil? || old_addresses.new_path(text.old_path) || Address.exists?(path: text.old_path)
+  def give_address(record, text, wanted)
+    return if record.path || (wanted && record.move_to(wanted))
 
-    record.addresses.create! path: text.old_path, kind: "wix"
+    record.give_address
+    text.note({reason: :address_taken, detail: wanted}) if wanted
+  end
+
+  def keep_old_address(record, text)
+    return if text.old_path.nil? || old_addresses.new_path(text.old_path)
+
+    path = Address.decode(text.old_path)
+    record.addresses.create! path:, kind: "wix" unless Address.exists?(path:)
   end
 
   def publish(row, text)

@@ -31,6 +31,10 @@ class ImportedRecord < ApplicationRecord
 
   def keep_ours(digest:) = decide(digest) { update! theirs: nil }
 
+  def notes_digest = Digest::SHA256.hexdigest(notes.to_json)
+
+  def looked_at(digest:) = with_lock { notes_digest == digest && update!(notes: nil) }
+
   private
 
   def their_text = theirs.deep_symbolize_keys
