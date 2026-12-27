@@ -12,6 +12,13 @@ class AssistantTrial
     "Paper cups x 4          880 JPY", "Paper plates x 2        220 JPY", "",
     "TOTAL (tax included)  1,100 JPY", "Consumption tax (10%)   100 JPY", "Cash 2,000   Change 900"]
 
+  # With a word of its own, because the glossary of the board is not invented.
+  class Translation < Assistant::Translation
+    private
+
+    def glossary = [GlossaryEntry.new(catalan: "castanyada", japanese: "カスタニャーダ", note: "Festa de tardor amb castanyes")]
+  end
+
   # Stands for a file attached to a record.
   Sample = Data.define(:download) do
     def attached? = true
@@ -38,7 +45,7 @@ class AssistantTrial
   end
 
   def self.tasks
-    {"A public text into Japanese" => Assistant::Translation.new(into: "ja", texts: TEXTS),
+    {"A public text into Japanese" => Translation.new(into: "ja", texts: TEXTS),
      "A receipt as a picture" => Assistant::ReceiptReading.new(receipt: picture),
      "A receipt as a PDF" => Assistant::ReceiptReading.new(receipt: pdf)}
   end

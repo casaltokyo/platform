@@ -6,6 +6,7 @@ class AssistantTaskTest < ActiveSupport::TestCase
 
   test "try asks once for each kind and each kind of file, and prints model, provider, cost and answer" do
     Part[:expenses].switch_off
+    GlossaryEntry.create! catalan: "panellets", japanese: "パナジェッツ", note: "Nota de la junta"
     asked = []
     stub_request(:post, OpenRouterGateway::ADDRESS).to_return do |request|
       asked << question = JSON.parse(request.body, symbolize_names: true)
@@ -15,6 +16,8 @@ class AssistantTaskTest < ActiveSupport::TestCase
 
     assert_equal %w[anthropic/claude-opus-5.6 anthropic/claude-sonnet-5.6 anthropic/claude-sonnet-5.6], asked.pluck(:model)
     assert_equal [%w[text], %w[image_url text], %w[file text]], asked.map { it[:messages].last[:content].pluck(:type) }
+    assert_includes asked.first.to_s, "カスタニャーダ"
+    assert_not_includes asked.first.to_s, "Nota de la junta"
     assert_equal 3, output.scan("$0.01").size
     assert_includes output, "anthropic/claude-sonnet-5.6, by Prova"
     assert_includes output, "\"registration_number\": \"T1234567890123\""
