@@ -170,6 +170,24 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_empty Fake::OpenRouterGateway.sent
   end
 
+  test "the settings say that the buttons next to them are those of before, for as long as they are" do
+    meeting = activities(:board_meeting)
+    link = "turbo-frame a[data-turbo-frame=_top]"
+    get gestio_activity_text_path(meeting, "ca")
+    assert_select link, 0
+
+    {"internal" => 0, "free" => 1, "session" => 1}.each do |kind_name, links|
+      save_in_frame(meeting, kind_name:)
+      assert_select link, {count: links, text: "Torna a obrir aquesta pàgina per veure'ls"}, kind_name
+    end
+    save_in_frame meeting, kind_name: "free", ends_at: "2000-01-01T10:00"
+    assert_response :unprocessable_content
+    save_in_frame meeting, kind_name: "free"
+    assert_select link, 1
+    save_in_frame meeting, kind_name: "internal"
+    assert_select link, 0
+  end
+
   test "an activity is cancelled and taken up again" do
     post gestio_activity_cancellation_path(@activity, text_language: "ja")
     assert_redirected_to gestio_activity_text_path(@activity, "ja")
@@ -374,6 +392,14 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # As the form on the screen, which sends back what it was given.
+  def save_in_frame(activity, **settings)
+    opened_with_page = css_select("#settings input[name=opened_with_page]").first["value"]
+    headers = {"Turbo-Frame" => "settings"}
+    patch(gestio_activity_path(activity), params: {text_language: "ca", opened_with_page:, record: {ends_at: "2126-10-20T21:00", **settings}}, headers:)
+    follow_redirect!(headers:) if response.redirect?
+  end
 
   def create(title:, kind_name: "paid", ends_at: "2028-04-23T13:00")
     post gestio_activities_path, params: {edition: {title:, language: "ca"}, record: {kind_name:, starts_at: "2028-04-23T11:00", ends_at:}}

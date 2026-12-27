@@ -14,6 +14,10 @@ module TextsHelper
     "#{folder}/#{name}" if lookup_context.exists?(name, [folder], true)
   end
 
+  # Whether the record had a page when the editor was opened, as text. The buttons next to the settings are for that,
+  # also after a change of kind and however many times the settings are saved.
+  def opened_with_page = (flash[:opened_with_page] || params[:opened_with_page] if turbo_frame_request?) || @record.has_page?.to_s
+
   def record_name(record) = record.name || t("gestio.records.untitled")
 
   def preview_path_of(record, language)

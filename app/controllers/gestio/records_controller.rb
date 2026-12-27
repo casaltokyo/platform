@@ -30,9 +30,8 @@ class Gestio::RecordsController < Gestio::BaseController
 
   # In a frame, so that the text next to it stays as it is.
   def update
-    had_page = @record.has_page?
     if save_settings
-      flash[:reopen] = had_page != @record.has_page?
+      flash[:opened_with_page] = params[:opened_with_page]
       redirect_to editor_path, status: :see_other, notice: t("gestio.records.saved")
     else
       render "gestio/texts/settings", status: :unprocessable_content
