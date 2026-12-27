@@ -80,8 +80,8 @@ class DeployTest < ActiveSupport::TestCase
 
   test "every container writes to the journal of the server, which forgets by age" do
     config = configuration
-    accessories = config.accessories.map { Kamal::Commands::Accessory.new(config, name: it.name).run }
-    commands = [Kamal::Commands::App.new(config, role: config.role("web"), host: "server.example.com").run, *accessories].map { it.join(" ") }
+    accessories = config.accessories.map { Kamal::Commands::Accessory.new(config, name: it.name).run.join(" ") }
+    commands = [web_command(config), *accessories]
 
     assert_equal 3, commands.size
     commands.each do |command|
@@ -100,11 +100,12 @@ class DeployTest < ActiveSupport::TestCase
   end
 
   test "the web process has a limit of memory, and does not publish a port" do
-    command = Kamal::Commands::App.new(configuration, role: configuration.role("web"), host: "server.example.com").run.join(" ")
+    config = configuration
+    command = web_command(config)
 
     assert_match(/--memory "?1g"?/, command)
     assert_no_match(/--publish/, command)
-    assert_not configuration.raw_config.proxy.key?("run"), "It would replace how the server's proxy listens, for every application there"
+    assert_not config.raw_config.proxy.key?("run"), "It would replace how the server's proxy listens, for every application there"
   end
 
   test "the figures are sent to the container that collects them" do
@@ -171,6 +172,7 @@ class DeployTest < ActiveSupport::TestCase
   private
 
   def configuration = Kamal::Configuration.create_from(config_file: FILE, version: "test")
+  def web_command(config) = Kamal::Commands::App.new(config, role: config.role("web"), host: "server.example.com").run.join(" ")
 
   # What is left once the values from the environment, the image's digest and what belongs to the
   # inside of a container are taken out.

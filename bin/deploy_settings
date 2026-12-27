@@ -79,6 +79,6 @@ end
 case ARGV
 in ["--check", path] then puts "The #{DeploySettings.new(path).names.size} names are right."
 in [/\A[^-]/ => path] then DeploySettings.new(path).send_to_github
-in [/\A[^-]/ => path, "--", _, *] then DeploySettings.new(path).run ARGV.drop(2)
+in [/\A[^-]/ => path, "--", *command] if command.any? then DeploySettings.new(path).run command
 else abort USAGE
 end

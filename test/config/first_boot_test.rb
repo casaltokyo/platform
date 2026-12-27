@@ -104,11 +104,9 @@ class FirstBootTest < ActiveSupport::TestCase
     end
   end
 
-  def workflow = @_workflow ||= YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot")
-
   def script(name, action = "first_boot")
     YAML.load_file(Rails.root.join(".github/actions/#{action}/action.yml")).dig("runs", "steps").find { it["name"] == name }.fetch("run")
   end
 
-  def settings = workflow["env"].keys.index_with("x")
+  def settings = YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot", "env").keys.index_with("x")
 end
