@@ -17,9 +17,9 @@ Test data uses invented people at `example.com`. `bin/privacy_check` refuses mos
 | Before a commit | The files in it, and its message |
 | Before a push | The messages and files of the commits that leave. A push to `main` is refused |
 | Before you create or edit a pull request or a comment | You run it: `printf '%s\n\n%s\n' "$title" "$body" \| bin/privacy_check --text` |
-| In CI | Every tracked file, and the history for secrets |
+| In CI | Every tracked file, the commits and the text of the pull request, and the history for secrets |
 
-The private list of names is a file outside the repository, one name per line. Its path is in `CASAL_PRIVATE_NAMES`, or in git config: `git config casal.privateNames <path>`. In CI it is the secret `PRIVATE_NAMES`. Without it, the check says that the names were not checked: a maintainer then runs it before merging.
+The private list of names is a file outside the repository, one name per line. Its path is in `CASAL_PRIVATE_NAMES`, or in git config: `git config casal.privateNames <path>`. In CI it is the secret `PRIVATE_NAMES`. Without it, the check says that the names were not checked: a maintainer then runs `bin/privacy_check` and `bin/privacy_check --commits origin/main..HEAD` before merging.
 
 ## Commands
 

@@ -32,7 +32,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
   end
 
   test "invented people pass" do
-    assert_passes commit("a.txt" => "anna@example.com, pere@mail.example.com, 090-0000-0000, info@casal.tokyo")
+    assert_passes commit("a.txt" => "anna@example.com, pere@mail.example.com, 090-0000-0000, info@casal.tokyo, 連絡先はanna@example.comまで")
   end
 
   test "phone numbers are refused" do
@@ -54,7 +54,14 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     {
       "-----BEGIN OPENSSH " + "PRIVATE KEY-----" => "a private key",
       "sk_" + "live_#{"a1" * 12}" => "a Stripe key",
+      "RAILS_MASTER_KEY=" + "0123456789abcdef" * 2 => "a key of the application",
       "鍵AKIA" + "ABCDEFGHIJKLMNOP" => "an AWS key",
+      "AIza" + "a1" * 17 + "b" => "a Google key",
+      "ghp_" + "a1" * 18 => "a GitHub token",
+      "github_pat_" + "a1" * 25 => "a GitHub token",
+      "whsec_" + "a1" * 12 => "a webhook secret",
+      "sk-" + "a1" * 10 => "an API key",
+      "xoxb-" + "a1" * 5 => "a Slack token",
       "https://user:" + "word@example.com" => "a password in an address",
       "redis://:" + "word@example.com" => "a password in an address",
       "/home/" + "anna/notes" => "a path on somebody's machine"
@@ -62,15 +69,15 @@ class PrivacyCheckTest < ActiveSupport::TestCase
   end
 
   test "files that never belong are refused by their path" do
-    [".env", ".env.production", "config/master.key", "storage/production.sqlite3", "docs/census.xlsx", "docs/minutes.pdf"].each do |path|
+    [".claude/settings.json", ".env", ".env.production", "config/id_ed25519", "config/known_hosts", "config/master.key", "docs/server.PEM", "docs/copy.SQLITE3", "storage/production.sqlite3", "docs/census.xlsx", "docs/minutes.pdf"].each do |path|
       assert_refused commit(path => "x"), path
     end
   end
 
   test "a file on the allow list passes" do
     allowlist = File.join(@repo, "config/privacy_allowlist.yml")
-    File.write allowlist, File.read(allowlist).sub("paths: []", "paths: [docs/form.xlsx]")
-    assert_passes commit("docs/form.xlsx" => "\0\x89".b)
+    File.write allowlist, File.read(allowlist).sub("paths: []", "paths: [docs/formulació.xlsx]")
+    assert_passes commit("docs/formulació.xlsx" => "\0\x89".b)
   end
 
   test "a private name is refused without printing it" do
@@ -92,6 +99,11 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   test "a folder called home is not a path on a machine" do
     assert_passes commit("a.txt" => "app/views/home/show.html.erb")
+  end
+
+  test "somebody's folder in a path is hidden" do
+    result = commit "docs/-/home/" + "invented/x.txt" => "x"
+    assert_refused result, "docs/-[hidden]/x.txt (its path):1: a path on somebody's machine"
   end
 
   test "a private name in a path is hidden" do
@@ -167,6 +179,12 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     assert_passes git("commit", "--message=Add a file")
   end
 
+  test "a message with accents is read whatever the language of the machine" do
+    write "a.txt" => "x"
+    git! "add", "--all"
+    assert_passes git("commit", "--message=Afegeix la pàgina", env: {"LC_ALL" => "C"})
+  end
+
   test "what git adds to a message in the editor is not part of it" do
     commit! files: {"a.txt" => ADDRESS}
     write "a.txt" => "clean"
@@ -197,6 +215,31 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     git! "rm", "docs/a.txt"
     commit! message: "Remove"
     assert_refused git("push", "origin", "topic"), "docs/a.txt:1: an email address"
+  end
+
+  test "the commits of a range are checked, also once they are on the remote" do
+    remote
+    commit! files: {"docs/a.txt" => ADDRESS}, message: "For Zorblax"
+    git! "rm", "docs/a.txt"
+    commit! message: "Remove"
+    git! "push", "--no-verify", "origin", "topic"
+
+    result = run_in_repo "bin/privacy_check", "--commits", "HEAD~2..HEAD"
+    assert_refused result, "docs/a.txt:1: an email address"
+    assert_refused result, "1: a name from the private list"
+    assert_passes run_in_repo("bin/privacy_check", "--commits", "HEAD~1..HEAD")
+  end
+
+  test "a push checks what was added to a file and taken out later, also in the first commit" do
+    remote
+    git! "checkout", "--orphan", "new"
+    commit! files: {"first.txt" => ADDRESS, "second.txt" => "x"}
+    commit! files: {"first.txt" => "x", "second.txt" => MOBILE}
+    commit! files: {"second.txt" => "x"}
+
+    result = git("push", "origin", "new")
+    assert_refused result, "first.txt:1: an email address"
+    assert_refused result, "second.txt:1: a phone number"
   end
 
   test "a push checks what was written while merging" do
