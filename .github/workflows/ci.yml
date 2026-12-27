@@ -80,10 +80,12 @@ jobs:
 
   # The tests are one job on purpose: each job is billed by the started minute and installs everything again.
   ci:
+    # A commit that privacy refuses has to be written again.
+    needs: privacy
     # A private repository has few free minutes, and each push to a draft would take ten of them.
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: github.event_name == 'push' || !github.event.pull_request.draft || !github.event.repository.private
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     steps:
       - name: Check out the code
@@ -91,8 +93,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # A branch that had all of main is, once merged, the same code that its pull request was tested with. The
-      # last step of that run left its name, which is git's number for all the files together.
+      # A pull request is tested as it would be merged, so while main stays the same that is the code of the merge.
+      # The last step of that run left its name, which is git's number for all the files together.
       - name: See whether this code was already tested
         id: tested
         env:
