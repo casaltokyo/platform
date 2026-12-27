@@ -51,10 +51,11 @@ class EdgeRequest < ApplicationRecord
   end
 
   # Cloudflare works again, so one purge of the site does the work of all the requests that failed.
+  # Their rows stay for a while, because they used turns.
   def finish!(**)
     transaction do
       super
-      EdgePurge.ask_for_everything if self.class.failed.delete_all.positive?
+      EdgePurge.ask_for_everything if self.class.failed.update_all(state: "done", updated_at: Time.current).positive?
     end
   end
 

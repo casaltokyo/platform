@@ -184,6 +184,19 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert EdgeRequest.exists?(by_clock: true)
   end
 
+  test "many tags for the same moment share one job" do
+    midnight = Time.zone.local(2027, 3, 2)
+
+    assert_enqueued_jobs 1, only: EdgePurgeJob do
+      150.times { EdgePurge.ask_at midnight, ["ev-#{it}"] }
+    end
+    assert_enqueued_jobs(1, only: EdgePurgeJob) { EdgePurge.ask_at midnight + 1.second, ["ev-1"] }
+
+    travel_to midnight
+    let_pass 1.minute
+    assert_equal 150, purges.flatten.uniq.grep(/ev/).size
+  end
+
   test "a tag for a later second does not leave with the others" do
     EdgePurge.ask_at 10.minutes.from_now, ["ev-1"]
     EdgePurge.ask ["po-1"]
@@ -352,6 +365,15 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_predicate Incident.sole.closed_at, :present?
     assert_empty EdgeRequest.failed
     assert_includes purges, ["site"]
+  end
+
+  test "a request that failed keeps its turn when another one works right after it" do
+    failed = EdgeRequest.create!(tags: ["po-1"], state: "failed", claimed_at: Time.current)
+    let_pass 1.second
+    EdgeRequest.create!(tags: ["ev-1"], by_clock: true).carry_out
+
+    assert_predicate failed.reload, :done?
+    assert_not EdgeRequest.turn_free?
   end
 
   test "requests that failed stay until the purge that replaces them is written down" do

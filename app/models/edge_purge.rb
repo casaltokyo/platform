@@ -75,8 +75,9 @@ class EdgePurge < ApplicationRecord
         new_tags = tags - waiting
         next if new_tags.empty?
 
-        # The job of a tag that is already due comes back until none is left.
-        job_exists = at <= Time.current && due.exists?
+        # The job of a tag that is already due comes back until none is left, and one job is enough for
+        # all the tags of a later moment.
+        job_exists = (at <= Time.current) ? due.exists? : exists?(due_at: at)
         insert_all! new_tags.map { {id: SecureRandom.uuid_v7(extra_timestamp_bits: 12), tag: it, reason:, due_at: at} }
         ActiveRecord.after_all_transactions_commit { EdgePurgeJob.set(wait_until: at).perform_later } unless job_exists
       end
