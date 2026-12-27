@@ -76,6 +76,8 @@ class PaymentOnAPhoneTest < ApplicationSystemTestCase
     click_on I18n.t("open.bookings.show.confirm_paid", total: nil, locale: language).strip[..8], exact: false
     assert_selector "h1", text: I18n.t("open.payments.new.title", locale: language)
     assert_selector "button[value=card]:enabled"
+    # The script of Stripe can read where the person came from.
+    assert_equal "#{URI(current_url).origin}/", evaluate_script("document.referrer")
     assert_no_sideways_scroll
   end
 
