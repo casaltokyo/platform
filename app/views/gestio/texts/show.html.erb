@@ -36,4 +36,6 @@
   <% end %>
 </div>
 
-<div class="max-w-4xl"><%= render "gestio/texts/settings" %></div>
+<% if @record.settings? %>
+  <div class="max-w-4xl"><%= render "gestio/texts/settings" %></div>
+<% end %>

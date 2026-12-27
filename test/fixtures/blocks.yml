@@ -1,4 +1,4 @@
-<% %w[home_ca home_ja about_ca calcotada_ca calcotada_ja only_catalan_ca only_japanese_ja later_ca].each do |edition| %>
+<% %w[home_ca home_ja about_ca calcotada_ca calcotada_ja only_catalan_ca only_japanese_ja later_ca privacy_ca privacy_ja data_abroad_ca data_abroad_ja].each do |edition| %>
 <%= edition %>:
   edition: <%= edition %>
   type: Block::Text

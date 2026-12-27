@@ -126,6 +126,9 @@ module Editioned
     end
   end
 
+  # What the text says that somebody still has to fill in. While there is any, it cannot be published.
+  def gaps(edition) = []
+
   # For what an owner does when one of its texts goes live.
   def edition_published
   end

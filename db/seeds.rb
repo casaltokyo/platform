@@ -1,4 +1,5 @@
 FirstContent.create
+LegalText.write_missing
 
 if Rails.env.local?
   Part.list.each(&:switch_on)

@@ -8,11 +8,13 @@ ca:
       link: "Aquest enllaç no funciona. Fes servir una adreça com https://example.com, o d'aquesta web, com /contacte."
       video: "Aquest enllaç no és d'un vídeo de YouTube ni de Vimeo."
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
-      needed: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
+      needed:
+        legal_text: "Els textos legals no es poden retirar ni esborrar: els formularis i el peu de la web hi porten. Si cal canviar-ne un, publica'n una versió nova."
+        page: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
       address:
-        home: La pàgina d'inici no pot canviar d'adreça.
         invalid: "Fes servir només lletres sense accents, xifres i guions, com ara «calcotada-2027»."
         leads_elsewhere: "%{path} ara porta a «%{name}»."
+        needed: Aquesta pàgina no pot canviar d'adreça.
         taken: "%{path} ja és l'adreça de «%{name}». Tria'n una altra."
         used_by_application: "%{path} no es pot fer servir: la web ja la necessita per a una altra cosa. Tria'n una altra."
     records:
@@ -60,6 +62,7 @@ ca:
         outdated: Endarrerit
       status:
         incomplete: "No s'ha publicat: hi falta alguna cosa. Mira els avisos en vermell."
+        gaps: "Hi falta: %{gaps}. No es pot publicar fins que no quedi res entre claudàtors."
         draft: "Esborrany desat el %{time}. A la web encara no es veu."
         live: "Publicat el %{time}."
       refused:
@@ -142,6 +145,7 @@ ca:
       publications:
         update:
           published: Publicat. A la web es veurà d'aquí a uns segons.
+          published_sentence: Publicat. Els formularis i els correus ja fan servir aquest text.
           published_unseen: Publicat, però a la web encara no es veu. Més avall diu per què.
         destroy:
           withdrawn: El text s'ha retirat de la web.

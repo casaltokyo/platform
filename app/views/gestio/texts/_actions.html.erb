@@ -11,7 +11,7 @@
     <%= link_to t(".editions"), polymorphic_path([:gestio, @record, :text, :editions], text_language: language), class: "button-quiet" %>
   <% end %>
   <%= render "gestio/texts/discard", newest:, language: %>
-  <% if (live = @record.live_edition(language)) && !@record.home? %>
+  <% if (live = @record.live_edition(language)) && !@record.needed? %>
     <%= tag.button t(".withdraw"), id: "withdraw-#{language}", form: "text-#{language}", formaction: polymorphic_path([:gestio, @record, :text, :publication], text_language: language, live: live.mark),
           name: "_method", value: "delete", class: "button-quiet", data: { turbo_confirm: t(".confirm_withdrawal", language: language_name(language)) } %>
   <% end %>

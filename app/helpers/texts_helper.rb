@@ -18,6 +18,8 @@ module TextsHelper
   # also after a change of kind and however many times the settings are saved.
   def opened_with_page = (flash[:opened_with_page] || params[:opened_with_page] if turbo_frame_request?) || @record.has_page?.to_s
 
+  def gaps_in_words(gaps) = gaps.map { "«#{it}»" }.to_sentence(locale: :ca)
+
   def record_name(record) = record.name || t("gestio.records.untitled")
 
   def preview_path_of(record, language)

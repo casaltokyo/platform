@@ -35,6 +35,7 @@ class Edition < ApplicationRecord
   validates :title, length: {maximum: LONGEST_TITLE}
   # A draft may be half written.
   validates :title, presence: true, on: :publication
+  validate -> { errors.add :base, :gaps if owner.gaps(self).any? }, on: :publication, if: :owner
 
   before_save -> { raise ActiveRecord::ReadOnlyRecord, "What was published does not change" }, if: -> { state_in_database.in?(%w[live archived]) && (title_changed? || version_changed?) }
   after_save :owner_shows_another, if: -> { saved_change_to_state? || previously_new_record? }, unless: :draft?
@@ -101,6 +102,12 @@ class Edition < ApplicationRecord
   def summary
     load_texts
     shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
+  end
+
+  # Everything that visitors read, on one line.
+  def words
+    load_texts
+    [title, *shown_blocks.map(&:words)].compact.join(" ").squish
   end
 
   # Of all the blocks at once.

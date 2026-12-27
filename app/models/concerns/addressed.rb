@@ -20,7 +20,10 @@ module Addressed
     # For a title without Latin letters.
     class_attribute :untitled_address, default: "pagina"
 
+    validates :hidden_at, absence: {message: ->(record, _) { record.why_needed }}, if: :needed?
+
     before_destroy :stay_in_menu, prepend: true
+    before_destroy :stay_if_needed, prepend: true
     after_save :follow_in_menu
   end
 
@@ -45,6 +48,17 @@ module Addressed
   # A kind of record can have some without a page. They have no address either.
   def has_page? = true
 
+  # Whether the site or the program counts on it. Then it stays at its address, and nobody hides or
+  # deletes it.
+  def needed? = false
+  def why_needed = I18n.t("gestio.refusals.needed.#{model_name.param_key}", locale: :ca)
+
+  # Whether the editor shows its address and what can be done with it.
+  def settings? = true
+
+  # What visitors can do below the text: a partial, or nil.
+  def below_text = nil
+
   # The photo that stands for it in a list or in a social network, if somebody chose one.
   def picture = nil
 
@@ -59,6 +73,8 @@ module Addressed
   # The old address leads here from now on. False, with an error, when the new one is not free. One
   # that only leads to another record is free with take: true, and then no longer leads there.
   def move_to(new_path, take: false)
+    return refuse(path, :needed) if needed? && path && Address.normalize_value_for(:path, new_path) != path
+
     claim Address.new(path: new_path, kind: "current", owner: self), take: do |address|
       old = addresses.current.pick(:path)
       leave_address
@@ -113,6 +129,13 @@ module Addressed
   def refuse(path, reason, other = nil)
     errors.add :path, reason, message: I18n.t(reason, scope: "gestio.refusals.address", path:, name: other && (other.owner&.name || other.place))
     false
+  end
+
+  def stay_if_needed
+    return unless needed?
+
+    errors.add :base, :needed, message: why_needed
+    throw :abort
   end
 
   def stay_in_menu
