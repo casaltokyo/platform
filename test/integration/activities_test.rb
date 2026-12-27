@@ -57,6 +57,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     by_mail.call
 
     @activity.rates.each { it.update! price: 0 }
+    @activity.update! pay_later: []
     get "/activitats/castanyada-2126"
     assert_select "#inscripcio turbo-frame"
   end
