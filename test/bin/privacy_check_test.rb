@@ -25,12 +25,10 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   teardown { FileUtils.remove_entry @repo }
 
-  test "an address outside the allow list is refused with its file and line" do
-    assert_refused commit("test/people.yml" => "one\ntwo: #{ADDRESS}\n"), "test/people.yml:2: an email address"
-  end
-
-  test "the refusal does not print what it found" do
-    assert_not_includes commit("a.txt" => ADDRESS).output, ADDRESS
+  test "an address outside the allow list is refused with its file and line, and without printing it" do
+    result = commit "test/people.yml" => "one\ntwo: #{ADDRESS}\n"
+    assert_refused result, "test/people.yml:2: an email address"
+    assert_not_includes result.output, ADDRESS
   end
 
   test "invented people pass" do
@@ -158,7 +156,8 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   test "the environment variable names the list" do
     git! "config", "--unset", "casal.privateNames"
-    assert_not_includes run_in_repo("bin/privacy_check", env: {"CASAL_PRIVATE_NAMES" => @names}).output, NOT_CHECKED
+    result = run_in_repo "bin/privacy_check", "--text", env: {"CASAL_PRIVATE_NAMES" => @names}, stdin_data: "For Zorblax"
+    assert_refused result, "a name from the private list"
   end
 
   test "a commit message is checked" do
@@ -198,6 +197,17 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     git! "rm", "docs/a.txt"
     commit! message: "Remove"
     assert_refused git("push", "origin", "topic"), "docs/a.txt:1: an email address"
+  end
+
+  test "a push checks what was written while merging" do
+    remote
+    git! "checkout", "--quiet", "-b", "other"
+    commit! files: {"b.txt" => "x"}
+    git! "checkout", "--quiet", "topic"
+    commit! files: {"c.txt" => "x"}
+    git! "merge", "--quiet", "--no-commit", "other"
+    commit! files: {"b.txt" => ADDRESS}, message: "Merge"
+    assert_refused git("push", "origin", "topic"), "b.txt:1: an email address"
   end
 
   test "a push checks the name of the branch and the text of a tag" do

@@ -82,6 +82,13 @@ class DeployTest < ActiveSupport::TestCase
     assert_includes Rails.root.join("Dockerfile").read, "ARG RUBY_VERSION=#{Rails.root.join(".ruby-version").read.strip.delete_prefix "ruby-"}\n"
   end
 
+  test "the first start and every other one ask the same question, with a program the image has" do
+    question = "select count(*) from sqlite_schema"
+
+    [".github/workflows/first_boot.yml", "bin/docker-entrypoint"].each { assert_includes Rails.root.join(it).read, question }
+    assert_match(/apt-get install .* sqlite3\b/, Rails.root.join("Dockerfile").read[/ AS base$.*?(?=^FROM)/m])
+  end
+
   test "the first start asks for every value the deploy needs" do
     workflow = YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot")
     values = SETTINGS.keys + %w[DEPLOY_HOST_KEY RAILS_MASTER_KEY]
