@@ -10,7 +10,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
     ["header > div nav", "dialog nav"].each do |menu|
-      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google"], ["Diners", "Despeses", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "La web antiga", "Textos legals", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
+      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google"], ["Diners", "Despeses", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
         css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
       assert_select "#{menu} [aria-current]", 0
     end
