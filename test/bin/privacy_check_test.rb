@@ -14,6 +14,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     FileUtils.cp Rails.root.join("bin/privacy_check"), File.join(@repo, "bin")
     FileUtils.cp Rails.root.join("config/privacy_allowlist.yml"), File.join(@repo, "config")
     FileUtils.cp_r Rails.root.join(".githooks"), @repo
+    File.write File.join(@repo, "bin/herb"), "#!/bin/sh\n! grep -r 'a bad template' \"$2\" 2>/dev/null\n", perm: 0o755
     @names = File.join(@repo, ".git/names.txt")
     git! "init", "--initial-branch=topic"
     git! "config", "core.hooksPath", ".githooks"
@@ -279,6 +280,14 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     assert_refused git("push", "origin", "topic:zorblax"), "a name from the private list"
     git! "tag", "--annotate", "v1", "--message=For Zorblax"
     assert_refused git("push", "origin", "v1"), "tag refs/tags/v1"
+  end
+
+  test "a push with a template that is refused does not leave, and says which" do
+    remote
+    assert_passes commit("app/views/a.erb" => "a bad template\n")
+    assert_refused git("push", "origin", "topic"), "app/views/a.erb"
+    assert_passes commit("app/views/a.erb" => "a good one\n")
+    assert_passes git("push", "origin", "topic")
   end
 
   test "a push to main is refused, whether it creates, changes or deletes it" do

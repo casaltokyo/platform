@@ -17,7 +17,7 @@ Test data uses invented people at `example.com`. `bin/privacy_check` refuses mos
 | When | What is checked |
 |---|---|
 | Before a commit | The files in it, and its message |
-| Before a push | The messages and files of the commits that leave. A push to `main` is refused |
+| Before a push | The messages and files of the commits that leave, and the templates of `app`. A push to `main` is refused |
 | Before you create or edit a pull request or a comment | You run it: `printf '%s\n\n%s\n' "$title" "$body" \| bin/privacy_check --text` |
 | In CI | Every tracked file, the commits and the text of the pull request, also after an edit, the message of a merge, and the history for secrets |
 
@@ -29,7 +29,7 @@ The private list of names is a file outside the repository, one name per line. I
 |---|---|
 | `bin/setup` | Gems, git hooks, database, server |
 | `bin/dev` | Server and Tailwind |
-| `bin/ci` | Everything a pull request needs. The steps are in `config/ci.rb` |
+| `bin/ci` | Everything a pull request needs. The steps are in `config/ci.rb`: the tests run only when the short checks before them passed |
 | `bin/rails test`, `bin/rails test:system` | Tests; browser tests in headless Chrome |
 | `bin/standardrb --fix` | Ruby style |
 | `bin/herb analyze app` | Checks the templates |
