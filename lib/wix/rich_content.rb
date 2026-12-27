@@ -26,6 +26,7 @@ class Wix::RichContent
     @_blocks ||= convert(@document["nodes"]).tap do |blocks|
       after = count_blocks(blocks)
       refuse "had #{counts} and would have #{after}" unless after == counts
+      refuse "would not keep its words as they are" unless words_after(blocks) == words
     end
   end
 
@@ -69,7 +70,7 @@ class Wix::RichContent
   def picture(node)
     data = node["imageData"]
     note_words_of data
-    {kind: "picture", photo_id: photo(data["image"]), caption: caption(node) || data["caption"], link: address(data["link"]), size: size(data["containerData"])}
+    {kind: "picture", photo_id: photo(data["image"]), caption: caption_of_picture(node), link: address(data["link"]), size: size(data["containerData"])}
   end
 
   def gallery(node)
@@ -141,6 +142,13 @@ class Wix::RichContent
     children.map { @text.only_words it }.join(" ").squish.presence
   end
 
+  # The old site keeps it in two places.
+  def caption_of_picture(node)
+    inside, beside = caption(node), node["imageData"]["caption"].presence
+    @text.note :words_of_picture, beside if inside && beside && beside != inside
+    inside || beside
+  end
+
   def nothing_inside(node)
     refuse "a #{node["type"]} with something inside" if node["nodes"].present?
   end
@@ -174,6 +182,29 @@ class Wix::RichContent
     {pictures: all.fetch("picture", []).size, galleries: galleries.size, gallery_pictures: galleries.sum { it[:photo_ids].size },
      videos: all.fetch("video", []).size, files: all.fetch("file", []).size}
   end
+
+  def words
+    letters(self.class.nodes_in(@document).map do |node|
+      case node["type"]
+      when "TEXT" then node["textData"]["text"]
+      when "BUTTON" then node["buttonData"]["text"]
+      when "IMAGE" then node["imageData"]["caption"] if letters([@text.plain(node)]).empty?
+      end
+    end)
+  end
+
+  def words_after(blocks)
+    letters(blocks.flat_map { flatten it }.map do |block|
+      case block[:kind]
+      when "text" then Nokogiri::HTML5.fragment(block[:body]).text
+      when "button" then block[:label]
+      else block[:caption]
+      end
+    end)
+  end
+
+  # Spaces come and go with the lines.
+  def letters(pieces) = pieces.join.gsub(/[[:space:]#{Wix::RichText::INVISIBLE}]/o, "")
 
   def flatten(block) = [block, *block.fetch(:columns, []).flatten.flat_map { flatten it }]
 end

@@ -47,14 +47,8 @@ class Wix::RichText
 
   # For a place that shows words and nothing else.
   def only_words(node)
-    Wix::RichContent.nodes_in(node).each do |inside|
-      next if inside["type"] == "PARAGRAPH"
-      @refuse.call "a #{inside["type"]} in a #{node["type"]}" unless inside["type"] == "TEXT"
-
-      data = inside["textData"]
-      data.fetch("decorations", []).each { note_link it.dig("linkData", "link"), data["text"] if it["type"] == "LINK" }
-    end
-    plain node
+    lines = node["nodes"].chunk_while { |*both| both.none? { it["type"] == "PARAGRAPH" } }
+    lines.map { |line| line.flat_map { (it["type"] == "PARAGRAPH") ? it["nodes"] : [it] }.map { bare it }.join }.join(" ")
   end
 
   # That of a link that no block can hold.
@@ -122,14 +116,24 @@ class Wix::RichText
   end
 
   def run(node)
+    text, styles, link = read(node)
+    link &&= lead(link["url"], words: text)
+    styles -= %i[highlight underline] if link
+    Run.new(text:, styles: TAGS.keys & styles, link:)
+  end
+
+  def bare(node)
+    text, _, link = read(node)
+    note_link link, text if link
+    text
+  end
+
+  def read(node)
     @refuse.call "a #{node["type"]} among words" unless node["type"] == "TEXT"
 
-    data = node["textData"]
-    decorations = data.fetch("decorations", [])
-    styles = decorations.filter_map { style it, data["text"] }
-    link = decorations.find { it["type"] == "LINK" }&.then { lead it.dig("linkData", "link", "url"), words: data["text"] }
-    styles -= %i[highlight underline] if link
-    Run.new(text: data["text"].delete(INVISIBLE), styles: TAGS.keys & styles, link:)
+    text = node["textData"]["text"].delete(INVISIBLE)
+    decorations = node["textData"].fetch("decorations", [])
+    [text, decorations.filter_map { style it, text }, decorations.find { it["type"] == "LINK" }&.dig("linkData", "link")]
   end
 
   # The value of one that was taken off again is false, or a light weight.

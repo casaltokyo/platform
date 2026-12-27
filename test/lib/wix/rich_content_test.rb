@@ -99,7 +99,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
      node("BUTTON", paragraph("x"), buttonData: {text: "x"}) => "a BUTTON with something inside", node("FILE", paragraph("x"), fileData: {src: {id: "x"}}) => "a FILE with something inside",
      node("DIVIDER", paragraph("x")) => "a DIVIDER with something inside", picture(nil) => "without its identifier", node("IMAGE", imageData: {}) => "without its identifier",
      node("FILE", fileData: {name: "x"}) => "without its identifier", node("VIDEO", videoData: {}) => "a video of a site",
-     picture("sun.jpg", node("CAPTION", node("EMOJI"))) => "a EMOJI in a CAPTION",
+     picture("sun.jpg", node("CAPTION", node("EMOJI"))) => "a EMOJI among words", picture("sun.jpg", node("CAPTION", words("x", {type: "SPOILER"}))) => "words with SPOILER",
      node("LAYOUT", *Array.new(5) { cell }) => "5 columns", node("LAYOUT", cell(node("LAYOUT", cell, cell)), cell) => "columns inside others",
      node("LAYOUT", cell(node("TABLE", row(picture("sun.jpg"), paragraph("x")))), cell) => "columns inside others"}.each do |node, reason|
       error = assert_raises(Wix::RichContent::Refused, reason) { blocks(node) }
@@ -121,6 +121,17 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     assert_match(/Sant Joan 2024: had .*gallery_pictures: 2.* and would have .*gallery_pictures: 0/, assert_raises(Wix::RichContent::Refused) { losing.blocks }.message)
   end
 
+  test "a text that would lose words stops, wherever they are" do
+    nodes = [paragraph("Un <b>\u200B ", words("dos", bold)), node("LAYOUT", cell(picture("sun.jpg", caption("tres"))), cell(button("quatre", link: {url: "/x"}))), picture("sun.jpg", caption: "cinc"), node("BULLETED_LIST", item(paragraph("sis")))]
+    assert_equal 4, content(*nodes).blocks.size
+
+    [[:text, ->(*) { [] }], [:caption, ->(*) {}], [:caption_of_picture, ->(*) {}], [:button, ->(*) { [] }]].each do |piece, nothing|
+      losing = content(*nodes)
+      losing.define_singleton_method(piece, &nothing)
+      assert_equal "Sant Joan 2024: would not keep its words as they are", assert_raises(Wix::RichContent::Refused) { losing.blocks }.message, piece
+    end
+  end
+
   test "what lost something small is told, once" do
     centred = paragraph("Al mig", align: "CENTER")
     content = content(centred, paragraph, paragraph(words("aquí", {type: "ANCHOR", anchorData: {anchor: "a"}})), paragraph(words("mapa", link("地図：http:"))), paragraph("i"), paragraph(words("mapa", link("地図：http:"))))
@@ -139,6 +150,15 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     content = content(node("IMAGE", imageData: image), node("GALLERY", galleryData: {items: [{image: {media: {src: {id: "hill.jpg"}}}, title: "El turó", altText: ""}]}))
 
     assert_equal [[:words_of_picture, "Un sol"], [:words_of_picture, "El turó"]], reasons(content)
+
+    assert_equal [[], [[:words_of_picture, "Un altre"]]], ["El sol", "Un altre"].map { reasons content(picture("sun.jpg", caption("El sol"), caption: it)) }
+    assert_equal "Un altre", blocks(picture("sun.jpg", caption("\u200B"), caption: "Un altre")).sole[:caption]
+  end
+
+  test "a caption is words, with a space between its paragraphs" do
+    captions = [[words("El "), words("sol", bold)], [paragraph("El sol", " baix"), paragraph("de tarda"), words("d'"), words("hivern")], [words("\u200B")]].map { node("CAPTION", *it, captionData: {}) }
+
+    assert_equal ["El sol", "El sol baix de tarda d'hivern", nil], blocks(*captions.map { picture("sun.jpg", it) }).pluck(:caption)
   end
 
   test "a link that no block can hold is told" do
