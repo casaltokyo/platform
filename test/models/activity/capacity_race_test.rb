@@ -18,7 +18,7 @@ class Activity::CapacityRaceTest < ActiveSupport::TestCase
   setup { Booking::HELD_FOR }
 
   teardown do
-    [Booking::Hold, Booking::Product, Attendee, Booking, EdgePurge].each(&:delete_all)
+    [Booking::Hold, Booking::Product, Attendee, Booking, EdgePurge, GoogleCalendar].each(&:delete_all)
     Contact.all.select { it.name == "Persona Prova" }.each(&:destroy!)
   end
 
