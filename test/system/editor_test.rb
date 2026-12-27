@@ -277,6 +277,7 @@ class EditorTest < ApplicationSystemTestCase
     within("#settings") { click_on "Desa" }
 
     assert_selector "#settings [role=status]"
+    assert_equal "Bernat Prova", @post.reload.author
     assert evaluate_script("window.opened")
     visit gestio_post_text_path(@post, "ca")
     assert_no_selector "[role=status]"

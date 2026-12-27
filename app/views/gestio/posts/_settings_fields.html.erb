@@ -1,5 +1,5 @@
 <%# locals: (form:) -%>
-<%= form.fields_for :record, @record do |fields| %>
+<%= fields_for :record, @record do |fields| %>
   <div>
     <%= fields.label :published_at, t("gestio.texts.settings.published_at"), class: "mb-1 block font-bold" %>
     <%= fields.datetime_field :published_at, include_seconds: false, class: "field", aria: { describedby: "published-at-errors published-at-help" } %>
