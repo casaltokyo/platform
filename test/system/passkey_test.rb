@@ -195,6 +195,18 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_equal 1, evaluate_script("window.asked")
   end
 
+  test "leaving the page closes the window that asks for the finger" do
+    sign_in identities(:anna)
+    visit new_passkey_path
+    execute_script "navigator.credentials.create = ({ signal }) => { window.signal = signal; return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason))) }"
+    click_on "Afegeix una clau d'accés"
+    assert_equal false, evaluate_script("window.signal.aborted")
+    click_on "Ara no"
+
+    assert_selector "h1", text: "El meu compte"
+    assert evaluate_script("window.signal.aborted")
+  end
+
   test "while the browser asks for the finger, the page neither renews its challenge nor leaves" do
     visit sign_in_path
     before = request_in_page

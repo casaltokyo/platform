@@ -43,7 +43,7 @@ class AccessCodeTest < ActiveSupport::TestCase
     assert_equal identities(:anna), AccessCode.ask("anna@example.com").then { it.use_with it.code }
 
     guess 1
-    assert_nil @access_code.use_with(@access_code.code)
+    6.times { assert_nil @access_code.use_with(@access_code.code) }
     assert_equal identities(:anna), AccessCode.from_link(@access_code.secret).use
     assert_equal identities(:carla), AccessCode.ask("carla@example.com").then { it.use_with it.code }
 

@@ -13,25 +13,29 @@ export default class extends Controller {
   #timer
   #receivedAt
   #busy = false
+  #leaving
 
   connect () {
     if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) return
 
     this.element.hidden = false
+    this.#leaving = new AbortController()
     this.#receivedAt = Date.now()
     this.#timer = setInterval(() => this.refresh(), 5 * 1000)
   }
 
   disconnect () {
     clearInterval(this.#timer)
+    // The next page cannot ask for a passkey while the window of this one is open.
+    this.#leaving?.abort()
   }
 
   use () {
-    return this.#submitAnswer(({ options }) => navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) }))
+    return this.#submitAnswer(({ options }) => navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options), signal: this.#leaving.signal }))
   }
 
   create () {
-    return this.#submitAnswer(({ options }) => navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) }))
+    return this.#submitAnswer(({ options }) => navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options), signal: this.#leaving.signal }))
   }
 
   // By the clock and not by a single timer, which stops while a phone sleeps.
@@ -88,6 +92,7 @@ export default class extends Controller {
       this.#busy = this.buttonTarget.disabled = false
       // What the browser throws when the person says no, or has no passkey here.
       if (!(error instanceof DOMException)) throw error
+      if (!this.element.isConnected) return
       this.failureTarget.hidden = false
       this.refresh()
     }

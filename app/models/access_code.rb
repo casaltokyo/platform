@@ -37,8 +37,9 @@ class AccessCode < ApplicationRecord
       right = ActiveSupport::SecurityUtils.secure_compare(typed.to_s.unicode_normalize(:nfkc).gsub(/\D/, ""), code)
       next use if right && self.class.where(identity_id:, created_at: 1.day.ago..).sum(:wrong_tries) < TRIES_IN_A_DAY
 
-      # Not after the last try: one request would use up the tries of the whole day.
-      increment! :wrong_tries if wrong_tries < TRIES
+      # Not after the last try: one request would use up the tries of the whole day. Nor for the right
+      # code, whose link must go on working.
+      increment! :wrong_tries if !right && wrong_tries < TRIES
       nil
     end
   end
