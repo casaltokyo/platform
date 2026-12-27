@@ -1,0 +1,2 @@
+#!/bin/sh
+exec bin/privacy_check --push "$1" >/dev/null

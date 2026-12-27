@@ -1,0 +1,25 @@
+# What bin/privacy_check lets through. Everything here can be read by anybody.
+
+# A domain includes its subdomains.
+domains:
+  - example.com
+  - example.net
+  - example.org
+  - users.noreply.github.com
+
+addresses:
+  - git@github.com
+  - info@casal.tokyo
+  - noreply@github.com
+  - support@github.com
+
+# Invented numbers for tests and examples, compared digit by digit.
+phones:
+  - "+34 600 000 000"
+  - "+81 90 0000 0000"
+  - 03-0000-0000
+  - 090-0000-0000
+  - 600 000 000
+
+# Files that a rule about paths would refuse.
+paths: []
