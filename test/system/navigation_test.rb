@@ -124,6 +124,19 @@ class NavigationTest < ApplicationSystemTestCase
     assert_no_link "JA"
   end
 
+  test "the menu of a phone that was open is closed after going back" do
+    on_a_phone
+    visit root_path
+    click_on "Obre el menú"
+    within("dialog") { click_on "Idioma: Català" }
+    click_on "JA"
+    assert_selector "h1", text: "東京カタルーニャ会"
+    page.go_back
+
+    assert_selector "h1", text: /comunitat catalana/i
+    assert_no_selector "dialog[open]", visible: :all
+  end
+
   test "Escape closes the languages of a phone before the menu they are in" do
     on_a_phone
     visit root_path
@@ -170,6 +183,15 @@ class NavigationTest < ApplicationSystemTestCase
     click_on "Obre el menú"
     within("dialog") { click_on "Patufets" }
     assert_includes assert_readable, "Programació"
+  end
+
+  test "the frame around what the keyboard is on can be seen everywhere" do
+    [root_path, gestio_parts_path, *Rails.root.glob("public/*.html").map { "/#{it.basename}" }].each do |path|
+      visit path
+      frames = page.execute_script(Contrast::FRAMES)
+      assert_not_empty frames
+      assert_empty frames.select { |_, contrast| contrast < 3 }, path
+    end
   end
 
   test "a text that is hard to read is noticed" do

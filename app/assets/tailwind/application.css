@@ -40,6 +40,10 @@
     outline: 3px solid var(--color-navy);
     outline-offset: 2px;
   }
+
+  footer :focus-visible {
+    outline-color: white;
+  }
 }
 
 /* A large heading with the short bar above it. Another bar: heading before:bg-yellow. */

@@ -1,6 +1,6 @@
 # Reads what the browser really paints: each text that can be seen, and the colour behind it.
 module Contrast
-  SCRIPT = <<~JS
+  MEASURE = <<~JS
     const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
     const rgba = colour => {
       canvas.clearRect(0, 0, 1, 1)
@@ -18,21 +18,35 @@ module Contrast
       }
       return [255, 255, 255, 255]
     }
+    const contrast = (colour, element) => {
+      const [front, back] = [light(rgba(colour)), light(behind(element))]
+      return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)
+    }
+  JS
+
+  TEXTS = MEASURE + <<~JS
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     const seen = []
     while (texts.nextNode()) {
       const element = texts.currentNode.parentElement
       if (!texts.currentNode.data.trim() || element.closest('svg, script, style') || !element.checkVisibility()) continue
-      const [front, back] = [light(rgba(getComputedStyle(element).color)), light(behind(element))]
-      seen.push([texts.currentNode.data.trim(), (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)])
+      seen.push([texts.currentNode.data.trim(), contrast(getComputedStyle(element).color, element)])
     }
     return seen
+  JS
+
+  FRAMES = MEASURE + <<~JS
+    return [...document.querySelectorAll('a[href], button')].filter(element => element.checkVisibility()).map(element => {
+      element.focus()
+      const style = getComputedStyle(element)
+      return [element.textContent.trim(), style.outlineStyle === 'none' ? 0 : contrast(style.outlineColor, element.parentElement)]
+    })
   JS
 
   private
 
   def assert_readable
-    texts = page.execute_script(SCRIPT)
+    texts = page.execute_script(TEXTS)
     assert_not_empty texts
     assert_empty texts.select { |_, contrast| contrast < 4.5 }, current_url
     texts.map(&:first)
