@@ -1,6 +1,10 @@
 import { Controller } from '@hotwired/stimulus'
 import { Turbo } from '@hotwired/turbo-rails'
 
+// The last request of any form of the page. An answer also says how the text next to it is, so an older
+// one may not come after a newer one.
+let last = Promise.resolve()
+
 // Saves a long form by itself some seconds after a change, one request at a time. A phone closes a tab
 // without asking, so a warning alone would lose what was written.
 //
@@ -129,7 +133,9 @@ export default class extends Controller {
     if (!this.#published?.inert && (this.#running || this.#changed)) event.preventDefault()
   }
 
+  // One form after the other: each leaves again once it is saved, and the next one then has its turn.
   async saveBeforeLeaving (event) {
+    if (event.defaultPrevented) return
     if (!this.#running && !this.#changed) return
     if (this.#stuck) {
       if (!this.#published?.inert && !window.confirm(this.confirmValue)) event.preventDefault()
@@ -176,13 +182,20 @@ export default class extends Controller {
 
     clearTimeout(this.#timer)
     this.#timer = null
-    this.#running ??= this.#send().finally(() => { this.#running = null })
+    this.#running ??= this.#inTurn(() => this.#send()).finally(() => { this.#running = null })
     return this.#running
+  }
+
+  // A tab that is being closed has no time to wait.
+  #inTurn (send) {
+    const sent = document.hidden ? send() : last.then(send)
+    last = sent.catch(() => {})
+    return sent
   }
 
   // Writes nothing: a copy of the other text that nobody has touched is no text yet.
   async #check (state, failure = state) {
-    const response = await this.#request('_method=patch&unchanged=1')
+    const response = await this.#inTurn(() => this.#request('_method=patch&unchanged=1'))
     // A save that began meanwhile says how things are.
     if (this.#running) return
 

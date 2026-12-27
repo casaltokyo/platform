@@ -37,9 +37,10 @@ module SavesTexts
   def block(id, fields)
     kind = fields.expect(:kind)
     model = Block.of_kind(kind)
+    contents = fields.permit(*model::FIELDS)
     # A field that is missing belongs to an editor that has not started yet. It is not an empty one.
-    model.field_names.each { fields.fetch it }
-    {id:, kind:, hidden: fields[:hidden] == "1", columns: [], **fields.permit(*model::FIELDS).to_h.symbolize_keys}
+    model.field_names.each { contents.fetch it }
+    {id:, kind:, hidden: fields[:hidden] == "1", columns: [], **contents.to_h.symbolize_keys}
   end
 
   def refuse_text(reason, status:, edition: nil)

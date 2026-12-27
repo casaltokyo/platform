@@ -81,6 +81,39 @@ class BlocksTest < ApplicationSystemTestCase
     assert_not saved.draft_edition("ja").outdated?
   end
 
+  test "an answer that comes late does not hide that a translation is behind" do
+    visit gestio_post_text_path(@post, "ca")
+    assert_selector "section[aria-label='Japonès'] [contenteditable=true]"
+    assert_no_button "Ja està al dia"
+    execute_script <<~JS
+      const { fetch } = window
+      window.fetch = async (...request) => {
+        window.fetch = fetch
+        const response = await fetch(...request)
+        await new Promise(resolve => setTimeout(resolve, 4000))
+        return response
+      }
+    JS
+    within_language("Japonès") { fill_in "Títol", with: "新しい" }
+    within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
+    wait_until(10) { saved.draft_edition("ca")&.title == "Calçotada nova" && saved.draft_edition("ja")&.title == "新しい" }
+    sleep 4
+    within_language("Japonès") { assert_button "Ja està al dia" }
+  end
+
+  test "both languages are saved before leaving, which happens once" do
+    open_with []
+    execute_script "sessionStorage.visits = ''; document.addEventListener('turbo:visit', () => { sessionStorage.visits += 'x' })"
+    within_language("Japonès") { fill_in "Títol", with: "新しい" }
+    within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
+    click_on "Notícies", match: :first
+
+    assert_current_path gestio_posts_path
+    assert_equal ["Calçotada nova", "新しい"], [saved.draft_edition("ca").title, saved.draft_edition("ja").title]
+    sleep 0.5
+    assert_equal "x", evaluate_script("sessionStorage.visits")
+  end
+
   test "a translation written next to a new text is not behind" do
     @post = Post.create!.tap { it.move_to "/blog/nova" }
     visit gestio_post_text_path(@post, "ca")

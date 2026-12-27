@@ -171,6 +171,9 @@ class TextsTest < ActionDispatch::IntegrationTest
     patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Buida", blocks: {Block.new_id => {kind: "text"}}}
 
     assert_response :bad_request
+
+    patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Buida", blocks: {Block.new_id => {kind: "gallery", photo_ids: photos(:hill).id}}}
+    assert_response :bad_request
     assert_equal "Calçotada", @post.reload.live_edition("ca").title
   end
 
