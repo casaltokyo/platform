@@ -4,6 +4,16 @@
 # showing it, and never prints one. docs/first_start.md says what comes after.
 
 require "io/console"
+
+trap("INT") { exit 130 }
+
+# From the start, because a key can be pasted before the question appears. Without a terminal, only the
+# list and files work.
+if IO.console
+  at_exit { IO.console.echo = true }
+  IO.console.echo = false
+end
+
 require_relative "../config/application"
 
 USAGE = <<~TEXT
@@ -15,6 +25,7 @@ class ServiceKeyEntry
   def initialize(credentials = Rails.application.credentials)
     @credentials = credentials
     abort "config/master.key is missing. Nothing was changed." unless credentials.key?
+    abort "config/credentials.yml.enc is missing, and a new one would lose every other key." unless credentials.content_path.exist?
     keys
     # Only now, because the application starts with the credentials and would fail with a long error.
     Rails.application.initialize!
@@ -61,7 +72,10 @@ class ServiceKeyEntry
   # The lines after the first one of a paste would be taken for the next key, or run by the shell.
   def ask(name)
     IO.console.print "#{name}: "
-    line, more = IO.console.noecho { |console| [console.gets.to_s, console.wait_readable(0.2)].tap { console.iflush } }
+    line = IO.console.gets.to_s
+    # Raw, because a last line without its end cannot be read otherwise.
+    more = IO.console.raw(intr: true) { it.wait_readable 0.2 }
+    IO.console.iflush
     IO.console.puts
     abort "#{name} has several lines. Save it in a file and use #{name}=file:/some/path. It was not changed." if more
     present name, line
@@ -80,8 +94,6 @@ class ServiceKeyEntry
     @credentials.write after
   end
 end
-
-trap("INT") { exit 130 }
 
 entry = ServiceKeyEntry.new
 abort "#{USAGE}\n#{entry.list}" if ARGV.empty? || ARGV.first.start_with?("-")

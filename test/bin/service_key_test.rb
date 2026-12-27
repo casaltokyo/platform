@@ -61,12 +61,26 @@ class ServiceKeyTest < ActiveSupport::TestCase
   end
 
   test "a paste of several lines is refused, and its other lines go nowhere" do
-    output, status = in_terminal %w[google_service_account stripe_secret_key], "{\n\"secret\": 1\n}\n"
+    ["{\n\"secret\": 1\n}\n", "{\n\"secret\": 1"].each do |paste|
+      output, status = in_terminal %w[google_service_account stripe_secret_key], paste
 
-    assert_not_predicate status, :success?
-    assert_includes output, "google_service_account has several lines"
-    assert_not_includes output, "secret\""
+      assert_not_predicate status, :success?
+      assert_includes output, "google_service_account has several lines"
+      assert_not_includes output, "secret\""
+    end
     assert_equal CREDENTIALS, credentials.read
+  end
+
+  test "a key that is pasted before the question is not shown either" do
+    PTY.spawn(environment, @folder.join("bin/service_key").to_s, "stripe_secret_key", chdir: @folder.to_s) do |screen, keyboard, pid|
+      Timeout.timeout(30) { sleep 0.01 while screen.echo? }
+      assert_not screen.wait_readable(0), "The question is there already"
+      keyboard.write "early-secret\n"
+
+      assert_equal "stripe_secret_key: \r\nstripe_secret_key is in.\r\n", rest_of(screen)
+      assert_predicate Process.wait2(pid).last, :success?
+    end
+    assert_equal "early-secret", keys["stripe_secret_key"]
   end
 
   test "an empty key is refused" do
@@ -114,6 +128,13 @@ class ServiceKeyTest < ActiveSupport::TestCase
     assert_equal before, @folder.join("config/credentials.yml.enc").read
   end
 
+  test "without the credentials it does not begin new ones" do
+    @folder.join("config/credentials.yml.enc").delete
+
+    assert_includes run_script("postmark_api_token").first, "config/credentials.yml.enc is missing"
+    assert_not @folder.join("config/credentials.yml.enc").exist?
+  end
+
   private
 
   def environment = {"RAILS_ENV" => "test", "RAILS_MASTER_KEY" => nil}
@@ -129,10 +150,16 @@ class ServiceKeyTest < ActiveSupport::TestCase
         Timeout.timeout(30) { output << screen.readpartial(1000) until output.include? "#{name}: " }
         keyboard.write answer
       end
-      Timeout.timeout(30) { loop { output << screen.readpartial(1000) } }
-    rescue EOFError, Errno::EIO
+      output << rest_of(screen)
       return output, Process.wait2(pid).last
     end
+  end
+
+  # Linux ends the screen of a program that has ended with an error.
+  def rest_of(screen, output = +"")
+    Timeout.timeout(30) { loop { output << screen.readpartial(1000) } }
+  rescue EOFError, Errno::EIO
+    output
   end
 
   def credentials
