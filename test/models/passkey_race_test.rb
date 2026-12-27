@@ -5,12 +5,12 @@ require "support/passkey_device"
 class PasskeyRaceTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
 
-  teardown { [Passkey, PasskeyChallenge].each(&:delete_all) }
+  teardown { [Session, Passkey, PasskeyChallenge].each(&:delete_all) }
 
   test "of two equal answers that arrive at the same moment, one works" do
     device = PasskeyDevice.new
     request = Passkey.request_for(identities(:anna))
-    Passkey.add identities(:anna), device.make(request), request.challenge_token, user_agent: ""
+    Passkey.add identities(:anna).sessions.create!(opened_by: :email), device.make(request), request.challenge_token, user_agent: ""
     Passkey.update_all sign_count: 0
 
     5.times do

@@ -3,8 +3,8 @@ class Open::AccessCodesController < Open::BaseController
   rate_limit to: 30, within: 15.minutes, only: :create, name: "asking", with: :too_many_tries
   # So that nobody fills somebody's mail, nor gets many codes of one person to guess. The lower limit
   # comes first, so that one place cannot use up the codes of a person who is somewhere else.
-  rate_limit to: 5, within: 1.hour, only: :create, name: "asking for one from one place", by: -> { [request.remote_ip, address_digest].join(" ") }, with: :too_many_tries
-  rate_limit to: 10, within: 1.hour, only: :create, name: "asking for one", by: -> { address_digest }, with: :too_many_tries
+  rate_limit to: 5, within: 1.hour, only: :create, name: "asking for one from one place", by: -> { [place, address_digest].join(" ") }, with: :too_many_tries
+  rate_limit to: 10, within: 1.hour, only: :create, name: "asking for one", by: :address_digest, with: :too_many_tries
   rate_limit to: 30, within: 15.minutes, only: :update, name: "typing", with: :too_many_tries
 
   before_action(only: %i[show update]) { redirect_to sign_in_path unless asked }

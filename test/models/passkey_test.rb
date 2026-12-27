@@ -6,6 +6,7 @@ class PasskeyTest < ActiveSupport::TestCase
 
   setup do
     @identity = identities(:anna)
+    @session = @identity.sessions.create!(opened_by: :email)
     @device = PasskeyDevice.new
   end
 
@@ -22,6 +23,13 @@ class PasskeyTest < ActiveSupport::TestCase
     %w[http://altres.casal.localhost http://casal.localhost http://www.casal.localhost.example.com http://nou https://nou.casal.localhost].each { |at| assert_nil sign_in(at:), at }
     assert_nil sign_in(cross_origin: true)
     assert_predicate sign_in, :present?
+  end
+
+  test "a session that is closed while the phone makes the passkey adds none, and says nothing by mail" do
+    Session.find(@session.id).destroy!
+
+    assert_no_enqueued_jobs { assert_raises(ActiveRecord::RecordNotFound) { add } }
+    assert_empty Passkey.all
   end
 
   test "one made at any other address is refused" do
@@ -63,7 +71,7 @@ class PasskeyTest < ActiveSupport::TestCase
 
   test "a challenge serves only for what it was made for" do
     request = Passkey.request_for(identities(:bernat))
-    assert_nil Passkey.add(@identity, @device.make(request), request.challenge_token, user_agent: "")
+    assert_nil Passkey.add(@session, @device.make(request), request.challenge_token, user_agent: "")
 
     sign_in_token = Passkey.request.challenge_token
     assert_nil PasskeyChallenge.spend(sign_in_token, purpose: "add to #{@identity.id}")
@@ -149,7 +157,7 @@ class PasskeyTest < ActiveSupport::TestCase
 
   def add(user_agent: "", **)
     request = Passkey.request_for(@identity)
-    Passkey.add @identity, @device.make(request, **), request.challenge_token, user_agent:
+    Passkey.add @session, @device.make(request, **), request.challenge_token, user_agent:
   end
 
   def sign_in(**)

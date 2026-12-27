@@ -29,12 +29,14 @@ class Passkey < ApplicationRecord
       Request.new(options:, challenge_token: PasskeyChallenge.sign(options.challenge, purpose: purpose_for(identity)))
     end
 
-    def add(identity, answer, challenge_token, user_agent:)
-      challenge = PasskeyChallenge.spend(challenge_token, purpose: purpose_for(identity)) or return
+    # The lock reads the session again: one that was closed while the phone made the key adds nothing.
+    def add(session, answer, challenge_token, user_agent:)
+      challenge = PasskeyChallenge.spend(challenge_token, purpose: purpose_for(session.identity)) or return
       credential = WebAuthn::Credential.from_create(answer)
       credential.verify challenge, user_verification: true
-      identity.passkeys.create!(webauthn_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count, device: DEVICES.find { user_agent.to_s.include? it })
-        .tap { AccessMailer.passkey_added(it).deliver_later }
+      session.with_lock do
+        session.identity.passkeys.create!(webauthn_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count, device: DEVICES.find { user_agent.to_s.include? it })
+      end.tap { AccessMailer.passkey_added(it).deliver_later }
     rescue WebAuthn::Error
       nil
     end

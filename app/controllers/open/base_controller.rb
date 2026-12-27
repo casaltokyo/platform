@@ -4,6 +4,7 @@ class Open::BaseController < ApplicationController
   around_action :speak_the_language_of_the_address
   before_action :resume_session
 
+  def self.rate_limit(by: :place, **) = super
   def self.signed_in_only(...) = before_action(-> { ask_to_sign_in unless Current.identity }, ...)
 
   # For the page of a task that a personal link opens. Every form of the page sends the secret again.
@@ -20,10 +21,17 @@ class Open::BaseController < ApplicationController
 
   def speak_the_language_of_the_address(&) = I18n.with_locale(request.path_parameters[:locale] || I18n.default_locale, &)
 
-  # The first time, by way of the offer of a passkey, unless the browser has none.
+  # Where a request comes from. One home has 2^64 addresses of IPv6, which share their first half.
+  def place
+    address = IPAddr.new(request.remote_ip).native
+    (address.ipv6? ? address.mask(64) : address).to_s
+  end
+
+  # The first time, by way of the offer of a passkey, unless the browser has none or the person was adding one.
   def enter_by_email(identity)
     destination = open_session(identity, by: :email)
-    destination = new_passkey_path(return_to: destination) if params[:passkeys] == "1" && identity.offer_passkey
+    adding = destination.start_with?(new_passkey_path)
+    destination = new_passkey_path(return_to: destination) if params[:passkeys] == "1" && !adding && identity.offer_passkey
     redirect_to destination, status: :see_other
   end
 

@@ -289,6 +289,13 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to access_code_path
   end
 
+  test "a page whose address is too long for the cookie sends to the form too" do
+    get gestio_parts_path(a: "a" * 5000)
+    assert_redirected_to sign_in_path
+    enter "anna@example.com"
+    assert_redirected_to gestio_root_path
+  end
+
   test "a passkey is added only from a session opened by email in the last 15 minutes" do
     device = PasskeyDevice.new
     sign_in identities(:anna), created_at: 16.minutes.ago
@@ -313,7 +320,7 @@ class AccessTest < ActionDispatch::IntegrationTest
   test "whoever asks for a code to add a passkey comes back to add it" do
     sign_in identities(:anna), created_at: 16.minutes.ago
     get new_passkey_path
-    enter "anna@example.com"
+    enter "anna@example.com", passkeys: "1"
 
     assert_redirected_to new_passkey_path
   end
@@ -421,6 +428,24 @@ class AccessTest < ActionDispatch::IntegrationTest
       ask_from "198.51.100.8", "anna@example.com"
       assert_redirected_to access_code_path
       assert_equal 6, AccessCode.count
+    end
+  end
+
+  test "the addresses of IPv6 of one home count as one place" do
+    with_rate_limits do
+      5.times { ask_from "2001:db8:1:1::#{it}", "anna@example.com" }
+      assert_redirected_to access_code_path
+      ask_from "2001:db8:1:1:ffff::1", "anna@example.com"
+      assert_refused
+      ask_from "2001:db8:1:2::1", "anna@example.com"
+      assert_redirected_to access_code_path
+
+      25.times { ask_from "2001:db8:1:1::#{it}", "a#{it}@example.com" }
+      assert_refused
+
+      5.times { ask_from "::ffff:198.51.100.7", "carla@example.com" }
+      ask_from "::ffff:198.51.100.8", "carla@example.com"
+      assert_redirected_to access_code_path
     end
   end
 

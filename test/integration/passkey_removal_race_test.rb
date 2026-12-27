@@ -10,7 +10,7 @@ class PasskeyRemovalRaceTest < ActionDispatch::IntegrationTest
   test "a passkey that is removed while it signs in leaves no session open" do
     device = PasskeyDevice.new
     request = Passkey.request_for(identities(:carla))
-    passkey = Passkey.add(identities(:carla), device.make(request), request.challenge_token, user_agent: "")
+    passkey = Passkey.add(identities(:carla).sessions.create!(opened_by: :email), device.make(request), request.challenge_token, user_agent: "")
     request = Passkey.request
     removal = nil
 

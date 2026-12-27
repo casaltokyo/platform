@@ -4,13 +4,15 @@ module Authentication
   extend ActiveSupport::Concern
 
   COOKIE = :casal_access
+  # The path waits in the cookie of the Rails session, which holds 4 kB in all.
+  LONGEST_RETURN = 1000
 
   private
 
   def resume_session = Current.session ||= cookies.signed[COOKIE]&.then { Session.resume it }
 
   def ask_to_sign_in
-    session[:return_to] = (request.fullpath if request.get? && request.format.html?)
+    session[:return_to] = (request.fullpath if request.get? && request.format.html? && request.fullpath.bytesize <= LONGEST_RETURN)
     redirect_to sign_in_path, status: :see_other
   end
 
