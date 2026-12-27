@@ -120,7 +120,7 @@ export default class extends Controller {
   }
 
   warn (event) {
-    if (this.#running || this.#changed) event.preventDefault()
+    if (!this.#published?.inert && (this.#running || this.#changed)) event.preventDefault()
   }
 
   async saveBeforeLeaving (event) {

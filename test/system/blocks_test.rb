@@ -175,6 +175,28 @@ class BlocksTest < ApplicationSystemTestCase
     wait_until { saved.draft_edition("ca")&.blocks&.map(&:kind) == %w[button list] }
   end
 
+  test "a block that arrives while the text is published does not stop the publication" do
+    open_with [button("Un")]
+    execute_script <<~JS
+      const { fetch } = window
+      window.fetch = async (...request) => {
+        const isBlock = String(request[0]).includes('/blocs/nou/')
+        const response = await fetch(...request)
+        if (isBlock) await new Promise(resolve => document.addEventListener('turbo:submit-start', () => setTimeout(resolve), { once: true }))
+        return response
+      }
+    JS
+    within_language("Català") do
+      click_on "Afegeix una llista"
+      page.driver.browser.network_conditions = {offline: false, latency: 600, throughput: -1}
+      click_on "Publica"
+    end
+    assert_text "Publicat. A la web es veurà d'aquí a uns segons."
+    assert_equal %w[button], saved.live_edition("ca").blocks.map(&:kind)
+  ensure
+    page.driver.browser.network_conditions = {offline: false, latency: 0, throughput: -1}
+  end
+
   test "publishing one language asks first when the other cannot be saved" do
     open_with []
     saved.save_draft("ja", seen: saved.newest_edition("ja").mark, by: nil, title: "別の", blocks: [])
@@ -186,9 +208,12 @@ class BlocksTest < ApplicationSystemTestCase
     within_language("Català") { fill_in "Títol", with: "Calçotada d'hivern" }
     wait_until { saved.draft_edition("ca")&.title == "Calçotada d'hivern" }
 
+    # The browser of the tests answers its own question by itself.
+    execute_script "window.addEventListener('beforeunload', event => { sessionStorage.asked = event.defaultPrevented })"
     accept_confirm { within_language("Català") { click_on "Publica" } }
     assert_text "Publicat. A la web es veurà d'aquí a uns segons."
     assert_equal "Calçotada d'hivern", saved.live_edition("ca").title
+    assert_equal "false", evaluate_script("sessionStorage.asked")
   end
 
   test "a photo that is uploaded from the text leaves the text to be written" do

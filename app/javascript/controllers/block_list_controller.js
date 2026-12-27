@@ -86,8 +86,10 @@ export default class extends Controller {
   async #fetch (url) {
     const response = await fetch(url, { headers: { Accept: 'text/vnd.turbo-stream.html' } }).catch(() => null)
     const stream = response?.ok && !response.redirected && await response.text().catch(() => null)
-    if (stream) Turbo.renderStreamMessage(stream)
-    else this.dispatch('failed')
+    if (!stream) return this.dispatch('failed')
+
+    // An empty block that arrives while the text is published would count as a change that is not saved.
+    if (!this.element.closest('[inert]')) Turbo.renderStreamMessage(stream)
   }
 
   #move (block, button, place) {
