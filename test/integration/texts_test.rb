@@ -400,6 +400,17 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=note-ca] button", count: 0
   end
 
+  test "the settings of a post published now keep its date" do
+    post = Post.create!.tap { it.move_to "/blog/nova" }
+    travel_to Time.current.beginning_of_minute + 30.5
+    post.edition_published
+    published = post.reload.published_at
+    get gestio_post_text_path(post, "ca")
+    patch gestio_post_path(post), params: {path: "nova", record: {author: "Un altre", published_at: css_select("input[type=datetime-local]").sole["value"]}}
+
+    assert_equal ["Un altre", published], [post.reload.author, post.published_at]
+  end
+
   test "saving a translation tells that somebody has changed the other text, and confirms only the one on the screen" do
     get gestio_post_text_path(@post, "ja")
     fields = css_select("#text-ja input[name=seen], #text-ja input[name=beside]").to_h { [it["name"], it["value"]] }

@@ -11,6 +11,8 @@ class Post < ApplicationRecord
   belongs_to :poster, -> { listed.choosable }, class_name: "Photo", optional: true
 
   normalizes :author, with: -> { it.squish.presence }
+  # The form for it has no seconds, and would change the date with every other setting.
+  normalizes :published_at, with: -> { it.change(sec: 0) }
 
   # Without one it would disappear.
   validates :published_at, presence: true, if: -> { live_editions.any? }

@@ -2,7 +2,8 @@ require "test_helper"
 
 class PostTest < ActiveSupport::TestCase
   setup do
-    freeze_time
+    # The date of a post has no seconds.
+    travel_to Time.current.beginning_of_minute
     @post = posts(:calcotada)
     EdgePurge.delete_all
   end

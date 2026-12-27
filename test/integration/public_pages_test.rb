@@ -128,6 +128,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_equal ["Trobada 1", "Trobada 0"], titles
     assert_empty first & titles
     assert_select "main nav a[href='/blog']"
+    assert_equal %w[/blog/pagina/2 /ja/blog], css_select("header a[hreflang]").pluck("href").uniq
 
     get "/blog?page=2"
     assert_select "main nav [aria-current=page]", "1"
@@ -157,7 +158,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "a post with a date is not found until then, also for a member, and appears by itself" do
-    freeze_time
+    travel_to Time.current.beginning_of_minute
     sign_in members(:anna)
     get "/blog/encara-no"
     assert_response :not_found

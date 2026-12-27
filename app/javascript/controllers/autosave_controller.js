@@ -49,8 +49,10 @@ export default class extends Controller {
   }
 
   // Something else could not be done. The server says whether the session has ended.
-  ask () {
-    this.#running || this.#changed ? this.#save() : this.#check('undone')
+  async ask () {
+    if (!this.#running && !this.#changed) return this.#check('undone')
+
+    if (await this.#save()) this.stateValue = 'undone'
   }
 
   // Whoever had to sign in in another tab comes back to this one, and is told that all is well again.
@@ -58,7 +60,7 @@ export default class extends Controller {
     if (this.#changed) {
       if (document.hidden || this.stateValue === 'signedOut') this.#save()
     } else if (!document.hidden && this.stateValue === 'signedOut') {
-      this.#check('idle')
+      this.#check('idle', 'signedOut')
     }
   }
 
@@ -179,13 +181,13 @@ export default class extends Controller {
   }
 
   // Writes nothing: a copy of the other text that nobody has touched is no text yet.
-  async #check (state) {
+  async #check (state, failure = state) {
     const response = await this.#request('_method=patch&unchanged=1')
     // A save that began meanwhile says how things are.
     if (this.#running) return
 
     if (response?.ok) this.stateValue = state
-    else this.#answered(response, 'undone')
+    else this.#answered(response, failure)
   }
 
   async #send () {

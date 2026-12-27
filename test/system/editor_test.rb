@@ -317,8 +317,14 @@ class EditorTest < ApplicationSystemTestCase
     click_on "Publica"
     assert_text "No s'ha pogut fer: la sessió s'ha tancat"
 
+    # The connection fails the first time.
+    execute_script "window.real = window.fetch; window.fetch = async () => { window.asked = true; throw new TypeError() }; document.dispatchEvent(new Event('visibilitychange'))"
+    wait_until { evaluate_script("window.asked") }
+    assert_no_text "Torna-ho a provar"
+    assert_text "la sessió s'ha tancat"
+
     Session.insert_all sessions
-    execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+    execute_script "window.fetch = window.real; document.dispatchEvent(new Event('visibilitychange'))"
     assert_text "Publicat el"
     assert_no_text "la sessió s'ha tancat"
     assert_nil draft

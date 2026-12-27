@@ -163,6 +163,13 @@ class BlocksTest < ApplicationSystemTestCase
       assert_text "No s'ha pogut fer."
     end
     assert_nil saved.draft_edition("ja")
+
+    within_language("Català") do
+      fill_in "Títol", with: "Taller nou"
+      click_on "Afegeix un botó"
+      assert_text "No s'ha pogut fer."
+    end
+    assert_equal "Taller nou", saved.draft_edition("ca").title
   end
 
   test "a file that is sent signed out is not taken, and is after signing in again" do
