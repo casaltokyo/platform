@@ -99,9 +99,11 @@ class TasksTest < ActionDispatch::IntegrationTest
     assert Task.exists?(task.id)
   end
 
-  test "the log does not have what a task is about" do
+  test "the log does not have what somebody wrote in a task, a manual or a piece of them" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    assert_equal({"task" => "[FILTERED]"}, filter.filter("task" => {"details" => "Truca a la Persona Prova"}))
+    %w[budget_line mail_text manual manual_task shopping_item supplier task].each do |form|
+      assert_equal({form => "[FILTERED]"}, filter.filter(form => {"note" => "Truca a la Persona Prova"}))
+    end
   end
 
   test "more tasks need no more queries" do

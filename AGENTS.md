@@ -117,6 +117,24 @@ The private list of names is a file outside the repository, one name per line. I
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
 - `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold what the lists of the site show, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.
 
+**Tasks.** A `Task` is something that a member has to do by a day. Any part asks for one, about any record:
+
+```ruby
+Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_on: 3.days.from_now.to_date
+```
+
+- The record includes `HasTasks` and has a view `gestio/tasks/_<record>`, which gets it as `subject` and links to it. `responsible:` and `details:` can be given too.
+- While one of a `kind` is not done, asking again for the same record gives that one, so a job can run twice.
+- `task_done(task)` of the record runs when a member marks it as done, in the same transaction, once. `task_taken_back(task)` runs when they say that it was not, and `false` refuses it. A part that sees by itself that it is done calls `task.finish(by: nil)`.
+- The name will be shown on Discord: never who a person is. The details stay in the workspace.
+- `Task.due_and_untold` gives those that the board has to be told about. Set `told_at` on each after telling. A task that gets another day is told again.
+
+**Manuals and plans.** A `Manual` belongs to a `Series`, which is a yearly activity, and says what to do how many days before, with a budget, what to buy, suppliers and texts of mails. An activity has the same pieces for its own day.
+- A new activity of the series takes the manual by itself. A copy of last year's takes the manual as it is now, and then what only last year's had. Moving the day moves the tasks that are not done.
+- `Planned` is what both have in common, and `owner.lacking(other)` and `owner.take(pieces)` move pieces between them without doubling. A new kind of piece includes `PlanPiece` and goes in `Planned`.
+- A line of the budget and the expenses are joined by the name, `Expense#budget_line`, without capitals or accents. Renaming the line renames it in the expenses. `Activity::Budget` puts what was planned next to what was spent.
+- `bin/rails "manuals:load[FILE]"` writes a manual from a YAML file, whose form is in `app/models/manual/file_loader.rb`. It adds only what is missing, so it can run again. Such a file is of the board and stays out of the repository.
+
 **Expenses.** An `Expense` is one receipt: a `draft` when its photo arrives, then `sent`, then `approved` or `refused`. Only approved ones count.
 - `submit(seen:, **fields)`, `approve(by:, seen:, **fields)`, `refuse(by:, seen:, reason:)`, `correct(by:, seen:, **fields)`, `replace_receipt(arrival, by:, seen:)` and `delete_unsent(seen:)` are the only ways to change one, also from another service. `seen` is the `version` that the person had read: another one by now raises `Expense::Conflict`. Each says false when it was not done, so a button that is pressed twice approves once.
 - A change in one of `Expense::APPROVED_FIELDS`, or another receipt, sends an approved expense back to `sent`.
