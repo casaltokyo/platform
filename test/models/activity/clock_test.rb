@@ -24,6 +24,15 @@ class Activity::ClockTest < ActiveSupport::TestCase
     assert EdgePurge.clock.exists?(due_at: @starts)
   end
 
+  test "an internal activity purges nothing, until it gets a page" do
+    EdgePurge.delete_all
+    meeting = Activity.create!(kind_name: "internal", starts_at: @starts, ends_at: @ends)
+    assert_empty EdgePurge.clock
+
+    meeting.update! kind_name: "free"
+    assert_equal [@starts, @ends], EdgePurge.clock.distinct.pluck(:due_at).sort
+  end
+
   test "the page is purged within a minute of the closing, without anybody touching it" do
     travel_to @closes - 5.seconds
     EdgePurge.clock.where(due_at: @opens).delete_all

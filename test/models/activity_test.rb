@@ -172,6 +172,8 @@ class ActivityTest < ActiveSupport::TestCase
     assert_includes @activity.errors[:sign_up_opens_at].first, "abans que comenci"
     @activity.sign_up_opens_at -= 1.minute
     assert_predicate @activity, :valid?
+    @activity.assign_attributes sign_up_opens_at: @activity.starts_at, sign_up_closes_at: @activity.ends_at
+    assert_predicate @activity, :valid?
   end
 
   test "what the form left empty goes away, and the rest is kept" do

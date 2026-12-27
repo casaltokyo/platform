@@ -29,11 +29,12 @@ class BlockTest < ActiveSupport::TestCase
     list = {kind: "list", source: "activities", count: "4"}
     shown = -> { it.blocks_in.map(&:shown?) }
     draft = write([band_with(list), band_with({kind: "columns", count: "2", columns: [[list], []]}), band_with(@text, list.merge(hidden: true)),
-      band_with({kind: "columns", count: "2", columns: [[list], [@text]]})])
-    assert_equal [true] * 4, shown.call(draft)
+      band_with({kind: "columns", count: "2", columns: [[list], [@text]]}),
+      band_with({kind: "columns", count: "2", columns: [[list.merge(hidden: true)], []]})])
+    assert_equal [true] * 5, shown.call(draft)
 
     parts(:activities).switch_off
-    assert_equal [false, false, true, true], shown.call(Edition.find(draft.id))
+    assert_equal [false, false, true, true, true], shown.call(Edition.find(draft.id))
   end
 
   test "a kind that another cannot hold is refused" do

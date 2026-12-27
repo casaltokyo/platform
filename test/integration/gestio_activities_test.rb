@@ -103,6 +103,13 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal 25, @activity.reload.places
   end
 
+  test "an activity cannot lose its day" do
+    save_settings starts_at: "", ends_at: ""
+    assert_response :unprocessable_content
+    assert_select "#starts_at-errors [role=alert]"
+    assert_select "#duplicate-starts-at[value='2127-11-01T16:00']"
+  end
+
   test "a price that somebody else gave to the same age meanwhile is said, and not a second one" do
     save_settings rates_attributes: {"0" => {category: "adult", price: "9000"}}
     assert_response :unprocessable_content

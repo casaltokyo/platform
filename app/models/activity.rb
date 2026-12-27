@@ -49,7 +49,7 @@ class Activity < ApplicationRecord
   after_update :follow_kind, if: :saved_change_to_kind_name?
   # The clock opens and closes the sign-up and ends the activity: nothing is saved then, and the pages
   # still have to be purged.
-  after_save -> { times_that_show.each { EdgePurge.ask_at it, purge_tags } }, if: -> { saved_changes.keys.intersect?(%w[starts_at ends_at sign_up_opens_at sign_up_closes_at]) }
+  after_save -> { times_that_show.each { EdgePurge.ask_at it, purge_tags } }, if: -> { has_page? && saved_changes.keys.intersect?(%w[kind_name starts_at ends_at sign_up_opens_at sign_up_closes_at]) }
 
   scope :dated, -> { where(kind_name: Kind.names(&:dated?)) }
   scope :upcoming, -> { where.not(ends_at: ..Time.current).order(:starts_at, :id) }

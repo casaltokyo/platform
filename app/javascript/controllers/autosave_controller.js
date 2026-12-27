@@ -127,9 +127,11 @@ export default class extends Controller {
     if (this.#stuck) return this.#askBeforePublishing(form, event)
 
     event.preventDefault()
+    // The text in the other language may have asked, and was answered with a yes.
+    const asked = form.inert
     form.inert = true
     const saved = await this.#saveAll()
-    form.inert = false
+    form.inert = saved && asked
     if (saved) form.requestSubmit(this.#current(submitter))
   }
 

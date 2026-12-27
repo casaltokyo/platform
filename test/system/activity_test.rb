@@ -70,6 +70,39 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal ["details", "Del Bernat"], [activity.reload.phase, activity.live_edition("ca").title]
   end
 
+  test "a phase that does not arrive leaves its button to be pressed again" do
+    activity = activities(:dinner)
+    visit gestio_activity_text_path(activity, "ca")
+    activity.save_draft("ca", seen: activity.newest_edition("ca").mark, by: members(:bernat), title: "Del Bernat", blocks: [])
+    fill_in "title-ca", with: "De l'Anna"
+    assert_text "Bernat Prova ha canviat o publicat aquest text"
+
+    page.driver.browser.network_conditions = {offline: true, latency: 0, throughput: -1}
+    accept_confirm { click_on "Publica els detalls" }
+    assert_no_selector "#phase form[inert]"
+    page.driver.browser.delete_network_conditions
+    accept_confirm { click_on "Publica els detalls" }
+    assert_text "S'han publicat els detalls"
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
+
+  test "a phase asks once when one text could not be saved and the other is still to be" do
+    page.current_window.resize_to 1400, 900
+    activity = activities(:dinner)
+    activity.save_draft("ja", seen: activity.newest_edition("ja")&.mark, by: members(:anna), title: "夕食会", blocks: [])
+    visit gestio_activity_text_path(activity, "ca")
+    activity.save_draft("ca", seen: activity.reload.newest_edition("ca").mark, by: members(:bernat), title: "Del Bernat", blocks: [])
+    fill_in "title-ca", with: "De l'Anna"
+    assert_text "Bernat Prova ha canviat o publicat aquest text"
+    execute_script "document.getElementById('text-ja').dataset.autosaveDelayValue = 60000"
+    fill_in "title-ja", with: "忘年会"
+
+    accept_confirm { click_on "Publica els detalls" }
+    assert_text "S'han publicat els detalls"
+    assert_equal "忘年会", activity.reload.newest_edition("ja").title
+  end
+
   test "a phase asks once when neither of the two texts could be saved" do
     page.current_window.resize_to 1400, 900
     activity = activities(:dinner)
