@@ -14,7 +14,7 @@ class EdgeRequest < ApplicationRecord
 
   class << self
     def turn_free? = ordinary.sent_since(EVERY.ago).none?
-    def clock_turn_free? = turn_free? || where(by_clock: true).sent_since(CLOCK_EVERY.ago).none?
+    def clock_turn_free? = where(by_clock: true).sent_since(CLOCK_EVERY.ago).none?
 
     def next_turn
       last = ordinary.sent_since(EVERY.ago).map { it.claimed_at || it.created_at }.max

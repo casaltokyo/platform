@@ -4,8 +4,6 @@ module SiteAddresses
     def public? = controller.start_with?("public/")
   end
 
-  LANGUAGES = [{}, {locale: "ja"}]
-
   # samples gives the parameters of the routes that need some, by the name of the route. Without it
   # those routes are left out.
   def self.list(samples: nil)
@@ -16,8 +14,11 @@ module SiteAddresses
       next [] if needed && samples.nil?
 
       params = needed ? samples.fetch(route.name) : {}
-      languages = route.parts.include?(:locale) ? LANGUAGES : [{}]
+      languages = route.parts.include?(:locale) ? in_each_language : [{}]
       languages.map { Address.new(path: route.format({**params, **it}), controller: route.defaults[:controller]) }
     end
   end
+
+  def self.in_each_language = [{}, *(I18n.available_locales - [I18n.default_locale]).map { {locale: it.to_s} }]
+  private_class_method :in_each_language
 end

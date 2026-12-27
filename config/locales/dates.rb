@@ -26,7 +26,6 @@ in_catalan = ->(format) { ->(date, **) { format.sub("DE ", date.month.in?([4, 8,
   ja: {
     date: {
       formats: {
-        default: "%Y/%m/%d",
         long: "%Y年%-m月%-d日(%a)",
         short: "%-m月%-d日"
       }

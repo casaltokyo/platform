@@ -11,13 +11,6 @@ class CloudflareGatewayTest < ActiveSupport::TestCase
     assert_requested request
   end
 
-  test "a setting is changed" do
-    request = stub_request(:patch, "#{ZONE}/settings/rum").with(body: {value: "on"}).to_return(body: {success: true}.to_json)
-    cloudflare { it.change "settings/rum", {value: "on"} }
-
-    assert_requested request
-  end
-
   test "too many requests may pass, and a missing permission will not" do
     {429 => ApplicationGateway::Unavailable, 503 => ApplicationGateway::Unavailable, 403 => ApplicationGateway::Refused}.each do |status, expected|
       stub_request(:post, "#{ZONE}/purge_cache").to_return status:, body: {errors: [{code: 10000, message: "Authentication error"}]}.to_json

@@ -4,7 +4,7 @@ class CloudflareGateway < ApplicationGateway
 
   self.keys = %i[cloudflare_api_token cloudflare_zone_id]
 
-  # A test address can share the zone, and its purges must not reach the pages of the final one.
+  # Tags belong to the whole zone, and another environment of the application can share it.
   def self.name_of(tag) = "#{Rails.env.first}-#{tag}"
 
   def purge(tags) = change("purge_cache", {tags: tags.map { self.class.name_of it }}, method: "POST")

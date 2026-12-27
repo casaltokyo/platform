@@ -13,7 +13,7 @@ shared:
       body: { value: "off" }
     - path: settings/rocket_loader
       body: { value: "off" }
-    # The application limits by the visitor's true address.
+    # The application reads the visitor's true address.
     - path: settings/pseudo_ipv4
       body: { value: "off" }
     # A copy in one city serves the others.

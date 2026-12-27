@@ -32,7 +32,6 @@ module Casal
     # Set, because a name in config.x that nobody has set is an empty object, which counts as true.
     config.x.live_services = false
 
-    # The names the site answers at.
     config.x.site_hosts = []
 
     # Who can get mail while the public site is not open, and always outside the server: addresses,

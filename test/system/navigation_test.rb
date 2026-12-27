@@ -159,6 +159,10 @@ class NavigationTest < ApplicationSystemTestCase
   test "Raleway comes from our own address, with every Catalan letter" do
     visit root_path
 
+    # A letter that Raleway lacks takes the width of the font that comes after it.
+    letters = "AÀBCÇDEÉÈFGHIÍÏJKLMNOÓÒPQRSTUÚÜVWXYZaàbcçdeéèfghiíïjklmnoóòpqrstuúüvwxyz·’«»"
+    script = "const c = document.createElement('canvas').getContext('2d'); const w = (l, f) => { c.font = '40px Raleway, ' + f; return c.measureText(l).width }; return [...arguments[0]].filter(l => w(l, 'monospace') !== w(l, 'serif')).join('')"
+    assert_equal "λ", execute_script(script, "#{letters}λ")
     assert_equal "loaded", evaluate_script("[...document.fonts].find(font => font.family === 'Raleway').status")
     assert evaluate_script("performance.getEntriesByType('resource').some(entry => entry.name.includes('/raleway'))")
     assert evaluate_script("performance.getEntriesByType('resource').every(entry => new URL(entry.name).origin === location.origin)")

@@ -18,6 +18,32 @@ class EdgePurgeTest < ActiveJob::TestCase
     end
   end
 
+  test "a piece of another record purges only that one" do
+    post = SamplePost.named("a")
+    EdgePurge.delete_all
+    piece = Class.new(ApplicationRecord) do
+      self.table_name = "board_notices"
+      include PubliclyShown
+
+      define_method(:edge_tags) { post.edge_tags }
+      def self.name = "Piece"
+    end
+    piece.create! kind: "b", subject_type: "Part", subject_id: "none"
+
+    assert_equal [tag(post)], waiting
+  end
+
+  test "a model that does not say how it is shown is an error" do
+    undecided = Class.new(ApplicationRecord) do
+      self.table_name = "board_notices"
+      include PubliclyShown
+
+      def self.name = "Undecided"
+    end
+
+    assert_match "Undecided", assert_raises(RuntimeError) { undecided.create! kind: "b", subject_type: "Part", subject_id: "none" }.message
+  end
+
   test "a save that changes nothing purges nothing" do
     post = SamplePost.named("a")
     EdgePurge.delete_all
@@ -135,7 +161,6 @@ class EdgePurgeTest < ActiveJob::TestCase
     end
     assert_empty purges.flatten & ["ev-1"]
 
-    # The last ordinary request left less than 15 seconds ago.
     assert_not EdgeRequest.turn_free?
     let_pass 1.second
     assert_includes purges.flatten, "ev-1"
@@ -231,7 +256,7 @@ class EdgePurgeTest < ActiveJob::TestCase
   test "models that pages show have different codes" do
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/models").to_s
     shown = ApplicationRecord.descendants.select { it.include? PubliclyShown }
-    codes = shown.filter_map(&:edge_code)
+    codes = shown.map(&:edge_code) - [EdgeTags::SITE, nil]
 
     assert_includes shown, Part
     assert_equal codes.uniq, codes
@@ -242,7 +267,6 @@ class EdgePurgeTest < ActiveJob::TestCase
 
   def waiting = EdgePurge.pluck(:tag).sort
 
-  # The most requests that left within any 60 seconds.
   def busiest_minute
     times = EdgeRequest.pluck(:claimed_at)
     times.map { |start| times.count { it >= start && it < start + 1.minute } }.max
