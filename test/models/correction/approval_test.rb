@@ -161,6 +161,27 @@ class Correction::ApprovalTest < ActiveSupport::TestCase
     assert_nil live("b")
   end
 
+  test "a new text stays while one of its corrections was not on the screen, or when it is another by now" do
+    bring posts: [old_post("a", "A")]
+    import posts: [old_post("a", "A"), old_post("b", "B", paragraph("Un dinà i un sopà"))]
+    one, = found(of("b"), finding("dinà", "dinar"), finding("sopà", "sopar"))
+    seen = Correction::List.new.new_texts.map(&:mark)
+    approval = Correction::Approval.new(corrections: [one.mark], texts: seen, by: members(:anna)).run
+    assert_equal [2, nil], [approval.left_out, live("b")]
+
+    import posts: [old_post("a", "A"), old_post("b", "B", paragraph("Un altre text"))]
+    approval = Correction::Approval.new(corrections: [], texts: seen, by: members(:anna)).run
+    assert_equal [1, nil], [approval.left_out, live("b")]
+  end
+
+  test "one whose words are there twice after the others were published is shown apart" do
+    bring posts: [old_post("a", "A", paragraph("Un dinà i un sopà"))]
+    seen, other = found(of("a"), finding("dinà", "sopà nou"), finding("sopà", "sopar"))
+    Correction::Approval.new(corrections: [seen.mark], texts: [], by: members(:anna)).run
+
+    assert_equal [[], [other]], Correction::List.new.then { [it.groups, it.left_out.sole.corrections] }
+  end
+
   test "a translation that was read next to its text is still up to date, and one that was behind is not" do
     bring posts: [old_post("a", "Un dinà", translationId: "a"), old_post("b", "例の昼食", language: "ja", translationId: "a")]
     found of("a"), finding("dinà", "dinar", text: "title")

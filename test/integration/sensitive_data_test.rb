@@ -60,6 +60,12 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       filter.filter({"attendees" => [{"name" => "Nil"}], "family_name" => "x", "allergies" => "x"}))
   end
 
+  test "the words of a correction are hidden from the log" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+    assert_equal({"correction" => "[FILTERED]"}, filter.filter({"correction" => {"new_words" => "x", "new_meaning" => "x"}}))
+  end
+
   test "an incident and an error report have no data of the child that a piece of work failed on" do
     child = children(:pau)
     failure = assert_raises(NoMethodError) { child.not_a_method }

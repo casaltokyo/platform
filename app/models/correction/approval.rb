@@ -31,10 +31,10 @@ class Correction::Approval
       owner.reload
       compared = up_to_date(owner)
       owner.newest_editions.each do |edition|
-        corrections = owner.corrections.waiting.of_text(edition).select { it.mark.in?(@corrections) }
+        corrections, unseen = owner.corrections.waiting.of_text(edition).partition { it.mark.in?(@corrections) }
         seen_whole = edition.mark.in?(@texts)
-        # The whole draft goes out, so the member has to have seen that it does.
-        next if edition.being_written? || !(edition.draft? ? seen_whole : corrections.any?)
+        # The whole draft goes out, so the member has to have seen that it does, and all that is wrong in it.
+        next if edition.being_written? || !(edition.draft? ? seen_whole && unseen.empty? : corrections.any?)
 
         editions << publish(owner, edition, corrections)
         done += corrections.size + (seen_whole ? 1 : 0)

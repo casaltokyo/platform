@@ -52,7 +52,10 @@ class Correction < ApplicationRecord
   def mark = [id, lock_version].join(":")
   def self.id_in(mark) = mark.split(":").first
 
-  def in_words(words) = html? ? Nokogiri::HTML5.fragment(words.gsub(Block::Text::BLOCK_TAGS) { " #{it}" }).text : words
+  def in_words(words) = html? ? Block::Text.spaced(words).text : words
+
+  # One that makes the text shorter counts for nothing, because it can still be refused.
+  def growth = [new_words.length - old_words.length, 0].max
 
   # Nil unless they are there once.
   def range_in(text)
@@ -84,12 +87,12 @@ class Correction < ApplicationRecord
     text = edition.texts[place] if edition&.reading == reading
     range = range_in(text) or return refuse_words(:old_words, text.to_s.include?(old_words) ? :repeated : :missing)
 
-    others = owner.corrections.waiting.of_text(edition).where(place:).excluding(self).filter_map { it.range_in text }
+    others = owner.corrections.waiting.of_text(edition).where(place:).excluding(self).to_a
     changed = text.dup.tap { it[range] = new_words }
-    reason = if others.any? { it.overlap? range } then :overlaps
+    reason = if others.filter_map { it.range_in text }.any? { it.overlap? range } then :overlaps
     elsif new_words == old_words then :same
     elsif html? && elements(changed) != elements(text) then :not_only_words
-    elsif place == "title" && changed.length > Edition::LONGEST_TITLE then :too_long
+    elsif place == "title" && text.length + [self, *others].sum(&:growth) > Edition::LONGEST_TITLE then :too_long
     end
     refuse_words :new_words, reason if reason
   end

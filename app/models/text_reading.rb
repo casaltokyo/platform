@@ -9,7 +9,7 @@ class TextReading < ApplicationRecord
   # Whose texts are read: what came from the old site and is still here, in both languages also when one of them
   # was written here.
   def self.owners
-    ImportedRecord.of_texts.where.not(record_id: nil).includes(record: %i[current_editions text_readings]).map(&:record).uniq
+    ImportedRecord.of_texts.where(deleted_at: nil).includes(record: %i[current_editions text_readings]).map(&:record).uniq
   end
 
   # Those that nobody has read as they are now. What a member is writing waits until it is published.

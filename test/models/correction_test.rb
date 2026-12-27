@@ -32,6 +32,13 @@ class CorrectionTest < ActiveSupport::TestCase
     assert_equal "ganes. mapa", correction("ganes.</p>\n<p><a>mapa", "x").then { it.in_words(it.old_words) }.squish
   end
 
+  test "two of one title do not make it longer than a title can be" do
+    correction("Sopar", "x" * 100, place: "title").save!
+
+    assert correction("prova", "x" * 100, place: "title").tap(&:valid?).errors.of_kind?(:new_words, :too_long)
+    assert_predicate correction("prova", "x" * 90, place: "title"), :valid?
+  end
+
   test "two of them do not change the same words" do
     correction("5 de maig, al Local", "6 de maig, al Local").save!
 

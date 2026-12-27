@@ -49,6 +49,15 @@ class Correction::FileLoaderTest < ActiveSupport::TestCase
     assert_not Correction.exists?(dinner.id)
   end
 
+  test "what is found in a draft of a member leaves what waits for the text under it" do
+    one = found(@a, finding("dinà", "dinar")).sole
+    draft = write_here(@a, "A mig escriure", body: "<p>Un berenà</p>")
+    found @a.reload, finding("berenà", "berenar")
+    @a.discard_draft "ca", seen: draft.mark
+
+    assert_equal [one], Correction::List.new.groups.sole.corrections
+  end
+
   test "a record that was not brought, and one in Japanese without a name in English, are said" do
     japanese = posts(:only_japanese)
     assert_equal ["Record 1, there is no such record"], load_file(findings_for(japanese)).problems

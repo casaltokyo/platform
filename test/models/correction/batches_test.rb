@@ -30,6 +30,16 @@ class Correction::BatchesTest < ActiveSupport::TestCase
     assert_equal({"ca" => true, "ja" => false}, write["texts-001.yml"].sole["texts"].transform_values { it["unread"] })
   end
 
+  test "a post goes out with its day and its author, and one that was deleted does not" do
+    bring posts: [old_post("a", "A"), old_post("b", "B")]
+    of("a").update! author: "Anna Prova"
+    of("b").destroy
+    record = write["texts-001.yml"].sole
+
+    assert_equal ["Post/#{of("a").id}", "Anna Prova"], [record["record"], record["facts"]["author"]]
+    assert_match(/\A\d{4}-\d\d-\d\d \d\d:\d\d, \w+day\z/, record["facts"]["published"])
+  end
+
   test "what a member is writing waits, and what was written here is not read" do
     bring posts: [old_post("a", "A"), old_post("b", "B")]
     write_here of("a"), "A mig escriure"
