@@ -12,6 +12,8 @@ This repository becomes public with its whole history. Write every file, commit 
 
 Test data uses invented people at `example.com`. `bin/privacy_check` refuses most mistakes, but not all of them. When it refuses something, take it out. Never use `--no-verify`. When CI refuses the text of a pull request, correct it, then close and reopen the pull request: a run that is repeated reads the old text. An address or number that is public on purpose goes in `config/privacy_allowlist.yml`.
 
+**Do not decrypt the credentials, a reviewer neither.** What a command prints goes to the service that runs the assistant, and a key that was printed has to be replaced. `bin/service_key` says which keys are there and which are missing. To see whether one works, call its gateway.
+
 | When | What is checked |
 |---|---|
 | Before a commit | The files in it, and its message |
