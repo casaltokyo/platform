@@ -38,7 +38,8 @@ class Address < ApplicationRecord
     def decode(request_path) = Rack::Utils.unescape_path(request_path).force_encoding("UTF-8")
 
     def in_language(locale, path)
-      return path if locale == I18n.default_locale || catalan(path) != path
+      # A file has one address for both.
+      return path if locale == I18n.default_locale || catalan(path) != path || path.start_with?(StoredFile.address_of(""))
 
       "/#{locale}#{path unless path == "/"}"
     end
