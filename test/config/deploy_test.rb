@@ -30,15 +30,14 @@ class DeployTest < ActiveSupport::TestCase
   teardown { ENV.replace @environment }
 
   test "Kamal accepts the file, and every place comes from the environment" do
-    config = Kamal::Configuration.create_from(config_file: FILE, version: "test")
-    accessories = config.accessories.index_by(&:name)
+    config = configuration
 
     assert_equal ["server.example.com"], config.all_hosts
     assert_equal 10001, config.ssh.options[:port]
     assert_equal %w[one.example.com two.example.com], config.proxy.hosts
     assert_equal "localhost:10005/casal:test", config.absolute_image
-    assert_equal "192.0.2.1:10002:9093", accessories["litestream"].port
-    assert_equal "192.0.2.1:10004:9394", accessories["prometheus-exporter"].port
+    assert_equal "192.0.2.1:10002:9093", config.accessory("litestream").port
+    assert_equal "192.0.2.1:10004:9394", config.accessory("prometheus-exporter").port
   end
 
   test "no address, port or path of the server is written in the file" do
@@ -65,14 +64,14 @@ class DeployTest < ActiveSupport::TestCase
     SETTINGS.each_key do |name|
       ["", nil].each do |value|
         ENV.update SETTINGS.merge(name => value)
-        error = assert_raises(RuntimeError) { Kamal::Configuration.create_from(config_file: FILE, version: "test") }
+        error = assert_raises(RuntimeError) { configuration }
         assert_includes error.message, name
       end
     end
   end
 
   test "only the container that makes the copies has their key" do
-    config = Kamal::Configuration.create_from(config_file: FILE, version: "test")
+    config = configuration
     with_key = config.accessories.select { |accessory| accessory.volume_args.join.include? "/keys/copies" }
 
     assert_equal ["litestream"], with_key.map(&:name)
@@ -92,6 +91,8 @@ class DeployTest < ActiveSupport::TestCase
   end
 
   private
+
+  def configuration = Kamal::Configuration.create_from(config_file: FILE, version: "test")
 
   # What is left once the values from the environment, the image's digest and what belongs to the
   # inside of a container are taken out.

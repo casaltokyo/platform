@@ -84,8 +84,12 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     assert_passes commit("a.txt" => "zorblaxian")
   end
 
-  test "an address in a path is refused" do
-    assert_refused commit("docs/#{ADDRESS}.txt" => "x"), "(its path):1: an email address"
+  test "an address or a number in a path is refused without printing it" do
+    {ADDRESS => "an email address", MOBILE => "a phone number"}.each do |secret, reason|
+      result = commit "docs/#{secret} x.txt" => "x"
+      assert_refused result, "docs/[hidden] x.txt (its path):1: #{reason}"
+      assert_not_includes result.output, secret
+    end
   end
 
   test "a folder called home is not a path on a machine" do
@@ -100,7 +104,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   test "a git that fails is not taken for an empty repository" do
     FileUtils.rm_rf File.join(@repo, ".git/objects")
-    assert_not run!("bin/privacy_check").success
+    assert_not run_in_repo("bin/privacy_check").success
   end
 
   test "what is staged is checked and not the working tree" do
@@ -133,12 +137,12 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   test "every tracked file is checked" do
     commit! files: {"a.txt" => ADDRESS}
-    assert_refused run!("bin/privacy_check"), "a.txt:1"
+    assert_refused run_in_repo("bin/privacy_check"), "a.txt:1"
   end
 
   test "without the list it says that names were not checked" do
     git! "config", "--unset", "casal.privateNames"
-    [run!("bin/privacy_check"), commit("a.txt" => "zorblax")].each do |result|
+    [run_in_repo("bin/privacy_check"), commit("a.txt" => "zorblax")].each do |result|
       assert_passes result
       assert_includes result.output, NOT_CHECKED
       assert_not_includes result.output, "nothing to refuse"
@@ -147,14 +151,14 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   test "a list that is configured and missing or empty is an error" do
     File.write @names, "# nothing\n"
-    assert_not run!("bin/privacy_check").success
+    assert_not run_in_repo("bin/privacy_check").success
     File.delete @names
-    assert_not run!("bin/privacy_check").success
+    assert_not run_in_repo("bin/privacy_check").success
   end
 
   test "the environment variable names the list" do
     git! "config", "--unset", "casal.privateNames"
-    assert_not_includes run!("bin/privacy_check", env: {"CASAL_PRIVATE_NAMES" => @names}).output, NOT_CHECKED
+    assert_not_includes run_in_repo("bin/privacy_check", env: {"CASAL_PRIVATE_NAMES" => @names}).output, NOT_CHECKED
   end
 
   test "a commit message is checked" do
@@ -224,7 +228,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   def assert_passes(result) = assert(result.success, result.output)
 
-  def check_text(text) = run!("bin/privacy_check", "--text", stdin_data: text)
+  def check_text(text) = run_in_repo("bin/privacy_check", "--text", stdin_data: text)
 
   def commit(files)
     write files
@@ -251,10 +255,10 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     end
   end
 
-  def git(...) = run!("git", "-c", "user.name=Anna", "-c", "user.email=anna@example.com", ...)
+  def git(...) = run_in_repo("git", "-c", "user.name=Anna", "-c", "user.email=anna@example.com", ...)
   def git!(...) = git(...).tap { assert_passes it }
 
-  def run!(*command, env: {}, **)
+  def run_in_repo(*command, env: {}, **)
     env = {"CASAL_PRIVATE_NAMES" => nil, "GIT_CONFIG_GLOBAL" => File::NULL, "GITHUB_ACTIONS" => nil}.merge(env)
     output, status = Open3.capture2e(env, *command, chdir: @repo, **)
     Result.new output:, success: status.success?

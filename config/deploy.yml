@@ -18,6 +18,7 @@ ssh:
   port: <%= setting["DEPLOY_SSH_PORT"] %>
 
 # Visitors come through a tunnel, which ends their TLS and reaches the proxy over HTTP.
+# No `run:` here: where the proxy listens is set up with the server, not by an application.
 proxy:
   hosts: <%= setting["APP_HOSTS"].split(",") %>
   app_port: 80

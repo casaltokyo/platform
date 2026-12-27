@@ -6,6 +6,8 @@ class SchemaTest < ActiveSupport::TestCase
 
   # A table that exists only inside a test, for what no table of the application shows yet.
   class Sample < ApplicationRecord
+    self.table_name = "schema_test_samples"
+
     has_one_attached :picture
     has_rich_text :body
   end
@@ -83,7 +85,6 @@ class SchemaTest < ActiveSupport::TestCase
 
   def create_samples
     @connection.create_table(:schema_test_samples, id: :string) { it.timestamps }
-    Sample.table_name = "schema_test_samples"
     Sample.reset_column_information
   end
 

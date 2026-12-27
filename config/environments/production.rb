@@ -24,7 +24,6 @@ Rails.application.configure do
   # Visitors arrive over HTTPS at a proxy, which talks to the application over HTTP.
   config.assume_ssl = true
   config.force_ssl = true
-  config.ssl_options = {redirect: {exclude: ->(request) { request.path == "/up" }}}
 
   # Log to the standard output with the current request id as a default log tag.
   config.log_tags = [:request_id]
@@ -46,15 +45,14 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = {database: {writing: :queue}}
 
-  config.action_mailer.default_url_options = {host: ENV.fetch("APP_HOSTS").split(",").first, protocol: "https"}
+  # The addresses the platform answers at, the platform's own first.
+  config.hosts = ENV.fetch("APP_HOSTS").split(",")
+  config.host_authorization = {exclude: ->(request) { request.path == "/up" }}
+  config.action_mailer.default_url_options = {host: config.hosts.first, protocol: "https"}
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
 
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [:id]
-
-  # The addresses the platform answers at, the platform's own first.
-  config.hosts = ENV.fetch("APP_HOSTS").split(",")
-  config.host_authorization = {exclude: ->(request) { request.path == "/up" }}
 end

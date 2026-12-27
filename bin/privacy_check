@@ -90,6 +90,8 @@ class PrivateNames
   # Japanese puts no space between a name and the next word.
   UNSPACED = /[\p{Han}\p{Hiragana}\p{Katakana}\u30FC]/
 
+  attr_reader :pattern
+
   def self.load
     path = ENV["CASAL_PRIVATE_NAMES"].to_s
     path = `git config --type=path --get casal.privateNames`.chomp if path.empty?
@@ -103,7 +105,6 @@ class PrivateNames
     @pattern = Regexp.union(names.map { whole_word it.unicode_normalize(:nfkc) })
   end
 
-  def positions(text) = text.to_enum(:scan, @pattern).map { $~.begin(0) }
   def hide(text) = text.gsub(@pattern, "[hidden]")
 
   private
@@ -133,8 +134,7 @@ class PrivacyCheck
 
   # Comment lines are git's own here. When a message keeps one, the push reads it.
   def message(file)
-    text, = Open3.capture2 "git", "stripspace", "--strip-comments", stdin_data: File.read(file).sub(SCISSORS, "")
-    check_text "commit message", text
+    check_text "commit message", git("stripspace", "--strip-comments", stdin_data: File.read(file).sub(SCISSORS, ""))
     report "the commit message"
   end
 
@@ -145,11 +145,10 @@ class PrivacyCheck
 
       check_text "the name of the branch or tag", remote_ref
       check_text "tag #{local_ref}", git("cat-file", "tag", local) if git("cat-file", "-t", local).chomp == "tag"
-      unsent(local, remote).each do |commit|
-        check_text "message of commit #{commit[0, 10]}", git("log", "-1", "--format=%B", commit)
-        # Also what a later commit removes, because the history keeps it.
-        check_files changed_in(commit)
-      end
+      commits = unsent local, remote
+      commits.each { check_text "message of commit #{it[0, 10]}", git("log", "-1", "--format=%B", it) }
+      # Also what a later commit removes, because the history keeps it.
+      check_files commits.flat_map { changed_in it }.uniq
     end
     report "what the push sends"
   end
@@ -219,7 +218,7 @@ class PrivacyCheck
 
   def check_distinctive(source, text)
     SECRETS.each { |pattern, reason| scan source, text, pattern, reason }
-    @names&.positions(text)&.each { refuse_at source, text, it, "a name from the private list" }
+    scan source, text, @names.pattern, "a name from the private list" if @names
   end
 
   def scan(source, text, pattern, reason)
@@ -234,7 +233,9 @@ class PrivacyCheck
   end
 
   def refuse(source, reason, line: nil)
-    source = @names.hide normalize(source) if @names
+    # A path can itself be what is refused.
+    source = [*SECRETS.keys, EMAIL, *PHONES].reduce(normalize(source)) { |hidden, pattern| hidden.gsub(pattern, "[hidden]") }
+    source = @names.hide source if @names
     @offences << [source, line, " #{reason}"].compact.join(":")
   end
 
@@ -250,8 +251,8 @@ class PrivacyCheck
   # Turns full-width digits and letters into plain ones.
   def normalize(text) = text.dup.force_encoding("UTF-8").scrub.unicode_normalize(:nfkc)
 
-  def git(*)
-    output, status = Open3.capture2("git", *, binmode: true)
+  def git(*, **)
+    output, status = Open3.capture2("git", *, binmode: true, **)
     abort "git failed, so nothing was checked." unless status.success?
     output
   end
