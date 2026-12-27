@@ -132,7 +132,7 @@ export default class extends Controller {
 
     event.preventDefault()
     const { url } = event.detail
-    if (await this.#save()) Turbo.visit(url)
+    if (await this.#save() || this.#published?.inert) Turbo.visit(url)
   }
 
   // A no once the other text is published would leave it waiting for its page.

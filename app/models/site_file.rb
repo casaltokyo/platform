@@ -2,11 +2,11 @@
 # that were published never change, so it goes only when a member deletes it here.
 class SiteFile < ApplicationRecord
   VIDEOS = %w[video/mp4]
-  OFFICE = %w[
-    application/vnd.openxmlformats-officedocument.presentationml.presentation
+  DOCUMENTS = %w[
+    application/pdf application/vnd.openxmlformats-officedocument.presentationml.presentation
     application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.openxmlformats-officedocument.wordprocessingml.document
   ]
-  CONTENT_TYPES = VIDEOS + OFFICE + %w[application/pdf]
+  CONTENT_TYPES = {"documents" => DOCUMENTS, "videos" => VIDEOS}
   # Cloudflare lets no more through in one request.
   MOST_BYTES = 95.megabytes
 
@@ -16,7 +16,10 @@ class SiteFile < ApplicationRecord
 
   has_one_attached :file, service: PublicFile::STORE
 
-  validates :content_type, inclusion: {in: CONTENT_TYPES, message: ->(*) { I18n.t "gestio.site_files.refusals.type" }}
+  # What the block that it is sent from can show. Set it before the upload.
+  attr_accessor :wanted
+
+  validates :content_type, inclusion: {in: -> { it.wanted ? CONTENT_TYPES.fetch(it.wanted) : CONTENT_TYPES.values.flatten }, message: ->(*) { I18n.t "gestio.site_files.refusals.type" }}
   validates :byte_size, numericality: {less_than_or_equal_to: MOST_BYTES, message: ->(*) { I18n.t "gestio.site_files.refusals.size", megabytes: MOST_BYTES / 1.megabyte }}
 
   scope :latest, -> { order(created_at: :desc, id: :desc) }
@@ -33,12 +36,13 @@ class SiteFile < ApplicationRecord
     self.file = {key:, io: upload.tempfile, filename: name, content_type:, identify: false, metadata: {analyzed: true}} if valid?
   end
 
-  # The name only says which kind of Office file it is, because inside they are all a zip.
+  # The name only makes more exact what the content says: which kind of Office file a zip is, or that a
+  # film is an MP4. It does not count for content that says nothing.
   def type_of(upload)
-    inside = ::File.open(upload.path, "rb") { Marcel::MimeType.for it }
-    return inside unless inside == "application/zip"
-
-    OFFICE.find { it == Marcel::MimeType.for(name: upload.original_filename) } || inside
+    ::File.open(upload.path, "rb") do |file|
+      inside = Marcel::MimeType.for(file)
+      (inside == Marcel::MimeType::BINARY) ? inside : Marcel::MimeType.for(file, name: upload.original_filename)
+    end
   end
   private :type_of
 

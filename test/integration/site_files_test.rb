@@ -7,12 +7,14 @@ class SiteFilesTest < ActionDispatch::IntegrationTest
   setup { sign_in members(:anna) }
 
   test "a file that is sent answers with its place in the list, or with the reason why not" do
-    post gestio_site_files_path, params: {file: sent(".pdf", "%PDF-1.4 prova", "Bases & premis.pdf")}
+    post gestio_site_files_path(wanted: "documents"), params: {file: sent(".pdf", "%PDF-1.4 prova", "Bases & premis.pdf")}
     assert_response :success
     assert_equal "<option value=\"#{SiteFile.latest.first.id}\">Bases &amp; premis.pdf</option>", response.body
 
     assert_no_difference -> { SiteFile.count } do
-      post gestio_site_files_path, params: {file: sent(".exe", "MZ", "joc.exe")}
+      post gestio_site_files_path(wanted: "videos"), params: {file: sent(".pdf", "%PDF-1.4 prova", "Bases.pdf")}
+      assert_response :unprocessable_content
+      post gestio_site_files_path(wanted: "documents"), params: {file: sent(".exe", "MZ", "joc.exe")}
     end
     assert_response :unprocessable_content
     assert_equal "text/plain", response.media_type

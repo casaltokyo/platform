@@ -6,7 +6,8 @@
 <% end %>
 <% Edition::LANGUAGES.each do |other| %>
   <%= turbo_stream.replace "states-#{other}", partial: "gestio/texts/states", locals: { language: other } %>
-  <% unless other == language %>
+  <%# A form without a text of its own keeps saying what its copy was made from. %>
+  <% if other != language && @record.newest_edition(other) %>
     <%= turbo_stream.replace "note-#{other}", partial: "gestio/texts/note", locals: { language: other } %>
   <% end %>
 <% end %>

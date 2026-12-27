@@ -1,3 +1,3 @@
 <%# locals: (block:, form:, language:) -%>
-<%= render "gestio/blocks/upload", form:, files: SiteFile.documents, accept: SiteFile::CONTENT_TYPES - SiteFile::VIDEOS %>
+<%= render "gestio/blocks/upload", form:, wanted: "documents" %>
 <%= render "gestio/blocks/line", form:, field: :label, language: %>

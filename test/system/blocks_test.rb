@@ -64,7 +64,7 @@ class BlocksTest < ApplicationSystemTestCase
     assert_equal "Una altra vegada", saved.newest_edition("ca").title
   end
 
-  test "a translation written next to a new text is not behind" do
+  test "a translation begun from a copy of a text that changed since is behind" do
     @post = posts(:only_catalan)
     visit gestio_post_text_path(@post, "ca")
     within_language("Català") do
@@ -75,8 +75,22 @@ class BlocksTest < ApplicationSystemTestCase
       fill_in "Títol", with: "料理教室"
       assert_text "Esborrany desat"
     end
+    assert_predicate saved.draft_edition("ja"), :outdated?
+  end
+
+  test "a translation written next to a new text is not behind" do
+    @post = Post.create!.tap { it.move_to "/blog/nova" }
+    visit gestio_post_text_path(@post, "ca")
+    within_language("Català") do
+      fill_in "Títol", with: "Taller nou"
+      assert_text "Esborrany desat"
+    end
+    within_language("Japonès") do
+      fill_in "Títol", with: "料理教室"
+      assert_text "Esborrany desat"
+    end
+    assert_equal saved.draft_edition("ca"), saved.draft_edition("ja").source
     assert_not saved.draft_edition("ja").outdated?
-    assert_equal [1, 1], saved.newest_editions.map { it.blocks.size }
   end
 
   test "a block goes into a column and out of it with the keyboard" do

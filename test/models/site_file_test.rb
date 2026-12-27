@@ -27,9 +27,16 @@ class SiteFileTest < ActiveSupport::TestCase
     end
   end
 
+  test "a film of any camera that makes MP4 is accepted" do
+    %w[isom iso5 avc1 XAVC].each do |brand|
+      assert SiteFile.new(wanted: "videos", upload: upload(with_ending(".mp4", "\0\0\0\x18ftyp#{brand}\0\0\0\0isom".b), name: "film.mp4")).valid?, brand
+    end
+  end
+
   test "a document of Word that is only a zip by its content is known by its name" do
     zip = "PK\3\4".b + "\0" * 26 + "altres"
-    assert SiteFile.new(upload: upload(with_ending(".docx", zip), name: "acta.docx")).valid?
+    long = "PK\3\4\x14\0\6\0\b\0\0\0!\0".b + "\0" * 12 + [19, 0].pack("vv") + "[Content_Types].xml" + "\0" * 5000
+    [zip, long].each { |content| assert SiteFile.new(upload: upload(with_ending(".docx", content), name: "acta.docx")).valid? }
     %w[acta.zip acta.pdf acta.mp4].each { |name| assert_not SiteFile.new(upload: upload(with_ending(".zip", zip), name:)).valid?, name }
   end
 

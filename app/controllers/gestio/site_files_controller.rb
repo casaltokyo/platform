@@ -5,7 +5,7 @@ class Gestio::SiteFilesController < Gestio::BaseController
 
   # The editor of a text sends one, and gets its place in the list.
   def create
-    site_file = SiteFile.new(upload: params.expect(:file))
+    site_file = SiteFile.new(wanted: params.expect(:wanted), upload: params.expect(:file))
     if site_file.save
       render html: helpers.tag.option(site_file.name, value: site_file.id)
     else
