@@ -202,8 +202,10 @@ class TranslationRequestTest < ActiveSupport::TestCase
   test "an address with letters of any language is compared to its end, from both languages" do
     write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com/東京 i https://example.com/Calçotada.</p>"}]
     good = "<p>https://example.com/東京をご覧ください。https://example.com/Calçotadaも。</p>"
-    {good.sub("東京", "大阪") => "failed", good.sub("tadaも", "tsも") => "failed",
-     good.sub("</p>", "https://example.com/大阪</p>") => "failed", good => "done"}.each do |body, state|
+    joined = "<p>https://example.com/東京とhttps://example.com/Calçotadaをご覧ください。</p>"
+    {good.sub("東京", "大阪") => "failed", good.sub("tadaも", "tsも") => "failed", good.sub("東京", "東京/altra") => "failed",
+     good.sub("</p>", "https://example.com/大阪</p>") => "failed", good.sub("東京", "東京とhttps://example.com/大阪") => "failed",
+     good => "done", joined => "done"}.each do |body, state|
       answers { |text| (text["name"] == "title") ? "訳" : body }
       assert_equal state, answered(ask).state, body
     end
@@ -212,6 +214,15 @@ class TranslationRequestTest < ActiveSupport::TestCase
     {"大阪" => :ai_other_links, "東京" => nil}.each do |place, wrong|
       given = {texts: [{name: "block_body", text: "<p>Mira https://example.com/#{place}.</p>"}]}
       assert_equal [wrong], [task.send(:wrong_with, given)]
+    end
+  end
+
+  test "a text that only says how addresses begin can be translated, and hides no address" do
+    write_catalan "Títol", [{kind: "text", body: "<p>Una adreça que comença per https:// és segura. Mira https://example.com/東京 avui.</p>"}]
+    good = "<p>https://で始まるアドレスは安全です。https://example.com/東京をご覧ください。</p>"
+    {good.sub("</p>", "https://example.com/大阪</p>") => "failed", good => "done"}.each do |body, state|
+      answers { |text| (text["name"] == "title") ? "訳" : body }
+      assert_equal state, answered(ask).state, body
     end
   end
 
