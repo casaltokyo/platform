@@ -206,24 +206,38 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "a model that does not purge is noticed, also when only a column is read" do
-    assert_equal [Part, Incident].to_set, reads_of { Part.on?(:newsletter) && Incident.pluck(:id) }.keys.to_set
+    with_sample_pages do
+      assert_equal [Incident], without_purge(reads_of { get "/incidents" })
+    end
+  end
+
+  test "a route is visited with and without a parameter that it can do without, and needs an example of it" do
+    with_routing do |routes|
+      routes.draw { scope("(:locale)", locale: /ja/) { get "posts(/:year)", to: "sample_pages#index", as: :posts } }
+
+      assert_equal %w[/posts /ja/posts /posts/2027 /ja/posts/2027].sort, SiteAddresses.list(samples: {"posts" => {year: "2027"}}).map(&:path).sort
+      assert_equal %w[/posts /ja/posts], SiteAddresses.list.map(&:path)
+      assert_raises(KeyError) { SiteAddresses.list(samples: {}) }
+    end
   end
 
   test "a page that shows several records without the tag of the list is noticed" do
     post = SamplePost.named("a")
 
     with_sample_pages do
-      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/newest" => [SamplePost], "/nobody" => [SamplePost], "/one_and_nobody/#{post.id}" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
+      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/newest" => [SamplePost], "/by_hand" => [SamplePost], "/chosen/#{post.id}" => [SamplePost], "/nobody" => [SamplePost], "/one_and_nobody/#{post.id}" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
         assert_equal noticed, without_purge(reads_of([SamplePost]) { get path }), path
       end
     end
   end
 
-  test "a model that only a join reads is noticed" do
+  test "a model that only a join or a condition reads is noticed" do
     SamplePost.named "a"
 
     with_sample_pages do
-      assert_equal [SamplePost], without_purge(reads_of([Part, SamplePost]) { get "/joined" })
+      %w[/joined /in_a_condition].each do |path|
+        assert_equal [SamplePost], without_purge(reads_of([Part, SamplePost]) { get path }), path
+      end
     end
   end
 
@@ -278,7 +292,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   def looks_up?(model, query)
     return query.sql.match?(/ WHERE .*"(\w+_)?id" (=|IN)/) unless model.edge_code
 
-    query.rows? && query.sql.match?(/\ASELECT "\w+"\.\* FROM "\w+" WHERE ("\w+"\."id" (=|IN)|.* LIMIT 1\z)/) && query.sql.exclude?("ORDER BY")
+    table = Regexp.escape(model.quoted_table_name)
+    query.rows? && query.sql.match?(/\ASELECT #{table}\.\* FROM #{table} WHERE (#{table}\."id" (= \?|IN \([?, ]+\))|.* LIMIT 1)\z/) && query.sql.exclude?("ORDER BY")
   end
 
   # Each model with its queries.
@@ -286,9 +301,13 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     Rails.application.eager_load!
     models = (models || ApplicationRecord.descendants - [SamplePost, SamplePiece]).index_by(&:table_name)
     queries = []
-    note = ->(event) { queries << Query.new(event.payload[:sql].sub("LIMIT ?") { "LIMIT #{event.payload[:binds].last.value}" }, event.payload[:row_count].to_i) }
+    note = ->(event) do
+      next if event.payload[:name] == "SCHEMA"
+
+      queries << Query.new(event.payload[:sql].sub("LIMIT ?") { "LIMIT #{event.payload[:binds].last.value}" }, event.payload[:row_count].to_i)
+    end
     ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
-    queries.flat_map { |query| query.sql.scan(/(?:FROM|JOIN) "(\w+)"/i).flatten.map { [models.fetch(it), query] } }
+    queries.flat_map { |query| query.sql.scan(/\b(?:FROM|JOIN)\s+"?(\w+)/i).flatten.map { [models.fetch(it), query] } }
       .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
   end
 end

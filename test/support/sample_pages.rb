@@ -29,6 +29,10 @@ class SamplePagesController < Public::BaseController
   def nobody = render(plain: SamplePost.find_by(kind: "nobody").inspect)
   def one_and_nobody = render(plain: [SamplePost.find(params[:id]).kind, SamplePost.find_by(kind: "nobody").inspect].join(","))
   def newest = render(plain: SamplePost.where(subject_type: "Part").order(created_at: :desc).take.kind)
+  def incidents = render(plain: Incident.pluck(:id).join(","))
+  def by_hand = render(plain: SamplePost.connection.select_values("select kind from board_notices").join(","))
+  def in_a_condition = render(plain: Part.where(id: SamplePost.where(kind: "a").select(:subject_id).limit(1)).to_a.inspect)
+  def chosen = render(plain: SamplePost.where(id: params[:id], kind: "a").to_a.inspect)
   def joined = render(plain: Part.joins("JOIN \"board_notices\" ON true").first.name)
   def by_kind = render(plain: SamplePost.find_by!(kind: "a").kind)
   def pieces = render(plain: SamplePiece.where(params.permit(:subject_id)).count.to_s)
@@ -60,7 +64,8 @@ module SamplePages
           root to: "sample_pages#index"
           get "address", to: "sample_pages#address"
         end
-        %w[kinds some newest joined nobody by_kind unlisted cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
+        get "chosen/:id", to: "sample_pages#chosen"
+        %w[kinds some newest incidents by_hand in_a_condition joined nobody by_kind unlisted cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
       end
       yield
     end
