@@ -15,9 +15,10 @@ class NoStoreByDefault
 
   private
 
-  # Cloudflare takes %2F for a letter and the server of files takes it for a slash. The answer could be
-  # stored as that of another page.
-  def two_addresses?(env) = env["PATH_INFO"].match?(/%2f/i)
+  # Cloudflare stores a page by its cleaned address and asks here with the one that was typed, and the two
+  # sides do not clean alike: only the server of files takes %2F for a slash. /404.html%2Fx/.. would put the
+  # error page in the place of the home page.
+  def two_addresses?(env) = env["PATH_INFO"].match?(%r{%2f|%5c|\\|//|/(\.|%2e){1,2}(/|\z)}i)
 
   def storable?(status, headers)
     # It confirms a copy, whose header was decided when it was sent.

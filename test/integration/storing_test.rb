@@ -28,8 +28,14 @@ class StoringTest < ActionDispatch::IntegrationTest
   end
 
   test "a file asked for by an address that Cloudflare reads as another page is not stored" do
-    %w[/404.html%2Fx/.. /404.html%2fx/..].each do |path|
+    %w[/404.html%2Fx/.. /404.html%2fx/.. /x/../404.html /x/%2E%2e/404.html /blog/. //404.html /blog//404.html /x\\..\\404.html /x%5C..%5c404.html].each do |path|
       assert_equal "no-store", header_after(200, {"cache-control" => "public, max-age=60"}, path:), path
+    end
+  end
+
+  test "an address with one reading keeps its header" do
+    %w[/ /blog/ /blog/sant-jordi-2.0 /blog/...i-mes /ja/%E3%83%96 /.well-known/security.txt].each do |path|
+      assert_equal "public, max-age=60", header_after(200, {"cache-control" => "public, max-age=60"}, path:), path
     end
   end
 

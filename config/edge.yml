@@ -17,11 +17,6 @@ shared:
     # The application reads the visitor's true address.
     - path: settings/pseudo_ipv4
       body: { value: "off" }
-    # The key of a copy is the cleaned address, so the application has to answer the cleaned one too.
-    # Otherwise /404.html%2Fx/.. puts the error page in the place of the home page.
-    - path: url_normalization
-      method: PUT
-      body: { type: cloudflare, scope: both }
 
     # This replaces all the cache rules of the zone. When two match, the last one wins.
     - path: rulesets/phases/http_request_cache_settings/entrypoint
@@ -48,7 +43,7 @@ shared:
             action_parameters:
               cache: false
 
-    # The site is right without these, so they come last: one that Cloudflare refuses ends the task.
+    # The site is right without these, so they come last.
     # It challenges the browsers inside LINE and Instagram, and the button of a form then does nothing.
     - path: bot_management
       method: PUT
