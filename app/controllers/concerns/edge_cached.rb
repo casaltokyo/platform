@@ -1,0 +1,32 @@
+# Pages that Cloudflare stores: the same for everybody, without a session, and with the tags of what
+# they show. Anything but a complete page is not stored.
+module EdgeCached
+  extend ActiveSupport::Concern
+
+  # A purge can get lost, and then this ends the old copy.
+  KEPT_FOR = 1.day
+  # Cloudflare ignores the rest, and a purge of an ignored tag would not find the page.
+  MOST_TAGS = 1000
+
+  included do
+    prepend_before_action :close_session
+    before_action -> { EdgeTags.start }
+    after_action :store_at_edge, if: :storable?
+  end
+
+  private
+
+  def publicly_cached? = true
+
+  # Reading finds nothing, and writing is an error. Without a session Rails also leaves out the token
+  # of a form, which in a stored page would be one visitor's token for everybody.
+  def close_session = request.session = ActionDispatch::Request::Session.disabled(request)
+
+  # A frame arrives without the layout, and Cloudflare would give it to whoever opens the address.
+  def storable? = response.status == 200 && !turbo_frame_request? && EdgeTags.shown.size <= MOST_TAGS
+
+  def store_at_edge
+    expires_in 0, public: true, "s-maxage": KEPT_FOR.to_i
+    response.headers["cache-tag"] = EdgeTags.shown.map { CloudflareGateway.name_of it }.join(",")
+  end
+end

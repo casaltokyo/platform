@@ -1,0 +1,252 @@
+require "test_helper"
+require "support/edge_purges"
+require "support/sample_pages"
+
+class EdgePurgeTest < ActiveJob::TestCase
+  include EdgePurges
+
+  setup { travel_to Time.zone.local(2027, 3, 1, 10, 0, 5) }
+
+  test "a new, a changed and a deleted record purge their own pages and the lists" do
+    post = SamplePost.named("a")
+    assert_equal [tag(post), "sp-list"].sort, waiting
+
+    [-> { post.update! kind: "b" }, -> { post.destroy! }].each do |change|
+      EdgePurge.delete_all
+      change.call
+      assert_equal [tag(post), "sp-list"].sort, waiting
+    end
+  end
+
+  test "a save that changes nothing purges nothing" do
+    post = SamplePost.named("a")
+    EdgePurge.delete_all
+    post.save!
+
+    assert_empty waiting
+  end
+
+  test "a change followed by a save without changes, in one transaction, still purges" do
+    post = SamplePost.named("a")
+    EdgePurge.delete_all
+    SamplePost.transaction do
+      post.update! kind: "b"
+      post.save!
+    end
+
+    assert_includes waiting, tag(post)
+  end
+
+  test "a save that is undone purges nothing" do
+    SamplePost.transaction do
+      SamplePost.named "a"
+      assert_not_empty waiting
+      raise ActiveRecord::Rollback
+    end
+    let_pass 1.minute
+
+    assert_empty waiting
+    assert_empty purges
+  end
+
+  test "the first purge leaves at once, and the closing one 30 seconds later" do
+    post = SamplePost.named("a")
+    run_due_jobs
+    assert_equal [[tag(post), "sp-list"].sort], purges.map(&:sort)
+
+    let_pass 29.seconds
+    assert_equal 1, purges.size
+
+    let_pass 1.second
+    assert_equal [[tag(post), "sp-list"].sort] * 2, purges.map(&:sort)
+
+    let_pass 2.minutes
+    assert_equal 2, purges.size
+  end
+
+  test "20 saves in a minute send at most 4 purges, and the last one follows the last save" do
+    post = SamplePost.named("0")
+    20.times do |number|
+      post.update! kind: number.to_s
+      run_due_jobs
+      let_pass 3.seconds
+    end
+
+    assert_operator purges.size, :>, 1
+    assert_operator busiest_minute, :<=, 4
+    last_save = post.updated_at
+    let_pass 15.seconds
+    assert EdgeRequest.where(claimed_at: last_save..).any? { it.tags.include? tag(post) }
+    assert_empty EdgePurge.change
+  end
+
+  test "no minute has more than 4 requests, however many tags wait" do
+    EdgePurge.ask Array.new(EdgePurge::MOST_TAGS) { "x#{it}" }
+    run_due_jobs
+    let_pass 3.minutes
+
+    assert_equal EdgePurge::MOST_TAGS, purges.first(4).flatten.uniq.size
+    assert purges.all? { it.size <= 100 }
+    assert_equal 4, busiest_minute
+  end
+
+  test "more than 400 tags become one purge of the site" do
+    EdgePurge.ask Array.new(EdgePurge::MOST_TAGS + 1) { "x#{it}" }
+    run_due_jobs
+
+    assert_equal [["site"]], purges
+    let_pass 1.minute
+    assert_equal [["site"]] * 2, purges
+  end
+
+  test "an import of 150 posts sends one purge of the site" do
+    EdgePurge.once_for_everything { 150.times { SamplePost.named it.to_s } }
+
+    assert_equal 150, SamplePost.count
+    assert_equal ["site"], waiting
+    run_due_jobs
+    assert_equal [["site"]], purges
+  end
+
+  test "an import that breaks still purges what it had saved" do
+    assert_raises(RuntimeError) do
+      EdgePurge.once_for_everything do
+        SamplePost.named "a"
+        raise "broken"
+      end
+    end
+
+    assert_equal ["site"], waiting
+  end
+
+  test "what the clock changes during an import is still written down" do
+    EdgePurge.once_for_everything { EdgePurge.ask_at 1.day.from_now, ["ev-1"] }
+
+    assert_equal ["ev-1", "site"], waiting
+  end
+
+  test "a tag for midnight is out within the minute, also when edits just used their requests" do
+    travel_to Time.zone.local(2027, 3, 1, 23, 59, 0)
+    EdgePurge.ask_at Time.zone.local(2027, 3, 2), ["ev-1"]
+    post = SamplePost.named("0")
+    59.times do
+      post.update! kind: it.to_s
+      let_pass 1.second
+    end
+    assert_empty purges.flatten & ["ev-1"]
+
+    # The last ordinary request left less than 15 seconds ago.
+    assert_not EdgeRequest.turn_free?
+    let_pass 1.second
+    assert_includes purges.flatten, "ev-1"
+    assert EdgeRequest.exists?(by_clock: true)
+  end
+
+  test "a tag for a later second does not leave with the others" do
+    EdgePurge.ask_at 10.minutes.from_now, ["ev-1"]
+    EdgePurge.ask ["po-1"]
+    let_pass 9.minutes
+    assert_equal ["po-1"], purges.flatten.uniq
+
+    let_pass 1.minute
+    assert_includes purges.flatten, "ev-1"
+  end
+
+  test "a purge of the site does not swallow a tag for a later second" do
+    EdgePurge.ask_at 10.minutes.from_now, ["ev-1"]
+    EdgePurge.ask ["site"]
+    let_pass 9.minutes
+    assert_equal ["site"], purges.flatten.uniq
+
+    let_pass 1.minute
+    assert_includes purges.flatten, "ev-1"
+  end
+
+  test "a job that was lost does not lose the tag" do
+    EdgePurge.ask ["po-1"]
+    clear_enqueued_jobs
+    let_pass 1.minute
+
+    assert_includes purges.flatten, "po-1"
+  end
+
+  test "when Cloudflare does not answer, the request is tried again, in its turn" do
+    Fake::CloudflareGateway.fail_with ApplicationGateway::Unavailable.new("no answer")
+    EdgePurge.ask ["po-1"]
+    run_due_jobs
+    request = EdgeRequest.sole
+    assert_predicate request, :pending?
+
+    Fake::CloudflareGateway.fail_with nil
+    travel_to request.due_at
+    EdgeRequest.create! tags: ["po-2"], state: "done", claimed_at: Time.current
+    assert_not request.reload.claim
+
+    travel EdgeRequest::EVERY
+    assert request.claim
+  end
+
+  test "a refused request leaves an incident with a name for the board" do
+    Fake::CloudflareGateway.fail_with ApplicationGateway::Refused.new("api.cloudflare.com: 403")
+    EdgePurge.ask ["po-1"]
+    run_due_jobs
+
+    assert_predicate EdgeRequest.sole, :failed?
+    assert_equal "edge_request", Incident.sole.kind
+    %w[edge_request edge_purge_job].each { assert I18n.exists?("gestio.incidents.what.#{it}", :ca), it }
+  end
+
+  test "requests that were sent are forgotten after a day" do
+    EdgeRequest.create! tags: ["a"], state: "done", updated_at: 2.days.ago
+    kept = [EdgeRequest.create!(tags: ["b"], state: "done"), EdgeRequest.create!(tags: ["c"], state: "failed", updated_at: 2.days.ago)]
+    RetentionJob.perform_now
+
+    assert_equal kept.map(&:id).sort, EdgeRequest.ids.sort
+  end
+
+  test "switching a part on or off purges every page" do
+    [-> { Part[:newsletter].switch_off }, -> { Part[:newsletter].switch_on }].each do |switch|
+      EdgePurge.delete_all
+      switch.call
+      assert_equal ["site"], waiting
+    end
+  end
+
+  test "the public site is purged when it goes off, and from then on nothing is" do
+    Part[:public_site].switch_off
+    run_due_jobs
+    assert_equal [["site"]], purges
+
+    let_pass 1.minute
+    assert_equal [["site"]] * 2, purges
+
+    SamplePost.named "a"
+    Part[:newsletter].switch_off
+    assert_empty waiting
+
+    Part[:public_site].switch_on
+    assert_equal ["site"], waiting
+  end
+
+  test "models that pages show have different codes" do
+    Rails.autoloaders.main.eager_load_dir Rails.root.join("app/models").to_s
+    shown = ApplicationRecord.descendants.select { it.include? PubliclyShown }
+    codes = shown.filter_map(&:edge_code)
+
+    assert_includes shown, Part
+    assert_equal codes.uniq, codes
+    assert codes.all? { it.match?(/\A[a-z]{2}\z/) }
+  end
+
+  private
+
+  def waiting = EdgePurge.pluck(:tag).sort
+
+  # The most requests that left within any 60 seconds.
+  def busiest_minute
+    times = EdgeRequest.pluck(:claimed_at)
+    times.map { |start| times.count { it >= start && it < start + 1.minute } }.max
+  end
+
+  def tag(post) = "sp-#{post.id.last 12}"
+end

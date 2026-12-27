@@ -1,3 +1,5 @@
 part :public_site do
-  root "public/home#show"
+  scope "(:locale)", locale: /ja/ do
+    root "public/home#show"
+  end
 end

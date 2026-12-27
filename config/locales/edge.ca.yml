@@ -1,0 +1,6 @@
+ca:
+  gestio:
+    incidents:
+      what:
+        edge_purge_job: L'enviament dels canvis a les pàgines públiques
+        edge_request: Un canvi de la web que encara no es veu

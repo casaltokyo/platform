@@ -1,0 +1,177 @@
+require "test_helper"
+require "support/sample_pages"
+
+class EdgeCacheTest < ActionDispatch::IntegrationTest
+  include SamplePages
+
+  STORED = "max-age=0, public, s-maxage=86400"
+
+  # What a route with a parameter is visited with, by the name of the route.
+  SAMPLES = {}
+
+  # The sessions of these addresses must not be shared.
+  def self.addresses = SiteAddresses.list(samples: SAMPLES)
+
+  test "a public page is stored for a day at the edge and never in the browser" do
+    get root_path
+
+    assert_response :success
+    assert_equal STORED, response.headers["cache-control"]
+    assert_equal ["t-site"], response.headers["cache-tag"].split(",")
+  end
+
+  test "of all addresses, only public pages may be stored, for somebody who is signed in too" do
+    visited = self.class.addresses.each do |address|
+      get address.path
+      assert_equal address.public?, storable?, "#{address.path}: #{response.headers["cache-control"]}"
+      assert_response :success, address.path if address.public?
+    end
+
+    assert_equal %w[/ /ja], visited.select(&:public?).map(&:path).first(2)
+    assert_includes visited.map(&:path), "/gestio"
+  end
+
+  test "a public page is the same for a visitor, a member and a browser with a cookie of its own" do
+    public_addresses.each do |address|
+      bodies = [open_session, member, stranger].map do |browser|
+        browser.get address.path
+        assert_equal 200, browser.response.status
+        assert_empty browser.response.headers["set-cookie"].to_s
+        browser.response.body
+      end
+
+      assert_equal 1, bodies.uniq.size, address.path
+    end
+  end
+
+  test "a public page holds nothing that belongs to one visitor" do
+    protect_from_forgery do
+      public_addresses.each do |address|
+        get address.path
+        assert_response :success
+        assert_empty response.cookies
+        assert_no_match(/csrf-token|authenticity_token|nonce=/, response.body)
+      end
+
+      # The same helpers leave a token anywhere else.
+      get "/gestio"
+      assert_match(/csrf-token/, response.body)
+    end
+  end
+
+  test "a form in a public page has no token, and its page may be stored" do
+    protect_from_forgery do
+      with_sample_pages do
+        get "/form"
+        assert_select "form"
+        assert_no_match(/csrf-token|authenticity_token/, response.body)
+        assert storable?
+      end
+    end
+  end
+
+  test "a public page cannot write in the session, and reads nothing from it" do
+    with_sample_pages do
+      get "/session_reader"
+      assert_equal "nil", response.body
+      assert_raises(ActionDispatch::Request::Session::DisabledSessionError) { get "/session_writer" }
+    end
+  end
+
+  test "redirects, refusals and pages that are missing are not stored" do
+    with_sample_pages do
+      {"/moved" => 302, "/refused" => 422, "/limited" => 429, "/posts/none" => 404, "/nowhere" => 404}.each do |path, status|
+        get path
+        assert_response status
+        assert_equal "no-store", response.headers["cache-control"], path
+        assert_nil response.headers["cache-tag"], path
+      end
+    end
+  end
+
+  test "a page asked for by a Turbo Frame is not stored" do
+    get root_path, headers: {"Turbo-Frame" => "list"}
+
+    assert_response :success
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "a page with more tags than Cloudflare reads is not stored" do
+    with_sample_pages do
+      stub_const EdgeCached, :MOST_TAGS, 2 do
+        get "/posts"
+        assert storable?
+        SamplePost.named "a"
+        get "/posts"
+        assert_equal "no-store", response.headers["cache-control"]
+      end
+    end
+  end
+
+  test "a page carries the tags of the records it shows, and no others" do
+    shown, other = %w[a b].map { SamplePost.named it }
+
+    with_sample_pages do
+      assert_equal ["t-site", "t-sp-#{shown.id.last 12}"], tags_of("/posts/#{shown.id}").sort
+      assert_not_includes tags_of("/posts/#{shown.id}"), "t-sp-#{other.id.last 12}"
+      assert_equal 4, tags_of("/posts").size
+    end
+  end
+
+  test "an empty list has its tag, and the first record purges it" do
+    with_sample_pages do
+      tags = tags_of("/posts")
+      assert_includes tags, "t-sp-list"
+
+      SamplePost.named "a"
+      assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags
+    end
+  end
+
+  test "a change purges the pages that show the record and leaves the others" do
+    changed, other = %w[a b].map { SamplePost.named it }
+
+    with_sample_pages do
+      pages = ["/posts", "/posts/#{changed.id}", "/posts/#{other.id}"].index_with { tags_of it }
+      EdgePurge.delete_all
+      changed.update! kind: "c"
+      purged = EdgePurge.pluck(:tag).map { "t-#{it}" }
+
+      assert_equal ["/posts", "/posts/#{changed.id}"], pages.select { |_, tags| tags.intersect? purged }.keys
+    end
+  end
+
+  test "every model that a public page reads purges the pages" do
+    public_addresses.each { |address| assert_empty models_read { get address.path }.reject { it.include? PubliclyShown }, address.path }
+  end
+
+  test "a model that does not purge is noticed, also when only a column is read" do
+    assert_equal [Part, Incident].to_set, models_read { Part.on?(:newsletter) && Incident.pluck(:id) }.to_set
+  end
+
+  private
+
+  def public_addresses = self.class.addresses.select(&:public?).tap { assert_not_empty it }
+
+  def storable? = response.headers["cache-control"].to_s.exclude?("no-store")
+
+  # The workspace takes everybody for a member in tests.
+  def member = open_session.tap { it.get "/gestio" }
+  def stranger = open_session.tap { it.cookies["_other"] = "1" }
+
+  def models_read
+    read = Set.new
+    models = ApplicationRecord.descendants.index_by(&:table_name)
+    note = ->(event) { read.merge event.payload[:sql].scan(/(?:FROM|JOIN) "(\w+)"/i).flatten }
+    ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
+    read.map { models.fetch it }
+  end
+
+  def protect_from_forgery
+    before = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = before
+  end
+end

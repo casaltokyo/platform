@@ -67,6 +67,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_160300) do
     t.index ["subject_type", "subject_id"], name: "index_board_notices_on_subject"
   end
 
+  create_table "edge_purges", id: :string, force: :cascade do |t|
+    t.string "tag", null: false
+    t.string "reason", null: false
+    t.datetime "due_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["due_at"], name: "index_edge_purges_on_due_at"
+    t.index ["tag", "reason", "due_at"], name: "index_edge_purges_on_tag_and_reason_and_due_at"
+  end
+
+  create_table "edge_requests", id: :string, force: :cascade do |t|
+    t.json "tags", null: false
+    t.boolean "by_clock", default: false, null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["state", "due_at"], name: "index_edge_requests_on_state_and_due_at"
+  end
+
   create_table "identities", id: :string, force: :cascade do |t|
     t.string "email_address", null: false
     t.datetime "passkey_offered_at"

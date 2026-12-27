@@ -1,0 +1,42 @@
+# Stand for a model that public pages show, and for the pages that show it.
+class SamplePost < ApplicationRecord
+  self.table_name = "board_notices"
+
+  include PubliclyShown
+
+  shown_as "sp"
+
+  def self.named(kind) = create!(kind:, subject_type: "Part", subject_id: "none")
+end
+
+class SamplePagesController < Public::BaseController
+  def index = render(plain: SamplePost.listed.map(&:kind).join(","))
+  def show = render(plain: SamplePost.find(params[:id]).kind)
+  def form = render(inline: "<%= csrf_meta_tags %><%= form_with(url: '/form') { it.submit } %>")
+  def moved = redirect_to("/")
+  def refused = render(plain: "No", status: :unprocessable_entity)
+  def limited = head(:too_many_requests)
+  def session_writer = session[:seen] = true
+  def session_reader = render(plain: session[:seen].inspect)
+end
+
+module SamplePages
+  private
+
+  def with_sample_pages
+    with_routing do |routes|
+      routes.draw do
+        get "posts", to: "sample_pages#index"
+        get "posts/:id", to: "sample_pages#show"
+        %w[form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
+      end
+      yield
+    end
+  end
+
+  def tags_of(path)
+    get path
+    assert_response :success
+    response.headers["cache-tag"].split(",")
+  end
+end
