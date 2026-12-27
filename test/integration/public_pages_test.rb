@@ -25,7 +25,6 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_equal %w[sun-full.webp hill-full.webp], css_select("article ul a[href*='-full.webp']").map { it["href"][/[^\/]+\z/] }
     assert_select "article video[src$='film.mp4'][preload=metadata][controls]"
     assert_select "article p:has(a[href$='programme.pdf'])", /programa\.pdf\s+\(PDF, 117 KB\)/
-    assert_select "article a[href$='programme.pdf']"
     assert_select "article a[href='/contacte']", "Escriu-nos"
     assert_equal ["Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10"], css_select("article ul li a span.font-bold").map(&:text)
     assert_select ".band-burgundy" do
@@ -78,7 +77,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     get "/qui-som"
     one = queries { get "/qui-som" }
     10.times do |number|
-      %i[about_picture about_gallery about_file about_film].each { |name| Block.insert! blocks(name).attributes.merge("id" => Block.new_id, "position" => 20 + number) } if number
+      %i[about_picture about_gallery about_file about_film].each { |name| Block.insert! blocks(name).attributes.merge("id" => Block.new_id, "position" => 20 + number) }
     end
     many = queries { get "/qui-som" }
 

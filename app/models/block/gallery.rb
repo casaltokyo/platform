@@ -4,5 +4,5 @@ class Block::Gallery < Block
   setting(:photo_ids) { it.compact_blank }
 
   def photo_ids = super || []
-  def nothing_to_show? = photos.none?(&:ready?)
+  def nothing_to_show? = ready_photos.empty?
 end

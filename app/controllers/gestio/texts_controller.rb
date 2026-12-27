@@ -1,5 +1,5 @@
-# The editor of the texts of a record, one in each language. Each saves by itself some seconds after each change, so its
-# answers change only the line that says so, and what is being written stays on the screen.
+# The editor of the texts of a record, one in each language. Each saves by itself, so
+# its answers replace no field: what is being written stays on the screen.
 class Gestio::TextsController < Gestio::BaseController
   include RecordWithTexts
   include SavesTexts

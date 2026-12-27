@@ -30,6 +30,4 @@ module AtAddress
     destination = Address.leading_from(request.path)&.destination or return not_found
     redirect_to helpers.address_in(I18n.locale, destination), status: :moved_permanently
   end
-
-  def not_found = raise(ActionController::RoutingError, "Not Found")
 end

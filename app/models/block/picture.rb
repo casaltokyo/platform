@@ -5,5 +5,5 @@ class Block::Picture < Block
   link_setting
 
   def photo_ids = [photo_id].compact
-  def nothing_to_show? = photos.none?(&:ready?)
+  def nothing_to_show? = ready_photos.empty?
 end

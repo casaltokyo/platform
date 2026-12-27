@@ -10,7 +10,7 @@ class Block::Video < Block
 
   validate -> { errors.add :link, I18n.t("gestio.refusals.video") }, on: :publication, if: -> { link && !player && errors.empty? }
 
-  # The address of the player of the other site, which starts at once.
+  # It starts at once, because the visitor has pressed play already.
   def player
     case link
     when YOUTUBE then "https://www.youtube-nocookie.com/embed/#{$1}?autoplay=1"

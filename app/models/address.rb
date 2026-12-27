@@ -43,6 +43,11 @@ class Address < ApplicationRecord
       "/#{locale}#{path unless path == "/"}"
     end
 
+    # A link that a member wrote: one to our own site is in the language of the page.
+    def link_in(locale, link) = of_site?(link) ? in_language(locale, link) : link
+
+    def of_site?(link) = link.match?(%r{\A/(?!/)})
+
     def catalan(path) = path.sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=[/?#]|\z)/?}, "/")
 
     # Whether the application itself answers there. Where a controller shows the record that has the

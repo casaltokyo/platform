@@ -155,7 +155,7 @@
   --band: var(--color-footer);
 }
 
-/* The colour stays over the picture, so that the text can be read on any of them. */
+/* Faint over the colour, so that the text can be read on any of them. */
 .band-picture {
   height: 100%;
   left: calc(50% - 50vw);

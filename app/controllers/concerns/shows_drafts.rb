@@ -8,7 +8,7 @@ module ShowsDrafts
 
   def show
     @edition = @record.newest_edition(I18n.locale) || @record.newest_editions.first
-    raise ActionController::RoutingError, "Not Found" unless @edition
+    not_found unless @edition
 
     render "open/previews/show"
   end

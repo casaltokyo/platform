@@ -93,7 +93,8 @@ export default class extends Controller {
       const { top, height } = block.getBoundingClientRect()
       return y < top + height / 2
     })
-    list.insertBefore(this.#line, next ?? null)
+    const before = next ?? null
+    if (this.#line.parentElement !== list || this.#line.nextElementSibling !== before) list.insertBefore(this.#line, before)
   }
 
   // The innermost one that may have this kind of block.
@@ -115,7 +116,6 @@ export default class extends Controller {
     this.#scroll = requestAnimationFrame(() => this.#scrollNearEdges())
   }
 
-  // The innermost one comes last.
   #blockAround (element) {
     return this.blockTargets.findLast(block => block.contains(element))
   }

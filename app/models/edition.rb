@@ -72,7 +72,6 @@ class Edition < ApplicationRecord
     end
   end
 
-  # Whether writing this would change nothing that a reader sees.
   def says?(title:, blocks:)
     load_texts
     other = Edition.new(language:, title:)
@@ -86,13 +85,12 @@ class Edition < ApplicationRecord
   def photos = @_photos ||= Photo.with_web_versions.where(id: blocks.flat_map(&:photo_ids).uniq).index_by(&:id)
   def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
 
-  # Those that visitors see, in the order of the page, with what is inside the others.
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
 
   # The first words of the page, for search engines and social networks.
   def summary
     load_texts
-    shown_blocks.find { it.is_a?(Block::Text) && it.words.present? }&.words&.truncate(160, separator: " ")
+    shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
   end
 
   # Of all the blocks at once.
@@ -100,7 +98,7 @@ class Edition < ApplicationRecord
 
   def publish(by:)
     return false unless ready_to_publish?
-    # Nothing was changed. Another version would leave its translation behind.
+    # Nothing was changed, and going live again would only move its date.
     return true if live?
 
     go_live(published_by: by)
@@ -110,7 +108,6 @@ class Edition < ApplicationRecord
   # The title and every block, so that all that is missing is said at once.
   def ready_to_publish? = [self, *blocks].map { it.valid? :publication }.all?
 
-  # Whether the last look at that found nothing missing.
   def publishable_so_far? = [self, *blocks].none? { it.errors.any? }
 
   # Brings back an earlier one. The draft, if there is one, stays as it is.
@@ -137,6 +134,7 @@ class Edition < ApplicationRecord
   # A draft with the same content, not saved. Its blocks have identifiers already, so that the editor
   # can send them back.
   def copy(**)
+    load_texts
     Edition.new(owner:, language:, title:, source:, source_version:, **).tap do |copy|
       ids = blocks.to_h { [it.id, Block.new_id] }
       blocks.each { it.copy_to copy, id: ids[it.id], parent_id: ids[it.parent_id] }

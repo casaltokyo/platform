@@ -23,8 +23,8 @@ class SiteFileTest < ActiveSupport::TestCase
       file = SiteFile.new(upload: upload(with_ending(".x", content), name:))
       assert_not file.save, name
       assert_match(/no es pot fer servir/, file.errors[:content_type].sole)
+      assert_not file.file.attached?, name
     end
-    assert_empty ActiveStorage::Blob.where(filename: "programa.pdf")
   end
 
   test "a document of Word that is only a zip by its content is known by its name" do

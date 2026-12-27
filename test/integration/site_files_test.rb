@@ -28,6 +28,7 @@ class SiteFilesTest < ActionDispatch::IntegrationTest
 
     get "/qui-som"
     assert_response :success
+    assert_select "article video"
     assert_select "article p", {text: /programa/, count: 0}
   end
 

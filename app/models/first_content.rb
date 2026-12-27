@@ -8,7 +8,6 @@ class FirstContent
 
   def self.texts = YAML.load_file(FILE)
 
-  # The title and the blocks of the home page, as Edition#write takes them.
   def self.home(language) = in_language(texts["home"], language).deep_symbolize_keys
 
   # Takes the words in one language wherever there is one text for each.

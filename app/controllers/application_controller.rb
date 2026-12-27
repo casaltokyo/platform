@@ -9,6 +9,8 @@ class ApplicationController < ActionController::Base
 
   private
 
+  def not_found = raise(ActionController::RoutingError, "Not Found")
+
   # The first address of APP_HOSTS is where the platform is tried and where the services call. Search
   # engines have to list the site only at the others, and can read there that they should not.
   def platform_host? = request.host == Rails.configuration.x.site_hosts.first

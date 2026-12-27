@@ -16,13 +16,12 @@ class FirstContentTest < ActiveSupport::TestCase
     assert MenuEntry.find_by!(link: "/").leads_somewhere?
   end
 
-  test "the home page of a new site leads nowhere that does not exist" do
+  test "the buttons of a new home page are hidden until the pages they lead to exist" do
     empty
     FirstContent.create
 
-    links = Page.home.sole.live_editions.flat_map(&:blocks).select { it.is_a?(Block::Button) && it.shown? }.map(&:link)
-    assert_empty links
     assert_equal 14, Block::Button.count
+    assert Block::Button.all.all?(&:hidden)
   end
 
   test "what the board changed or took out stays so" do

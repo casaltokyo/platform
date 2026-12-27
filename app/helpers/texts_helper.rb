@@ -12,7 +12,7 @@ module TextsHelper
 
   def preview_path_of(record, language)
     kind = record.model_name.singular
-    public_send :"#{kind}_preview_path", "#{kind}_id": record, locale: (language unless language == I18n.default_locale.to_s)
+    public_send :"#{kind}_preview_path", "#{kind}_id": record, locale: locale_of(language)
   end
 
   def record_state(record)

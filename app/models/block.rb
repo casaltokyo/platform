@@ -5,7 +5,6 @@ class Block < ApplicationRecord
   include PubliclyShown
 
   KINDS = %w[text picture gallery video file button list columns band]
-  # A piece that holds no others.
   LEAVES = KINDS - %w[columns band]
 
   belongs_to :edition, inverse_of: :blocks
@@ -26,7 +25,6 @@ class Block < ApplicationRecord
     # The names of the fields, also of one that holds a list.
     def field_names = self::FIELDS.flat_map { it.is_a?(Hash) ? it.keys : it }
 
-    # The kinds that can be put inside.
     def holds = []
 
     private
@@ -82,6 +80,7 @@ class Block < ApplicationRecord
   # Those that exist, in order. A page leaves out one that is not ready.
   def photo_ids = []
   def photos = photo_ids.filter_map { edition.photos[it] }
+  def ready_photos = photos.select(&:ready?)
 
   def site_file_id = nil
   def site_file = edition.site_files[site_file_id]

@@ -11,7 +11,7 @@
           <span class="block text-sm text-quiet"><%= t ".until", day: l(link.expires_at.to_date, format: :long), name: link.added_by.name %></span>
         </p>
         <div class="flex flex-wrap items-center gap-2" data-controller="clipboard">
-          <%= text_field_tag nil, preview_url(secret: link.secret, locale: (language unless language == I18n.default_locale.to_s)), id: nil, readonly: true, class: "field min-w-0 grow basis-40 text-sm",
+          <%= text_field_tag nil, preview_url(secret: link.secret, locale: locale_of(language)), id: nil, readonly: true, class: "field min-w-0 grow basis-40 text-sm",
                 aria: { label: t(".address", person: link.person) }, data: { clipboard_target: "source", action: "focus->clipboard#select" } %>
           <button type="button" hidden class="button-quiet" data-clipboard-target="button" data-action="clipboard#copy"><%= t ".copy" %></button>
           <span role="status" class="text-sm" data-clipboard-target="done"></span>

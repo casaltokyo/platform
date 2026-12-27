@@ -1,5 +1,5 @@
 <%# locals: (band:) -%>
-<% photo = band.photos.find(&:ready?) %>
+<% photo = band.ready_photos.first %>
 <section class="band band-<%= band.colour %>">
   <% if photo %>
     <%= photo_tag photo, class: "band-picture", alt: "" %>

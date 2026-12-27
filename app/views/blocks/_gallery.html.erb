@@ -1,6 +1,6 @@
 <%# locals: (gallery:) -%>
 <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 wide:grid-cols-4">
-  <% gallery.photos.select(&:ready?).each do |photo| %>
+  <% gallery.ready_photos.each do |photo| %>
     <li>
       <%= link_to photo.address(:full), class: "block", aria: { label: (t "public.blocks.photo" unless photo.description) } do %>
         <%= photo_tag photo, sizes: "(min-width: 74rem) 280px, (min-width: 40rem) 33vw, 50vw", class: "aspect-square w-full object-cover" %>

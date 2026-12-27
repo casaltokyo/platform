@@ -9,7 +9,7 @@ class EditorTest < ApplicationSystemTestCase
     # A change is saved after two seconds.
     Capybara.default_max_wait_time = 6
     sign_in members(:anna)
-    # One language at a time. The tests about both make it wider.
+    # Narrow enough to show one language at a time.
     resize 1000
   end
 

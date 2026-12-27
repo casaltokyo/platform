@@ -3,8 +3,6 @@
 class Gestio::RecordsController < Gestio::BaseController
   include RecordWithTexts
 
-  IN_A_LIST = 50
-
   skip_before_action :find_record
   before_action -> { @record = model.find(params[:id]) }, only: %i[update destroy]
 
@@ -51,9 +49,7 @@ class Gestio::RecordsController < Gestio::BaseController
   private
 
   def show_list(**)
-    @page = [params[:page].to_i, 1].max
-    @pages = [model.count.ceildiv(IN_A_LIST), 1].max
-    @records = in_order.includes(:current_address, :live_editions, current_editions: :source).limit(IN_A_LIST).offset((@page - 1) * IN_A_LIST)
+    @records = one_page(in_order.includes(:current_address, :live_editions, current_editions: :source), total: model.count)
     render("gestio/records/index", **)
   end
 

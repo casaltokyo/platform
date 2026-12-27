@@ -1,10 +1,6 @@
 class Gestio::SiteFilesController < Gestio::BaseController
-  IN_A_LIST = 50
-
   def index
-    @page = [params[:page].to_i, 1].max
-    @pages = [SiteFile.count.ceildiv(IN_A_LIST), 1].max
-    @files = SiteFile.latest.limit(IN_A_LIST).offset((@page - 1) * IN_A_LIST)
+    @files = one_page(SiteFile.latest, total: SiteFile.count)
   end
 
   # The editor of a text sends one, and gets its place in the list.

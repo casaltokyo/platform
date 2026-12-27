@@ -2,6 +2,9 @@ module LanguageHelper
   # The address of a page, given in Catalan, in another language.
   def address_in(locale, path) = Address.in_language(locale, path)
 
+  # The parameter of an address in this language.
+  def locale_of(language) = (language unless language.to_s == I18n.default_locale.to_s)
+
   def page_of(record) = address_in(I18n.locale, record.path)
 
   # The Catalan address of a page, given in any language.
