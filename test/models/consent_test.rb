@@ -61,6 +61,15 @@ class ConsentTest < ActiveSupport::TestCase
     end
   end
 
+  test "nothing is kept when the board publishes another text while the answer is on its way" do
+    questions = Consent.missing(:confirmation_by_email, :data_abroad)
+    publish legal_texts(:privacy), "Un altre text."
+
+    assert_no_difference -> { Consent.count } do
+      assert_not Consent.give(@contact, questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up")
+    end
+  end
+
   test "a form shows what visitors would see, without what the board left hidden" do
     text = legal_texts(:data_abroad)
     edition = text.save_draft("ca", seen: text.newest_edition("ca").mark, by: nil, title: "Text", blocks: [{kind: "text", body: "<p>Accepto.</p>"}, {kind: "text", body: "<p>[pendent]</p>", hidden: true}])

@@ -130,6 +130,17 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
     assert_equal "Dolors", AccessRecord.sole.who
   end
 
+  test "a participant who opens a child is recorded by the address that signed in" do
+    with_children_list do
+      sign_in identities(:carla)
+      get "/anybody"
+    end
+    assert_equal [[nil, identities(:carla), "carla@example.com"]], AccessRecord.all.map { [it.member, it.identity, it.who] }
+
+    identities(:carla).destroy!
+    assert_nil AccessRecord.sole.who
+  end
+
   test "nobody who is not known gets the data of a child" do
     with_children_list do
       assert_raises(RecordedAccess::Unknown) { get "/anybody" }

@@ -23,12 +23,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
   create_table "access_records", id: :string, force: :cascade do |t|
     t.string "child_id", null: false
     t.string "member_id"
+    t.string "identity_id"
     t.string "personal_link_id"
     t.string "person"
     t.boolean "exported", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["child_id"], name: "index_access_records_on_child_id"
+    t.index ["identity_id"], name: "index_access_records_on_identity_id"
     t.index ["member_id"], name: "index_access_records_on_member_id"
     t.index ["personal_link_id"], name: "index_access_records_on_personal_link_id"
   end
@@ -568,6 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
 
   add_foreign_key "access_codes", "identities"
   add_foreign_key "access_records", "children"
+  add_foreign_key "access_records", "identities", on_delete: :nullify
   add_foreign_key "access_records", "members"
   add_foreign_key "access_records", "personal_links", on_delete: :nullify
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

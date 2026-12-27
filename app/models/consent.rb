@@ -8,7 +8,8 @@ class Consent < ApplicationRecord
   Question = Data.define(:sentence, :edition, :policy) do
     def purpose = sentence.purpose
     def html = edition.shown_blocks.map(&:html).join.html_safe
-    def read = [edition, policy].compact.map(&:id).join(" ")
+    def editions = [edition, policy].compact
+    def read = editions.map(&:id).join(" ")
   end
 
   # The board has not published the sentence or the policy, so nobody can accept it.
@@ -37,8 +38,13 @@ class Consent < ApplicationRecord
       answers ||= {}
       return false unless questions.all? { answers[it.purpose] == it.read }
 
-      transaction { questions.each { create! contact:, sentence: it.sentence, edition: it.edition, policy_edition: it.policy, form: } }
-      true
+      transaction do
+        read = questions.flat_map(&:editions).uniq
+        next false unless Edition.live.where(id: read).count == read.size
+
+        questions.each { create! contact:, sentence: it.sentence, edition: it.edition, policy_edition: it.policy, form: }
+        true
+      end
     end
 
     private

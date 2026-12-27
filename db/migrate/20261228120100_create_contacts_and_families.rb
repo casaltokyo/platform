@@ -47,6 +47,7 @@ class CreateContactsAndFamilies < ActiveRecord::Migration[8.1]
     create_table :access_records, id: :string do |t|
       t.references :child, type: :string, null: false, foreign_key: true
       t.references :member, type: :string, foreign_key: true
+      t.references :identity, type: :string, foreign_key: {on_delete: :nullify}
       t.references :personal_link, type: :string, foreign_key: {on_delete: :nullify}
       t.string :person
       t.boolean :exported, null: false, default: false

@@ -21,6 +21,6 @@ module RecordedAccess
 
     # A redirect has no type yet.
     exported = !response.media_type.in?([nil, "text/html", "text/vnd.turbo-stream.html"])
-    AccessRecord.keep children, member: Current.member, personal_link: @personal_link, exported:
+    AccessRecord.keep children, member: Current.member, identity: Current.identity, personal_link: @personal_link, exported:
   end
 end
