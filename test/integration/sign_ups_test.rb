@@ -543,6 +543,9 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     2.times do
       send_answers products: {apron.id => 1}
       assert_response :see_other
+      get "/activitats/castanyada-2126/inscripcio"
+      assert_select "main p", "Queden 25 places."
+      assert_select "select[name='products[#{apron.id}]'] option", 2
     end
     assert_equal 4200, booked.total
   end

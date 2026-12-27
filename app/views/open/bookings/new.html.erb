@@ -8,7 +8,7 @@
     <%= render "shared/errors", record: @booking %>
     <%= render "open/bookings/numbers", booking: @booking %>
     <% if waiting %>
-      <p class="border-l-4 border-yellow bg-line px-4 py-3"><%= t((Activity::Capacity.of(@activity).left_to_book == 0) ? "open.places.form.full" : "open.bookings.form.not_enough") %></p>
+      <p class="border-l-4 border-yellow bg-line px-4 py-3"><%= t((@booking.capacity.left_to_book == 0) ? "open.places.form.full" : "open.bookings.form.not_enough") %></p>
       <%= hidden_field_tag :wait, 1, id: nil %>
     <% end %>
     <%= render "open/bookings/fields", form: %>

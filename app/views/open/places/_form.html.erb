@@ -1,4 +1,5 @@
-<%# locals: (activity:, capacity:, numbers:) -%>
+<%# locals: (booking:, numbers:) -%>
+<% activity, capacity = booking.activity, booking.capacity %>
 <% full = capacity.left_to_book == 0 %>
 <%= form_with url: new_booking_path(slug: slug_of(activity)), method: :get, class: "space-y-4", data: { turbo_frame: "_top" } do |form| %>
   <% if full %>
@@ -6,6 +7,6 @@
   <% elsif capacity.left_to_book && activity.bands_on_offer.any? %>
     <p><%= t ".left", count: capacity.left_to_book %><% if capacity.left_to_book < [Booking::MOST_OF_ONE, Activity::Capacity.whole(activity).left_to_book].min %> <%= t ".more_can_wait" %><% end %></p>
   <% end %>
-  <%= render "open/places/numbers", activity:, stock: Booking.new(activity:).stock_on_offer, numbers: %>
+  <%= render "open/places/numbers", activity:, stock: booking.stock_on_offer, numbers: %>
   <%= form.submit t(full ? ".next_to_wait" : ".next"), name: nil, class: "button w-full" %>
 <% end %>

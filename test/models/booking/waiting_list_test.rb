@@ -307,6 +307,15 @@ class Booking::WaitingListTest < ActiveSupport::TestCase
     assert_equal ["offered", 6000, "held"], [waits.reload.state, waits.price_now, holds.reload.state]
   end
 
+  test "a product that was taken out while waiting does not use up the one that is left" do
+    first = waiting(aprons: 2)
+    rates(:chestnuts_apron).update! stock: 1
+    first.take_out first.products.first
+    @last.cancel
+
+    assert_equal ["offered", 4200], [first.reload.state, first.price_now]
+  end
+
   test "more of a product goes to the list of an activity that sells products alone" do
     @activity.reload.update! most_adults: 0, most_minors: 0, most_infants: 0
     rates(:chestnuts_apron).update! stock: 1
@@ -314,6 +323,8 @@ class Booking::WaitingListTest < ActiveSupport::TestCase
     buyer = waiting(people: [], aprons: 1)
     assert_equal "waiting", buyer.state
 
+    @activity.reload.update! most_adults: 9, places: 20
+    assert_equal ["waiting", 1], [buyer.reload.state, buyer.pieces.size]
     @activity.reload.update! rates_attributes: {"0" => {"id" => rates(:chestnuts_apron).id, "category" => "product", "name_ca" => "Davantal", "name_ja" => "エプロン", "price" => "1200", "stock" => "2"}}
     assert_equal ["offered", 1200], [buyer.reload.state, buyer.price_now]
   end

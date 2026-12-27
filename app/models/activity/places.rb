@@ -63,7 +63,7 @@ module Activity::Places
   def offer_free_places
     capacity = Activity::Capacity.of(self)
     self.class.uncached { bookings.in_line.includes(:attendees, :products).load }.each do
-      next unless capacity.fits?(it, without_products: bands_on_offer.any?)
+      next unless capacity.fits?(it, without_products: it.numbers[:places].any?)
 
       it.offer capacity
       capacity = Activity::Capacity.of(self)
