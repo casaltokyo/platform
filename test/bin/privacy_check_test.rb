@@ -104,7 +104,9 @@ class PrivacyCheckTest < ActiveSupport::TestCase
   end
 
   test "an address at a Japanese domain is refused" do
-    assert_refused commit("a.txt" => ["anna", "架空会.invalid"].join("@")), "a.txt:1: an email address"
+    ["架空会.invalid", "casal.invalidとwww.example.com"].each do |domain|
+      assert_refused commit("a.txt" => ["anna", domain].join("@")), "a.txt:1: an email address"
+    end
   end
 
   test "the whole repository is checked from any folder" do

@@ -80,6 +80,9 @@ class Allowlist
 
   def email?(address)
     domain = address.downcase.split("@").last
+    # Such a domain can be two, with a Japanese word between them.
+    return false if domain.match?(UNSPACED)
+
     @addresses.include?(address.downcase) || @domains.any? { domain == it || domain.end_with?(".#{it}") }
   end
 

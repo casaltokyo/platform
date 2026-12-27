@@ -24,7 +24,7 @@ class DockerEntrypointTest < ActiveSupport::TestCase
   teardown { @root.rmtree }
 
   test "the server does not start without a database, and none is created" do
-    [SERVER, [*SERVER, "--port", "80"]].each do |command|
+    [SERVER, [*SERVER, "--port", "80"], %w[bundle exec rails server]].each do |command|
       output, status = start(*command)
 
       assert_equal 1, status.exitstatus

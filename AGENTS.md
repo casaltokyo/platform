@@ -10,7 +10,7 @@ This repository becomes public with its whole history. Write every file, commit 
 - documents of the board, or anything exported from the old site;
 - the name of any other project of the maintainers.
 
-Test data uses invented people at `example.com`. `bin/privacy_check` refuses most mistakes, but not all of them. When it refuses something, take it out. Never use `--no-verify`. An address or number that is public on purpose goes in `config/privacy_allowlist.yml`.
+Test data uses invented people at `example.com`. `bin/privacy_check` refuses most mistakes, but not all of them. When it refuses something, take it out. Never use `--no-verify`. When CI refuses the text of a pull request, correct it, then close and reopen the pull request: a run that is repeated reads the old text. An address or number that is public on purpose goes in `config/privacy_allowlist.yml`.
 
 | When | What is checked |
 |---|---|
