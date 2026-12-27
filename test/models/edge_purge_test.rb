@@ -142,9 +142,9 @@ class EdgePurgeTest < ActiveJob::TestCase
   end
 
   test "an import of 150 posts sends one purge of the site" do
-    EdgePurge.once_for_everything { 150.times { SamplePost.named it.to_s } }
-
-    assert_equal 150, SamplePost.count
+    assert_difference -> { SamplePost.count }, 150 do
+      EdgePurge.once_for_everything { 150.times { SamplePost.named it.to_s } }
+    end
     assert_equal ["site"], waiting
     run_due_jobs
     assert_equal [["site"]], purges
@@ -339,15 +339,6 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_empty waiting
 
     Part[:public_site].switch_on
-    assert_equal ["site"], waiting
-  end
-
-  test "the year in the footer changes with the new year in Tokyo" do
-    task = Rails.application.config_for(:recurring, env: "production")[:year_of_the_footer]
-    assert_equal Time.zone.local(2028, 1, 1), Fugit.parse(task[:schedule]).next_time(Time.current).to_t
-
-    travel_to Time.zone.local(2028, 1, 1)
-    eval task[:command]
     assert_equal ["site"], waiting
   end
 

@@ -19,4 +19,14 @@ class RecurringTest < ActiveSupport::TestCase
 
     assert_equal ["UnfinishedWorkJob", "* * * * *"], [task["class"], Fugit.parse(task["schedule"]).to_cron_s]
   end
+
+  test "the year in the footer changes with the new year in Tokyo" do
+    task = TASKS.fetch("year_of_the_footer")
+    new_year = Time.zone.local(2028, 1, 1)
+    assert_equal new_year, Fugit.parse(task["schedule"]).next_time(new_year - 1.month).to_t
+
+    EdgePurge.delete_all
+    SolidQueue::RecurringJob.perform_now task["command"]
+    assert_equal ["site"], EdgePurge.pluck(:tag)
+  end
 end
