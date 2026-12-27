@@ -1,4 +1,4 @@
-# For the controllers that change one expense. Two people can have the same one open.
+# For the controllers of one expense. Two people can have the same one open.
 module OneExpense
   extend ActiveSupport::Concern
 
@@ -16,12 +16,17 @@ module OneExpense
   def find_expense = @expense = Expense.find(params[:expense_id] || params[:id])
 
   def fields(names)
+    typed = typed_fields(names)
+    proof = typed.delete(:payment_proof)
+    typed[:payment_proof_arrival] = Expense::Arrival.new(proof) if proof.present?
+    typed
+  end
+
+  def typed_fields(names)
     typed = params.expect(expense: names).to_h.symbolize_keys
     # An activity that is not among the suggested ones comes from a list of its own.
     other = typed.delete(:other_activity)
     typed[:activity_choice] = other if typed[:activity_choice] == "other"
-    proof = typed.delete(:payment_proof)
-    typed[:payment_proof_arrival] = Expense::Arrival.new(proof) if proof.present?
     typed
   end
 
@@ -36,7 +41,7 @@ module OneExpense
     @expense = Expense.find(@expense.id)
     @saved = @expense.dup
     @saved.activity = @expense.activity
-    @expense.assign_attributes fields(FIELDS + TREASURER_FIELDS).except(:payment_proof_arrival) if params.key?(:expense)
+    @expense.assign_attributes typed_fields(FIELDS + TREASURER_FIELDS).except(:payment_proof) if params.key?(:expense)
     @conflict = true
     show_form status: :conflict
   end

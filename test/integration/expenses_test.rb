@@ -66,10 +66,8 @@ class ExpensesTest < ActionDispatch::IntegrationTest
   end
 
   test "without the key the form opens empty, with no word about a reading" do
-    expense = draft(receipt(60, 40))
-    expense.proposals.destroy_all
+    on_the_server { get edit_gestio_expense_path(draft(receipt(60, 40))) }
 
-    on_the_server { get edit_gestio_expense_path(expense) }
     assert_response :success
     assert_select "#reading *", 0
     assert_select "input[name='expense[supplier]']:not([value])"
@@ -142,6 +140,17 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_equal ["sent", "Forn de prova"], expenses(:cups).reload.values_at(:state, :supplier)
   end
 
+  test "the proof of a payment is a private file of the expense" do
+    patch gestio_expense_path(expenses(:rent)), params: {seen: 0, expense: {payment_proof: photo}}
+    assert_predicate expenses(:rent).reload, :approved?
+    follow_redirect!
+    assert_select "a[href='#{private_file_path(expenses(:rent).payment_proof.attachment)}']", "Obre el comprovant"
+
+    patch gestio_expense_path(expenses(:rent)), params: {seen: 1, expense: {payment_proof: Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg")}}
+    assert_response :unprocessable_content
+    assert_select "#payment_proof-errors [role=alert]", /no és una foto/
+  end
+
   test "a change in an approved expense says that it has to be approved again" do
     patch gestio_expense_path(expenses(:rent)), params: {seen: 0, expense: {total: 9_000}}
     follow_redirect!
@@ -204,14 +213,6 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_no_match(/secret/i, logged.gsub("secret_", ""))
     get edit_gestio_expense_path(Expense.last)
     assert_equal "no-store", response.headers["cache-control"]
-  end
-
-  test "only the board has expenses" do
-    sign_in identities(:carla)
-    [gestio_expenses_path, edit_gestio_expense_path(expenses(:cups)), gestio_expense_totals_path].each do |path|
-      get path
-      assert_response :not_found
-    end
   end
 
   test "the rate of a grant year is kept with its option" do

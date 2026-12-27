@@ -8,6 +8,4 @@ module GrantLine
   def self.of(activity)
     activity && (OF_PURPOSES[activity.purpose] || activity.kind.grant_line)
   end
-
-  def self.name_of(line) = I18n.t(line, scope: "gestio.expenses.lines", locale: :ca)
 end

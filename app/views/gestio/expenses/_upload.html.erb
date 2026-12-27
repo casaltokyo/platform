@@ -1,5 +1,4 @@
 <%# locals: (id:, label:, accept:, look:, capture: nil, url: gestio_expenses_path, method: :post, seen: nil) -%>
-<%# Sent as soon as the photo is taken. %>
 <%= form_with url:, method:, multipart: true, class: "group", data: { controller: "autosubmit connection", action: "turbo:submit-start->connection#clear turbo:fetch-request-error->connection#say" } do |form| %>
   <%= hidden_field_tag :seen, seen, id: nil if seen %>
   <label class="block cursor-pointer px-5 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy <%= look %>">

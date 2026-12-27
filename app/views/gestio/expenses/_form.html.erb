@@ -1,6 +1,6 @@
 <%# locals: (quick:) -%>
 <% read = @read.to_a %>
-<% input = ->(name, **options) { { class: "field", autocomplete: "off", aria: { describedby: "#{name}-errors" }, data: { receipt_target: "input", action: "input->receipt#confirm", read: (true if read.include?(name)) }, **options } } %>
+<% input = ->(name, target: "input", action: "input->receipt#confirm") { { class: "field", autocomplete: "off", aria: { describedby: "#{name}-errors" }, data: { receipt_target: target, action:, read: (true if read.include?(name)) } } } %>
 <%= form_with model: @expense, scope: :expense, url: quick ? gestio_expense_submission_path(@expense) : gestio_expense_path(@expense), method: :patch, multipart: true, class: "flex flex-col gap-5",
       data: { controller: "receipt connection", receipt_url_value: gestio_expense_suggestions_path(@expense), action: "turbo:submit-start->connection#clear turbo:fetch-request-error->connection#say" } do |form| %>
   <%= hidden_field_tag :seen, @expense.version, id: nil, autocomplete: "off" %>
@@ -13,7 +13,7 @@
   <% end %>
   <%= render layout: "gestio/expenses/field", locals: { form:, name: :issued_on } do %>
     <div class="flex gap-2">
-      <%= form.date_field :issued_on, max: Date.current, required: true, **input.(:issued_on, data: { receipt_target: "input date", action: "input->receipt#confirm change->receipt#suggest", read: (true if read.include? :issued_on) }) %>
+      <%= form.date_field :issued_on, max: Date.current, required: true, **input.(:issued_on, target: "input date", action: "input->receipt#confirm change->receipt#suggest") %>
       <%= tag.button t("gestio.expenses.form.today"), type: "button", class: "button-quiet", data: { action: "receipt#setDate", receipt_date_param: Date.current } if quick %>
     </div>
   <% end %>

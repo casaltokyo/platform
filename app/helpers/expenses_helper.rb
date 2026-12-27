@@ -3,7 +3,6 @@ module ExpensesHelper
 
   def expense_name(expense) = expense.supplier || t("gestio.expenses.unnamed")
 
-  # Without a file no reading is asked, and without a key neither.
   def reading_stage(expense)
     asked = expense.reading_asked
     return if asked.nil? || asked.accepted? || asked.discarded?
@@ -25,7 +24,6 @@ module ExpensesHelper
     Expense::Suggestions.new(day: expense.issued_on || Date.current, bought: expense.description).activities
   end
 
-  # All those of a year before and after, also the one that is chosen already.
   def other_activities(expense)
     day = expense.issued_on || Date.current
     near = Activity.dated.where(starts_at: day.prev_year.beginning_of_day..day.next_year.end_of_day).includes(:current_editions).order(starts_at: :desc, id: :desc).to_a

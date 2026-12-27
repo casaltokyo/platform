@@ -31,6 +31,18 @@ module HasProposals
     end
   end
 
+  # For a record that says something else by now.
+  def discard_undecided_proposals(by:)
+    proposals.to_decide.find_each { it.discard by: }
+    true
+  end
+
+  # For when a person has done what the assistant could not.
+  def close_incidents_of_failed_proposals
+    Incident.unsolved.where(record: proposals.failed).find_each(&:close)
+    true
+  end
+
   # Called once with each proposal that has its answer, for a record that does something with it by itself.
   def proposal_answered(proposal)
   end

@@ -24,7 +24,7 @@
     <%= t ".sent_by", name: @expense.submitted_by.name, time: l(@expense.submitted_at, format: :long) %>
     <%= t ".approved_by", name: @expense.decided_by.name, time: l(@expense.decided_at, format: :long) if @expense.approved? %>
   </p>
-  <%= render "gestio/expenses/warnings", warnings: @expense.persisted? ? Expense.find(@expense.id).warnings : [] %>
+  <%= render "gestio/expenses/warnings", warnings: Expense.find(@expense.id).warnings %>
 <% end %>
 
 <div class="grid items-start gap-8 lg:grid-cols-2">

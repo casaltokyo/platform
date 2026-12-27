@@ -28,8 +28,10 @@ export default class extends Controller {
   async suggest () {
     if (this.#chosen) return
 
-    const body = new FormData(this.element)
-    body.delete('_method')
+    // Not the whole form, which can hold a photo.
+    const body = new FormData()
+    const { elements } = this.element
+    ;['expense[description]', 'expense[issued_on]'].forEach(name => body.set(name, elements[name].value))
     const token = document.querySelector('meta[name="csrf-token"]')?.content
     const headers = { Accept: 'text/vnd.turbo-stream.html', 'X-CSRF-Token': token }
     const response = await fetch(this.urlValue, { body, headers, method: 'POST' }).catch(() => null)
@@ -43,10 +45,15 @@ export default class extends Controller {
     if (!input) return
     if (input.type === 'checkbox') {
       input.checked = value
-    } else if (input.value === '' || input.name === 'expense[currency]') {
+    } else if (input.value === this.#unknown(input)) {
       input.value = value
       input.dataset.read = true
     }
+  }
+
+  // The currency always has a value, which says nothing until somebody changes it.
+  #unknown (input) {
+    return input.name === 'expense[currency]' ? input.defaultValue : ''
   }
 
   get #chosen () {

@@ -7,7 +7,6 @@ class Gestio::ExpensesController < Gestio::BaseController
     show_list
   end
 
-  # Without a file, for what has no receipt.
   def create
     @expense = Expense.begin_with(params[:receipt].presence, by: Current.member)
     return show_list(status: :unprocessable_content) unless @expense.persisted?

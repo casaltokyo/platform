@@ -6,7 +6,7 @@
 #   expense.submit(seen: expense.version, activity_choice: activity.id, total: 1_100, ...)
 #   expense.approve(by: treasurer, seen: expense.version)
 #
-# Each of these says whether it was done. seen is the version that the person had read: another one by now
+# submit, approve and the others that change it say whether that was done. seen is the version that the person had read: another one by now
 # raises Expense::Conflict.
 class Expense < ApplicationRecord
   include HasProposals
@@ -78,12 +78,13 @@ class Expense < ApplicationRecord
   validates :other_grant, presence: true, if: -> { charged_to_other_grant.to_i.positive? }
   validates :refusal_reason, presence: {message: refusal(:no_reason)}, if: :refused?
   validate :tax_id_is_whole
+  validates :tax_id, length: {maximum: 30}
   validate :note_fits
   validate :nothing_above_the_receipt, if: :total
   validate { @refusals&.each { |file, refusal| errors.add file, refusal } }
 
   scope :latest_first, -> { order(issued_on: :desc, id: :desc) }
-  scope :for_list, -> { includes(:submitted_by, activity: %i[current_editions grant_year]) }
+  scope :for_list, -> { includes(:submitted_by, activity: :current_editions) }
 
   class << self
     # A photo or a PDF that somebody uploads, or nil when there is no receipt.
@@ -124,7 +125,7 @@ class Expense < ApplicationRecord
       next false unless save
 
       board_notices.create!(kind: "expense_sent")
-      forget_failed_reading
+      close_incidents_of_failed_proposals
     end
   end
 
@@ -132,7 +133,7 @@ class Expense < ApplicationRecord
   def correct(by:, seen:, reading: nil, **fields)
     change(seen:, from: %w[sent approved]) do
       assign_attributes(**fields)
-      assign_attributes state: "sent", decided_by: nil, decided_at: nil if approved? && approved_fields_changed?
+      withdraw_approval if approved? && approved_fields_changed?
       save && confirm_reading(reading, by:)
     end
   end
@@ -153,8 +154,8 @@ class Expense < ApplicationRecord
   def replace_receipt(arrival, by:, seen:)
     replaced = change(seen:, from: self.class.states.keys) do
       self.receipt_arrival = arrival
-      assign_attributes state: "sent", decided_by: nil, decided_at: nil if approved?
-      save && discard_readings(by:)
+      withdraw_approval if approved?
+      save && discard_undecided_proposals(by:)
     end
     read_receipt if replaced
     replaced
@@ -214,6 +215,8 @@ class Expense < ApplicationRecord
     !arrival.refusal
   end
 
+  def withdraw_approval = assign_attributes(state: "sent", decided_by: nil, decided_at: nil)
+
   def approved_fields_changed?
     # The activity of a purpose is only known once the date is.
     settle_grant
@@ -241,7 +244,6 @@ class Expense < ApplicationRecord
   # Others, such as those of companies abroad, have another shape.
   def tax_id_is_whole
     add_refusal :tax_id, :tax_id_not_whole if tax_id&.match?(/\AT?\d+\z/) && !tax_id.match?(/\AT?\d{13}\z/)
-    errors.add :tax_id, :too_long, count: 30 if tax_id.to_s.length > 30
   end
 
   def note_fits
@@ -259,18 +261,6 @@ class Expense < ApplicationRecord
   # Only the one that was on the screen: another has not been read by anybody.
   def confirm_reading(id, by:)
     proposals.to_decide.where(id:).find_each { it.accept by: }
-    forget_failed_reading
-  end
-
-  # What was read in the receipt that is gone.
-  def discard_readings(by:)
-    proposals.to_decide.find_each { it.discard by: }
-    true
-  end
-
-  # Somebody has typed what could not be read, so the board has nothing to do.
-  def forget_failed_reading
-    Incident.unsolved.where(record: proposals.failed).find_each(&:close)
-    true
+    close_incidents_of_failed_proposals
   end
 end

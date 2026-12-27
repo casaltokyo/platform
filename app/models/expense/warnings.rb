@@ -54,7 +54,7 @@ class Expense::Warnings
   # A receipt without a number is accepted when the number of its shop is there.
   def no_number = @expense.number.nil? && @expense.tax_id.nil?
 
-  def several_receipts = @expense.several_receipts? || nil
+  def several_receipts = @expense.several_receipts?
 
   def overcharged
     return unless total

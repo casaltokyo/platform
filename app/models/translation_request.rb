@@ -89,7 +89,7 @@ class TranslationRequest < ApplicationRecord
   end
 
   def give_up_earlier(member)
-    proposals.to_decide.each { it.discard by: member }
-    Incident.unsolved.where(record: proposals.failed).find_each(&:close)
+    discard_undecided_proposals by: member
+    close_incidents_of_failed_proposals
   end
 end

@@ -111,7 +111,6 @@ class InventedContent
       record
     end
 
-    # Around the end of the grant year too, with some of what the board has to look at.
     def expenses
       member = Member.current.first or return
       castanyada = Activity.dated.where(kind_name: "free").where(ends_at: ..Time.current).order(:ends_at).last

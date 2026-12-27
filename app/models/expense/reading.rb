@@ -3,8 +3,10 @@ class Expense::Reading
   def initialize(answer) = @answer = answer
 
   def fields
-    {supplier: text("supplier"), tax_id: text("registration_number"), number: text("number"), issued_on:, total: (amount("total") unless foreign?), tax: (amount("tax") unless foreign?),
-     currency: (currency if foreign?), foreign_total: (@answer["total"]&.to_d if foreign?), description: text("bought"), category: @answer["category"], several_receipts: (true if several_receipts?)}.compact
+    amounts = foreign? ? {currency:, foreign_total: @answer["total"].to_d} : {total: amount("total"), tax: amount("tax")}
+
+    {supplier: text("supplier"), tax_id: text("registration_number"), number: text("number"), issued_on:, **amounts,
+     description: text("bought"), category: @answer["category"], several_receipts: (true if several_receipts?)}.compact
   end
 
   def several_receipts? = @answer["several_receipts"]
