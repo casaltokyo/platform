@@ -35,7 +35,7 @@ The private list of names is a file outside the repository, one name per line. I
 | `bin/herb analyze app` | Checks the templates |
 | `bin/service_key NAME` | Asks for the key of an outside service and puts it in the credentials |
 
-`main` changes only through a pull request with green checks.
+`main` changes only through a pull request with green checks. CI does not run on a draft: run `bin/ci` yourself, and mark the pull request ready when it is finished. A merge is not tested again when its branch had all of `main`.
 
 ## Decisions that bind
 

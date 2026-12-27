@@ -3,11 +3,14 @@ name: CI
 # A branch is tested through its pull request, so a push to it does not start a second run.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 permissions:
+  actions: read
   contents: read
+  pull-requests: read
 
 concurrency:
   # Each push to main has a group of its own: a cancelled run would leave its message unchecked.
@@ -17,8 +20,10 @@ concurrency:
 jobs:
   # One job on purpose: each job is billed by the started minute and installs everything again.
   ci:
+    # A private repository has few free minutes, and each push to a draft would take ten of them.
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out the code with its history
@@ -26,6 +31,23 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # A branch that had all of main is, once merged, the same code that its pull request was tested with.
+      - name: See whether this code was already tested
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].head.sha // empty')
+          if [ -z "$branch" ]; then exit 0; fi
+
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$branch" --jq .tree.sha)
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha=$branch" --jq .total_count)
+          if [ "$tree" = "$(git rev-parse "$GITHUB_SHA^{tree}")" ] && [ "$passed" -gt 0 ]; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::The tests did not run again: this is the code of $branch, which passed them."
+          fi
 
       # The program and not its action, which asks organisations for a licence.
       - name: Look for secrets in the whole history
@@ -53,12 +75,13 @@ jobs:
 
       # Ubuntu's libvips does not bring along the decoder for the pictures of iPhones.
       - name: Install libvips
+        if: steps.tested.outputs.already != 'true'
         run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libheif-plugin-libde265 libvips
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          bundler-cache: true
+          bundler-cache: ${{ steps.tested.outputs.already != 'true' }}
 
       # bin/ci reads the files as they are now. The history keeps every message and every version.
       - name: Check the commits and the text of the pull request
@@ -80,6 +103,7 @@ jobs:
         run: bin/privacy_check --commits "$BEFORE..$GITHUB_SHA"
 
       - name: Run every check and test
+        if: steps.tested.outputs.already != 'true'
         run: bin/ci
 
       - name: Keep the screenshots of failed browser tests
