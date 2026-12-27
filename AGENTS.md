@@ -104,6 +104,14 @@ The private list of names is a file outside the repository, one name per line. I
 
 **Personal links.** For somebody without an account who does one task: `PersonalLink.create!(task: "teacher_sheet", subject: session, person: "Dolors", expires_at: 1.day.from_now)`, made in the workspace, and `teacher_sheet_url(secret: link.secret)`. The controller says `opened_by_personal_link "teacher_sheet"`, has the link in `@personal_link`, and its forms send `secret` again. `link.cancel(by: Current.member)` stops it at once; the page of the workspace where the link is made also shows the button to cancel it. The parameter must be called `secret` and stay out of the path (`get "sheet"`, not `get "sheet/:secret"`), which keeps it out of the application's log. A proxy in front can still write whole addresses in its own log, so every link has an `expires_at`: as near as the task allows.
 
+**Files and photos.**
+- A private file is `has_one_attached :receipt`, and its address is `private_file_path(record.receipt.attachment)`. Who may open it is answered in one place, `PrivateFilesController#may_open?`: today only the board. A part whose files somebody else may open adds its rule there.
+- A public file names its store: `has_one_attached :poster, service: :public`, and `record.poster.url` is its address. Saving or deleting the record is enough: `PublicFile` copies the file to R2 and takes it away from there. Declare the attachment before `include Claimable` when the row's work reads the file.
+- A picture is always a `Photo` of an `Album`. A web page shows it with `photo_tag photo, sizes: "(min-width: 64rem) 50vw, 100vw"`, which writes nothing until its sizes are made. A list of them comes from `with_web_versions`. The picture for social networks is `photo.address(:social)`.
+- A form chooses photos with `photo_picker form, :photo_ids, label: "Fotos"`, or one with `multiple: false`. The form sends a list of identifiers in order that starts with an empty text, or one identifier. `Photo.chosen(ids)` takes either and gives the photos in that order. Always read them through it: `Photo.choosable` is the one place that says which photos may be used.
+- A photo with `held_at` waits for a member to look at it: it has no sizes and nobody can choose it until `release`.
+- `test/support/sample_photos.rb` draws pictures for tests. Never add a photograph.
+
 **Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
 
 **The first member** comes from the console of the server, `bin/kamal console`:
