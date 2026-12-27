@@ -135,7 +135,7 @@ The private list of names is a file outside the repository, one name per line. I
 
 **Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
 
-**The first member** comes from the console of the server, `bin/kamal console`:
+**The first member** comes from the console of the server, `bin/kamal console`, which needs the values of the deploy (`docs/first_start.md`):
 
 ```ruby
 Member.create! name: "Anna Prova", email_address: "anna@example.com"

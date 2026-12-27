@@ -1,0 +1,123 @@
+# The first start
+
+How the platform starts for the first time on a new server, and what to do when a step stops. The workflow "Rehearsal" runs these same steps against an invented server whenever the image or the deploy changes.
+
+This file says nothing about the real server. Whoever keeps it has the values.
+
+## What has to be ready
+
+| What | Where it comes from |
+|---|---|
+| A server with Docker, a user `deploy` that may use it, and Kamal's proxy already running | Whoever keeps the server |
+| A login on another machine for the copies of the database, and its private key on the server | The same |
+| An address that reaches the proxy | The same |
+| A key for `deploy`, made only for this. Its public half is on the server | Made for this deploy |
+| `config/master.key` | Whoever made the credentials |
+
+## 1. Give GitHub the values
+
+Write them in a file outside the repository, one `NAME=value` per line and without quotes. `NAME=file:/some/path` takes the content of a file, which is how a key of several lines goes in.
+
+| Name | What it is |
+|---|---|
+| `APP_HOSTS` | The addresses of the site, with commas and without spaces. The first is the one in mails |
+| `DEPLOY_HOST`, `DEPLOY_SSH_PORT` | Where SSH reaches the server |
+| `DEPLOY_HOST_KEY` | The server's public host key: type and key, as in its `ssh_host_ed25519_key.pub` |
+| `SSH_PRIVATE_KEY` | The private half of the key of `deploy` |
+| `RAILS_MASTER_KEY` | `file:config/master.key` |
+| `MAIL_ALLOW_LIST` | Who can get mail before the site opens |
+| `REGISTRY_PORT` | A port that is free on the server, for sending the image |
+| `METRICS_BIND_IP`, `METRICS_PORT`, `LITESTREAM_METRICS_PORT` | Where the figures are read. The address must be a private one |
+| `LITESTREAM_SFTP_HOST`, `LITESTREAM_SFTP_USER`, `LITESTREAM_SFTP_HOST_KEY` | The machine of the copies with its port, the login there, and its public host key |
+| `LITESTREAM_REPLICA_ROOT` | The folder of the copies, as that login sees it |
+| `LITESTREAM_SSH_KEY_HOST_PATH` | Where the key for the copies is on the server |
+
+```sh
+bin/deploy_settings --check ~/casal-deploy.txt   # only compares the names
+bin/deploy_settings ~/casal-deploy.txt           # gives them to GitHub
+```
+
+It prints names and never values. Keep the file where you keep passwords: the console and the steps below need it too.
+
+## 2. Start
+
+1. In GitHub: Actions, "First boot", "Run workflow", on `main`. Tick "This application has never had a database".
+2. It takes 5 to 10 minutes. It ends with "The database has a copy."
+3. Open the site's address with `/entra` at the end. The form for signing in answers. The home page says "not found" until the board switches the public site on.
+
+The keys of the outside services can be missing: their parts are off, and no mail leaves.
+
+## 3. The first member
+
+```sh
+bin/deploy_settings ~/casal-deploy.txt -- bin/kamal console
+```
+
+```ruby
+Member.create! name: "Anna Prova", email_address: "anna@example.com"
+```
+
+Without Postmark's key the mail with the code cannot leave. Ask for a code at `/entra`, leave that page open, and read the code in the console within 15 minutes:
+
+```ruby
+AccessCode.order(:created_at).last.code
+```
+
+Each code asked for this way leaves an incident in the workspace, because its mail failed. Close it there.
+
+## 4. Try a restore
+
+Do this before the platform has anything that matters, and before the automatic deploy is merged. First see that the member is in the copies: wait half a minute after creating it. If the server copies the uploaded files too, stop that job first, because it would take an empty folder for the truth.
+
+```sh
+bin/deploy_settings ~/casal-deploy.txt -- bash
+```
+
+In that shell, which has the values:
+
+```sh
+bin/kamal app stop
+bin/kamal accessory stop litestream
+bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
+bin/kamal accessory exec litestream "restore -config /etc/litestream.yml /rails/storage/production.sqlite3"
+bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint chown localhost:$REGISTRY_PORT/casal:latest 1000:1000 /rails/storage/production.sqlite3"
+```
+
+Then run "First boot" again without the tick. The member is there: `Member.count` in the console. Delete `/rails/storage/before` only then.
+
+The job queue starts empty after a restore. What must happen is in the main database, and is taken up from there within a minute.
+
+## When it stops
+
+Everything can be run again. A step that was done is not done twice, and an existing database is never touched.
+
+| What the run says | What it means | What to do |
+|---|---|---|
+| `The secret X is missing` | GitHub does not have it. Nothing was touched | `bin/deploy_settings` |
+| `RAILS_MASTER_KEY does not open…` | It is the key of something else. Nothing was touched | Correct it and send it again |
+| `HostKeyMismatch` or `Host key verification failed` | The server has another key than `DEPLOY_HOST_KEY` | Compare with the server itself, not over the network. Do not go on until they agree |
+| `AuthenticationFailed` or `Permission denied (publickey)` | `deploy` does not know the key | Put its public half on the server |
+| `Timed out waiting for port forwarding` | `REGISTRY_PORT` is taken on the server | Choose another |
+| `There is no database. Restore it, or tick the box…` | The box was not ticked | Tick it only if there never was a database. An empty list can also mean that the disk of the copies is away |
+| `There may be copies of one. Restore them first` | There were data | Restore, as above. Never delete the copies to get further |
+| An error of Litestream before that line | The machine of the copies did not answer, or refused the login | Correct it. No database was created |
+| `kamal-proxy version … is too old` | The proxy of the server is older than Kamal wants | Whoever keeps the server updates it. That stops every site there for some seconds |
+| `Deploy lock already in place` | A run was cut halfway | When no other run is going: `bin/deploy_settings FILE -- bin/kamal lock release` |
+| `target failed to become healthy` | The application did not start | Its last lines are in the run. The version before, if there is one, goes on answering |
+| `After two minutes there is no copy` | The site answers, but nothing is copied | `bin/deploy_settings FILE -- bin/kamal accessory logs litestream`. Enter nothing until this is solved |
+
+## Going back
+
+- **To the version before:** `bin/deploy_settings FILE -- bin/kamal rollback VERSION`, where VERSION is the commit. `bin/kamal app containers` lists those that are left. A database that a newer version has changed stays changed.
+- **To nothing, while there is only invented data:** `bin/deploy_settings FILE -- bin/kamal app remove` and `bin/kamal accessory remove litestream`, the same for `prometheus-exporter`. Then whoever keeps the server deletes the volume `casal_storage` and the folder of the copies. With both gone, the first start begins again. Do not use `bin/kamal remove`: it also removes the proxy, which other sites on the server may use.
+
+## Later: the key for Cloudflare's settings
+
+There are two keys, so that a hole in the site cannot change the zone:
+
+| Key | Where | Permissions, on this zone only |
+|---|---|---|
+| `cloudflare_api_token` | The encrypted credentials | Cache Purge |
+| `CLOUDFLARE_DEPLOY_TOKEN` | The environment of the deploy. It never reaches the server | Cache Settings Write, Zone Settings Write, Bot Management Write |
+
+Cloudflare's forms can say "Edit" for "Write" and "Cache Rules" for "Cache Settings".
