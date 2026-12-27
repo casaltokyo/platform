@@ -6,6 +6,7 @@ ca:
       parts: Parts
       groups:
         activities: Activitats
+        money: Diners
         people: Persones
         settings: Configuració
         website: La web

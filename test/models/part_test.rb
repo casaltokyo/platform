@@ -36,6 +36,15 @@ class PartTest < ActiveSupport::TestCase
     end
   end
 
+  test "the expenses open without the key of the assistant, which only reads their receipts" do
+    Part[:expenses].switch_off
+    on_the_server do
+      assert Part[:expenses].switch_on
+      assert_not OpenRouterGateway.ready?(part: :expenses)
+    end
+    on_the_server(openrouter_api_key: "key") { assert OpenRouterGateway.ready?(part: :expenses) }
+  end
+
   test "the activities open without the key of Google, which only the calendars need" do
     %i[activities calendars].each { Part[it].switch_off }
 

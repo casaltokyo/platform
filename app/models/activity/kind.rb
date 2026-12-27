@@ -3,18 +3,19 @@
 # sign_up says when people sign up: always, if_wanted (the activity says so), or never. payment says
 # whether it can have a price, and price_needed whether it must. newsletter says who is told:
 # everybody, only its own list, or nobody. calendar says who sees it there.
-class Activity::Kind < Data.define(:name, :page, :sign_up, :payment, :price_needed, :newsletter, :social_drafts, :calendar)
+# grant_line is where its expenses usually go: a standing one says it by its purpose.
+class Activity::Kind < Data.define(:name, :page, :sign_up, :payment, :price_needed, :newsletter, :social_drafts, :calendar, :grant_line)
   ALL = [
-    new(name: "paid", page: true, sign_up: :always, payment: true, price_needed: true, newsletter: :everybody, social_drafts: true, calendar: :public),
-    new(name: "free", page: true, sign_up: :if_wanted, payment: false, price_needed: false, newsletter: :everybody, social_drafts: true, calendar: :public),
+    new(name: "paid", page: true, sign_up: :always, payment: true, price_needed: true, newsletter: :everybody, social_drafts: true, calendar: :public, grant_line: "L2"),
+    new(name: "free", page: true, sign_up: :if_wanted, payment: false, price_needed: false, newsletter: :everybody, social_drafts: true, calendar: :public, grant_line: "L2"),
     # One of many, such as a class for children or a book club. People sign up for each.
-    new(name: "session", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public),
+    new(name: "session", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public, grant_line: "L3"),
     # From its first day to its last. People sign up once for all of them.
-    new(name: "course", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public),
+    new(name: "course", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public, grant_line: "L3"),
     # A meeting of the board, or a date to avoid.
-    new(name: "internal", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :board),
+    new(name: "internal", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :board, grant_line: "L1"),
     # Without a date, for what belongs to a whole grant year.
-    new(name: "standing", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :nobody)
+    new(name: "standing", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :nobody, grant_line: nil)
   ].index_by(&:name)
 
   class << self

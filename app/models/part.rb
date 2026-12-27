@@ -5,7 +5,7 @@ class Part < ApplicationRecord
   shown_on_every_page
 
   KEYS = {
-    expenses: %i[openrouter_api_key],
+    expenses: [],
     activities: [],
     calendars: %i[google_service_account],
     public_site: %i[cloudflare_api_token cloudflare_zone_id postmark_api_token],

@@ -10,7 +10,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
     ["header > div nav", "dialog nav"].each do |menu|
-      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos"], ["La web", "Pàgines", "Notícies", "Menú", "Textos legals", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
+      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció"], ["Despeses"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos"], ["La web", "Pàgines", "Notícies", "Menú", "Textos legals", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
         css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
       assert_select "#{menu} [aria-current]", 0
     end
@@ -32,7 +32,8 @@ class GestioTest < ActionDispatch::IntegrationTest
   test "the start page shows everything that the menu has" do
     get gestio_root_path
 
-    assert_select "main h2", 4
+    assert_select "main h2", 5
+    assert_select "main h2 a[href='#{gestio_expenses_path}']", "Despeses"
     assert_select "main h2", "Persones"
     assert_select "main h2", "La web"
     assert_equal css_select("dialog nav a").pluck("href"), css_select("main a").pluck("href")

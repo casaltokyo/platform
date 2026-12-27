@@ -1,0 +1,31 @@
+# Waits for somebody to approve it.
+cups:
+  state: sent
+  submitted_by: anna
+  submitted_at: 2026-11-04T10:00:00+09:00
+  activity: running
+  grant_year: year_2026
+  grant_line: L1
+  payment_method: own_pocket
+  supplier: Botiga de prova
+  description: Gots i plats de paper
+  note: Per a la reunió d'inici de curs
+  tax_id: T1234567890123
+  issued_on: 2026-11-03
+  total: 1100
+rent:
+  state: approved
+  submitted_by: bernat
+  submitted_at: 2026-11-10T10:00:00+09:00
+  decided_by: anna
+  decided_at: 2026-11-11T10:00:00+09:00
+  activity: adult_classes
+  grant_year: year_2026
+  grant_line: L3
+  payment_method: casal
+  supplier: Sala de prova
+  description: Lloguer de l'aula
+  note: Classes del novembre
+  number: R-7
+  issued_on: 2026-11-09
+  total: 8000

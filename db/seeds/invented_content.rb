@@ -50,6 +50,7 @@ class InventedContent
       post nil, "冬の映画の夕べ、カタルーニャの短編映画をみんなで観て感想を話し合う会のお知らせ", 20.days.ago, ja: "<p>#{LONG_JA}</p>"
       post "Una notícia que encara no toca", "これからのお知らせ", 30.days.from_now, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>"
       activities
+      expenses
       # The first ones have a poster.
       Post.order(published_at: :desc).limit(4).zip(@photos) { |record, photo| record.update! poster: photo }
       25.times { |number| post "Trobada número #{25 - number}", "第#{25 - number}回の集まり", (30 + 14 * number).days.ago, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>" }
@@ -108,6 +109,33 @@ class InventedContent
       record.give_address
       record.enter(phase, by: nil) || raise(record.errors.full_messages.to_sentence) if phase
       record
+    end
+
+    def expenses
+      member = Member.current.first or return
+      castanyada = Activity.dated.where(kind_name: "free").where(ends_at: ..Time.current).order(:ends_at).last
+      today = Date.current
+      [
+        ["Papereria de prova", "Gots i plats de paper", 1_100, today - 2.days, castanyada.id, "own_pocket", {number: "R-0042", tax_id: "T1234567890123", tax: 100, category: "material"}],
+        ["Sala de prova", "Lloguer de l'aula", 8_000, today - 20.days, "adult_classes", "casal", {number: "2041", category: "venue", budget_line: "Lloguer d'aules"}],
+        ["Forn de prova", "Panellets", 12_600, today - 40.days, castanyada.id, "own_pocket", {tax_id: "T9876543210987", tax: 933, category: "food", charged_to_grant: 10_000}],
+        ["Hosting de prova", "Servidor de la web", 3_300, today.prev_year(1) + 60.days, "running", "casal", {category: "it", budget_line: "Web"}],
+        ["Mercat de prova", "Castanyes", 4_500, today - 1.day, castanyada.id, "own_pocket", nil],
+        ["Impremta de prova", "Cartells", 6_050, today - 5.days, "running", "casal", nil]
+      ].each do |supplier, description, total, issued_on, activity_choice, payment_method, completed|
+        expense = Expense.begin_with(receipt(supplier, description, total, issued_on), by: member)
+        expense.update! test_data: true
+        expense.submit(seen: expense.version, supplier:, description:, total:, issued_on:, activity_choice:, payment_method:) || raise(expense.errors.full_messages.to_sentence)
+        expense.approve(by: member, seen: expense.version, **completed) || raise(expense.errors.full_messages.to_sentence) if completed
+      end
+      Expense.begin_with(receipt("Botiga de prova", "Tovallons", 660, today), by: member).update! test_data: true
+    end
+
+    def receipt(supplier, description, total, day)
+      lines = ["REBUT DE PROVA", supplier, day.iso8601, "", "#{description}   #{total}", "", "TOTAL   #{total} JPY"].join("\n")
+      text = Vips::Image.text(lines, dpi: 200, font: "monospace").invert
+      picture = text.embed(60, 80, [text.width + 120, 700].max, text.height + 400, extend: :background, background: 255).copy(interpretation: :"b-w")
+      uploaded picture.write_to_buffer(".jpg"), "rebut.jpg"
     end
 
     def programme

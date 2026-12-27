@@ -1,7 +1,7 @@
 # The menu of the workspace. Each part has a file in config/workspace_menu, which names a group, and under
 # it each entry with the route it leads to.
 class WorkspaceMenu
-  GROUPS = %w[activities people website settings]
+  GROUPS = %w[activities money people website settings]
 
   Entry = Data.define(:name, :route)
 

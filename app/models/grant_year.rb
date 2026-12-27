@@ -5,6 +5,14 @@ class GrantYear < ApplicationRecord
 
   has_many :standing_activities, -> { in_order_of(:purpose, Activity::PURPOSES) }, class_name: "Activity", dependent: :restrict_with_error, inverse_of: :grant_year
 
+  has_many :expenses, dependent: :restrict_with_error
+
+  normalizes :rate_option, with: -> { it.squish.presence }
+
+  # How many yen an euro is, for the whole report of that year.
+  validates :rate, numericality: {greater_than: 0}, allow_nil: true
+  validates :rate_option, length: {maximum: 100}
+
   after_create -> { Activity::PURPOSES.each { |purpose| standing_activities.create! kind_name: "standing", purpose: } }
 
   scope :newest_first, -> { order(starts_on: :desc) }
@@ -18,11 +26,16 @@ class GrantYear < ApplicationRecord
 
     def of(date) = find_by(starts_on: ..date, ends_on: date..)
 
-    def next_to_create
-      newest_first.pick(:starts_on)&.next_year&.year || Date.current.then { (it.month < FIRST_MONTH) ? it.year - 1 : it.year }
-    end
+    # The one of a date, also when nobody has created it yet.
+    def covering(date) = beginning_in(first_year_of(date))
+
+    def next_to_create = newest_first.pick(:starts_on)&.next_year&.year || first_year_of(Date.current)
 
     def name_of(year) = "#{year}-#{(year + 1).to_s.last 2}"
+
+    private
+
+    def first_year_of(date) = (date.month < FIRST_MONTH) ? date.year - 1 : date.year
   end
 
   def name = self.class.name_of(starts_on.year)

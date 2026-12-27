@@ -25,6 +25,9 @@ class Proposal < ApplicationRecord
   # The record says something else now than when it was sent.
   def outdated? = version.present? && version != task.version
 
+  # Whether what was sent as this file is still the one that is there.
+  def about_file?(name, blob) = sent.dig("files", name.to_s) == blob&.checksum
+
   # Each says whether it was done. An answer about what the record no longer says cannot be accepted.
   def accept(by:) = decide("accepted", by) { !outdated? }
   def discard(by:) = decide("discarded", by) { true }

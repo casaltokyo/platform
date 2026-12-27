@@ -1,0 +1,293 @@
+# What somebody paid for the Casal, with its receipt. A photo begins it as a draft, the person who paid
+# says what it was for and sends it, and a member approves it or gives it back with the reason. Only an
+# approved one counts.
+#
+#   expense = Expense.begin_with(photo, by: member)
+#   expense.submit(seen: expense.version, activity_choice: activity.id, total: 1_100, ...)
+#   expense.approve(by: treasurer, seen: expense.version)
+#
+# submit, approve and the others that change it say whether that was done. seen is the version that the person had read: another one by now
+# raises Expense::Conflict.
+class Expense < ApplicationRecord
+  include HasProposals
+
+  class Conflict < StandardError
+    def initialize = super("The expense has changed since it was opened")
+  end
+
+  # The kinds that the board uses, each with the type that the form of the Generalitat has for it.
+  CATEGORIES = {
+    "food" => "SUBMINISTRAMENT", "material" => "SUBMINISTRAMENT", "fees" => "SERVEI PROFESSIONAL", "venue" => "SERVEI GENERAL", "equipment" => "SERVEI GENERAL",
+    "transport" => "SERVEI GENERAL", "it" => "SERVEI GENERAL", "promotion" => "SERVEI GENERAL", "roses" => "SUBMINISTRAMENT", "taxes" => "ALTRES", "facility_fee" => "SERVEI GENERAL"
+  }
+  OFFICIAL_TYPES = ["SERVEI PROFESSIONAL", "DESPESA PERSONAL", "ASSEGURANÇA", "SUBMINISTRAMENT", "SERVEI GENERAL", "ALTRES"]
+  PAYMENT_METHODS = %w[casal own_pocket]
+
+  # The limits of a cell in the form of the Generalitat. The name of the activity goes before the note.
+  LONGEST_TEXT = 255
+  LONGEST_NOTE = 1_000
+
+  # A typing mistake in the year would otherwise begin a grant year.
+  OLDEST = 3.years
+
+  # What a member approves. A change in one of them asks for the approval again. The amounts charged to a grant
+  # are not here: the treasurer moves them between many expenses when the grant is justified.
+  APPROVED_FIELDS = %w[activity_id issued_on payment_method supplier total]
+
+  # What the treasurer worked out for one total.
+  AMOUNTS = %w[charged_to_activity charged_to_grant charged_to_other_grant tax]
+
+  # What a refused change must not leave in memory.
+  STATE_FIELDS = %w[decided_at decided_by_id refusal_reason state submitted_at]
+
+  def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.expenses.refusals", locale: :ca) }
+
+  belongs_to :submitted_by, class_name: "Member"
+  belongs_to :decided_by, class_name: "Member", optional: true
+  belongs_to :activity, optional: true
+  belongs_to :grant_year, optional: true
+  has_many :board_notices, as: :subject, dependent: :delete_all
+
+  has_one_attached :receipt
+  # The receipt as every browser can show it. A PDF has none.
+  has_one_attached :picture
+  has_one_attached :payment_proof
+
+  enum :state, %w[draft sent approved refused].index_by(&:itself), default: "draft"
+
+  normalizes :budget_line, :description, :left_out_because, :number, :other_grant, :supplier, with: -> { it.squish.presence }
+  normalizes :category, :grant_line, :grant_year_id, :note, :official_type, :payment_method, with: -> { it.strip.presence }
+  normalizes :currency, with: -> { it.strip.upcase.presence || "JPY" }
+  # As printed, a Japanese number can have wide digits and hyphens.
+  normalizes :tax_id, with: -> { it.unicode_normalize(:nfkc).upcase.gsub(/[\s-]/, "").presence }
+
+  before_validation :settle_grant
+  before_update -> { self.version += 1 }
+
+  validates :description, :issued_on, :supplier, :total, presence: true, unless: :draft?
+  validates :activity_choice, presence: {message: refusal(:no_activity)}, unless: :draft?
+  validates :payment_method, presence: {message: refusal(:no_payment_method)}, unless: :draft?
+  validates :budget_line, :description, :left_out_because, :number, :other_grant, :supplier, length: {maximum: LONGEST_TEXT}
+  validates :category, inclusion: CATEGORIES.keys, allow_nil: true
+  validates :currency, format: /\A[A-Z]{3}\z/
+  validates :grant_line, inclusion: GrantLine::ALL, allow_nil: true
+  validates :official_type, inclusion: OFFICIAL_TYPES, allow_nil: true
+  validates :payment_method, inclusion: PAYMENT_METHODS, allow_nil: true
+  validates :issued_on, comparison: {less_than_or_equal_to: -> { Date.current }, message: refusal(:in_the_future)}, if: -> { issued_on && issued_on_changed? }
+  validates :issued_on, comparison: {greater_than: -> { OLDEST.ago.to_date }, message: refusal(:too_old)}, if: -> { issued_on && issued_on_changed? }
+  validates :paid_on, comparison: {less_than_or_equal_to: -> { Date.current }, message: refusal(:in_the_future)}, if: -> { paid_on && paid_on_changed? }
+  validates :total, numericality: {only_integer: true, greater_than: 0}, allow_nil: true
+  validates :foreign_total, numericality: {greater_than: 0}, allow_nil: true
+  validates :charged_to_activity, :charged_to_grant, :charged_to_other_grant, :tax, numericality: {only_integer: true, greater_than_or_equal_to: 0}, allow_nil: true
+  validates :other_grant, presence: true, if: -> { charged_to_other_grant.to_i.positive? }
+  validates :refusal_reason, presence: {message: refusal(:no_reason)}, if: :refused?
+  validate :tax_id_is_whole
+  validates :tax_id, length: {maximum: 30}
+  validate :note_fits
+  validate :nothing_above_the_receipt, if: :total
+  validate { @refusals&.each { |file, refusal| errors.add file, refusal } }
+
+  scope :latest_first, -> { order(issued_on: :desc, id: :desc) }
+  scope :for_list, -> { includes(:submitted_by, activity: :current_editions) }
+
+  class << self
+    # A photo or a PDF that somebody uploads, or nil when there is no receipt.
+    def begin_with(upload, by:)
+      new(submitted_by: by).tap do |expense|
+        expense.receipt_arrival = Arrival.new(upload) if upload
+        expense.read_receipt if expense.save
+      end
+    end
+  end
+
+  def given_for(_purpose) = {receipt:}
+
+  # What was typed, or what is stored: the identifier of an activity, or one of the purposes of the two
+  # that have no date. The date of the receipt says of which grant year that one is.
+  def activity_choice = @purpose || activity&.purpose || activity_id
+
+  def activity_choice=(choice)
+    @purpose = choice.presence_in(Activity::PURPOSES)
+    self.activity = Activity.dated.find_by(id: choice) unless @purpose
+  end
+
+  def receipt_arrival=(arrival)
+    return unless arrive(:receipt, arrival)
+
+    self.receipt = arrival.file
+    self.picture = arrival.picture
+  end
+
+  def payment_proof_arrival=(arrival)
+    self.payment_proof = arrival.file if arrive(:payment_proof, arrival)
+  end
+
+  # Whoever sends it is not always who paid, who began it with the photo.
+  def submit(seen:, **fields)
+    change(seen:, from: %w[draft refused]) do
+      assign_attributes(**fields, state: "sent", submitted_at: Time.current, refusal_reason: nil, decided_by: nil, decided_at: nil)
+      assign_attributes AMOUNTS.excluding(changed).index_with(nil) if total_changed?
+      next false unless save
+
+      board_notices.create!(kind: "expense_sent")
+      close_incidents_of_failed_proposals
+    end
+  end
+
+  # What the treasurer completes. reading is the proposal that was on the screen, and the save confirms it.
+  def correct(by:, seen:, reading: nil, **fields)
+    change(seen:, from: %w[sent approved]) do
+      assign_attributes(**fields)
+      withdraw_approval if approved? && approved_fields_changed?
+      save && confirm_reading(reading, by:)
+    end
+  end
+
+  def approve(by:, seen:, reading: nil, **fields)
+    change(seen:, from: %w[sent]) do
+      assign_attributes(**fields, state: "approved", decided_by: by, decided_at: Time.current)
+      save && confirm_reading(reading, by:)
+    end
+  end
+
+  def refuse(by:, seen:, reason:)
+    change(seen:, from: %w[sent approved]) do
+      update(state: "refused", refusal_reason: reason.strip, decided_by: by, decided_at: Time.current)
+    end
+  end
+
+  def replace_receipt(arrival, by:, seen:)
+    replaced = change(seen:, from: self.class.states.keys) do
+      self.receipt_arrival = arrival
+      withdraw_approval if approved?
+      save && discard_undecided_proposals(by:)
+    end
+    read_receipt if replaced
+    replaced
+  end
+
+  def delete_unsent(seen:)
+    change(seen:, from: %w[draft refused]) { destroy! }
+  end
+
+  # Outside the change that brings the file, which is written to the disk only when that is committed.
+  def read_receipt
+    propose :receipt_reading if receipt.attached? && OpenRouterGateway.ready?(part: :expenses)
+  end
+
+  def reading_asked = proposals.max_by(&:id)
+
+  # How far the assistant is, as long as nobody has decided about its answer.
+  def reading_stage
+    asked = reading_asked
+    return if asked.nil? || asked.accepted? || asked.discarded?
+    return "failed" if asked.failed?
+
+    asked.done? ? "read" : "working"
+  end
+
+  # What the assistant read in the file that is here now, also when nobody has confirmed it.
+  def reading
+    asked = reading_asked
+    Reading.new(asked.answer) if asked&.done? && !asked.discarded? && asked.about_file?(:receipt, receipt.blob)
+  end
+
+  def reading_to_confirm = (reading if reading_asked&.decision.nil?)
+
+  # For the form: what is still empty gets what was read. Nothing is saved.
+  def fill_in_from_reading(except: [])
+    fields = reading_to_confirm&.fields.to_h.except(*except).select { |field, _| self[field].blank? || (field == :currency && !foreign_total) }
+    assign_attributes fields
+    fields.keys
+  end
+
+  # Nobody counts on it yet, or it was given back.
+  def can_be_deleted? = draft? || refused?
+
+  # What the form of the Generalitat says in its column for notes.
+  def note_with_activity = [activity&.name, note].compact_blank.join(": ")
+
+  # Without a word of the treasurer, the whole receipt.
+  def cost_to_activity = charged_to_activity || total
+  def cost_to_grant = left_out_because ? 0 : charged_to_grant || [cost_to_activity, total - charged_to_other_grant.to_i].min
+
+  def warnings = Warnings.of([self]).fetch(self)
+
+  private
+
+  def change(seen:, from:)
+    done = with_lock do
+      raise Conflict unless version.to_s == seen.to_s
+      next add_refusal(:base, :decided_meanwhile) && false unless state.in? from
+
+      yield
+    end
+    restore_attributes STATE_FIELDS unless done
+    !!done
+  end
+
+  def add_refusal(field, reason) = errors.add(field, reason, message: self.class.refusal(reason))
+
+  def arrive(file, arrival)
+    @refusals = {**@refusals.to_h, file => arrival.refusal}.compact
+    !arrival.refusal
+  end
+
+  def withdraw_approval = assign_attributes(state: "sent", decided_by: nil, decided_at: nil)
+
+  def approved_fields_changed?
+    # The activity of a purpose is only known once the date is.
+    settle_grant
+    changed.intersect?(APPROVED_FIELDS)
+  end
+
+  # What follows from the activity, the date and the category, as long as nobody has said something else.
+  def settle_grant
+    return if issued_on.nil? || (issued_on_changed? && !issued_on.between?(OLDEST.ago.to_date.tomorrow, Date.current))
+
+    settle_grant_year
+    self.grant_line = GrantLine.of(activity) if activity_id_changed? && grant_line == GrantLine.of(Activity.find_by(id: activity_id_was))
+    self.official_type = CATEGORIES[category] if category_changed? && official_type == CATEGORIES[category_was]
+  end
+
+  def settle_grant_year
+    purpose = @purpose || activity&.purpose
+    return unless purpose || activity
+
+    self.grant_year = GrantYear.covering(purpose ? issued_on : activity.starts_at.to_date) if grant_year_to_follow?(purpose)
+    self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose
+  end
+
+  def grant_year_to_follow?(purpose)
+    return false if grant_year_id_changed?
+
+    before = Activity.find_by(id: activity_id_was)
+    return true if grant_year_id.nil? || before.nil?
+    return false unless issued_on_changed? || activity_id_changed? || purpose != before.purpose
+
+    GrantYear.of(before.purpose ? issued_on_was : before.starts_at.to_date)&.id == grant_year_id
+  end
+
+  # Others, such as those of companies abroad, have another shape.
+  def tax_id_is_whole
+    add_refusal :tax_id, :tax_id_not_whole if tax_id&.match?(/\AT?\d+\z/) && !tax_id.match?(/\AT?\d{13}\z/)
+  end
+
+  def note_fits
+    left = LONGEST_NOTE - (note_with_activity.length - note.to_s.length)
+    errors.add :note, :too_long, count: left if note.to_s.length > left
+  end
+
+  def nothing_above_the_receipt
+    add_refusal :tax, :above_total if tax.to_i > total
+    add_refusal :charged_to_activity, :above_total if charged_to_activity.to_i > total
+    add_refusal :charged_to_grant, :above_activity if charged_to_grant.to_i > cost_to_activity
+    add_refusal :charged_to_other_grant, :grants_above_total if charged_to_grant.to_i + charged_to_other_grant.to_i > total
+  end
+
+  # Only the one that was on the screen: another has not been read by anybody.
+  def confirm_reading(id, by:)
+    proposals.to_decide.where(id:).find_each { it.accept by: }
+    close_incidents_of_failed_proposals
+  end
+end

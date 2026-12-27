@@ -1,0 +1,188 @@
+ca:
+  gestio:
+    expense_totals:
+      show:
+        title_casal: "Despeses de l'any %{name} del Casal"
+        title_grant: "Despeses de l'any %{name} de la subvenció"
+        approved:
+          one: Una despesa aprovada.
+          other: "%{count} despeses aprovades."
+        back: Torna a les despeses
+        by_activity: Per activitat
+        by_line: Per línia
+        casal: Anys del Casal (abril a març)
+        from_to: "De %{from} a %{to}."
+        grant: Anys de la subvenció (octubre a setembre)
+        list: Despeses aprovades
+        spent: Total
+        to_grant: Subvenció
+        waiting:
+          one: "Una més espera que algú l'aprovi: %{amount}."
+          other: "%{count} més esperen que algú les aprovi: %{amount}."
+    expenses:
+      activities:
+        choose: Tria-la a la llista
+        other: Una altra activitat
+      approvals:
+        update:
+          approved: "Despesa de %{amount} aprovada."
+      categories:
+        equipment: Lloguer d'equipament
+        facility_fee: TAC Facility Usage Fee
+        fees: Honoraris
+        food: Menjar i begudes
+        it: Serveis informàtics
+        material: Material
+        promotion: Promoció i màrqueting
+        roses: Roses
+        taxes: Tributs i impostos
+        transport: Transport i logística
+        venue: Lloguer d'espai
+      destroy:
+        deleted: Despesa esborrada.
+        sent: "Una despesa enviada no es pot esborrar. Torna-la primer, amb el motiu."
+      edit:
+        title: Despesa
+        title_approved: Despesa aprovada
+        title_sent: Despesa per aprovar
+        approved_by: "Aprovada per %{name} el %{time}."
+        conflict: "No s'ha desat: algú altre ha canviat aquesta despesa mentre la tenies oberta. El que has escrit és aquí sota. Repassa-ho i, si és correcte, torna-ho a desar."
+        refused: "%{name} l'ha tornada: %{reason}"
+        saved_now: "Ara hi ha desat:"
+        sent_by: "Enviada per %{name} el %{time}."
+      fields:
+        activity_choice: De quina activitat és?
+        budget_line: Partida del pressupost
+        category: Tipus de despesa
+        charged_to_activity: Imputat a l'activitat (¥)
+        charged_to_grant: Imputat a la subvenció (¥)
+        charged_to_other_grant: Imputat a una altra subvenció (¥)
+        currency: Moneda del rebut
+        description: Què s'ha comprat?
+        foreign_total: Total en la moneda del rebut
+        grant_line: Línia de la subvenció
+        grant_year_id: Any de la subvenció
+        issued_on: Data del rebut
+        left_out_because: Motiu per deixar-la fora de la subvenció
+        note: Observacions
+        number: Número del rebut
+        official_type: Tipus de la Generalitat
+        other_grant: Qui dona l'altra subvenció
+        paid_on: Data de pagament
+        payment_method: Qui ho ha pagat?
+        payment_proof: Comprovant de pagament
+        several_receipts: Hi ha més d'un rebut en aquesta despesa
+        supplier: Botiga o proveïdor
+        tax: Impost de consum inclòs (¥)
+        tax_id: Número fiscal del proveïdor
+        total: Total (¥)
+      form:
+        approve: Desa i aprova
+        confirm_deletion: Vols esborrar aquesta despesa i el seu rebut?
+        delete: Esborra la despesa
+        description_example: Gots i plats de paper
+        note_hint: "Opcional. Si la compra no és de prop de l'activitat, explica per a què era."
+        reason: "Si falta alguna cosa, torna-la a %{name} amb el motiu"
+        refuse: Torna-la
+        save: Desa
+        send: Envia
+        today: Avui
+      index:
+        title: Despeses
+        choose_file: Tria una foto o un PDF
+        none: No n'hi ha cap.
+        take_photo: Fes una foto del rebut
+        to_approve: Per aprovar
+        totals: Totals per any
+        unfinished: Per acabar
+        without_receipt: No tinc el rebut
+      lines:
+        L1: L1 · Funcionament
+        L2: L2 · Cohesió i projecció
+        L3: L3 · Català
+        L4: L4 · Infraestructures
+      "no": No
+      nothing: res
+      payment_methods:
+        casal: El Casal, amb la targeta o per transferència
+        own_pocket: Jo, de la meva butxaca
+        own_pocket_of: "%{name}, de la seva butxaca"
+      purposes:
+        adult_classes: Classes d'adults
+        running: Funcionament del Casal
+      read_mark: Llegit del rebut. Comprova-ho.
+      reading:
+        failed: "No s'ha pogut llegir el rebut. Omple les dades mirant la foto."
+        foreign: "El rebut és de %{amount} %{currency}. Escriu el total en iens."
+        nothing: "No s'hi ha pogut llegir res. Omple les dades mirant la foto."
+        read: S'ha llegit el rebut. Comprova el que hi ha marcat.
+        several: Sembla que hi ha més d'un rebut. Fes una despesa per a cada un.
+        working: "S'està llegint el rebut… No cal que t'esperis: pots omplir les dades."
+      receipt:
+        add: Afegeix el rebut
+        alt: Rebut
+        none: Aquesta despesa no té rebut.
+        open: Obre l'original
+        replace: Canvia el rebut
+      receipts:
+        update:
+          replaced: S'ha canviat el rebut.
+      refusals:
+        above_activity: No pot passar del que s'imputa a l'activitat.
+        above_total: No pot passar del total del rebut.
+        choose_again: "No s'ha desat. Torna a triar el fitxer."
+        decided_meanwhile: Algú altre ja ha decidit sobre aquesta despesa.
+        grants_above_total: Les dues subvencions juntes no poden passar del total del rebut.
+        heavy_pdf: "El PDF passa de %{megabytes} MB. Fes-lo més petit o puja una foto."
+        in_the_future: Aquesta data encara no ha arribat.
+        no_activity: Tria una activitat.
+        no_payment_method: Digues qui ho ha pagat.
+        no_reason: Escriu el motiu, perquè qui l'ha enviada sàpiga què ha de corregir.
+        tax_id_not_whole: "Ha de tenir 13 xifres, amb la T al davant si és un número de factura."
+        too_old: Fa més de tres anys d'aquesta data. Comprova l'any.
+        create:
+          refused: "Despesa tornada a %{name}."
+      states:
+        approved: aprovada
+        draft: per enviar
+        refused: tornada
+        sent: per aprovar
+      submissions:
+        update:
+          sent: "Despesa de %{amount} enviada. Gràcies!"
+      treasurer_fields:
+        title: Tresoreria
+        budget_line_hint: La partida de la sol·licitud de la subvenció.
+        charged_hint: "Buit vol dir tot el rebut."
+        currency_hint: "Tres lletres: JPY, EUR, USD."
+        left_out_hint: Si hi escrius un motiu, no es compta a la subvenció.
+        number_hint: "Si no en té, deixa-ho buit: es posarà «S/N»."
+        official_type_hint: Surt del tipus de despesa si no el canvies.
+        open_proof: Obre el comprovant
+        paid_on_hint: Buit vol dir el mateix dia.
+        tax_id_hint: "Al Japó, la T i 13 xifres."
+      unnamed: Sense nom
+      update:
+        saved: S'ha desat.
+        to_approve_again: "S'ha desat. Com que ha canviat el que s'havia aprovat, s'ha de tornar a aprovar."
+      upload:
+        again: Torna-ho a provar
+        lost: "La foto no ha arribat. Comprova la connexió."
+        lost_form: "No s'ha enviat. Comprova la connexió i torna-ho a provar: el que has escrit encara és aquí."
+        send: Envia el fitxer
+        sending: S'està enviant…
+      warnings:
+        title: Abans d'aprovar
+        above_what_was_read: "S'hi carreguen %{charged} i al rebut s'hi ha llegit %{total}."
+        duplicate: "Podria ser repetida: n'hi ha una altra amb el mateix rebut, o amb la mateixa data i el mateix total."
+        individual_class: "Sembla una classe individual o particular, que la Generalitat no accepta."
+        no_number: "No hi ha el número del rebut ni el número fiscal del proveïdor."
+        no_receipt: Falta el rebut.
+        outside_period: "La data %{date} és fora de l'any %{year} de la subvenció."
+        overcharged: "S'hi carreguen %{charged} i el rebut és de %{total}."
+        several_receipts: "Hi ha més d'un rebut en una sola despesa. Cada rebut n'ha de tenir una."
+        twin: "%{name} (%{state})"
+        unexplained: "No s'explica quina relació té amb l'activitat. Escriu-ho a les observacions."
+      "yes": Sí
+    menu:
+      expenses: Despeses

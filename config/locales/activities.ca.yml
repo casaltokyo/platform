@@ -214,7 +214,15 @@ ca:
         title: Anys de subvenció
         create: "Crea el %{name}"
         from_to: "Del %{from} al %{to}"
+        rate: Iens per euro
+        rate_hint: "Un número amb punt, com ara 182.831843"
+        rate_option: Opció del tipus de canvi
+        save: Desa el canvi
+        save_name: "Desa el tipus de canvi del %{name}"
         intro: "L'any de la subvenció va de l'1 d'octubre al 30 de setembre. Cada un té dues activitats sense data, per a les despeses que no són de cap activitat."
+      update:
+        saved: "S'ha desat el tipus de canvi del %{name}."
+        wrong_rate: "No s'ha desat: el tipus de canvi ha de ser un número més gran que zero, amb punt, i l'opció no pot passar de 100 caràcters."
     texts:
       settings:
         title:

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_140100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_145100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -250,6 +250,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140100) do
     t.index ["source_id"], name: "index_editions_on_source_id"
   end
 
+  create_table "expenses", id: :string, force: :cascade do |t|
+    t.string "state", default: "draft", null: false
+    t.integer "version", default: 0, null: false
+    t.string "submitted_by_id"
+    t.datetime "submitted_at"
+    t.string "decided_by_id"
+    t.datetime "decided_at"
+    t.text "refusal_reason"
+    t.string "activity_id"
+    t.string "grant_year_id"
+    t.string "grant_line"
+    t.string "budget_line"
+    t.string "category"
+    t.string "official_type"
+    t.string "payment_method"
+    t.string "supplier"
+    t.string "tax_id"
+    t.string "number"
+    t.date "issued_on"
+    t.date "paid_on"
+    t.string "description"
+    t.text "note"
+    t.integer "total"
+    t.integer "tax"
+    t.string "currency", default: "JPY", null: false
+    t.decimal "foreign_total", precision: 12, scale: 2
+    t.integer "charged_to_activity"
+    t.integer "charged_to_grant"
+    t.integer "charged_to_other_grant"
+    t.string "other_grant"
+    t.string "left_out_because"
+    t.boolean "several_receipts", default: false, null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_expenses_on_activity_id"
+    t.index ["decided_by_id"], name: "index_expenses_on_decided_by_id"
+    t.index ["grant_year_id"], name: "index_expenses_on_grant_year_id"
+    t.index ["issued_on", "total"], name: "index_expenses_on_issued_on_and_total"
+    t.index ["state", "issued_on"], name: "index_expenses_on_state_and_issued_on"
+    t.index ["submitted_by_id"], name: "index_expenses_on_submitted_by_id"
+  end
+
   create_table "families", id: :string, force: :cascade do |t|
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
@@ -272,6 +315,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140100) do
     t.date "ends_on", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "rate", precision: 12, scale: 6
+    t.string "rate_option"
     t.index ["starts_on"], name: "index_grant_years_on_starts_on", unique: true
   end
 
@@ -608,6 +653,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140100) do
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
   add_foreign_key "editions", "members", column: "saved_by_id"
+  add_foreign_key "expenses", "activities"
+  add_foreign_key "expenses", "grant_years"
+  add_foreign_key "expenses", "members", column: "decided_by_id"
+  add_foreign_key "expenses", "members", column: "submitted_by_id"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
   add_foreign_key "members", "identities"
   add_foreign_key "members", "members", column: "added_by_id"
