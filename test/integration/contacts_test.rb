@@ -119,6 +119,13 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_redirected_to gestio_family_path(family)
   end
 
+  test "an adult with an address that cannot be is not added" do
+    assert_no_difference -> { Contact.count } do
+      post gestio_family_adults_path(families(:patufet)), params: {adult: {name: "Núria Prova", email_address: "nuria"}}
+    end
+    assert_match(/Correu/, flash[:alert])
+  end
+
   test "somebody of another family is not taken from it, and the last adult stays" do
     family = families(:patufet)
     contacts(:roger).update! family: Family.new, email_address: "roger@example.com"

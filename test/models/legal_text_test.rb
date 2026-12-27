@@ -12,6 +12,7 @@ class LegalTextTest < ActiveSupport::TestCase
     paths = LegalText.all.to_h { [it.purpose, it.path] }.compact
     assert_equal({"privacy" => "/privacitat", "legal_notice" => "/avis-legal", "refunds" => "/devolucions", "photos" => "/fotos-de-les-activitats"}, paths)
     LegalText.find_each { |text| assert_equal [nil, "ja"], %w[ja ca].map { text.newest_edition(it).source&.language } }
+    assert_equal %w[ja], LegalText.all.map(&:language_written).uniq
   end
 
   test "it leaves alone what is there" do

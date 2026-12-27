@@ -67,6 +67,18 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a refusal without a name goes back to the board with what is missing" do
+    sign_in members(:anna)
+    assert_no_difference -> { PhotoRefusal.count } do
+      post gestio_photo_refusals_path, params: {photo_refusal: {name: "", email_address: "pere@example.com"}}
+    end
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert] li", /El nom/
+    assert_select "input[value='pere@example.com']"
+    assert_select "li", /Roger Prova/
+  end
+
   test "the board writes down who said it, and lifts it when they change their mind" do
     sign_in members(:anna)
     post gestio_photo_refusals_path, params: {photo_refusal: {name: "Pere Prova", email_address: ""}}

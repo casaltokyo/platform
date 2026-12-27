@@ -66,6 +66,11 @@ class AssistantTaskTest < ActiveSupport::TestCase
     assert_not_requested :post, OpenRouterGateway::ADDRESS
   end
 
+  test "try sends nothing of a legal text" do
+    with_keys(openrouter_api_key: "key") { assert_raises(ArgumentError, match: /does not translate/) { try_with "/privacitat" } }
+    assert_not_requested :post, OpenRouterGateway::ADDRESS
+  end
+
   test "load_glossary loads the file of the repository and says how many it added" do
     GlossaryEntry.delete_all
     assert_match(/\AAdded \d+ words\.\n\z/, capture_io { Rake::Task["assistant:load_glossary"].execute }.first)

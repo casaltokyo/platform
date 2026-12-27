@@ -48,7 +48,7 @@ class LegalText < ApplicationRecord
 
   def write_first_draft
     give_address or raise ActiveRecord::RecordInvalid, self if has_page?
-    %w[ja ca].each { |language| save_draft language, seen: nil, by: nil, **first_text(language) }
+    %w[ja ca].each { |language| save_draft language, seen: nil, by: nil, **text_of_file(language) }
   end
 
   def gaps(edition)
@@ -61,7 +61,7 @@ class LegalText < ApplicationRecord
 
   def shown_since = (created_at if has_page?)
 
-  def first_text(language)
+  def text_of_file(language)
     return first_page(language) if has_page?
 
     text = YAML.load_file(FOLDER.join("sentences.yml")).fetch(purpose)

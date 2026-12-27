@@ -12,7 +12,7 @@ namespace :gestio do
   end
   resource :contact_search, path: "cerca-de-contactes", only: :create
 
-  resources :families, path: "families", only: :show do
+  resources :families, path: "contactes/families", only: :show do
     scope module: :families do
       resources :adults, path: "adults", only: %i[create destroy]
       resources :children, path: "criatures", path_names: {new: "nova", edit: "canvis"}, only: %i[new create edit update destroy]

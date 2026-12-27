@@ -18,7 +18,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
   test "the menu marks the entry of the open page and its group, also on a page below it" do
     {gestio_posts_path => [["La web", "true"], ["Notícies", "page"]], gestio_post_text_path(posts(:calcotada), "ca") => [["La web", "true"], ["Notícies", "true"]],
-     gestio_venues_path => [["Activitats", "true"], ["Llocs", "page"]], gestio_members_path => [["Persones", "true"], ["Membres", "page"]], gestio_contact_path(contacts(:merce)) => [["Persones", "true"], ["Contactes", "true"]]}.each do |path, marked|
+     gestio_venues_path => [["Activitats", "true"], ["Llocs", "page"]], gestio_members_path => [["Persones", "true"], ["Membres", "page"]], gestio_family_path(families(:patufet)) => [["Persones", "true"], ["Contactes", "true"]]}.each do |path, marked|
       get path
       ["header > div nav", "dialog nav"].each { |menu| assert_equal marked, css_select("#{menu} [aria-current]").map { [it.text.squish, it["aria-current"]] }, path }
     end
