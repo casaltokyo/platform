@@ -7,6 +7,7 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
 
   setup do
     PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
     @post = social_posts(:chestnuts)
     @draft = social_drafts(:chestnuts_x_ca)
     @photo = ready_photo(draw(1200, 1700))

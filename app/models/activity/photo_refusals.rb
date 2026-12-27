@@ -1,5 +1,5 @@
-# Who does not want to appear in the photos of an activity, as far as its bookings say. A child without an answer
-# counts as one who does not.
+# Who does not want to appear in a photo that an activity uses. A child without an answer counts as one who does
+# not.
 module Activity::PhotoRefusals
   # record is the refusal, the attendee or the child that says so. Its name is read only when a page shows it,
   # because whoever reads that of a child is written down.
@@ -8,15 +8,24 @@ module Activity::PhotoRefusals
     def name = record.name
   end
 
-  # Without any booking nobody knows who came, and it can be any of those who ever refused.
-  def photo_refusals
+  # Only its own bookings say who can be in a photo of the activity. A poster, or a photo of another year, can show
+  # anybody, and so can a photo of an activity without bookings.
+  def photo_refusals(photo)
     came = bookings.confirmed.includes(:attendees, contact: {family: %i[children contacts]}).to_a
-    return PhotoRefusal.standing.newest_first.map { Person.new(it, :refused) } if came.none?
+    here = came.flat_map { refusals_in it }
 
-    came.flat_map { refusals_in it }.uniq(&:key)
+    ((photo_of_it?(photo) && came.any?) ? here : here + refusals_anywhere).uniq(&:key)
   end
 
   private
+
+  # No photo says where it was taken, but one that was uploaded before the activity began is of something else.
+  def photo_of_it?(photo) = !starts_at.nil? && photo.created_at >= starts_at
+
+  def refusals_anywhere
+    PhotoRefusal.standing.newest_first.map { Person.new(it, :refused) } +
+      Child.where(photos_allowed: [nil, false]).order(:id).map { Person.new(it, :child) }
+  end
 
   def refusals_in(booking)
     attendees = booking.attendees.reject(&:cancelled_at)

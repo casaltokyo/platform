@@ -9,6 +9,7 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
 
   setup do
     PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
     @anna = members(:anna)
     @post = social_posts(:chestnuts)
     @activity = @post.activity

@@ -14,11 +14,11 @@ class PhotoCheck < ApplicationRecord
   def self.pass(activity, photo, keys, by:)
     activity.with_lock do
       check = of(activity, photo)
-      check.update! people: check.people | (keys & activity.photo_refusals.map(&:key)), checked_by: by
+      check.update! people: check.people | (keys & activity.photo_refusals(photo).map(&:key)), checked_by: by
     end
   end
 
   # Those that nobody has looked for in this photo yet.
-  def missing = @_missing ||= activity.photo_refusals.reject { it.key.in? people }
+  def missing = @_missing ||= activity.photo_refusals(photo).reject { it.key.in? people }
   def needed? = missing.any?
 end

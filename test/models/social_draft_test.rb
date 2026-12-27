@@ -193,13 +193,14 @@ class SocialDraftTest < ActiveSupport::TestCase
   end
 
   test "nobody has to look at a picture when nobody has refused" do
-    PhotoRefusal.delete_all
+    everybody_allows_photos
     assert_not @post.photo_check.needed?
     assert @post.picture_ready?
   end
 
   test "a refusal stops the picture, also one that comes after it was chosen and looked at" do
-    PhotoRefusal.delete_all
+    everybody_allows_photos
+    taken_there photos(:poster), photos(:hill)
     booking = confirmed(people: [{category: "adult", name: "Dolors Prova"}])
     assert @post.picture_ready?
 
@@ -221,7 +222,8 @@ class SocialDraftTest < ActiveSupport::TestCase
   end
 
   test "the bookings say which children cannot appear" do
-    PhotoRefusal.delete_all
+    everybody_allows_photos
+    taken_there photos(:poster), photos(:hill)
     @activity.update! asks: %w[photos]
     people = [{category: "adult", name: "Dolors", photos_allowed: false}, {category: "minor", name: "Nil", photos_allowed: true}, {category: "infant", name: "Ona"}, {category: "minor", name: "Jan"}]
     booking = confirmed(people:)
@@ -232,7 +234,8 @@ class SocialDraftTest < ActiveSupport::TestCase
   end
 
   test "a child without an answer counts, in the family or in the booking, unless all of the family have said yes" do
-    PhotoRefusal.delete_all
+    everybody_allows_photos
+    taken_there photos(:poster), photos(:hill)
     family = families(:patufet)
     contact = family.contacts.first
     family.children.update_all photos_allowed: true
@@ -253,9 +256,22 @@ class SocialDraftTest < ActiveSupport::TestCase
   end
 
   test "without any booking it can be anybody who ever refused" do
-    PhotoRefusal.delete_all
+    everybody_allows_photos
     refuse name: "Dolors Prova"
+    taken_there photos(:poster)
     assert_equal [["Dolors Prova", :refused]], refusals
+  end
+
+  test "a photo from before the activity can show anybody who ever refused, and any child without a yes" do
+    everybody_allows_photos
+    confirmed(people: [{category: "minor", name: "Jan", photos_allowed: false}])
+    refuse name: "Dolors Prova"
+    children(:laia).update! photos_allowed: nil
+    taken_there photos(:hill)
+
+    assert_equal [["Dolors Prova", :refused], ["Jan", :child], ["Laia Inventada", :child]], refusals.uniq.sort
+    assert_not_includes refusals(photos(:hill)), ["Dolors Prova", :refused]
+    assert_not_includes refusals(photos(:hill)), ["Laia Inventada", :child]
   end
 
   test "the list holds what there is to post now" do
@@ -280,7 +296,16 @@ class SocialDraftTest < ActiveSupport::TestCase
 
   def draft(network, language) = SocialDraft.find_by!(social_post: @post, network:, language:)
   def fresh_check = SocialPost.find(@post.id).photo_check
-  def refusals = Activity.find(@activity.id).photo_refusals.map { [it.name, it.reason] }
+  def refusals(photo = photos(:poster)) = Activity.find(@activity.id).photo_refusals(photo).map { [it.name, it.reason] }
+
+  def everybody_allows_photos
+    PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
+  end
+
+  # As far as a photo can say.
+  def taken_there(*photos) = photos.each { it.update_columns created_at: @activity.starts_at }
+
   def refuse(source: "message", **) = PhotoRefusal.create!(source:, **)
 
   def write_text(language, body, activity: @activity, title: nil)
