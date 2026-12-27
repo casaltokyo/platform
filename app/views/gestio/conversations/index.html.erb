@@ -1,0 +1,21 @@
+<% content_for :title, t(".title") %>
+
+<% { mine: @mine, unassigned: @unassigned, late: @late, others: @others }.each do |group, conversations| %>
+  <% next if conversations.empty? && group.in?(%i[late others]) %>
+  <section id="<%= group %>" class="mb-10">
+    <h2 class="mb-3 text-xl font-bold"><%= t group, scope: "gestio.conversations.index.groups" %><%= " (#{conversations.size})" if conversations.any? %></h2>
+    <% if conversations.any? %>
+      <%= render "gestio/conversations/list", conversations:, show_member: group.in?(%i[late others]) %>
+    <% else %>
+      <p class="text-quiet"><%= t group, scope: "gestio.conversations.index.none" %></p>
+    <% end %>
+  </section>
+<% end %>
+
+<% if @settled.any? %>
+  <section id="settled">
+    <h2 class="mb-3 text-xl font-bold"><%= t ".settled" %></h2>
+    <%= render "gestio/conversations/list", conversations: @settled, show_member: true %>
+    <%= render "shared/pages", page: @page, pages: @pages, address: ->(page) { gestio_conversations_path(page: (page unless page == 1), anchor: "settled") } %>
+  </section>
+<% end %>

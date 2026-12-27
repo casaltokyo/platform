@@ -11,7 +11,9 @@ ca:
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
       needed:
         legal_text: "Els textos legals no es poden retirar ni esborrar: els formularis i el peu de la web hi porten. Si cal canviar-ne un, publica'n una versió nova."
-        page: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
+        page:
+          contact: "La pàgina de contacte no es pot amagar ni esborrar: hi ha el formulari per escriure al Casal."
+          home: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
       address:
         invalid: "Fes servir només lletres sense accents, xifres i guions, com ara «calcotada-2027»."
         leads_elsewhere: "%{path} ara porta a «%{name}»."

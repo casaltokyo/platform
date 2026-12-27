@@ -20,6 +20,8 @@ class Contact < ApplicationRecord
   has_many :photo_refusals
   has_many :access_records
   has_many :bookings
+  has_many :contact_messages, dependent: :destroy
+  has_many :conversations, dependent: :destroy
   has_many :reimbursements, dependent: :nullify
   has_one :pending_reimbursement, -> { pending }, class_name: "Reimbursement"
 

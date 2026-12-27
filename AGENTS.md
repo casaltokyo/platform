@@ -189,6 +189,16 @@ The private list of names is a file outside the repository, one name per line. I
 - A `Family` has adults (`contacts`) and `children`. `child.photos_allowed?` is no without an answer. Names are encrypted, so they are sorted and searched in memory: `Contact.in_order`, `Contact.search`, `Child.oldest_first`.
 - `contact.refuses_photos?` asks for a refusal of that person or of any of their addresses. `PhotoRefusal` holds it with a `source`, and it stays when the contact is deleted.
 
+**The inbox.** A `Conversation` is what somebody from outside and the Casal write to each other, with its `messages`. It is `waiting` while the Casal owes an answer, and then `answered` or `no_answer`.
+- `Conversation.begin_with(text, email_address:, contact:, name:, language:)` opens one, and `conversation.receive(text)` adds what the person writes next, which makes it wait again. Both leave a `BoardNotice` of the kind `message`, without a word of the text.
+- `answer(text, by:, seen:)` and `settle(as, by:, seen:)` close it, and `reopen` undoes that. `seen` is the `mark` that the member had read: another one by now raises `Conversation::Conflict`. `answer` is false when the text is empty or too long.
+- `conversation.responsible` is who has to answer, or nil: read it instead of `member`, which can have left the board. Whoever answers one of nobody becomes its responsible.
+- It is late after three working days, which `WorkingTime.after` counts without weekends and the holidays of Japan. An answer that could not leave does not begin that time again.
+- The mail of an answer is a `Message::Dispatch`. When it fails for good, the conversation waits again and shows why.
+- Texts are plain, also those of the answers. Show them as text, never as HTML.
+- `/contacte` is the `Page` of the purpose `contact`, and its form comes in a frame. A `ContactMessage` holds what was typed until it is in the inbox or, while the part is off, in a mail to info@, and is deleted then. The form shows only that address while the board has not published the sentence `data_abroad`.
+- `RetentionJob` deletes a conversation three years after its last message, and deleting the contact deletes theirs.
+
 **Children and attendees.** Their model includes `Sensitive` and names what is encrypted: `sensitive :name, :birth_date, :allergies`. It then raises in a public page, and `test/integration/sensitive_data_test.rb` tries every other way out: the assistant, the log, incidents, error reports and the subjects of mails. Add the names of its parameters to `filter_parameter_logging.rb`.
 - Reading one of these fields of a child in a request writes an `AccessRecord` with who read it, before the answer leaves. No controller asks for it. One that answers without knowing who asks raises. `pluck` reads without a record and is not seen, and neither are `child[:name]` and `child.attributes`: load the records and call `child.name`.
 - A list that does not need the names does not read them, or each visit to it counts as opening every child: show `children.count`.
@@ -286,6 +296,6 @@ website:
   posts: gestio_posts_path
 ```
 
-The groups, in order, are `WorkspaceMenu::GROUPS`: `activities`, `money`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
+The groups, in order, are `WorkspaceMenu::GROUPS`: `messages`, `activities`, `money`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
 
 After a rebase, regenerate `db/schema.rb` with `bin/rails db:migrate` instead of merging it by hand.

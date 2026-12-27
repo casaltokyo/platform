@@ -16,6 +16,9 @@ module LanguageHelper
 
   def open_page_at?(path) = catalan_path == path
 
+  # For words beside a form that is half filled in, which a link would otherwise leave.
+  def in_new_tab(html) = html.gsub("<a ", '<a target="_blank" ').html_safe
+
   private
 
   def catalan_path = catalan(request.path)

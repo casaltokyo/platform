@@ -1,0 +1,11 @@
+<%# locals: (message:, message_counter: nil, message_iteration: nil) -%>
+<li id="<%= dom_id message %>" class="<%= message.answer? ? "ml-6 border-l-4 border-yellow bg-line" : "mr-6 border border-line" %> px-4 py-3">
+  <p class="mb-2 text-sm text-quiet"><%= [(message.member&.name || t("gestio.conversations.somebody") if message.answer?), l(message.created_at, format: :short)].compact.join(" · ") %></p>
+  <p class="whitespace-pre-wrap wrap-anywhere"><%= message.body %></p>
+  <% if message.dispatch&.failed? %>
+    <p class="mt-3 font-bold text-red-900"><%= t "gestio.conversations.message.failed" %></p>
+    <p class="text-sm"><%= message.dispatch.incidents.find { it.closed_at.nil? }&.reason %> <%= link_to t("gestio.conversations.message.try_again"), gestio_incidents_path, class: "underline" %></p>
+  <% elsif message.dispatch && !message.dispatch.done? %>
+    <p class="mt-3 text-sm"><%= t "gestio.conversations.message.on_its_way" %></p>
+  <% end %>
+</li>

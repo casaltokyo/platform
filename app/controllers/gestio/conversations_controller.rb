@@ -1,0 +1,18 @@
+class Gestio::ConversationsController < Gestio::BaseController
+  def index
+    waiting = Conversation.waiting.for_list.to_a
+    @mine, others = waiting.partition { it.responsible == Current.member }
+    @unassigned, others = others.partition { it.responsible.nil? }
+    @late, @others = others.partition(&:late?)
+    @settled = one_page(Conversation.settled.for_list, total: Conversation.settled.count)
+  end
+
+  def show
+    @conversation = Conversation.find(params[:id])
+  end
+
+  def destroy
+    Conversation.find(params[:id]).destroy!
+    redirect_to gestio_conversations_path, status: :see_other, notice: t(".deleted")
+  end
+end

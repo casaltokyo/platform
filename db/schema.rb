@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_223100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -269,6 +269,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["sentence_id"], name: "index_consents_on_sentence_id"
   end
 
+  create_table "contact_messages", id: :string, force: :cascade do |t|
+    t.string "contact_id", null: false
+    t.string "email_address", null: false
+    t.text "name", null: false
+    t.text "body", null: false
+    t.string "language", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_contact_messages_on_contact_id"
+    t.index ["state", "due_at"], name: "index_contact_messages_on_state_and_due_at"
+  end
+
   create_table "contacts", id: :string, force: :cascade do |t|
     t.string "family_id"
     t.string "identity_id"
@@ -282,6 +299,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.datetime "updated_at", null: false
     t.index ["family_id"], name: "index_contacts_on_family_id"
     t.index ["identity_id"], name: "index_contacts_on_identity_id", unique: true
+  end
+
+  create_table "conversations", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.string "member_id"
+    t.string "email_address", null: false
+    t.text "name"
+    t.text "subject"
+    t.string "language"
+    t.string "state", default: "waiting", null: false
+    t.datetime "late_from"
+    t.string "settled_by_id"
+    t.datetime "settled_at"
+    t.datetime "last_message_at", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_conversations_on_contact_id"
+    t.index ["email_address"], name: "index_conversations_on_email_address"
+    t.index ["last_message_at"], name: "index_conversations_on_last_message_at"
+    t.index ["member_id"], name: "index_conversations_on_member_id"
+    t.index ["settled_by_id"], name: "index_conversations_on_settled_by_id"
+    t.index ["state", "member_id"], name: "index_conversations_on_state_and_member_id"
   end
 
   create_table "edge_purges", id: :string, force: :cascade do |t|
@@ -513,6 +553,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["parent_id"], name: "index_menu_entries_on_parent_id"
+  end
+
+  create_table "message_dispatches", id: :string, force: :cascade do |t|
+    t.string "message_id", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_message_dispatches_on_message_id", unique: true
+    t.index ["state", "due_at"], name: "index_message_dispatches_on_state_and_due_at"
+  end
+
+  create_table "messages", id: :string, force: :cascade do |t|
+    t.string "conversation_id", null: false
+    t.string "member_id"
+    t.string "kind", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+    t.index ["member_id"], name: "index_messages_on_member_id"
   end
 
   create_table "newsletter_issues", id: :string, force: :cascade do |t|
@@ -837,8 +900,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "consents", "editions"
   add_foreign_key "consents", "editions", column: "policy_edition_id"
   add_foreign_key "consents", "legal_texts", column: "sentence_id"
+  add_foreign_key "contact_messages", "contacts"
   add_foreign_key "contacts", "families"
   add_foreign_key "contacts", "identities"
+  add_foreign_key "conversations", "contacts"
+  add_foreign_key "conversations", "members"
+  add_foreign_key "conversations", "members", column: "settled_by_id"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
   add_foreign_key "editions", "members", column: "saved_by_id"
@@ -854,6 +921,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "members", "members", column: "added_by_id"
   add_foreign_key "members", "members", column: "removed_by_id"
   add_foreign_key "menu_entries", "menu_entries", column: "parent_id"
+  add_foreign_key "message_dispatches", "messages"
+  add_foreign_key "messages", "conversations"
+  add_foreign_key "messages", "members"
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"

@@ -105,8 +105,8 @@ ca:
           one: La família té una criatura.
           other: "La família té %{count} criatures."
         confirm_address_removal: "Vols treure %{address}? Amb aquesta adreça ja no es podrà entrar."
-        confirm_deletion: "Vols esborrar «%{name}» i els seus consentiments? No es podrà recuperar. Si no vol sortir a les fotos, això es conserva."
-        confirm_deletion_with_family: "Vols esborrar «%{name}»? És l'últim adult de la seva família: també s'esborraran la família i les dades de les criatures. No es podrà recuperar. Si no vol sortir a les fotos, això es conserva."
+        confirm_deletion: "Vols esborrar «%{name}», els seus consentiments i els missatges que ens ha escrit? No es podrà recuperar. Si no vol sortir a les fotos, això es conserva."
+        confirm_deletion_with_family: "Vols esborrar «%{name}»? És l'últim adult de la seva família: també s'esborraran la família, les dades de les criatures i els missatges. No es podrà recuperar. Si no vol sortir a les fotos, això es conserva."
         consents: Què ha acceptat
         delete: Esborra el contacte
         edit: Canvia les dades

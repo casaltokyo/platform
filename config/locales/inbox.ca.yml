@@ -1,0 +1,100 @@
+ca:
+  activerecord:
+    attributes:
+      contact_message:
+        body: Missatge
+        email_address: e-mail
+        family_name: Cognom(s)
+        given_name: Nom
+  answer_mailer:
+    answer:
+      subject: Resposta del Casal Català Tokyo
+      wrote: "El %{time} vas escriure:"
+  open:
+    contact_messages:
+      consent_missing: "Per enviar el missatge cal que llegeixis el text sobre les teves dades i marquis la casella."
+      new:
+        title: Contacta amb el Casal
+        submit: Enviar
+      show:
+        title: Hem rebut el missatge
+        explanation: "Gràcies per escriure'ns. Et respondrem al correu que ens has donat."
+      unavailable:
+        write_html: "Escriu-nos a %{address}."
+  gestio:
+    contact_message_mailer:
+      to_board:
+        how_to_answer: Si respons aquest correu, la resposta va a qui ha escrit.
+        intro: "%{name} (%{email_address}) ha escrit això al formulari de contacte:"
+        subject: Missatge del formulari de contacte
+    conversations:
+      conflict: "Mentre tenies la pàgina oberta hi ha hagut canvis en aquesta conversa. Mira com està ara i, si encara cal, torna a prémer el botó."
+      answers:
+        create:
+          not_sent: "Escriu la resposta. Hi caben com a màxim %{most} caràcters."
+          sent: Resposta enviada.
+      destroy:
+        deleted: La conversa s'ha esborrat.
+      index:
+        title: Bústia
+        groups:
+          late: Fan tard
+          mine: Et toquen a tu
+          others: Els porta algú altre
+          unassigned: No són de ningú
+        none:
+          mine: No tens cap missatge pendent.
+          unassigned: Tots els missatges tenen responsable.
+        settled: Ja tancades
+      late: Fa tard
+      message:
+        failed: Aquesta resposta no ha sortit.
+        on_its_way: S'està enviant.
+        try_again: Torna-ho a provar des de les incidències.
+      responsibilities:
+        update:
+          given: "Ara ho porta %{name}."
+          yours: Ara ho portes tu.
+      settled:
+        answered: "%{name} va marcar que ja estava respost (%{time})."
+        no_answer: "%{name} va marcar que no cal respondre (%{time})."
+      settlements:
+        create:
+          done: Conversa tancada.
+        destroy:
+          reopened: La conversa torna a esperar resposta.
+      show:
+        answer: Respon
+        answer_help: "Surt per correu des d'info@casal.tokyo. A sota hi va el missatge de la persona."
+        back: Torna a la bústia
+        confirm_deletion: "Vols esborrar la conversa i tots els seus missatges? No es podran recuperar."
+        contact: Fitxa del contacte
+        delete: Esborra la conversa
+        give: Passa-ho a algú altre
+        give_it: Passa-ho
+        language: "Ha escrit des de la pàgina en: %{language}"
+        of: "Ho porta %{name}."
+        of_nobody: Encara no ho porta ningú.
+        reopen: Torna-la a obrir
+        send: Envia la resposta
+        sending: S'està enviant…
+        settle:
+          answered: Ja està respost
+          no_answer: No cal respondre
+        take: Ho porto jo
+        to_whom: A qui
+        write_again: Escriu una altra resposta
+        yours: Ho portes tu.
+      somebody: El Casal
+    contacts:
+      show:
+        conversations: Missatges
+        no_conversations: No ens ha escrit mai.
+    incidents:
+      what:
+        contact_message: Un missatge del formulari de contacte
+        message_dispatch: Una resposta de la bústia
+    menu:
+      conversations: Bústia
+      groups:
+        messages: Missatges

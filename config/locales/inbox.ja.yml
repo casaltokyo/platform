@@ -1,0 +1,23 @@
+ja:
+  activerecord:
+    attributes:
+      contact_message:
+        body: メッセージ
+        email_address: メールアドレス
+        family_name: 姓
+        given_name: 名前
+  answer_mailer:
+    answer:
+      subject: お問い合わせへの返信（カザル・東京カタルーニャ会）
+      wrote: "%{time} にいただいたメッセージ："
+  open:
+    contact_messages:
+      consent_missing: 送信するには、個人情報についての文をお読みのうえ、チェックを入れてください。
+      new:
+        title: カザルに連絡する
+        submit: 送信
+      show:
+        title: メッセージを受け取りました
+        explanation: お問い合わせありがとうございます。入力いただいたメールアドレスに返信します。
+      unavailable:
+        write_html: "%{address} までご連絡ください。"

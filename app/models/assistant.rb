@@ -3,7 +3,7 @@
 module Assistant
   # These people and families never go to the AI. By name, so that it holds from the day each of these
   # models is written.
-  OFF_LIMITS = %w[Address Attendee Booking Child ClassRequest Consent Contact Donation Family GuestList Identity LessonPack Member PhotoRefusal RefundRequest Reimbursement Subscription SubscriptionRequest]
+  OFF_LIMITS = %w[Address Attendee Booking Child ClassRequest Consent Contact ContactMessage Donation Family GuestList Identity LessonPack Member PhotoRefusal RefundRequest Reimbursement Subscription SubscriptionRequest]
 
   PLAIN = [Date, FalseClass, NilClass, Numeric, String, Symbol, Time, TrueClass]
 

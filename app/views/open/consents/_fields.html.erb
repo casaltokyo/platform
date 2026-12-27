@@ -2,6 +2,6 @@
 <% questions.each do |question| %>
   <div class="flex items-start gap-3" lang="<%= question.edition.language %>">
     <%= check_box_tag "consents[#{question.purpose}]", question.read, false, required: true, id: "consent-#{question.purpose}", class: "mt-1 size-5 shrink-0", aria: { labelledby: "consent-text-#{question.purpose}" } %>
-    <div id="consent-text-<%= question.purpose %>" class="[&_a]:underline"><%= question.html %></div>
+    <div id="consent-text-<%= question.purpose %>" class="[&_a]:underline"><%= in_new_tab question.html %></div>
   </div>
 <% end %>

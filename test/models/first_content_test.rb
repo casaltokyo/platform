@@ -22,7 +22,7 @@ class FirstContentTest < ActiveSupport::TestCase
 
     outside, ours = Block::Button.all.partition { it.link.start_with?("http") }
     assert_equal [6, 14], [outside, ours].map(&:size)
-    assert_equal [[false], [true]], [outside, ours].map { |buttons| buttons.map(&:hidden).uniq }
+    assert_equal [[false], ["/contacte"]], [outside.map(&:hidden).uniq, ours.reject(&:hidden).map(&:link).uniq]
     texts = Page.home.sole.live_editions.flat_map(&:shown_blocks).grep(Block::Text)
     assert_equal 22, texts.size
     assert_equal ["/calendari"], texts.flat_map { Nokogiri::HTML5.fragment(it.body.to_s).css("a[href^='/']").pluck("href") }.uniq
@@ -48,7 +48,30 @@ class FirstContentTest < ActiveSupport::TestCase
     assert_equal "下書き", home.reload.draft_edition("ja").title
   end
 
+  test "the page to write to the Casal is made where it is missing, and is not hidden or deleted" do
+    assert_not menu_entries(:contacte).leads_somewhere?
+    FirstContent.create
+
+    page = Page.contact.sole
+    assert_equal ["/contacte", "Contacta amb el Casal", "カザルに連絡する"], [page.path, *%w[ca ja].map { page.live_edition(it).title }]
+    assert menu_entries(:contacte).reload.leads_somewhere?
+    assert_not page.update(hidden_at: Time.current)
+    assert_match(/formulari/, page.errors[:hidden_at].sole)
+    assert_not page.reload.destroy
+  end
+
+  test "a page that the board has already at that address keeps its words and gets the form" do
+    page = Page.create!
+    page.save_draft("ca", seen: nil, by: members(:anna), title: "Escriu-nos", blocks: [{kind: "text", body: "<p>Hola</p>"}]).publish(by: members(:anna))
+    page.reload.move_to("/contacte")
+
+    assert_no_difference(-> { Page.count }) { FirstContent.create }
+    assert_equal page, Page.contact.sole
+    assert_equal ["Escriu-nos"], page.reload.live_editions.map(&:title)
+  end
+
   test "what the board changed or took out stays so" do
+    FirstContent.create
     menu_entries(:inici).update! name_ca: "Portada"
     menu_entries(:donatius).destroy!
 
