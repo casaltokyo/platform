@@ -49,7 +49,7 @@ module ActivitiesHelper
   # price meanwhile, the last is the one that was just written and refused.
   def rates_to_fill_in(activity)
     products, bands = activity.rates.partition(&:product?)
-    [*Rate::AGE_BANDS.map { |band| bands.reverse.find { it.category == band } || Rate.new(category: band) }, *products, Rate.new(category: "product")]
+    [*Rate::AGE_BANDS.map { |band| bands.rfind { it.category == band } || Rate.new(category: band) }, *products, Rate.new(category: "product")]
   end
 
   def holiday_note(activity)
