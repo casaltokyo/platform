@@ -14,7 +14,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
   test "apply sends every setting, and the rules name the site's hosts" do
     stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
-    output = on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" }
+    output = apply
 
     assert_equal "Sent 11 settings to Cloudflare.\n", output
     assert_requested :patch, "#{ZONE}/settings/browser_cache_ttl", body: {value: 0}
@@ -34,14 +34,23 @@ class EdgeTaskTest < ActiveSupport::TestCase
   test "apply without keys sends nothing and names them" do
     output = on_the_server { run_task "edge:apply" }
 
-    assert_equal "Nothing sent to Cloudflare. Missing keys: cloudflare_api_token, cloudflare_zone_id\n", output
+    assert_equal "Nothing sent to Cloudflare. Missing keys: cloudflare_api_token, cloudflare_zone_id, CLOUDFLARE_DEPLOY_TOKEN\n", output
+  end
+
+  test "apply uses the key of the deploy, and never the one that the application purges with" do
+    stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
+    apply
+
+    assert_requested :any, /#{Regexp.escape ZONE}/o, headers: {"Authorization" => "Bearer deploy"}, times: 11
+    assert_not_requested :any, /#{Regexp.escape ZONE}/o, headers: {"Authorization" => "Bearer purge"}
+    assert_equal "Nothing sent to Cloudflare. Missing keys: CLOUDFLARE_DEPLOY_TOKEN\n", apply(token: "")
   end
 
   test "a setting that the site can do without does not keep the rules from being sent" do
     stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
     %w[argo/tiered_caching bot_management settings/rum].each { stub_request(:any, "#{ZONE}/#{it}").to_return status: 403, body: "{}" }
 
-    assert_raises(ApplicationGateway::Refused) { on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" } }
+    assert_raises(ApplicationGateway::Refused) { apply }
     assert_requested :put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint"
   end
 
@@ -49,7 +58,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
     {403 => ApplicationGateway::Refused, 503 => ApplicationGateway::Unavailable}.each do |status, error|
       stub_request(:any, /#{Regexp.escape ZONE}/o).to_return(status:, body: "{}")
 
-      assert_raises(error) { on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" } }
+      assert_raises(error) { apply }
     end
   end
 
@@ -59,11 +68,12 @@ class EdgeTaskTest < ActiveSupport::TestCase
     assert_equal ["site"], EdgePurge.pluck(:tag)
   end
 
-  test "every deploy purges the site, and then applies the settings" do
+  test "every deploy purges the site, and gives the server no key that can change the zone" do
     commands = Rails.root.join(".kamal/hooks/post-deploy").readlines(chomp: true).grep(/^kamal/)
 
     assert_match(/app exec .*edge:purge"$/, commands.first)
-    assert_match(/app exec .*edge:apply"$/, commands.last)
+    assert_empty commands.grep(/edge:apply/)
+    assert_not_includes Rails.root.join("config/deploy.yml").read + Rails.root.join(".kamal/secrets").read, "CLOUDFLARE"
   end
 
   test "verify is content when public pages are stored and the others are not" do
@@ -159,6 +169,14 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
   def run_task(name)
     capture_io { Rake::Task[name].execute }.first
+  end
+
+  def apply(token: "deploy")
+    before = ENV["CLOUDFLARE_DEPLOY_TOKEN"]
+    ENV["CLOUDFLARE_DEPLOY_TOKEN"] = token
+    on_the_server(cloudflare_api_token: "purge", cloudflare_zone_id: "zone") { run_task "edge:apply" }
+  ensure
+    ENV["CLOUDFLARE_DEPLOY_TOKEN"] = before
   end
 
   def problems
