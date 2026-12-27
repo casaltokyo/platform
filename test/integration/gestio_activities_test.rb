@@ -356,6 +356,11 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
 
     delete gestio_series_path(series(:chestnut_party))
     assert_nil @activity.reload.series
+
+    delete gestio_series_path(series(:winter_dinner))
+    follow_redirect!
+    assert_select "[role=alert]", /té un manual/
+    assert Series.exists?(series(:winter_dinner).id)
   end
 
   test "a grant year is created with one click, and a second one changes nothing" do
