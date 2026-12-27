@@ -963,6 +963,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     @activity.update! places: 1
     first = held
     send_answers wait: 1
+    @activity.reload.update! sign_up_closes_at: 2.hours.from_now
     first.cancel
     offer = booked.messages.offer.sole
     assert_predicate offer, :current?
@@ -970,7 +971,8 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     booked.accept
     assert_predicate offer.reload, :current?
     # The half hour of the last step is not the end of the offer.
-    assert_includes BookingMailer.with(booking: booked).offer.text_part.body.decoded, I18n.l(booked.offer_end, format: :long, locale: :ca)
+    mail = BookingMailer.with(booking: booked).offer
+    [mail.text_part, mail.html_part].each { assert_includes CGI.unescapeHTML(it.body.decoded), "guardem fins al #{I18n.l(booked.offer_end, format: :long, locale: :ca)}." }
     travel_to booked.offer_end + 1.second
     assert_equal "held", booked.state
     assert_not_predicate offer.reload, :current?
@@ -1000,6 +1002,10 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     get booking_path(secret: booked.secret)
     assert_select "main p", I18n.t("public.activities.status.cancelled", locale: :ca)
     assert_select "main p", {text: /Si s'allibera lloc/, count: 0}
+
+    booked.cancel
+    get booking_path(secret: booked.secret)
+    assert_select "main p", "No cal que facis res més."
   end
 
   test "neither the names nor what they are allergic to reach the log" do
