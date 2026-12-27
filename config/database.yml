@@ -1,0 +1,27 @@
+default: &default
+  adapter: sqlite3
+  # The web server's threads and the job workers share one process, and so one pool.
+  max_connections: 100
+  # The process that copies the database can hold the write lock for some seconds.
+  timeout: 10000
+
+development:
+  <<: *default
+  database: storage/development.sqlite3
+
+test:
+  <<: *default
+  database: storage/test.sqlite3
+
+production:
+  primary:
+    <<: *default
+    database: storage/production.sqlite3
+  cache:
+    <<: *default
+    database: storage/production_cache.sqlite3
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: storage/production_queue.sqlite3
+    migrations_paths: db/queue_migrate

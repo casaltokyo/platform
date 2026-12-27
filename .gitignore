@@ -1,0 +1,30 @@
+/.bundle
+
+# Rails' key, and any other: it opens the credentials.
+*.key
+.env*
+
+/log/*
+/tmp/*
+/storage/*
+!/log/.keep
+!/tmp/.keep
+!/storage/.keep
+!/tmp/pids/
+/tmp/pids/*
+!/tmp/pids/.keep
+!/tmp/storage/
+/tmp/storage/*
+!/tmp/storage/.keep
+*.sqlite3*
+
+/app/assets/builds/*
+!/app/assets/builds/.keep
+/public/assets
+
+# Agents' settings and worktrees.
+/.claude/
+/.compound-engineering/*.local.yaml
+
+# What is exported from the old site has real people in it.
+/import/

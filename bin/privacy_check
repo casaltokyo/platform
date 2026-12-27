@@ -27,15 +27,18 @@ FORBIDDEN_PATHS = {
   %r{\A\.claude/} => "the local state of an agent"
 }.freeze
 
+# Not \b, for which a Japanese letter just before the key is part of its word.
+START = /(?<![0-9A-Za-z])/
+
 SECRETS = {
   /-----BEGIN [A-Z ]*PRIVATE KEY/ => "a private key",
-  /\bAKIA[0-9A-Z]{16}\b/ => "an AWS key",
-  /\bAIza[\w-]{35}/ => "a Google key",
-  /\b(gh[oprsu]_[A-Za-z0-9]{36}|github_pat_\w{50,})/ => "a GitHub token",
-  /\b[rs]k_(live|test)_[A-Za-z0-9]{16,}/ => "a Stripe key",
-  /\bwhsec_[A-Za-z0-9+\/]{24,}/ => "a webhook secret",
-  /\bsk-[\w-]{20,}/ => "an API key",
-  /\bxox[abeoprs]-[A-Za-z0-9-]{10,}/ => "a Slack token",
+  /#{START}AKIA[0-9A-Z]{16}(?![0-9A-Za-z])/ => "an AWS key",
+  /#{START}AIza[\w-]{35}/ => "a Google key",
+  /#{START}(gh[oprsu]_[A-Za-z0-9]{36}|github_pat_\w{50,})/ => "a GitHub token",
+  /#{START}[rs]k_(live|test)_[A-Za-z0-9]{16,}/ => "a Stripe key",
+  /#{START}whsec_[A-Za-z0-9+\/]{24,}/ => "a webhook secret",
+  /#{START}sk-[\w-]{20,}/ => "an API key",
+  /#{START}xox[abeoprs]-[A-Za-z0-9-]{10,}/ => "a Slack token",
   %r{://[^\s/:@]*:[^\s/@]+@} => "a password in an address"
 }.freeze
 
@@ -55,6 +58,9 @@ PHONES = [
   # Spanish numbers. Three round hundreds in a row are the weights of a font.
   /(?<![\w.-])(?!\d00 \d00 \d00)[6-9]\d\d(?:#{SEPARATOR}?\d{3}#{SEPARATOR}?\d{3}|(?:#{SEPARATOR}\d\d){3})(?![\w-]|\.\d)/
 ].freeze
+
+# The numbers of a drawing are often grouped like those of a telephone.
+DRAWING = /\b(?:d|points|transform|viewBox)="[^"]*"/
 
 SCISSORS = /^.{1,3}-{24} >8 -{24}$.*/m
 NO_OBJECT = /\A0+\z/
@@ -82,7 +88,7 @@ end
 # The names live outside the repository, so a clone without the list can only say so.
 class PrivateNames
   # Japanese puts no space between a name and the next word.
-  UNSPACED = /[\p{Han}\p{Hiragana}\p{Katakana}]/
+  UNSPACED = /[\p{Han}\p{Hiragana}\p{Katakana}\u30FC]/
 
   def self.load
     path = ENV["CASAL_PRIVATE_NAMES"].to_s
@@ -133,10 +139,8 @@ class PrivacyCheck
   end
 
   def push(remote, updates)
-    updates.each do |local_ref, local, remote_ref, existing|
-      if remote_ref == "refs/heads/main" && !existing.match?(NO_OBJECT)
-        @offences << "main: it changes only through a pull request"
-      end
+    updates.each do |local_ref, local, remote_ref, _|
+      @offences << "main: it changes only through a pull request" if remote_ref == "refs/heads/main"
       next if local.match?(NO_OBJECT)
 
       check_text "the name of the branch or tag", remote_ref
@@ -209,6 +213,7 @@ class PrivacyCheck
     check_distinctive source, text
     scan(source, text, LOCAL_PATH, "a path on somebody's machine")
     scan(source, text, EMAIL, "an email address outside the allow list") { @allowlist.email? it }
+    text = text.gsub(DRAWING) { it.tr("0-9", "x") }
     PHONES.each { |pattern| scan(source, text, pattern, "a phone number outside the allow list") { @allowlist.phone? it } }
   end
 
