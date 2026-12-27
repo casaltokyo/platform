@@ -106,10 +106,18 @@ jobs:
           if ! runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$code" \
             --jq '[.artifacts[] | select(.expired | not) | .workflow_run | select(.head_repository_id == .repository_id) | .id] | join(" ")'); then
             echo "::warning::GitHub did not say whether this code was tested, so the tests run."
-          elif [ -n "$runs" ]; then
-            echo "already=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::The tests did not run again: this same code passed them in the run $runs."
+            exit 0
           fi
+
+          # Any workflow can leave a file with that name, and a run that passed can fail when it is repeated.
+          for run in $runs; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.path, .event, .conclusion] | join(" ")') || continue
+            if [ "$result" = ".github/workflows/ci.yml pull_request success" ]; then
+              echo "already=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::The tests did not run again: this same code passed them in the run $run."
+              break
+            fi
+          done
 
       # Ubuntu's libvips does not bring along the decoder for the pictures of iPhones.
       - name: Install libvips
