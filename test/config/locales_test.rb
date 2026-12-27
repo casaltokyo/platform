@@ -11,6 +11,13 @@ class LocalesTest < ActiveSupport::TestCase
     assert_equal catalan, japanese
   end
 
+  test "an error page speaks both languages" do
+    pages = Rails.root.glob("public/*.html")
+
+    assert_equal %w[400.html 404.html 422.html 500.html], pages.map { it.basename.to_s }.sort
+    pages.each { |page| %w[ca ja].each { assert_includes page.read, "lang=\"#{it}\"", page.to_s } }
+  end
+
   private
 
   # The board's workspace is in Catalan only.
