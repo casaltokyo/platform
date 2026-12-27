@@ -78,12 +78,15 @@ In that shell, which has the values:
 ```sh
 bin/kamal app stop
 bin/kamal accessory stop litestream
-bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
+bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash \$(docker image ls --quiet localhost:$REGISTRY_PORT/casal | head --lines 1) -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
+bin/kamal accessory upload litestream
 bin/kamal accessory exec litestream "restore -config /etc/litestream.yml /rails/storage/production.sqlite3"
-bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint chown localhost:$REGISTRY_PORT/casal:latest 1000:1000 /rails/storage/production.sqlite3"
+bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint chown \$(docker image ls --quiet localhost:$REGISTRY_PORT/casal | head --lines 1) 1000:1000 /rails/storage/production.sqlite3"
 ```
 
 Then run "First boot" again without the tick. The member is there: `Member.count` in the console. Delete `/rails/storage/before` only then.
+
+**When the server itself is lost:** run "First boot" on the new one without the tick. It is refused, and leaves the image there. Then run the last three commands, and "First boot" again without the tick.
 
 The job queue starts empty after a restore. What must happen is in the main database, and is taken up from there within a minute.
 

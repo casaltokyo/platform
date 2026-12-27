@@ -18,7 +18,7 @@ USAGE = <<~TEXT
 TEXT
 
 class DeploySettings
-  ROOT = File.expand_path("..", __dir__)
+  ROOT = File.realpath("..", __dir__)
   WORKFLOWS = %w[first_boot]
 
   def initialize(path)
