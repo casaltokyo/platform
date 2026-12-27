@@ -21,7 +21,8 @@ gem "ruby-vips"
 # Catalan and Japanese dates, counts and error messages.
 gem "rails-i18n"
 
-# Outside services.
+# Outside services. aws-sigv4 signs the requests to R2, which speaks the language of S3.
+gem "aws-sigv4"
 gem "postmark"
 
 # Passkeys. Older versions let in addresses that only resemble ours.

@@ -1,15 +1,24 @@
 require "test_helper"
 require "support/forgery_protection"
 require "support/sample_pages"
+require "support/sample_photos"
 
 class EdgeCacheTest < ActionDispatch::IntegrationTest
   include ForgeryProtection
   include SamplePages
+  include SamplePhotos
 
   STORED = "max-age=0, public, s-maxage=86400"
 
   # What a route with a parameter is visited with, by the name of the route.
-  SAMPLES = {}
+  ALBUM = ActiveRecord::FixtureSet.identify(:castanyada, :string)
+  SAMPLES = {
+    "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
+    "gestio_album" => {id: ALBUM},
+    "gestio_photo_choice" => {id: ALBUM},
+    "private_file" => {id: "none"},
+    "public_file" => {key: "none"}
+  }
 
   def self.addresses = SiteAddresses.list(samples: SAMPLES)
 
@@ -218,6 +227,40 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       reads = reads_of { get address.path }
       assert_empty without_purge(reads), address.path
       assert_empty without_records(reads), "#{address.path} needs fixtures: what it does with each record was not seen"
+    end
+  end
+
+  test "a page with photos is purged when one changes, and reads nothing that does not purge" do
+    photo, other = [ready_photo, ready_photo]
+
+    with_sample_pages do
+      assert_empty without_purge(reads_of { get "/photos" })
+      assert_select "img", 2
+
+      pages = ["/photos", "/photos/#{photo.id}", "/photos/#{other.id}"].index_with { tags_of it }
+      [-> { photo.update! description_ca: "Un pessebre" }, -> { photo.web_versions.first.update! width: 1 }, -> { photo.destroy! }].each do |change|
+        EdgePurge.delete_all
+        change.call
+        purged = EdgePurge.pluck(:tag).map { "t-#{it}" }
+        assert_equal ["/photos", "/photos/#{photo.id}"], pages.select { |_, tags| tags.intersect? purged }.keys
+      end
+    end
+  end
+
+  test "a photo that becomes ready purges the pages that left it out" do
+    photo = new_photo
+
+    with_sample_pages do
+      tags = tags_of("/photos")
+      assert_select "img", 0
+      # The sizes are made first, and then copied.
+      2.times do
+        EdgePurge.delete_all
+        perform_enqueued_jobs
+      end
+
+      assert photo.reload.ready?
+      assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags
     end
   end
 

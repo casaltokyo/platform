@@ -51,8 +51,9 @@ jobs:
             echo "CASAL_PRIVATE_NAMES=$RUNNER_TEMP/private_names.txt" >> "$GITHUB_ENV"
           fi
 
+      # Ubuntu's libvips does not bring along the decoder for the pictures of iPhones.
       - name: Install libvips
-        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libvips
+        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libheif-plugin-libde265 libvips
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0

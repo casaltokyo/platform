@@ -37,6 +37,8 @@ class SamplePagesController < Public::BaseController
   def chosen = render(plain: SamplePost.where(id: params[:id], kind: "a").to_a.inspect)
   def joined = render(plain: Part.joins("JOIN \"board_notices\" ON true").first.name)
   def by_kind = render(plain: SamplePost.find_by!(kind: "a").kind)
+  def photos = render(inline: "<% @photos.each do |photo| %><%= photo_tag photo %><% end %>", assigns: {photos: Photo.listed.with_web_versions})
+  def photo = render(inline: "<%= photo_tag @photo %>", assigns: {photo: Photo.with_web_versions.find(params[:id])})
   def pieces = render(plain: SamplePiece.where(params.permit(:subject_id)).count.to_s)
   def one_and_kinds = render(plain: [SamplePost.find(params[:id]).kind, *SamplePost.pluck(:kind)].join(","))
   def address = render(plain: root_path)
@@ -58,6 +60,8 @@ module SamplePages
       routes.draw do
         get "posts", to: "sample_pages#index"
         get "posts/:id", to: "sample_pages#show"
+        get "photos", to: "sample_pages#photos"
+        get "photos/:id", to: "sample_pages#photo"
         get "pieces(/:subject_id)", to: "sample_pages#pieces"
         get "early/:id", to: "sample_pages#early"
         get "one_and_kinds/:id", to: "sample_pages#one_and_kinds"

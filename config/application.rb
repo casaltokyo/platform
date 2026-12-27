@@ -18,7 +18,7 @@ require_relative "../lib/no_store_by_default"
 module Casal
   class Application < Rails::Application
     config.load_defaults 8.1
-    config.autoload_lib ignore: %w[assets no_store_by_default.rb part_routes.rb request_metrics.rb tasks]
+    config.autoload_lib ignore: %w[active_storage assets no_store_by_default.rb part_routes.rb request_metrics.rb tasks]
 
     config.i18n.available_locales = %i[ca ja]
     config.i18n.default_locale = :ca
