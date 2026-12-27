@@ -114,9 +114,9 @@ class NewsletterMailerTest < ActiveSupport::TestCase
   end
 
   test "the plain text begins a line where the page does" do
-    draft [{kind: "text", body: "<div>Primera</div><div>Segona<div>Dins</div></div><b>Solta</b><p>Tercera</p><ul><li><div>Foc</div></li></ul><table><tbody><tr><td><div>Un</div><div>Dos</div></td><td>Tres</td></tr></tbody></table>"}], "ca"
+    draft [{kind: "text", body: "<div>Primera</div><div>Segona<div>Dins</div></div><b>Solta</b><p>Tercera <a href='https://example.org/'>amb<br>enllaç</a></p><ul><li><div>Foc</div></li></ul><table><tbody><tr><td><div>Un</div><div>Dos</div></td><td>Tres</td></tr></tbody></table>"}], "ca"
 
-    assert_includes plain(mail("ca")), "Primera\nSegona\nDins\nSolta\nTercera\n- Foc\nUn Dos Tres\n"
+    assert_includes plain(mail("ca")), "Primera\nSegona\nDins\nSolta\nTercera amb enllaç (https://example.org/)\n- Foc\nUn Dos Tres\n"
   end
 
   test "what a list of mails shows below the subject is what the mail is about" do

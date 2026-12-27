@@ -41,13 +41,13 @@ module NewsletterHelper
 
   def mail_plain(html)
     fragment = mail_fragment(html)
-    fragment.css("a[href]").each { it.content = "#{it.text} (#{it["href"].delete_prefix "mailto:"})" unless it.text.squish == it["href"].delete_prefix("mailto:") }
     fragment.css(PIECES).each do |piece|
       piece.add_previous_sibling mail_gap(piece) if piece.at_xpath("preceding-sibling::node()[normalize-space()]")
       piece.add_child mail_gap(piece)
     end
     fragment.css("li").each { it.prepend_child "- " unless it.at_xpath("node()[normalize-space()][1][self::ul or self::ol]") }
     fragment.css("br").each { it.replace mail_gap(it) }
+    fragment.css("a[href]").each { it.content = "#{it.text.gsub(/\s+/, " ")} (#{it["href"].delete_prefix "mailto:"})" unless it.text.squish == it["href"].delete_prefix("mailto:") }
     fragment.css("th, td").each { it.add_child " " }
     fragment.text.lines.map(&:squish).reject(&:empty?).join("\n")
   end
