@@ -54,6 +54,8 @@ class Reimbursement < ApplicationRecord
   # What somebody who pays has read.
   def mark = items.map { mark_of(it) }.join(" ")
 
+  def read_in(seen) = items.select { mark_of(it).in? seen.split }
+
   # Says whether it was done, so a button that is pressed twice pays once. Only what was read is paid: the money
   # was sent before this is recorded, and what came meanwhile waits in a new one.
   def pay(seen:, **fields)
@@ -61,7 +63,8 @@ class Reimbursement < ApplicationRecord
       next errors.add(:base, :paid_meanwhile, message: self.class.refusal(:paid_meanwhile)) && false unless pending?
       raise Conflict if (seen.split - mark.split).any?
 
-      read, later = items.partition { mark_of(it).in? seen.split }
+      read = read_in(seen)
+      later = items - read
       next false unless update(**fields, state: "paid", amount: read.sum(&:owed), person: contact.label)
 
       later.each { it.update! reimbursement: nil }

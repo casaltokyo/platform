@@ -52,6 +52,21 @@ class ReimbursementsTest < ActionDispatch::IntegrationTest
     assert_equal 400, pending.reload.amount
   end
 
+  test "after a mistake in the date the same things are paid, and not what was approved meanwhile" do
+    pending = approved.reimbursement
+    get gestio_reimbursement_path(pending)
+    seen = mark_on_page
+    approved total: 50
+    pay pending, seen: seen, paid_on: "2020-11-30"
+
+    assert_response :unprocessable_content
+    assert_select "#amount", /1[.,]100/
+    assert_select "main li", 1
+    pay pending, seen: mark_on_page
+    assert_equal ["paid", 1_100], pending.reload.values_at(:state, :amount)
+    assert_equal 50, Reimbursement.pending.sole.owed
+  end
+
   test "what is missing is asked for, and what was typed stays" do
     pending = approved.reimbursement
     pay pending, paid_on: "2026-12-24"

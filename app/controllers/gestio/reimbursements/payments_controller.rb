@@ -10,9 +10,14 @@ class Gestio::Reimbursements::PaymentsController < Gestio::BaseController
   end
 
   def create
-    return show_again unless @reimbursement.pay(seen: params.expect(:seen), **payment.to_h.symbolize_keys)
-
-    redirect_to gestio_reimbursements_path, status: :see_other, notice: t(".paid", amount: helpers.yens(@reimbursement.amount), name: @reimbursement.name)
+    seen = params.expect(:seen)
+    if @reimbursement.pay(seen:, **payment.to_h.symbolize_keys)
+      redirect_to gestio_reimbursements_path, status: :see_other, notice: t(".paid", amount: helpers.yens(@reimbursement.amount), name: @reimbursement.name)
+    else
+      # The money can be on its way already, so the next try is for the same things.
+      @seen = seen if @reimbursement.pending?
+      show_again
+    end
   end
 
   def destroy

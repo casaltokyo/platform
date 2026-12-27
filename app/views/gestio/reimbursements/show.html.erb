@@ -7,7 +7,8 @@
 <% end %>
 <div class="mb-6 empty:hidden"><%= render "shared/errors_of_file", messages: @reimbursement.errors[:base] %></div>
 
-<% owed = @reimbursement.owed %>
+<% items = @seen ? @reimbursement.read_in(@seen) : @reimbursement.items %>
+<% owed = items.sum(&:owed) %>
 <p id="amount" class="text-3xl font-bold"><%= yens(@reimbursement.paid? ? @reimbursement.amount : owed) %></p>
 <% if @reimbursement.paid? %>
   <p class="text-quiet"><%= payment_in_words @reimbursement %></p>
@@ -17,7 +18,7 @@
 <% end %>
 
 <ul class="mt-6 divide-y divide-line border border-line empty:hidden">
-  <% @reimbursement.items.each do |item| %>
+  <% items.each do |item| %>
     <%= render "gestio/reimbursements/#{item.model_name.element}", item: %>
   <% end %>
 </ul>
@@ -31,7 +32,7 @@
   <h2 class="mt-10 mb-3 text-xl font-bold"><%= t ".pay_title" %></h2>
   <p class="mb-4 text-sm text-quiet"><%= t ".pay_help" %></p>
   <%= form_with model: @reimbursement, url: gestio_reimbursement_payment_path(@reimbursement), method: :post, class: "flex flex-col gap-5 sm:max-w-md" do |form| %>
-    <%= hidden_field_tag :seen, @reimbursement.mark, id: nil, autocomplete: "off" %>
+    <%= hidden_field_tag :seen, @seen || @reimbursement.mark, id: nil, autocomplete: "off" %>
     <fieldset>
       <legend class="mb-1 font-bold"><%= t ".payment_method" %></legend>
       <% Reimbursement::PAYMENT_METHODS.each do |method| %>

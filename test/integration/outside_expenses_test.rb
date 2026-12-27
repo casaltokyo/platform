@@ -151,6 +151,15 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     assert_equal shown, @link.expenses.order(:id).last.activity
   end
 
+  test "no activity is offered while their part is off" do
+    announced(Date.new(2026, 11, 15), "Trobada")
+    Part[:activities].switch_off
+    get outside_expenses_path(secret: @link.secret)
+
+    assert_select "input[name='expense[supplier]']"
+    assert_not_includes response.body, "Trobada"
+  end
+
   test "an activity that the treasurer chose, and that the form cannot show, is not lost when it is sent again" do
     expense = sent_from_outside(personal_link: @link)
     expense.correct by: members(:anna), seen: expense.version, activity_choice: "running"
@@ -285,6 +294,10 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     assert_select "#state", /Enviada per Dolors \(Grup de prova\)/
     assert_select "#paid-outside", /No l'ha pagada el Casal, sinó Grup de prova/
     assert_select "input[name='expense[payment_method]']", 0
+    post gestio_expense_refusal_path(expense), params: {seen: expense.version, reason: "Falta el nom"}
+    follow_redirect!
+    assert_select "[role=status]", /Dolors \(Grup de prova\)/
+    assert expense.reload.submit(seen: expense.version)
     patch gestio_expense_approval_path(expense), params: {seen: expense.version, expense: typed(total: 300, activity_choice: "running", grant_line: "L1", grant_year_id: grant_years(:year_2026).id)}
     assert_redirected_to gestio_expenses_path
 
