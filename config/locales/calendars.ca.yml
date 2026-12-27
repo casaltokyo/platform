@@ -4,6 +4,7 @@ ca:
       show:
         title: Calendari
         apple: Subscriu-t'hi (iPhone, Mac, Outlook)
+        copied: Copiada
         copy: Copia l'adreça
         google: Afegeix-lo a Google Calendar
         intro: Aquí tens el calendari del Casal per poder estar al dia de les properes activitats.

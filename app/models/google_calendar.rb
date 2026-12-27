@@ -25,7 +25,7 @@ class GoogleCalendar < ApplicationRecord
       transaction do
         (NAMES - pluck(:name)).each { create!(name: it, **at) }
         in_progress.update_all(at)
-        where(state: %w[done failed]).update_all(state: "pending", attempts: 0, **at)
+        where(state: %w[done failed]).start_again(**at)
         pending.update_all(changes) if changes.any?
       end
     end
@@ -47,10 +47,12 @@ class GoogleCalendar < ApplicationRecord
     return unless Part.on?(:calendars)
 
     written = []
-    write_differences(GoogleCalendarGateway.current(part: :calendars), written)
-  ensure
-    # Also what was done before an error: the next try no longer finds it.
-    repairs.create!(repaired: written) if written&.any? && check?
+    begin
+      write_differences GoogleCalendarGateway.current(part: :calendars), written
+    ensure
+      # Also what was done before an error: the next try no longer finds it.
+      repairs.create! repaired: written if written.any? && check?
+    end
   end
 
   def check? = check_asked_at.present? && (written_at.nil? || written_at <= check_asked_at)

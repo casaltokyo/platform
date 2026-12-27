@@ -1,7 +1,6 @@
 # Tries the two real calendars with one invented event, two years from now, and says each step. The event is
 # in the calendar for some seconds and is removed at the end, also after a failure. Nothing else is touched.
 class CalendarTrial
-  # Gives whether both worked.
   def self.run(output: $stdout, pause: 1)
     GoogleCalendar::NAMES.map { new(it, output:, pause:).run }.all?
   end

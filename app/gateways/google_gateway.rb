@@ -15,6 +15,10 @@ class GoogleGateway < ApplicationGateway
     exchange request
   end
 
+  def json_request(uri, body, method: Net::HTTP::Post)
+    method.new(uri, "Content-Type" => "application/json; charset=UTF-8").tap { it.body = body.to_json }
+  end
+
   def token
     return @token if @token_renewed_at&.after? TOKEN_KEPT_FOR.ago
 

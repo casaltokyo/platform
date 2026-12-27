@@ -67,7 +67,8 @@ class Activity < ApplicationRecord
   scope :shown_in, ->(language) { where(kind_name: Kind.names(&:page?), hidden_at: nil, announced_at: ..Time.current).with_live_edition(language) }
   # who is :public or :board. The board sees the public ones too.
   scope :in_calendar, ->(who) { where(kind_name: Kind.names { it.calendar == :public || it.calendar == who }) }
-  scope :for_list, -> { includes(:live_editions, :current_address, :venue, poster: :web_versions) }
+  scope :for_calendar, -> { includes(:live_editions, :current_address, :venue) }
+  scope :for_list, -> { for_calendar.includes(poster: :web_versions) }
 
   def self.on_site? = super && Part.on?(:activities)
 

@@ -12,7 +12,12 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
   class << self
     def ours?(id) = OURS.match?(id)
 
-    def wanted_in(calendar) = {"public" => method(:for_everybody), "board" => method(:for_board)}.fetch(calendar).call
+    def wanted_in(calendar)
+      case calendar
+      in "public" then for_everybody
+      in "board" then for_board
+      end
+    end
 
     def from_google(event)
       starts, ends = event.values_at("start", "end").map { it["date"] ? Date.iso8601(it["date"]) : Time.iso8601(it["dateTime"]).utc }
@@ -21,11 +26,11 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
 
     private
 
-    # What visitors see on the site, in one calendar for both languages.
+    # One calendar for both languages.
     def for_everybody
       return [] unless Activity.on_site?
 
-      Activity.in_calendar(:public).shown_in(Edition::LANGUAGES).not_cancelled.for_list.map do |activity|
+      Activity.in_calendar(:public).shown_in(Edition::LANGUAGES).not_cancelled.for_calendar.map do |activity|
         texts = Edition::LANGUAGES.filter_map { activity.live_edition(it) }
         links = texts.map { I18n.t("public.calendar_feeds.more", address: activity_page(activity, it.language), locale: it.language) }
         of activity, title: texts.map(&:name).uniq.join(" / "), description: links.join("\n")
@@ -50,7 +55,7 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
 
     def of(activity, **)
       venue = activity.venue
-      new(id: activity.id.delete("-"), location: venue && "#{[venue.name_ca, venue.name_ja].uniq.join " / "}, #{venue.address}", starts: activity.starts_at.utc, ends: activity.ends_at.utc, **)
+      new(id: activity.id.delete("-"), location: venue && venue.name_and_address([venue.name_ca, venue.name_ja].uniq.join(" / ")), starts: activity.starts_at.utc, ends: activity.ends_at.utc, **)
     end
 
     def activity_page(activity, language) = URI.join(routes.root_url(**host), Address.in_language(language.to_sym, activity.path)).to_s

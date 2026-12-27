@@ -12,7 +12,7 @@
           <li class="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[16rem_1fr]">
             <div>
               <%= tag.time l(activity.starts_at.to_date, format: :weekday), datetime: activity.starts_at.iso8601, class: "block font-bold" %>
-              <span class="block text-sm text-quiet"><%= calendar_time activity %></span>
+              <span class="block text-sm text-quiet"><%= activity_times activity, from_format: :hour %></span>
             </div>
             <div class="min-w-0">
               <%= link_to activity.live_edition(I18n.locale).title, page_of(activity), class: "font-bold wrap-anywhere text-burgundy underline" %>
@@ -48,6 +48,6 @@
     <code data-clipboard-target="source" class="select-all wrap-anywhere"><%= calendar_feed_url %></code>
     <button type="button" hidden class="button-quiet" data-clipboard-target="button" data-action="clipboard#copy"><%= t ".copy" %></button>
     <span role="status" class="text-sm" data-clipboard-target="done"></span>
-    <template data-clipboard-target="words"><%= t "public.activities.venue.copied" %></template>
+    <template data-clipboard-target="words"><%= t ".copied" %></template>
   </div>
 </section>

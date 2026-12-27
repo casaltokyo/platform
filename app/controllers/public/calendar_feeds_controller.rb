@@ -13,7 +13,7 @@ class Public::CalendarFeedsController < Public::BaseController
   def activities
     return [] unless Activity.on_site?
 
-    shown = Activity.listed.in_calendar(:public).shown_in(I18n.locale).for_list
+    shown = Activity.listed.in_calendar(:public).shown_in(I18n.locale).for_calendar
     shown.not_cancelled.past.where(ends_at: PAST_FOR.ago..).to_a.reverse + shown.upcoming
   end
 end

@@ -30,7 +30,7 @@ class GoogleCalendarGateway < GoogleGateway
     return update(calendar, event) if there
 
     begin
-      ask json_request(Net::HTTP::Post, address(calendar), event)
+      ask json_request(address(calendar), event.to_google)
     rescue AlreadyThere
       update calendar, event
     end
@@ -44,7 +44,7 @@ class GoogleCalendarGateway < GoogleGateway
 
   private
 
-  def update(calendar, event) = ask(json_request(Net::HTTP::Put, address(calendar, event.id), event))
+  def update(calendar, event) = ask(json_request(address(calendar, event.id), event.to_google, method: Net::HTTP::Put))
 
   def ask(request) = exchange_as_account(request).body.presence&.then { JSON.parse it }
 
@@ -56,8 +56,4 @@ class GoogleCalendarGateway < GoogleGateway
   end
 
   def calendar_id(calendar) = ServiceKeys[:"google_#{calendar}_calendar_id"]
-
-  def json_request(method, uri, event)
-    method.new(uri, "Content-Type" => "application/json; charset=UTF-8").tap { it.body = event.to_google.to_json }
-  end
 end

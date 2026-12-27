@@ -25,7 +25,7 @@ class GoogleDriveGateway < GoogleGateway
 
   # Drive allows two folders with one name: look with list before creating one again.
   def create_folder(name:, parent:)
-    entry_from json_request(address(FILES, fields: FIELDS), name:, mimeType: FOLDER, parents: [parent])
+    entry_from json_request(address(FILES, fields: FIELDS), {name:, mimeType: FOLDER, parents: [parent]})
   end
 
   # A Google document has no content of its own and is read as: another type, such as text/markdown.
@@ -37,7 +37,7 @@ class GoogleDriveGateway < GoogleGateway
 
   # In two requests, because Drive takes at most 5 MB in one.
   def upload(file, name:, content_type:, folder:)
-    start = json_request(address(UPLOADS, uploadType: "resumable", fields: FIELDS), name:, parents: [folder])
+    start = json_request(address(UPLOADS, uploadType: "resumable", fields: FIELDS), {name:, parents: [folder]})
     start["X-Upload-Content-Type"] = content_type
     content = Net::HTTP::Put.new(URI(exchange_as_account(start)["Location"]), "Content-Type" => content_type, "Content-Length" => file.size.to_s)
     file.rewind
@@ -51,10 +51,6 @@ class GoogleDriveGateway < GoogleGateway
   def temporary?(response) = super || response.code == "308"
 
   def address(base, **query) = URI("#{base}?#{{supportsAllDrives: true, **query}.to_query}")
-
-  def json_request(uri, **body)
-    Net::HTTP::Post.new(uri, "Content-Type" => "application/json; charset=UTF-8").tap { it.body = body.to_json }
-  end
 
   def entry_from(request) = Entry.from(JSON.parse(exchange_as_account(request).body))
 end

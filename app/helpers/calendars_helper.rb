@@ -22,12 +22,6 @@ module CalendarsHelper
     "https://calendar.google.com/calendar/r?#{{cid: ours || feed_subscription_address}.to_query}"
   end
 
-  # Of one day, or of its first.
-  def calendar_time(activity)
-    from, to = activity.starts_at, activity.ends_at
-    t "public.activities.from_to", from: l(from, format: :hour), to: l(to, format: (from.to_date == to.to_date) ? :hour : :default)
-  end
-
   private
 
   def feed_event(activity)
@@ -41,7 +35,7 @@ module CalendarsHelper
       event.dtend = feed_time(activity.ends_at)
       event.summary = activity.cancelled? ? t("public.calendar_feeds.cancelled", title:) : title
       event.status = activity.cancelled? ? "CANCELLED" : "CONFIRMED"
-      event.location = "#{activity.venue.name}, #{activity.venue.address}" if activity.venue
+      event.location = activity.venue&.name_and_address
       event.description = t("public.calendar_feeds.more", address:)
       event.url = address
     end

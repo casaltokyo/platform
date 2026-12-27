@@ -29,6 +29,8 @@ class Venue < ApplicationRecord
   def station(locale = I18n.locale) = in_language(station_ca, station_ja, locale)
   def meeting_point(locale = I18n.locale) = in_language(meeting_point_ca, meeting_point_ja, locale)
 
+  def name_and_address(name = self.name) = "#{name}, #{address}"
+
   def google_maps_url = "https://www.google.com/maps/search/?#{{api: 1, query: address}.to_query}"
   def apple_maps_url = "https://maps.apple.com/?#{{q: address}.to_query}"
 

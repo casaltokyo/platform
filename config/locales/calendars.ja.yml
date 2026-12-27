@@ -4,6 +4,7 @@ ja:
       show:
         title: イベント・カレンダー
         apple: カレンダーに登録（iPhone・Mac・Outlook）
+        copied: コピーしました
         copy: アドレスをコピー
         google: Googleカレンダーに追加
         intro: 今後のイベントをお見逃しなく。
