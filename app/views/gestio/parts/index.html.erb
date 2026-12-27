@@ -7,6 +7,9 @@
     <li id="<%= part.name %>" class="flex items-center justify-between gap-4 px-4 py-3">
       <div>
         <h2 class="font-semibold"><%= part.label %></h2>
+        <% if part.explanation %>
+          <p class="text-sm"><%= part.explanation %></p>
+        <% end %>
         <p class="text-sm text-gray-600">
           <%= part.on? ? t(".since", time: l(part.switched_on_at, format: :short)) : t(".off") %>
         </p>

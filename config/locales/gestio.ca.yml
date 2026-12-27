@@ -10,6 +10,8 @@ ca:
       not_on_allow_list: "Encara no es pot escriure a %{addresses}: no és a la llista d'adreces permeses."
       part_off: "«%{part}» està apagada i no pot enviar res."
     parts:
+      explanations:
+        mail_to_everybody: "Mentre està apagada, els correus només arriben als membres de la junta i a les adreces de prova, encara que la web pública estigui encesa. Encén-la quan la web s'obri de debò: a partir d'aquell moment, amb la web pública encesa, els correus arriben a qualsevol persona."
       keys_missing: "claus que falten: %{keys}"
       index:
         title: Parts
@@ -30,6 +32,7 @@ ca:
         discord: Discord
         expenses: Despeses
         inbox: Bústia
+        mail_to_everybody: Correu per a tothom
         newsletter: Butlletí
         paypay: PayPay
         public_site: Web pública

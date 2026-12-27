@@ -29,12 +29,14 @@ class PostmarkGateway < ApplicationGateway
     [error.class.name.demodulize, error.try(:error_code) || error.try(:status_code)].compact.join(" ")
   end
 
-  def open_to_everybody? = Rails.configuration.x.live_services && Part.on?(:public_site)
+  # Two switches: the board looks at the public site on the server, with invented people, for weeks
+  # before it opens.
+  def open_to_everybody? = Rails.configuration.x.live_services && Part.on?(:public_site) && Part.on?(:mail_to_everybody)
 
   # An address that cannot be read arrives as it was written, and the gem would send it like that.
   def allowed?(address)
     list = Rails.configuration.x.mail_allow_list
     address = address.downcase
-    address.match?(/\A[^\s@,]+@[^\s@,]+\z/) && (list.include?(address) || list.include?("@#{address.split("@").last}"))
+    address.match?(/\A[^\s@,]+@[^\s@,]+\z/) && (list.include?(address) || list.include?("@#{address.split("@").last}") || Member.address?(address))
   end
 end

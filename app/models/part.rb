@@ -10,7 +10,8 @@ class Part < ApplicationRecord
     newsletter: %i[postmark_api_token postmark_webhook_password],
     inbox: %i[postmark_api_token postmark_webhook_password],
     community_page: [],
-    discord: %i[discord_application_id discord_bot_token discord_public_key]
+    discord: %i[discord_application_id discord_bot_token discord_public_key],
+    mail_to_everybody: []
   }
 
   scope :switched_on, -> { where.not(switched_on_at: nil) }
@@ -43,4 +44,7 @@ class Part < ApplicationRecord
   def missing_keys = ServiceKeys.missing(KEYS.fetch(name.to_sym))
   def label = I18n.t(name, scope: "gestio.parts.names", locale: :ca)
   def to_param = name
+
+  # Only where the name does not say what the switch does.
+  def explanation = I18n.t(name, scope: "gestio.parts.explanations", locale: :ca, default: nil)
 end

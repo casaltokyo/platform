@@ -51,6 +51,6 @@ class PartTest < ActiveSupport::TestCase
   end
 
   test "every part has a name for the board" do
-    assert_equal 10, Part.list.map(&:label).uniq.size
+    assert_equal 11, Part.list.map(&:label).uniq.size
   end
 end
