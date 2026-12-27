@@ -46,6 +46,14 @@ class LegacyAddressesTest < ActiveSupport::TestCase
     assert_nil Address.leading_from("/single-post/x-1")
   end
 
+  test "each start of the server writes them" do
+    require "rake"
+    Rails.application.load_tasks unless Rake::Task.task_defined?("db:prepare")
+    Rake::Task["db:prepare"].actions.last.call
+
+    assert_equal "/blog", Address.leading_from("/blog-feed.xml").place
+  end
+
   test "an address that has another use here is left alone" do
     assert_no_changes(-> { rows }) { assert_empty write("/qui-som\t/blog/calcotada", "/calcotada2026\t/qui-som", "/blog\t/blog") }
   end

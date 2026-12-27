@@ -3,14 +3,13 @@ class Wix::Links
   Note = Wix::RichText::Note
 
   OWN = /\A(www\.)?casal\.tokyo\z/i
-  # Its first address, where the name of the site comes before the path.
-  FIRST_ADDRESS = /\.wixsite\.com\z/i
   WIX = /(\A|\.)(wix|wixsite|wixstatic|usrfiles)\.com\z/i
 
   attr_reader :notes
 
-  def initialize(old_addresses: LegacyAddresses.new)
-    @old_addresses = old_addresses
+  # first_address is the one that the old site had before its own domain, such as "example.wixsite.com/casal".
+  def initialize(old_addresses: LegacyAddresses.new, first_address: nil)
+    @old_addresses, @first_address = old_addresses, first_address
     @notes = []
   end
 
@@ -19,11 +18,12 @@ class Wix::Links
     url = url.to_s.strip
     return url if url.match?(/\A(mailto|tel):\S+\z/i)
 
+    return first(url) if @first_address && url.match?(%r{\Ahttps?://#{Regexp.escape @first_address}}i)
+
     host, path = url.match(%r{\Ahttps?://([^/?#\s:]+\.[^/?#\s:]+)(?::\d+)?([^?#\s]*)\S*\z}i)&.captures
     case host
     when nil then note(:link_dropped, [words, url].compact_blank.join(": ")) && nil
     when OWN then own(path, url)
-    when FIRST_ADDRESS then @old_addresses.new_path(path.sub(%r{\A/[^/]+}, "")) || dying(url)
     when WIX then dying(url)
     else url
     end
@@ -36,6 +36,8 @@ class Wix::Links
   def own(path, url)
     @old_addresses.new_path(path) || Address.normalize_value_for(:path, Address.catalan(Address.decode(path))).tap { note :unknown_address, url }
   end
+
+  def first(url) = @old_addresses.new_path(url.partition(/#{Regexp.escape @first_address}/i).last[/\A[^?#]*/]) || dying(url)
 
   def dying(url) = url.tap { note :ends_with_wix, url }
 end

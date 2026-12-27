@@ -51,6 +51,7 @@ class Wix::RichText
     when "BLOCKQUOTE" then "<blockquote>#{html node["nodes"]}</blockquote>"
     when "BULLETED_LIST" then "<ul>#{items node}</ul>"
     when "ORDERED_LIST" then "<ol#{start node}>#{items node}</ol>"
+    else @refuse.call "a #{node["type"]} among paragraphs"
     end
   end
 
@@ -77,6 +78,8 @@ class Wix::RichText
   def line(node)
     note :alignment, plain(node).squish.truncate(40) if node.dig("#{node["type"].downcase}Data", "textStyle", "textAlignment").in?(%w[CENTER RIGHT]) && !empty?(node)
     runs = node["nodes"].map { run it }.reject { it.text.empty? }
+    return "" if runs.all? { it.text.blank? }
+
     runs.chunk_while { |one, other| one.link == other.link }.map { |linked| in_link(linked) }.join.strip
   end
 

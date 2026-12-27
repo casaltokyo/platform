@@ -57,8 +57,15 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select "main article figure", 3
     assert_select "main article figure.max-w-185", 2
     assert_select "main article figure.max-w-46\\.25 figcaption", "El sol"
-    assert_select "main article figure a[href='https://example.com'] img:not(.aspect-square)", 1
+    # The photo has no description, and the link needs a name.
+    assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.aspect-square)", 1
     assert_select "main article a[href='/blog'] img.aspect-square", 1
+  end
+
+  test "a button has the colour that was chosen" do
+    show(*Block::Button::COLOURS.map { {kind: "button", label: it, link: "/blog", colour: it} })
+
+    assert_equal [%w[red bg-red!], %w[yellow bg-yellow!]], css_select("main article a.button").filter_map { |link| link["class"][/bg-\w+!/]&.then { [link.text, it] } }.sort
   end
 
   test "a gallery is squares, or whole pictures when that was chosen" do

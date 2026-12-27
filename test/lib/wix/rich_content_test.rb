@@ -28,7 +28,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
 
   test "lines that touched stay together, and an empty one begins a paragraph" do
     assert_equal [text("<p>a<br>b</p><p>c</p>")], blocks(paragraph("a"), paragraph("b"), paragraph, paragraph(" "), paragraph("\u200B"), paragraph("c"))
-    assert_empty blocks(paragraph, paragraph(""))
+    assert_empty blocks(paragraph, paragraph(""), paragraph(words(" ", bold)), node("HEADING", words(" ", bold), headingData: {level: 2}))
   end
 
   test "titles, lists, quotes and lines go into the same text" do
@@ -44,6 +44,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     assert_equal [whole], blocks(picture("sun.jpg"))
     assert_equal [whole.merge(caption: "El sol", link: "https://example.com")], blocks(picture("sun.jpg", caption("El sol"), link: {url: "https://example.com"}))
     assert_equal [whole.merge(caption: "Un altre")], blocks(picture("sun.jpg", caption: "Un altre", link: {url: ""}))
+    assert_equal "wide", blocks(node("IMAGE", imageData: {image: {src: {id: "sun.jpg"}}})).sole[:size]
     {{size: "SMALL"} => "medium", {size: "FULL_WIDTH"} => "wide", {custom: "350"} => "medium", {custom: "120"} => "small", {custom: "700"} => "wide"}.each do |width, size|
       assert_equal [size], blocks(picture("sun.jpg", width:)).pluck(:size), width
     end
@@ -87,7 +88,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
 
   test "what nobody has seen stops, with the name of the text" do
     video = {videoData: {video: {src: {url: "https://example.com/film"}}}}
-    {node("POLL") => "a POLL", node("BLOCKQUOTE", node("IMAGE")) => "had", paragraph(node("EMOJI")) => "a EMOJI among words", paragraph(words("x", {type: "SPOILER"})) => "words with SPOILER",
+    {node("POLL") => "a POLL", node("BLOCKQUOTE", node("BUTTON")) => "a BUTTON among paragraphs", node("GALLERY", galleryData: {items: [{video: {}}]}) => "a gallery with something that is not a picture", paragraph(node("EMOJI")) => "a EMOJI among words", paragraph(words("x", {type: "SPOILER"})) => "words with SPOILER",
      node("BULLETED_LIST", item(node("BULLETED_LIST"))) => "a BULLETED_LIST in a list", node("VIDEO", **video) => "a video of a site", picture("sun.jpg", paragraph("x")) => "a IMAGE with something inside",
      node("LAYOUT", *Array.new(5) { cell }) => "5 columns", node("LAYOUT", cell(node("LAYOUT", cell, cell)), cell) => "columns inside others"}.each do |node, reason|
       error = assert_raises(Wix::RichContent::Refused, reason) { blocks(node) }
@@ -111,7 +112,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
 
   test "what lost something small is told, once" do
     centred = paragraph("Al mig", align: "CENTER")
-    content = content(centred, paragraph, paragraph(words("aquí", {type: "ANCHOR", anchorData: {anchor: "a"}})), paragraph(words("mapa", link("地図：http:"))))
+    content = content(centred, paragraph, paragraph(words("aquí", {type: "ANCHOR", anchorData: {anchor: "a"}})), paragraph(words("mapa", link("地図：http:"))), paragraph("i"), paragraph(words("mapa", link("地図：http:"))))
 
     assert_equal [[:alignment, "Al mig"], [:anchor, "aquí"], [:link_dropped, "mapa: 地図：http:"]], reasons(content)
   end
