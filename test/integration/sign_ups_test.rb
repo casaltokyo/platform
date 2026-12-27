@@ -875,6 +875,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     first.cancel
     offer = booked.messages.offer.sole
     assert_predicate offer, :current?
+    travel_to(booked.offer_end + 1.second) { assert_not_predicate offer.reload, :current? }
     booked.accept
     assert_predicate offer.reload, :current?
     travel_to booked.offer_end + 1.second
