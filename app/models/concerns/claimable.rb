@@ -58,10 +58,10 @@ module Claimable
   # One UPDATE that repeats the conditions, so of two workers that read the same row one gets it.
   def claim
     now = Time.current
-    taken = self.class.unfinished.where(id:).update_all(["state = 'in_progress', claimed_at = ?, attempts = attempts + 1, updated_at = ?", now, now])
+    taken = transaction do
+      self.class.unfinished.where(id:).update_all(["state = 'in_progress', claimed_at = ?, attempts = attempts + 1, updated_at = ?", now, now]).tap { reload }
+    end
     return false unless taken == 1
-
-    reload
     return true if attempts <= ATTEMPTS
 
     give_back ApplicationGateway::Refused.because(:abandoned)
