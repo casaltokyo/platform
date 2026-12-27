@@ -87,6 +87,23 @@ class ExpenseTest < ApplicationSystemTestCase
     assert_equal ["approved", "Forn nou", "Per a la reunió", 80], expense.reload.values_at(:state, :supplier, :note, :tax)
   end
 
+  test "another photo that is read before the page hears of it fills in the form too" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(number: "R-1")
+    expense = nil
+    perform_enqueued_jobs { expense = sent(receipt(600, 400)) }
+    page.current_window.resize_to 1280, 900
+    visit edit_gestio_expense_path(expense)
+    assert_field "Número del rebut", with: "R-1"
+
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(number: "R-2")
+    perform_enqueued_jobs do
+      attach_file "Canvia el rebut", draw(500, 400), make_visible: true
+      assert_text "S'ha canviat el rebut."
+    end
+    assert_field "Número del rebut", with: "R-2"
+    assert_field "Número fiscal del proveïdor", with: "T1234567890123"
+  end
+
   test "another photo never leaves an amount that somebody wrote without its currency" do
     Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "USD", total: 12.5)
     page.current_window.resize_to 1280, 900
