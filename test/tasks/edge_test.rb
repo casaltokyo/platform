@@ -20,11 +20,12 @@ class EdgeTaskTest < ActiveSupport::TestCase
     assert_requested :patch, "#{ZONE}/settings/browser_cache_ttl", body: {value: 0}
     assert_requested :put, "#{ZONE}/bot_management", body: {fight_mode: false}
     assert_requested(:put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint") do |request|
-      store, never = JSON.parse(request.body).fetch("rules")
+      store, *never = JSON.parse(request.body).fetch("rules")
       assert_equal "(http.host in {\"#{HOST}\"})", store["expression"]
       assert_equal "bypass_by_default", store.dig("action_parameters", "edge_ttl", "mode")
-      assert_includes never["expression"], "/gestio"
-      assert_equal false, never.dig("action_parameters", "cache")
+      assert_equal [false, false], never.map { it.dig("action_parameters", "cache") }
+      assert_equal "(http.host in {\"#{HOST}\"} and any(http.request.headers[\"turbo-frame\"][*] ne \"\"))", never.first["expression"]
+      assert_includes never.last["expression"], "/gestio"
     end
   end
 
