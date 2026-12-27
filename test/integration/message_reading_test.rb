@@ -32,12 +32,23 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /encara hi ha \[data\]/
     assert_equal ["Hola! Comencen [data].", reading], [css_select("textarea").text.strip, css_select("input[name=reading]").first["value"]]
     assert_empty Message.answer
+    assert_equal ["［料金］", nil], ["【日時】9月［料金］", "【日時】9月"].map { |draft| Message::Reading.new(Proposal.new(answer: READING.merge(draft:))).gap_in(draft) }
 
     post gestio_conversation_answer_path(conversation), params: {seen: conversation.mark, reading:, message: {body: "Comencen al setembre."}}
     assert_equal ["accepted", @anna], Proposal.sole.then { [it.decision, it.decided_by] }
     follow_redirect!
     assert_select "#reading *", 0
     assert_empty css_select("textarea").text.strip
+  end
+
+  test "a gap of the draft is found also when a newer message came meanwhile" do
+    answers READING
+    arrive id: "a@mail.example.com"
+    reading, conversation = Proposal.sole.id, Conversation.sole
+    arrive only: CarryOutJob, refers_to: "a@mail.example.com", text: "I el preu?"
+    post gestio_conversation_answer_path(conversation), params: {seen: conversation.reload.mark, reading:, message: {body: "Comencen [data]."}}
+    assert_response :unprocessable_content
+    assert_empty Message.answer
   end
 
   test "whoever wants to can write from nothing" do
@@ -52,6 +63,49 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     assert_equal "discarded", Proposal.sole.decision
   end
 
+  test "several are closed in one press" do
+    answers READING.merge(needs_answer: false)
+    3.times { arrive from: "Botiga <botiga#{it}@example.com>" }
+    get gestio_conversations_path
+    form = css_select("#needless form").first
+    post form["action"], params: URI.encode_www_form(form.css("input[name]").map { [it["name"], it["value"]] })
+    assert_equal ["no_answer"] * 3, Conversation.pluck(:state)
+  end
+
+  test "somebody else who writes in a conversation that needed no answer takes it out from there" do
+    answers READING.merge(needs_answer: false)
+    arrive id: "a@mail.example.com"
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+    arrive from: "Pol <pol@example.com>", refers_to: "a@mail.example.com", text: "Hi ha hagut un accident."
+    get gestio_conversations_path
+    assert_select "#needless", 0
+    assert_select "#unassigned li", 1
+
+    arrive only: CarryOutJob, from: "Nora <nora@example.com>", id: "b@mail.example.com"
+    arrive only: CarryOutJob, from: "Pol <pol@example.com>", refers_to: "b@mail.example.com"
+    perform_enqueued_jobs
+    assert_equal 1, Proposal.to_decide.count
+    get gestio_conversations_path
+    assert_select "#needless", 0
+  end
+
+  test "one who asks for the answer at another address is read too" do
+    questions = []
+    answers ->(fields) { READING.tap { questions << fields["thread"].last["text"] } }
+    arrive id: "a@mail.example.com", reply_to: "escola@example.com", text: "Podem venir?"
+    assert_equal ["Podem venir?"], questions
+    arrive from: "Escola <escola@example.com>", refers_to: "a@mail.example.com", text: "Som trenta."
+    assert_equal ["Podem venir?"], questions
+    assert_nil Conversation.sole.reading
+  end
+
+  test "nothing is asked without the key, nor of a message without words" do
+    arrive text: "", files: [["a.pdf", "application/pdf", "%PDF"]]
+    on_the_server { conversation }
+    assert_equal [2, 0], [Message.count, Proposal.count]
+  end
+
   test "a daily report is set apart, and is closed with the others in one press" do
     answers READING.merge(topic: "report", needs_answer: false, summary: "Vendes d'ahir.", draft: nil)
     arrive from: "Square <reports@example.com>", subject: "Daily sales"
@@ -61,11 +115,10 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     assert_select "#unassigned li", 0
     assert_equal %w[waiting waiting], Conversation.pluck(:state)
 
-    fields = css_select("#needless form input").to_h { [it["name"], it["value"]] }.except("authenticity_token", "_method", nil)
-    shown = css_select("#needless form input[name$='[id]']").pluck("value").zip(css_select("#needless form input[name$='[seen]']").pluck("value"))
-    assert_equal 2, shown.size, fields
+    form = css_select("#needless form").first
     arrive from: "Botiga <botiga@example.com>", refers_to: Message.last.mail_id, text: "Hola?"
-    post gestio_conversations_clearance_path, params: {conversations: shown.map { |id, seen| {id:, seen:} }}
+    # As the browser sends it: the names and their order are those of the page.
+    post form["action"], params: URI.encode_www_form(form.css("input[name]").map { [it["name"], it["value"]] })
     follow_redirect!
     assert_select "[role=status]", "S'ha tancat 1 conversa."
     assert_equal %w[no_answer waiting], Conversation.order(:id).pluck(:state)
@@ -80,9 +133,12 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
 
   test "what is urgent comes first" do
     answers ->(fields) { READING.merge(urgent: fields["thread"].last["text"].include?("porta")) }
-    arrive text: "Quan comencen?"
+    30.times { conversation "Quan comencen? #{it}" }
+    perform_enqueued_jobs
     arrive text: "Soc a la porta i no obre ningú."
+    order = Conversation.waiting.ids
     get gestio_conversations_path
+    assert_equal [order.last, *order[..-2]].map { gestio_conversation_path(it) }, css_select("#unassigned li a").pluck("href")
     assert_select "#unassigned li:first-child", /Urgent/
     assert_select "#unassigned li", text: /Urgent/, count: 1
   end
@@ -123,14 +179,14 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft with an address that is not ours is not shown" do
-    ["Mira https://evil.example.com/a", "Escriu a mallory@example.com", "Mira #{Addressed.site.chomp("/")}.evil.example"].each do |draft|
+    ["Mira https://evil.example.com/a", "Escriu a mallory@example.com", "Entra a evil.example.com/pagament", "Escriu a a@évil.example.com", "Mira #{Addressed.site},https://evil.example.com", "Escriu a #{InboundMail::OURS}.jp", "Mira #{Addressed.site.chomp("/")}.evil.example"].each do |draft|
       answers READING.merge(draft:)
       arrive
       get gestio_conversation_path(Conversation.last)
       assert_empty css_select("textarea").text.strip, draft
       assert_select "#reading", /Vol saber/
     end
-    answers READING.merge(draft: "Escriu a info@casal.tokyo o mira #{Addressed.site}activitats.")
+    answers READING.merge(draft: "Escriu a info@casal.tokyo. O mira #{Addressed.site}ja/activitats, a les 10.30 h.")
     arrive
     get gestio_conversation_path(Conversation.last)
     assert_match "info@casal.tokyo", css_select("textarea").text

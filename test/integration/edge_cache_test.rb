@@ -33,6 +33,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "new_gestio_contact_merge" => {contact_id: CONTACT},
     "new_gestio_family_child" => {family_id: FAMILY},
     "gestio_conversation" => {id: ActiveRecord::FixtureSet.identify(:question, :string)},
+    "gestio_conversation_reading" => {conversation_id: ActiveRecord::FixtureSet.identify(:question, :string)},
     "gestio_imported_record" => {id: ActiveRecord::FixtureSet.identify(:notice, :string)},
     "gestio_expense_reading" => {expense_id: ActiveRecord::FixtureSet.identify(:cups, :string)},
     "gestio_photo_choice" => {id: ALBUM},

@@ -1,8 +1,8 @@
 # Closes at once those that need no answer, as the list showed them.
 class Gestio::Conversations::ClearancesController < Gestio::BaseController
   def create
-    closed = params.expect(conversations: [[:id, :seen]]).count do |shown|
-      Conversation.find_by(id: shown[:id])&.settle "no_answer", by: Current.member, seen: shown[:seen]
+    closed = params.expect(seen: {}).to_h.count do |id, seen|
+      Conversation.find_by(id:)&.settle("no_answer", by: Current.member, seen:)
     rescue Conversation::Conflict
       # Somebody wrote or answered meanwhile, so it stays in the list.
     end

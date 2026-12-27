@@ -82,10 +82,10 @@ class Conversation < ApplicationRecord
   def receive(text, waits: true, email_address: nil, name: nil, **)
     author = {email_address:, name:} if email_address && email_address != self.email_address
     with_lock do
-      messages.create!(kind: "received", body: text, **author.to_h, **)
+      message = messages.create!(kind: "received", body: text, **author.to_h, **)
       wait if waits && !(waiting? && late_from)
       update! last_message_at: Time.current
-      ask_assistant if waits && author.nil?
+      ask_assistant_about message if waits
     end
   end
 
@@ -99,9 +99,10 @@ class Conversation < ApplicationRecord
     receive mail.text, waits: !mail.automatic_reply?, files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name
   end
 
-  # What the assistant says of the last message of the person, while they wait.
-  def reading = (last_of_person&.reading if waiting?)
-  def being_read? = waiting? && last_of_person&.being_read?
+  # What the assistant says, while the person waits. Nil when the newest message is one that it did not read, such as
+  # that of somebody else: what it said of an older one would hide it.
+  def reading = (newest_received&.reading if waiting?)
+  def being_read? = waiting? && newest_received&.being_read?
 
   # False when the text is empty or too long. reading is the one whose draft was in the form.
   def answer(text, by:, seen:, reading: nil)
@@ -178,14 +179,14 @@ class Conversation < ApplicationRecord
   # A note among the members changes nothing for the person.
   def last_shared = messages.reject(&:note?).last
 
-  def last_of_person = messages.select { it.received? && it.email_address == person }.last
+  def newest_received = messages.to_a.rfind(&:received?)
 
-  def ask_assistant
+  def ask_assistant_about(message)
     leave_readings by: nil
-    return unless OpenRouterGateway.ready?(part: :inbox) && last_of_person.new_text.present?
+    return unless message.email_address == person && message.new_text.present? && OpenRouterGateway.ready?(part: :inbox)
 
     # Read again: one that has files cannot be locked in the transaction that brings them.
-    Message.find(last_of_person.id).propose :message_reading
+    Message.find(message.id).propose :message_reading
   end
 
   def leave_readings(by:)

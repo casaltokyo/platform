@@ -2,6 +2,9 @@
 class Message::Reading
   TOPICS = %w[activities advertising classes collaboration payment report spread_the_word other]
   LONGEST_SUMMARY = 200
+  GAP = /[\[［][^\[\]［］]+[\]］]/
+  # What a mail program can make a link of, also without http.
+  LINK = %r{://|@|www\.|[[:alnum:]-]\.[[:alpha:]]{2}}i
 
   attr_reader :id
 
@@ -20,13 +23,13 @@ class Message::Reading
   def draft_in_catalan = (@answer["draft_in_catalan"].presence if draft)
 
   # What the draft left for a person to fill in, and is still there.
-  def gap_in(text) = draft.to_s.scan(/\[[^\[\]]+\]/).find { text.include? it }
+  def gap_in(text) = draft.to_s.scan(GAP).find { text.include? it }
 
   private
 
+  # Ours are taken out first, with a letter in their place: what goes on after one of them is not ours.
   def only_our_addresses?
-    @answer.values_at("draft", "draft_in_catalan").compact.all? do |text|
-      text.scan(Assistant::Translation::ADDRESS).all? { it.start_with?(Addressed.site) || it.delete_suffix(".") == InboundMail::OURS }
-    end
+    ours = %r{#{Regexp.escape Addressed.site}[\w/-]*|#{Regexp.escape InboundMail::OURS}}
+    @answer.values_at("draft", "draft_in_catalan").compact.none? { it.gsub(ours, "x").match? LINK }
   end
 end

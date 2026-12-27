@@ -7,10 +7,10 @@ class Assistant::MessageReading < Assistant::Task
   MOST_ACTIVITIES = 20
 
   self.structure = Assistant::Structure.new(
-    topic: {type: "string", enum: Message::Reading::TOPICS, description: "What the last message is about."},
-    needs_answer: {type: "boolean", description: "Whether a person waits for an answer to the last message."},
+    topic: {type: "string", enum: Message::Reading::TOPICS, description: "What the messages are about."},
+    needs_answer: {type: "boolean", description: "Whether a person waits for an answer to anything that they wrote after the last answer."},
     urgent: {type: "boolean", description: "Whether it has to be answered today."},
-    summary: {type: "string", description: "What the last message says or asks, in Catalan, in one line of at most 150 characters."},
+    summary: {type: "string", description: "What the person says or asks, in Catalan, in one line of at most 150 characters."},
     draft: {type: %w[string null], description: "The answer, in the language of the last message. Null when it needs none."},
     draft_in_catalan: {type: %w[string null], description: "The same answer in Catalan. Null when the draft is in Catalan already, or there is none."}
   )
