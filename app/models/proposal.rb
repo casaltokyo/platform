@@ -13,6 +13,8 @@ class Proposal < ApplicationRecord
 
   enum :decision, %w[accepted discarded].index_by(&:itself)
 
+  validates :decided_by, presence: true, if: :accepted?
+
   # Answered, and nobody has said yes or no.
   scope :to_decide, -> { done.where(decision: nil) }
 
@@ -35,10 +37,12 @@ class Proposal < ApplicationRecord
   def task = record_type.constantize.find(record_id).task_for(purpose)
 
   def work
-    return @received = {decision: "discarded", decided_at: Time.current} if superseded?
+    # In one step, or somebody who changes the record and asks again in between gets this one, with the old text.
+    task = transaction do
+      self.task.tap { settle version: it.version, sent: it.sent } unless superseded?
+    end
+    return @received = {decision: "discarded", decided_at: Time.current} unless task
 
-    task = self.task
-    settle version: task.version, sent: task.sent
     answer = task.ask
     @received = {answer: answer.content, model: answer.model, provider: answer.provider}
   end

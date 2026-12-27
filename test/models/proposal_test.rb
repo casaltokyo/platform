@@ -140,6 +140,49 @@ class ProposalTest < ActiveSupport::TestCase
     assert_equal 2, questions.size
   end
 
+  test "one that was asked for again does not answer a third question" do
+    receipt = new_receipt
+    prepare "translation", ->(_) {
+      receipt.update! title: "Segon"
+      receipt.propose(:translation)
+      raise ApplicationGateway::Unavailable, "busy"
+    }
+    first = answered(receipt.propose(:translation))
+    second = receipt.proposals.where.not(id: first.id).sole
+    prepare "translation", ->(fields) { {texts: fields["texts"]} }
+    answered second
+    receipt.update! title: "Tercer"
+
+    assert_predicate first, :pending?
+    assert_not_includes [first, second], receipt.propose(:translation)
+  end
+
+  # Asking again takes the same lock, so nobody can come between the two.
+  test "the record is read and its version kept in one transaction, which ends before the call" do
+    connection = Proposal.connection
+    outside, depths = connection.open_transactions, Hash.new { |hash, key| hash[key] = [] }
+    prepare "translation", ->(fields) { depths[:call] << connection.open_transactions and {texts: fields["texts"]} }
+    proposal = new_receipt.propose(:translation)
+    watch = lambda do |*, payload|
+      depths[:read] << connection.open_transactions if payload[:sql].match?(/SELECT.*sample_receipts/)
+      depths[:kept] << connection.open_transactions if payload[:sql].match?(/UPDATE.*"version"/)
+    end
+    ActiveSupport::Notifications.subscribed(watch, "sql.active_record") { proposal.carry_out }
+
+    assert_equal({read: [outside + 1], kept: [outside + 1], call: [outside]}, depths)
+  end
+
+  test "nobody accepts without a name" do
+    proposal = answered(new_receipt.propose(:receipt_reading))
+    assert_raises(ActiveRecord::RecordInvalid) { proposal.accept by: nil }
+    assert_equal [proposal], Proposal.to_decide
+  end
+
+  test "a text that is empty stays empty in the translation" do
+    prepare "translation", {texts: [{name: "title", text: "訳"}, {name: "body", text: ""}]}
+    ["", nil].each { |body| assert_predicate answered(new_receipt(body:).propose(:translation)), :done? }
+  end
+
   test "a record that somebody deleted meanwhile cannot be asked about" do
     receipt = new_receipt
     Receipt.find(receipt.id).destroy!
@@ -332,6 +375,8 @@ class ProposalTest < ActiveSupport::TestCase
 
   test "while one is being answered the others wait, and one that was lost is found" do
     first, second = new_receipt.propose(:translation), new_receipt.propose(:translation)
+    jobs = [first, second].map { ProposalJob.new it }
+    assert_equal [1, 1], [jobs.first.concurrency_limit, jobs.map(&:concurrency_key).uniq.size]
     clear_enqueued_jobs
     first.claim
     assert_no_enqueued_jobs { Proposal.carry_out_unfinished }

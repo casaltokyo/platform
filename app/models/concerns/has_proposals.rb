@@ -24,7 +24,10 @@ module HasProposals
   def propose(purpose)
     with_lock do
       task_for purpose
-      proposals.where(purpose:, state: %w[pending in_progress]).find { it.pending? || !it.outdated? } || proposals.create!(purpose:)
+      latest = proposals.where(purpose:).order(:id).last
+      next latest if latest&.pending? || (latest&.in_progress? && !latest.outdated?)
+
+      proposals.create!(purpose:)
     end
   end
 
