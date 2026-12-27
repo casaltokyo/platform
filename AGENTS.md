@@ -12,7 +12,7 @@ This repository becomes public with its whole history. Write every file, commit 
 
 Test data uses invented people at `example.com`. `bin/privacy_check` refuses most mistakes, but not all of them. When it refuses something, take it out. Never use `--no-verify`. When CI refuses the text of a pull request, correct it, then close and reopen the pull request: a run that is repeated reads the old text. An address or number that is public on purpose goes in `config/privacy_allowlist.yml`.
 
-**Do not decrypt the credentials, a reviewer neither.** What a command prints goes to the service that runs the assistant, and a key that was printed has to be replaced. `bin/service_key` says which keys are there and which are missing. To see whether one works, call its gateway.
+**Do not decrypt the credentials, a reviewer neither**, nor print `config/master.key` or an environment variable that holds a secret. What a command prints goes to the service that runs the assistant, and a key that was printed has to be replaced. `bin/service_key` says which keys are there and which are missing. To see whether one works, call its gateway.
 
 | When | What is checked |
 |---|---|
@@ -20,8 +20,6 @@ Test data uses invented people at `example.com`. `bin/privacy_check` refuses mos
 | Before a push | The messages and files of the commits that leave, and the templates of `app`. A push to `main` is refused |
 | Before you create or edit a pull request or a comment | You run it: `printf '%s\n\n%s\n' "$title" "$body" \| bin/privacy_check --text` |
 | In CI | Every tracked file, the commits and the text of the pull request, also after an edit, the message of a merge, and the history for secrets |
-
-Never decrypt `config/credentials.yml.enc`, and never print `config/master.key` or an environment variable that holds a secret, not even to check it. This holds for a review too: what a command prints reaches the service of the model that runs it. `bin/service_key` says which keys exist, without their values.
 
 The private list of names is a file outside the repository, one name per line. Its path is in `CASAL_PRIVATE_NAMES`, or in git config: `git config casal.privateNames <path>`. In CI it is the secret `PRIVATE_NAMES`. Without it, the check says that the names were not checked: a maintainer then runs `bin/privacy_check`, `bin/privacy_check --commits origin/main..HEAD` and the check of the pull request's text before merging.
 
