@@ -21,6 +21,8 @@ Test data uses invented people at `example.com`. `bin/privacy_check` refuses mos
 | Before you create or edit a pull request or a comment | You run it: `printf '%s\n\n%s\n' "$title" "$body" \| bin/privacy_check --text` |
 | In CI | Every tracked file, the commits and the text of the pull request, also after an edit, the message of a merge, and the history for secrets |
 
+Never decrypt `config/credentials.yml.enc`, and never print `config/master.key` or an environment variable that holds a secret, not even to check it. This holds for a review too: what a command prints reaches the service of the model that runs it. `bin/service_key` says which keys exist, without their values.
+
 The private list of names is a file outside the repository, one name per line. Its path is in `CASAL_PRIVATE_NAMES`, or in git config: `git config casal.privateNames <path>`. In CI it is the secret `PRIVATE_NAMES`. Without it, the check says that the names were not checked: a maintainer then runs `bin/privacy_check`, `bin/privacy_check --commits origin/main..HEAD` and the check of the pull request's text before merging.
 
 ## Commands
