@@ -56,10 +56,11 @@ module Editioned
     end
   end
 
-  # A draft with the whole translation of a text, and up to date with it.
+  # A draft with the whole translation of a text, and up to date with it. When it says what is live already
+  # there is no draft, and somebody still has to confirm that the live one is up to date.
   def save_translation(language, from:, seen:, by:, **content)
     transaction do
-      save_draft(language, seen:, by:, **content).tap { it.update! source: from, source_version: from.version }
+      save_draft(language, seen:, by:, **content).tap { it.update! source: from, source_version: from.version if it.draft? }
     end
   end
 

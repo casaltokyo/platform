@@ -39,11 +39,13 @@ class TranslationRequest < ApplicationRecord
     elsif proposal.failed?
       ("failed" if incident)
     elsif proposal.accepted?
-      ("in_draft" if owner.draft_edition(language)&.mark == seen)
+      stage_of_accepted(proposal)
     elsif proposal.discarded?
       nil
     else
-      proposal.outdated? ? "outdated" : "waiting"
+      return "outdated" if proposal.outdated?
+
+      (owner.newest_edition(language)&.mark.to_s == seen.to_s) ? "not_written" : "waiting"
     end
   end
 
@@ -52,16 +54,20 @@ class TranslationRequest < ApplicationRecord
   def latest = proposals.max_by(&:id)
   def incident = latest&.incidents&.unsolved&.first
 
-  # Somebody who wrote there meanwhile is not overwritten: the answer waits for a member.
+  # Somebody who wrote there meanwhile is not overwritten: the answer waits for a member. One that was
+  # asked for again gives way to the next.
   def proposal_answered(proposal)
-    put_in_draft proposal, seen: reload.seen, by: asked_by
+    return proposal.discard(by: asked_by) unless proposal == reload.latest
+
+    put_in_draft proposal, seen:, by: asked_by
   rescue Edition::Conflict
   end
 
   # False when the source is another by now, or somebody has decided. Raises Edition::Conflict when the
   # text in this language is not the one that was seen.
   def put_in_draft(proposal, seen:, by:)
-    with_lock do
+    transaction(requires_new: true) do
+      lock!
       next false unless proposal.accept(by:)
 
       from = source
@@ -72,6 +78,17 @@ class TranslationRequest < ApplicationRecord
   end
 
   private
+
+  def stage_of_accepted(proposal)
+    newest = owner.newest_edition(language)
+    if newest&.mark != seen
+      nil
+    elsif newest.draft?
+      "in_draft"
+    elsif newest.outdated? && !proposal.outdated?
+      "same_as_live"
+    end
+  end
 
   def give_up_earlier(member)
     proposals.to_decide.each { it.discard by: member }

@@ -28,7 +28,7 @@ class EditorTest < ApplicationSystemTestCase
     click_on "Publica"
     assert_text "Publicat. A la web es veurà d'aquí a uns segons."
 
-    click_on "Japonès"
+    click_link "Japonès"
     assert_text "Aquí hi ha una còpia del text en Català"
     assert_editor "Portem castanyes."
     fill_in "Títol", with: "秋祭り"
@@ -78,7 +78,7 @@ class EditorTest < ApplicationSystemTestCase
   test "going back is left to the browser, which warns, and what was just written is saved" do
     visit gestio_post_text_path(@post, "ja")
     execute_script "window.opened = 'ja'"
-    click_on "Català"
+    click_link "Català"
     assert_field "Títol", with: "Calçotada"
     assert_nil evaluate_script("window.opened")
     fill_in "Títol", with: "Calçotada nova"

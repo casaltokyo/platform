@@ -51,11 +51,13 @@ class Assistant::Translation < Assistant::Task
     :ai_other_links unless pairs.all? { |source, translation| links(source) == links(translation) && addresses(source) == addresses(translation) }
   end
 
-  def read(html) = Nokogiri::HTML5.fragment(html.to_s)
+  # What is left once it is cleaned, as in the draft. An address at the end of a paragraph does not run
+  # into the next one.
+  def read(html) = Nokogiri::HTML5.fragment(Block::Text.as_written(html).gsub(Block::Text::BLOCK_TAGS) { " #{it}" })
 
   # In any order, because the order of the words changes with the language.
   def links(text) = text.css("[href]").map { it["href"].strip }.sort
 
   # Those that a visitor reads. One can be said once where it was said twice.
-  def addresses(text) = text.text.scan(ADDRESS).map { it.sub(/[.,:;!?)]+\z/, "") }.uniq.sort
+  def addresses(text) = text.text.scan(ADDRESS).map { it.sub(/[.,:;!?()]+\z/, "") }.uniq.sort
 end

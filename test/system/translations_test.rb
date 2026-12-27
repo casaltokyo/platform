@@ -66,6 +66,22 @@ class TranslationsTest < ApplicationSystemTestCase
     end
   end
 
+  test "a translation that nobody wants is discarded, and what was written stays" do
+    open_editor
+    ask
+    assert_text "L'assistent està fent la traducció"
+    within_language("Japonès") do
+      fill_in "Títol", with: "人が書いた"
+      assert_text "Esborrany desat"
+    end
+    work
+    click_on "Descarta la traducció"
+
+    assert_no_button "Descarta la traducció"
+    within_language("Japonès") { assert_field "Títol", with: "人が書いた" }
+    assert_predicate Proposal.sole, :discarded?
+  end
+
   private
 
   def open_editor

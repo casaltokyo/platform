@@ -158,7 +158,8 @@ class TranslationRequestTest < ActiveSupport::TestCase
     html = %(<p>Mira <a href="/qui-som">qui som</a>, <a href="https://example.com/a">això</a> o https://example.com/b. Escriu a hola@example.com.</p>)
     write_catalan "Títol", [{kind: "text", body: html}]
     good = %(<p><a href="https://example.com/a">これ</a>か<a href="/qui-som">団体</a>、https://example.com/bをご覧ください。hola@example.comまで。</p>)
-    [good.sub("/qui-som", "/altra"), good.sub("com/a", "org/a"), good.sub(%(<a href="/qui-som">団体</a>), "団体"), good.sub("hola@", "adeu@"), good.sub("com/b", "com/c"), good.sub("</p>", %( <a href="https://example.org">x</a></p>))].each do |bad|
+    [good.sub("/qui-som", "/altra"), good.sub("com/a", "org/a"), good.sub(%(<a href="/qui-som">団体</a>), "団体"), good.sub("hola@", "adeu@"), good.sub("com/b", "com/c"), good.sub("</p>", %( <a href="https://example.org">x</a></p>)),
+      good.sub(%(<a href="/qui-som">団体</a>), %(団体<noscript><a href="/qui-som">団体</a></noscript>))].each do |bad|
       answers { |text| (text["name"] == "title") ? "訳" : bad }
       assert_equal "failed", answered(ask).state, bad
       assert_match(/algun enllaç/, request.incident.reason)
@@ -168,6 +169,23 @@ class TranslationRequestTest < ActiveSupport::TestCase
     answers { |text| (text["name"] == "title") ? "訳" : good }
     answered ask
     assert_equal good, fresh.draft_edition("ja").blocks.sole.body.body.to_html
+  end
+
+  test "what the cleaning would take away does not count as an answer" do
+    answers { |text| (text["name"] == "title") ? "訳" : "<script>訳</script>" }
+    assert_equal "failed", answered(ask).state
+    assert_nil fresh.draft_edition("ja")
+  end
+
+  test "an address beside another paragraph, a bracket or a second mention is still the same one" do
+    write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com (Tòquio) i www.example.com</p><p>Escriu a hola@example.com</p><p>Vine. O escriu a hola@example.com</p>"}]
+    good = "<p>https://example.com(東京)とwww.example.com</p><p>hola@example.com</p><p>Kite</p>"
+    answers { |text| (text["name"] == "title") ? "訳" : good.sub("www.example.com", "www.example.org") }
+    assert_equal "failed", answered(ask).state
+
+    answers { |text| (text["name"] == "title") ? "訳" : good }
+    answered ask
+    assert_equal "in_draft", request.stage
   end
 
   test "what comes back is cleaned like what a member writes" do
@@ -217,8 +235,50 @@ class TranslationRequestTest < ActiveSupport::TestCase
     broken = ->(*, payload) { raise "broken" if payload[:sql].start_with?("INSERT INTO \"editions\"") }
     assert_error_reported { ActiveSupport::Notifications.subscribed(broken, "sql.active_record") { answered proposal } }
 
-    assert_equal ["done", nil, "waiting"], [proposal.reload.state, proposal.decision, request.stage]
+    assert_equal ["done", nil, "not_written"], [proposal.reload.state, proposal.decision, request.stage]
     assert_equal 1, Fake::OpenRouterGateway.sent.size
+
+    assert request.put_in_draft(proposal, seen: fresh.newest_edition("ja").mark, by: @anna)
+    assert_equal "in_draft", request.stage
+  end
+
+  test "one that was asked for again does not write, even when the source is again what it was" do
+    first = ask
+    Fake::OpenRouterGateway.answers["translation"] = ->(fields) {
+      save "ca", "Un altre", []
+      ask if Proposal.count == 1
+      fresh.discard_draft "ca", seen: fresh.draft_edition("ca").mark
+      {texts: fields["texts"].map { it.merge("text" => "訳") }}
+    }
+    assert_predicate answered(first), :discarded?
+    assert_nil fresh.draft_edition("ja")
+    assert_equal "working", request.stage
+  end
+
+  test "an answer that says what is live already makes no draft, and a member says whether it is up to date" do
+    answered ask
+    fresh.draft_edition("ja").publish(by: @anna)
+    blocks = [{kind: "text", body: fresh.live_edition("ca").blocks.first.body.body.to_html}]
+    save "ca", "Un altre", blocks
+    live = fresh.live_edition("ja")
+    Fake::OpenRouterGateway.answers["translation"] = {texts: live.texts.map { |name, text| {name:, text:} }}
+    answered ask
+
+    assert_nil fresh.draft_edition("ja")
+    assert_predicate fresh.live_edition("ja"), :outdated?
+    assert_equal "same_as_live", request.stage
+    assert fresh.confirm_translation("ja", seen: live.mark, source: fresh.draft_edition("ca").reading)
+    assert_nil request.stage
+  end
+
+  test "a worker that dies before the draft is written leaves work for the next one" do
+    proposal = ask
+    dies = ->(*, payload) { raise SignalException, "TERM" if payload[:sql].start_with?("INSERT INTO \"editions\"") }
+    assert_raises(SignalException) { ActiveSupport::Notifications.subscribed(dies, "sql.active_record") { answered proposal } }
+    assert_equal ["in_progress", "working"], [proposal.reload.state, request.stage]
+
+    travel(11.minutes) { answered proposal }
+    assert_equal "in_draft", request.stage
   end
 
   test "deleting the record deletes what was asked and answered" do

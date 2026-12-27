@@ -30,9 +30,12 @@ class Proposal < ApplicationRecord
   def discard(by:) = decide("discarded", by) { true }
 
   def finish!(**)
-    super(**@received)
-    # The row is done, so an error here would be taken for a lost claim and nobody would hear of it.
-    Rails.error.handle { record.proposal_answered self } unless decision
+    # In one step, or a worker that dies in between leaves an answer that nobody made use of.
+    transaction do
+      super(**@received)
+      # An error here must not pay for another answer.
+      Rails.error.handle { transaction(requires_new: true) { record.proposal_answered self } } unless decision
+    end
   end
 
   private

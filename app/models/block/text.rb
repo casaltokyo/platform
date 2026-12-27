@@ -4,16 +4,14 @@ class Block::Text < Block
 
   self.worded = %i[body]
 
+  # Clean, and with its links as they are: SafeText leaves them alone in the main language.
+  def self.as_written(html) = SafeText.clean(html, locale: I18n.default_locale).to_str
+
   def html = SafeText.clean(body.body&.to_html)
   # On one line. Two paragraphs do not become one word.
   def words = Nokogiri::HTML5.fragment(html.gsub(BLOCK_TAGS) { " #{it}" }).text.squish
   def copy_to(edition, **) = super.tap { it.body = body.body&.to_html }
-  def texts = words.empty? ? {} : {body: as_written(body.body.to_html)}
-  def with_words(words) = {**super, body: body.body&.to_html, **words.transform_values { as_written it }}
+  def texts = words.empty? ? {} : {body: self.class.as_written(body.body.to_html)}
+  def with_words(words) = {**super, body: body.body&.to_html, **words.transform_values { self.class.as_written it }}
   def nothing_to_show? = body.blank? && !body.body&.to_html.to_s.match?(/<(hr|table)\b/)
-
-  private
-
-  # Clean, and with its links as they are: SafeText leaves them alone in the main language.
-  def as_written(html) = SafeText.clean(html, locale: I18n.default_locale).to_str
 end
