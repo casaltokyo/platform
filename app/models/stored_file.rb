@@ -31,8 +31,12 @@ class StoredFile < ApplicationRecord
     # For a server that lost its disk, once the database is back. Gives how many files came from R2, and
     # those that R2 does not have whole either.
     def bring_back
-      back, lost = ActiveStorage::Blob.find_each.reject { on_disk? it }.partition { fetch it }
-      [back.size, lost]
+      back, lost = 0, []
+      ActiveStorage::Blob.find_each do |blob|
+        next if on_disk?(blob)
+        fetch(blob) ? back += 1 : lost << blob
+      end
+      [back, lost]
     end
 
     # As with one_at_a_time, for the copies and for the removals.
@@ -54,6 +58,8 @@ class StoredFile < ApplicationRecord
       File.open(arriving, "wb") { |file| R2Gateway.current(part: nil).fetch blob.key, file }
       return false unless intact?(arriving, blob)
 
+      # Cloudflare can have the damaged one.
+      EdgePurge.ask [edge_tag_of(blob.key)] if File.exist?(path) && blob.service_name == PUBLIC
       File.rename arriving, path
       # It was looked at while it was missing.
       failed.where(key: blob.key).start_again

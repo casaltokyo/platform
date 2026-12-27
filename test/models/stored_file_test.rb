@@ -77,16 +77,18 @@ class StoredFileTest < ActiveSupport::TestCase
   test "what is missing or damaged on the disk comes back from R2, and nothing else is touched" do
     kept, missing, damaged, lost = perform_enqueued_jobs { Array.new(4) { |number| Sample.create! letter: attachable("letter.pdf", "%PDF-#{number}"), poster: attachable("poster.pdf", "%PDF-#{number}") } }
     paths_of(missing).each { FileUtils.rm_r File.dirname(it) }
-    File.write paths_of(damaged).first, "%PDF"
+    paths_of(damaged).each { File.write it, "%PDF" }
     paths_of(lost).each { File.delete it }
     Fake::R2Gateway.files = r2.except(lost.letter.key).merge(lost.poster.key => "cut")
     before = paths_of(kept).map { File.mtime it }
+    EdgePurge.delete_all
 
     back, not_there = StoredFile.bring_back
 
-    assert_equal [3, [lost.letter.key, lost.poster.key].sort], [back, not_there.map(&:key).sort & [lost.letter.key, lost.poster.key]]
+    assert_equal [4, [lost.letter.key, lost.poster.key].sort], [back, not_there.map(&:key).sort & [lost.letter.key, lost.poster.key]]
     assert_equal ["%PDF-1"] * 2 + ["%PDF-2"] * 2, [missing, damaged].flat_map { paths_of it }.map { File.read it }
     assert_equal before, paths_of(kept).map { File.mtime it }
+    assert_equal [StoredFile.edge_tag_of(damaged.poster.key)], EdgePurge.pluck(:tag)
     assert_equal [false, false], paths_of(lost).map { File.exist?(it) || File.exist?("#{it}.arriving") }
   end
 
