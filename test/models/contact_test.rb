@@ -117,6 +117,13 @@ class ContactTest < ActiveSupport::TestCase
     %w[merce@work.example.com merce@example.com merce.nova@example.com].each { assert Contact.for(it, name: "Mercè").refuses_photos?, it }
   end
 
+  test "a refusal that waits at the new address holds for the one before too" do
+    PhotoRefusal.create! name: "Mercè Prova", email_address: "merce.nova@example.com", source: "photo_page"
+    @merce.update! email_address: "merce.nova@example.com"
+
+    assert Contact.for("merce@example.com", name: "Mercè").refuses_photos?
+  end
+
   test "a refusal kept under an address that the person no longer has is found by the new one" do
     @merce.photo_refusals.create! name: "Mercè Prova", email_address: "before@example.com", source: "message"
     @merce.destroy!

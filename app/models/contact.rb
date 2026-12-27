@@ -108,8 +108,9 @@ class Contact < ApplicationRecord
 
   def keep_address
     left, @_left = @_left, nil
-    let_go_of left if left && left.contact_id == id
     identity.update! contact: self if identity && identity.contact_id != id
+    identities.reset
+    let_go_of left if left && left.contact_id == id
     identities.reset
   end
 
