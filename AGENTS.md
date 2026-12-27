@@ -101,6 +101,16 @@ The private list of names is a file outside the repository, one name per line. I
 - `activity.duplicate(by:, starts_at:)` copies what `Activity::Duplication::COPIED` names. A part adds its association there, and its record defines `copy_to(activity, days:)`.
 - `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February: run `bin/rails holidays:renew` and commit the file.
 
+**Expenses.** An `Expense` is one receipt: a `draft` when its photo arrives, then `sent`, then `approved` or `refused`. Only approved ones count.
+- `submit(seen:, **fields)`, `approve(by:, seen:, **fields)`, `refuse(by:, seen:, reason:)`, `correct(by:, seen:, **fields)` and `replace_receipt(arrival, by:, seen:)` are the only ways to change one, also from another service. `seen` is the `version` that the person had read: another one by now raises `Expense::Conflict`. Each says false when it was not done, so a button that is pressed twice approves once.
+- A change in one of `Expense::APPROVED_FIELDS`, or another receipt, sends an approved expense back to `sent`.
+- `activity_choice` takes the id of an activity, or `running` or `adult_classes`: the date of the receipt then says which grant year's, and creates the year when it is missing. The grant year and line follow from the activity until the treasurer chooses others.
+- `expense.warnings`, or `Expense::Warnings.of(expenses)` for a list, looks for the causes for which the Generalitat refused expenses before. They are worked out each time and stop nobody. What its form cannot hold, such as more charged than the receipt, is refused when it is saved.
+- Sums use `cost_to_activity` and `cost_to_grant`, because an empty field means the whole receipt. `GrantYear#expenses` goes by the year that each one is charged to, and `CasalYear#expenses` by its date.
+- The part `expenses` needs no key. With `openrouter_api_key`, each receipt is read by itself. What was read fills only the empty fields of the form, marked, and is saved when a person sends the form. `expense.reading` is what was read, also before anybody confirmed it. For the treasurer's fields the reading stays undecided until they save.
+- A picture is kept as it came, in `receipt`, and as a JPEG that every browser shows, in `picture`.
+- The parameters `expense`, `receipt` and `reason` never reach the log: give a form about money the same names.
+
 **Languages.** Catalan is at `/...` and Japanese at `/ja/...`, and only the address decides. `LanguageOfAddress` is the one place of this rule: `Public::BaseController`, `Open::BaseController` and `ApplicationMailer` take it from there. The routes of visitors sit in `scope "(:locale)", locale: /ja/`, and links stay in the language of the page. A mail is in the language of the page that asked for it. The workspace has no language: from a page or a mail for visitors, give its addresses `locale: nil`. `this_page_in(:ja)` gives the address of the same page.
 
 **Outside services.** `class StripeGateway < ApplicationGateway` lists its `keys`, which are names in the encrypted credentials. `StripeGateway.current(part: :card_payments)` gives the object to call. `part: nil` is for what belongs to no part, such as the mail for signing in.
@@ -216,6 +226,6 @@ website:
   posts: gestio_posts_path
 ```
 
-The groups, in order, are `WorkspaceMenu::GROUPS`: `activities`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
+The groups, in order, are `WorkspaceMenu::GROUPS`: `activities`, `money`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
 
 After a rebase, regenerate `db/schema.rb` with `bin/rails db:migrate` instead of merging it by hand.
