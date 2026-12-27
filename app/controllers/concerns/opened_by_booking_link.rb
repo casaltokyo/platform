@@ -1,4 +1,3 @@
-# For what is done from the page of one booking, whose secret every form sends again.
 module OpenedByBookingLink
   extend ActiveSupport::Concern
 

@@ -1,4 +1,4 @@
-# The column began as "places" for all of them, and with one place, or only products that are sold out, it is not so.
+# The default "places" is wrong for an activity with a single place, or that sells only products that ran out.
 class NoteAvailabilityOfActivities < ActiveRecord::Migration[8.1]
   def up
     Activity.reset_column_information

@@ -128,10 +128,14 @@ class Booking < ApplicationRecord
   def pieces = [*attendees, *products].reject(&:cancelled_at)
   def total = pieces.sum(&:amount)
   def free? = total.zero?
+  def charged? = held? || confirmed?
+
+  # Before the person confirms for the first time. An offer that was accepted is no longer that.
+  def in_the_form? = held? && offer_ends_at.nil?
 
   # Until the places are taken it costs what the activity asks today: nil when it no longer offers all of it.
   def price_now
-    return total if held? || confirmed?
+    return total if charged?
 
     pieces.sum(&:price) if on_offer?
   end
@@ -206,7 +210,7 @@ class Booking < ApplicationRecord
 
   # Whoever leaves the form before the end never got a mail about it.
   def give_up_and_tell(gone, by:)
-    in_the_form = held? && offer_ends_at.nil?
+    in_the_form = in_the_form?
     give_up(gone, by:)
     messages.create! kind: cancelled? ? "cancellation" : "change" unless in_the_form
     true

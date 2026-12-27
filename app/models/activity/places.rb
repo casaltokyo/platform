@@ -42,7 +42,9 @@ module Activity::Places
   def pay_ends_at = pay_until || refund_ends_at
 
   # Whether somebody can finish a sign-up here. What costs money needs a way to pay.
-  def payable? = rates.none? { it.price.positive? } || pay_later.any?
+  def payable? = !priced? || pay_later.any?
+
+  def priced? = rates.any? { it.price.positive? }
 
   def price_of(band) = rates.any? ? rates.find { it.category == band }.price : 0
 

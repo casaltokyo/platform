@@ -14,9 +14,9 @@
         </p>
       <% end %>
       <% if @booking.way_to_pay == "transfer" %>
-        <%= LegalText.words_of("bank_account", language: I18n.locale.to_s) %>
+        <%= LegalText.words_of("bank_account") %>
       <% end %>
-      <%= LegalText.words_of("contact_phone", language: I18n.locale.to_s) %>
+      <%= LegalText.words_of("contact_phone") %>
     <% end %>
     <p style="margin:24px 0">
       <%= link_to t(action_name, scope: "booking_mailer.buttons"), booking_url(secret: @booking.secret), style: "display:inline-block;padding:12px 24px;border-radius:4px;background:#002E5D;color:#FFFFFF;font-weight:bold;text-decoration:none" %>

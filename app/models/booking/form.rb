@@ -6,7 +6,6 @@ module Booking::Form
   MOST_OF_ONE = 10
 
   included do
-    # What the person was asked to accept, and what the box sent.
     attr_writer :questions
     attr_accessor :consent
 
@@ -23,10 +22,8 @@ module Booking::Form
       end
     end
 
-    # Whether the form can be shown for an activity, and finished.
     def open_for?(activity, language: I18n.locale)
-      priced = activity.rates.any? { it.price.positive? }
-      activity.sign_up_state == :open && activity.payable? && sentences(priced:).all? { Consent.published?(it, language:) }
+      activity.sign_up_state == :open && activity.payable? && sentences(priced: activity.priced?).all? { Consent.published?(it, language:) }
     end
 
     # The law asks for a confirmation on paper of what is paid in advance, unless the person agrees to a mail.
@@ -39,10 +36,8 @@ module Booking::Form
 
   def questions = @questions || []
 
-  # How many of each, as asked_for takes them.
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
-  # Whether there is room now for all of it.
   def fits? = Activity::Capacity.of(activity, without: begun_before).fits?(self)
 
   def repeat_answers(other)
