@@ -16,7 +16,6 @@ export default class extends Controller {
     this.windowTarget.close()
   }
 
-  // Another album arrives, or a photo that was just uploaded from here.
   optionTargetConnected (option) {
     if (option.hasAttribute('data-photo-picker-new')) {
       option.removeAttribute('data-photo-picker-new')
@@ -26,9 +25,12 @@ export default class extends Controller {
   }
 
   choose ({ target: option }) {
-    if (option.checked) this.#add(option.value)
-    else this.#itemOf(option.value).remove()
-    this.#changed()
+    if (option.checked) {
+      this.#add(option.value)
+    } else {
+      this.#itemOf(option.value).remove()
+      this.#changed()
+    }
   }
 
   remove ({ currentTarget }) {

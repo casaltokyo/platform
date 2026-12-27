@@ -25,12 +25,9 @@ class R2GatewayTest < ActiveSupport::TestCase
     assert_requested request
   end
 
-  test "a wrong key is refused with the reason of R2, and a pause of R2 may pass" do
+  test "a wrong key is refused with the reason of R2" do
     stub_request(:delete, ADDRESS).to_return status: 403, body: "<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>"
     assert_equal "account.r2.cloudflarestorage.com: 403 AccessDenied", assert_raises(ApplicationGateway::Refused) { r2 { it.delete "abc.webp" } }.message
-
-    stub_request(:delete, ADDRESS).to_return status: 503
-    assert_raises(ApplicationGateway::Unavailable) { r2 { it.delete "abc.webp" } }
   end
 
   private

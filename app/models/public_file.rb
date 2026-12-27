@@ -26,7 +26,7 @@ class PublicFile < ApplicationRecord
   def finish!(**)
     transaction do
       super
-      self.class.failed.update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
+      self.class.failed.start_again
       destroy! unless blob
     end
   end

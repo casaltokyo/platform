@@ -24,6 +24,8 @@ class Photo < ApplicationRecord
 
   scope :in_order, -> { order(:id) }
   scope :with_web_versions, -> { includes(web_versions: {file_attachment: :blob}) }
+  # In the workspace a photo without a description is named by its file.
+  scope :for_workspace, -> { with_web_versions.with_attached_original }
 
   # Which photos a member may choose, in every part of the platform. The picker offers these, and
   # chosen reads back these and no others. A rule about who may appear in a picture goes here.
@@ -58,13 +60,16 @@ class Photo < ApplicationRecord
 
   def waiting? = pending? || in_progress?
 
+  # From narrow to wide, without the one for social networks.
+  def page_versions = web_versions.reject(&:social?).sort_by(&:width)
+
   def description(locale = I18n.locale) = {ca: description_ca, ja: description_ja}[locale]
 
   # The address of one size: thumbnail, medium, large, full or social. A small original has only the
   # sizes up to its own, and then the largest of those answers. Nil until the sizes are made.
   def address(size)
     version = web_versions.find { it.name == size.to_s }
-    version ||= web_versions.reject(&:social?).max_by(&:width) unless size.to_sym == :social
+    version ||= page_versions.last unless size.to_sym == :social
     version&.address
   end
 

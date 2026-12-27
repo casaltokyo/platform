@@ -154,6 +154,14 @@ class PhotoTest < ActiveSupport::TestCase
     assert photo.destroy!
   end
 
+  test "a photo that arrived meanwhile does not stop the deletion of its album" do
+    album = albums(:castanyada)
+    assert_empty album.photos.to_a
+    new_photo album: Album.find(album.id)
+
+    assert album.destroy!
+  end
+
   test "a second try starts anew" do
     photo = new_photo draw(900, 600)
     clear_enqueued_jobs

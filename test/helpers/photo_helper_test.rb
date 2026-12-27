@@ -33,12 +33,14 @@ class PhotoHelperTest < ActionView::TestCase
     assert_nil photo_tag(new_photo)
   end
 
-  test "a small photo answers with its largest size, and only a ready one has a social picture" do
+  test "a small photo answers with its largest size, and no other size stands for the social picture" do
     photo = ready_photo(draw(300, 200))
 
     assert_equal photo.address(:thumbnail), photo.address(:full)
     assert_match(/\.jpg\z/, photo.address(:social))
-    assert_nil new_photo.address(:social)
+
+    photo.web_versions.find(&:social?).destroy!
+    assert_nil photo.reload.address(:social)
   end
 
   private

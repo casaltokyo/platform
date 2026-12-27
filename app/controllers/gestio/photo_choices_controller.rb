@@ -1,4 +1,3 @@
-# What the photo picker shows inside its window: the albums, and the photos of one.
 class Gestio::PhotoChoicesController < Gestio::BaseController
   def index
     @albums = Album.listed(Photo.choosable)
@@ -6,6 +5,6 @@ class Gestio::PhotoChoicesController < Gestio::BaseController
 
   def show
     @album = Album.find(params[:id])
-    @photos = @album.photos.choosable.in_order.with_web_versions
+    @photos = @album.photos.choosable.in_order.for_workspace
   end
 end

@@ -76,6 +76,9 @@ class PhotosTest < ActionDispatch::IntegrationTest
 
     post gestio_album_photos_path(@album), params: {pictures: [fixture(with_ending(".gif", "GIF89a"))], list: "photos", choosing: "false"}, headers: STREAM
     assert_select "turbo-stream[action=append][target=photos_refused] li", /JPEG, PNG, WebP o HEIC/
+
+    post gestio_album_photos_path(@album), params: {pictures: [fixture(draw(60, 40))], list: "photos\"><b>", choosing: "false"}, headers: STREAM
+    assert_select "turbo-stream[action=append][target=photosb]"
   end
 
   test "both descriptions are saved, and the album says which photos lack one" do

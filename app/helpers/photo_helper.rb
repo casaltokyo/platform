@@ -5,7 +5,7 @@ module PhotoHelper
   #
   #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 100vw", class: "w-full"
   def photo_tag(photo, sizes: "100vw", eager: false, **)
-    versions = photo.web_versions.reject(&:social?).sort_by(&:width)
+    versions = photo.page_versions
     return if versions.empty?
 
     largest = versions.last
@@ -23,9 +23,8 @@ module PhotoHelper
   def photo_picker(form, attribute, label:, multiple: true)
     name = form.field_name(attribute, multiple:)
     render "gestio/photo_choices/picker", id: form.field_id(attribute), name:, label:, multiple:,
-      photos: Photo.chosen(form.object.public_send(attribute)).with_web_versions
+      photos: Photo.chosen(form.object.public_send(attribute)).for_workspace
   end
 
-  # What a person hears for this photo in the workspace.
   def photo_name(photo) = photo.description_ca || photo.original.filename.to_s
 end

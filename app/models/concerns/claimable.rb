@@ -38,6 +38,8 @@ module Claimable
       abandoned.find_each { it.give_back ApplicationGateway::Refused.because(:abandoned) } unless repeatable
     end
 
+    def start_again = update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
+
     def claim(limit:) = unfinished.order(:due_at).limit(limit).select(&:claim)
   end
 
@@ -100,7 +102,7 @@ module Claimable
 
   # Says whether there was something to start.
   def try_again
-    restarted = self.class.retryable.where(id:).update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current) == 1
+    restarted = self.class.retryable.where(id:).start_again == 1
     reload.carry_out_later if restarted
     restarted
   end
