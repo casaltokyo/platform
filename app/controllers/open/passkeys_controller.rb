@@ -20,7 +20,7 @@ class Open::PasskeysController < Open::BaseController
     if Passkey.add(Current.session, JSON.parse(params.expect(:answer)), params.expect(:challenge_token), user_agent: request.user_agent)
       redirect_to return_to, status: :see_other, notice: t(".added")
     else
-      redirect_to passkey_offer_path(return_to), status: :see_other, alert: t(".refused")
+      redirect_to new_passkey_path(return_to:), status: :see_other, alert: t(".refused")
     end
   end
 
@@ -32,5 +32,5 @@ class Open::PasskeysController < Open::BaseController
   private
 
   # A path and not a whole address: url_from accepts javascript: with our own host, and the page has a link to it.
-  def return_to = url_from(params[:return_to].to_s[%r{\A/.*}]) || account_path
+  def return_to = way_back(params[:return_to].to_s[%r{\A/.*}]) || account_path
 end

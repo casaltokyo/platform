@@ -27,7 +27,14 @@ module Authentication
     workspace = gestio_root_path(locale: nil)
     # Somebody who is not of the board would only find "not found" there.
     destination = nil if !Current.member && destination&.start_with?(workspace)
-    url_from(destination) || (Current.member ? workspace : account_path)
+    way_back(destination) || (Current.member ? workspace : account_path)
+  end
+
+  # The language can have changed since the address was kept. Asked last whether it is ours, because
+  # without its language /ja//example.com is another site.
+  def way_back(path)
+    path = helpers.address_in(I18n.locale, helpers.catalan(path)) unless path.nil? || path.start_with?(gestio_root_path(locale: nil))
+    url_from path
   end
 
   def close_session

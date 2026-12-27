@@ -186,6 +186,25 @@ class AccessTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "whoever changes the language while signing in comes back in the new one" do
+    with_family_page do
+      {"/familia" => "/ja/familia", "/compte/claus/nova" => "/ja/compte/claus/nova", "/gestio/parts" => "/gestio/parts"}.each do |asked, reached|
+        reset!
+        get asked
+        assert_redirected_to "/entra"
+        perform_enqueued_jobs { post "/ja/entra", params: {email: "anna@example.com"} }
+        patch "/ja/entra/codi", params: {code: mail_code}
+        assert_redirected_to reached
+      end
+
+      reset!
+      get "/ja/compte/claus/nova"
+      perform_enqueued_jobs { post "/entra", params: {email: "anna@example.com"} }
+      patch "/entra/codi", params: {code: mail_code, passkeys: "1"}
+      assert_redirected_to "/compte/claus/nova"
+    end
+  end
+
   test "a personal link opens its page, and a cancelled one or another task's does not" do
     link = PersonalLink.create!(task: "teacher_sheet", subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
     other = PersonalLink.create!(task: "photo_uploads", subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
@@ -239,7 +258,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path
 
     enter "carla@example.com", passkeys: "1"
-    assert_redirected_to new_passkey_path
+    assert_redirected_to new_passkey_path(return_to: account_path)
     follow_redirect!
     assert_select "a[href='#{account_path}']", "Ara no"
     get css_select("header a[hreflang=ja]").first["href"]
@@ -258,6 +277,9 @@ class AccessTest < ActionDispatch::IntegrationTest
         assert_equal [account_path], links.pluck(:href)
       end
     end
+
+    get new_passkey_path(return_to: "/ja//evil.example")
+    assert_select "main a[href='#{account_path}']", "Ara no"
   end
 
   test "signing in is possible while every part is off" do
@@ -354,9 +376,12 @@ class AccessTest < ActionDispatch::IntegrationTest
     request = Passkey.request_for(identities(:anna))
     post passkeys_path, params: {answer: PasskeyDevice.new.make(request, user_verified: false).to_json, challenge_token: request.challenge_token}
 
-    assert_redirected_to new_passkey_path
+    assert_redirected_to new_passkey_path(return_to: account_path)
     assert_predicate flash[:alert], :present?
     assert_empty Passkey.all
+
+    post passkeys_path, params: {answer: PasskeyDevice.new.make(request, user_verified: false).to_json, challenge_token: request.challenge_token, return_to: "/gestio/parts"}
+    assert_redirected_to new_passkey_path(return_to: "/gestio/parts")
   end
 
   test "after five wrong codes the right one opens nothing" do

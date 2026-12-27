@@ -31,13 +31,9 @@ class Open::BaseController < ApplicationController
 
       destination = open_session(identity, by: :email)
       offer = params[:passkeys] == "1" && !destination.start_with?(new_passkey_path) && identity.offer_passkey
-      offer ? passkey_offer_path(destination) : destination
+      offer ? new_passkey_path(return_to: destination) : destination
     end
   end
-
-  # Without another destination the offer leads to the account in the language of its page, also when
-  # that changes.
-  def passkey_offer_path(destination) = new_passkey_path(return_to: (destination unless destination == account_path))
 
   def too_many_tries = redirect_to(sign_in_path, status: :see_other, alert: t("open.too_many_tries"))
 end
