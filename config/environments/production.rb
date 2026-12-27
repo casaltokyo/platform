@@ -21,6 +21,8 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = {database: {writing: :queue}}
 
+  config.x.live_services = true
+
   # The addresses the platform answers at, the platform's own first.
   config.hosts = ENV.fetch("APP_HOSTS").split(",")
   config.host_authorization = {exclude: ->(request) { request.path == "/up" }}

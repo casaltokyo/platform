@@ -1,0 +1,6 @@
+# In tests every part is on. A test of a part that is off switches it off.
+<% Part::KEYS.each_key do |name| %>
+<%= name %>:
+  name: <%= name %>
+  switched_on_at: 2027-01-10 09:00:00
+<% end %>

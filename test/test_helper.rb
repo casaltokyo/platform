@@ -3,8 +3,11 @@ require_relative "../config/environment"
 require_relative "fixture_uuids"
 require "rails/test_help"
 require_relative "fixture_files"
+require_relative "support/outside_services"
 
 class ActiveSupport::TestCase
+  include OutsideServices
+
   parallelize workers: :number_of_processors
 
   fixtures FixtureFiles.sets(tables: ActiveRecord::Base.connection.tables)
