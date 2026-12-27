@@ -12,7 +12,7 @@
       <ul class="flex gap-6 font-bold text-quiet uppercase">
         <% SiteMenu::MAIN.each do |entry| %>
           <% if entry.entries.any? %>
-            <li class="relative" data-controller="disclosure" data-action="pointerenter->disclosure#enter pointerleave->disclosure#leave keydown.esc->disclosure#dismiss focusout->disclosure#closeOutside click@window->disclosure#closeOutside turbo:before-cache@document->disclosure#close">
+            <li class="relative" data-controller="disclosure" data-action="pointerenter->disclosure#enter pointerleave->disclosure#leave keydown.esc@window->disclosure#dismiss focusout->disclosure#closeOutside pointerdown@window->disclosure#closeOutside turbo:before-cache@document->disclosure#close">
               <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" class="<%= class_names "peer cursor-pointer py-2 font-bold uppercase hover:text-black", "text-black": open_page?(entry) %>"><%= t entry.name, scope: "public.menu" %></button>
               <ul class="absolute top-full left-1/2 z-10 hidden -translate-x-1/2 bg-white px-3 py-1 text-center whitespace-nowrap normal-case shadow-[0_0_4px_rgb(0_0_0/0.6)] peer-aria-expanded:block">
                 <% entry.entries.each do |page| %>

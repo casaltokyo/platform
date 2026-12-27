@@ -35,6 +35,16 @@ class NavigationTest < ApplicationSystemTestCase
     assert_no_text PATUFETS.last
   end
 
+  test "Escape closes the entries of Patufets that a mouse opened, wherever the keyboard is" do
+    visit root_path
+    find_button("Patufets").hover
+    assert_patufets_open
+    find("body").send_keys :escape
+
+    assert_no_text PATUFETS.last
+    assert_equal "body", page.active_element.tag_name
+  end
+
   test "the keyboard opens and closes the entries of Patufets" do
     visit root_path
     button = find_button("Patufets")
@@ -61,8 +71,12 @@ class NavigationTest < ApplicationSystemTestCase
 
     touch find_button("Patufets")
     assert_patufets_open
-    touch find("h1")
+    # Safari on a phone sends no click from what is not a link or a button.
+    press = page.driver.browser.action(devices: [finger]).move_to(find("h1").native).pointer_down(:left)
+    press.perform
     assert_no_text PATUFETS.last
+    press.clear_all_actions
+    page.driver.browser.action(devices: [finger]).pointer_up(:left).perform
   end
 
   test "on a phone the button opens the same entries and the languages" do

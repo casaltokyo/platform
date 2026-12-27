@@ -31,7 +31,7 @@ export default class extends Controller {
 
     event.preventDefault()
     this.close()
-    this.buttonTarget.focus()
+    if (this.element.contains(document.activeElement)) this.buttonTarget.focus()
   }
 
   // A finger also sends these two, right before its click.
