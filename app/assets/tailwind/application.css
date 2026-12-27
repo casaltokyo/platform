@@ -40,7 +40,8 @@
     outline-offset: 2px;
   }
 
-  footer :focus-visible {
+  footer :focus-visible,
+  :is(.band-burgundy, .band-dark, .band-navy) :focus-visible {
     outline-color: white;
   }
 }
@@ -131,6 +132,10 @@
 
 .band-yellow {
   --band: var(--color-yellow);
+
+  & .rich-text blockquote {
+    border-color: black;
+  }
 }
 
 .band-burgundy,
@@ -245,6 +250,7 @@
 
   th {
     background-color: var(--color-line);
+    color: black;
   }
 }
 

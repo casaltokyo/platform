@@ -5,6 +5,7 @@ class Block::Columns < Block
   one_of :count, COUNTS
 
   def self.holds = LEAVES
+  def self.places = COUNTS.last.to_i
 
   # What is in a column that is not shown any more stays, for whoever wants it back.
   def shown_columns = count.to_i.times.map { shown_inside it }

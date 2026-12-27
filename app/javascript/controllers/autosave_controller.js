@@ -5,8 +5,14 @@ import { Turbo } from '@hotwired/turbo-rails'
 // one may not come after a newer one.
 let last = Promise.resolve()
 
+let hiding
+
+// One for all the requests until then.
 function hidden () {
-  return document.hidden ? null : new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }))
+  if (document.hidden) return null
+
+  hiding ??= new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true })).then(() => { hiding = null })
+  return hiding
 }
 
 // Saves a long form by itself some seconds after a change, one request at a time. A phone closes a tab

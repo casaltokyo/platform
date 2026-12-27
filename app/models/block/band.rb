@@ -7,6 +7,7 @@ class Block::Band < Block
   one_of :colour, COLOURS
 
   def self.holds = KINDS - %w[band]
+  def self.places = 1
 
   def photo_ids = [photo_id].compact
   def held_and_shown = shown_inside.flat_map { [it, *it.held_and_shown] }

@@ -27,6 +27,9 @@ class Block < ApplicationRecord
 
     def holds = []
 
+    # How many lists of them.
+    def places = 0
+
     private
 
     def setting(*names, &tidy)

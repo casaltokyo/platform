@@ -174,8 +174,12 @@ class Edition < ApplicationRecord
       block = block_for(fields)
       raise ArgumentError, "A #{parent.kind} does not hold a #{block.kind}" unless parent.nil? || block.kind.in?(parent.class.holds)
 
+      columns = fields.fetch(:columns, [])
+      # The editor would not show the others, and the next save would delete what is in them.
+      raise ArgumentError, "A #{block.kind} has #{block.class.places} columns" if columns.size > block.class.places
+
       block.assign_attributes(**fields.except(:id, :kind, :columns), parent_id: parent&.id, column:)
-      [block, *fields.fetch(:columns, []).each_with_index.flat_map { |inside, number| place(inside, parent: block, column: number) }]
+      [block, *columns.each_with_index.flat_map { |inside, number| place(inside, parent: block, column: number) }]
     end
   end
 

@@ -29,6 +29,8 @@ class BlockTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { write([{kind: "columns", columns: [[{kind: "band"}]]}]) }
     assert_raises(ArgumentError) { write([{kind: "band", columns: [[{kind: "band"}]]}]) }
     assert_raises(ArgumentError) { write([{kind: "text", body: "", columns: [[@text]]}]) }
+    assert_raises(ArgumentError) { write([{kind: "band", columns: [[@text], [@text]]}]) }
+    assert_raises(ArgumentError) { write([{kind: "columns", count: "4", columns: [[@text]] * 5}]) }
   end
 
   test "each change of a block is a new version, and none is not" do

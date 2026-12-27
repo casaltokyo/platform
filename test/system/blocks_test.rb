@@ -107,18 +107,24 @@ class BlocksTest < ApplicationSystemTestCase
     assert_equal "Calçotada nova", saved.draft_edition("ca").title
   end
 
-  test "links and dates have the colour of the text in a coloured band" do
-    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a></p>'}, {kind: "list", source: "posts", count: "4"}]]
+  test "what is written in a coloured band can be read" do
+    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a></p><table><tbody><tr><th>Hora</th><td>10:00</td></tr></tbody></table>'}, {kind: "list", source: "posts", count: "4"}]]
     draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada",
       blocks: %w[yellow navy].map { {kind: "band", title: "Avís", colour: it, columns: inside} })
     draft.publish(by: nil)
     visit "/blog/calcotada"
 
-    {"yellow" => "rgb(0, 0, 0)", "navy" => "rgb(255, 255, 255)"}.each do |band, colour|
+    colour = ->(element, property = "color") { evaluate_script("getComputedStyle(arguments[0])[arguments[1]]", element, property) }
+    black, white = "rgb(0, 0, 0)", "rgb(255, 255, 255)"
+    {"yellow" => black, "navy" => white}.each do |band, text|
       within(".band-#{band}") do
-        [find_link("Vine"), first("time")].each { assert_equal colour, evaluate_script("getComputedStyle(arguments[0]).color", it) }
+        assert_equal [text, text, black], [find_link("Vine"), first("time"), find("th")].map(&colour)
       end
     end
+
+    first(".band-navy li a").send_keys %i[shift tab]
+    assert_equal "Vine", evaluate_script("document.activeElement.textContent")
+    assert_equal white, colour.call(evaluate_script("document.activeElement"), "outlineColor")
   end
 
   test "both languages are saved before leaving, which happens once" do
