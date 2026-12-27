@@ -41,7 +41,9 @@ module ActivitiesHelper
   def activity_state(activity) = t(state_of(activity), scope: "gestio.activities.states")
 
   def activity_state_explained(activity)
-    state = (activity.cancelled? && !activity.announced_at) ? "cancelled_unannounced" : state_of(activity)
+    state = state_of(activity)
+    state = "cancelled_unannounced" if state == "cancelled" && !activity.announced_at
+    state = "finished_without_details" if state == "save_the_date" && activity.finished?
     t state, scope: "gestio.activities.states_explained"
   end
 

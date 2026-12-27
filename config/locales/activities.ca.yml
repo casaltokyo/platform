@@ -146,6 +146,7 @@ ca:
         cancelled_unannounced: No s'havia anunciat, i a la web no es veu res.
         details: La inscripció s'obre i es tanca sola a les hores que hi ha més avall.
         finished: "Ja no surt a les properes activitats. Escriu al text com va anar i publica el resum."
+        finished_without_details: Ja ha passat i els detalls no s'han publicat. Publica'ls, i després podràs publicar el resum.
         internal: No té pàgina. Només la veu la junta.
         recap: La pàgina explica com va anar.
         save_the_date: A la web es veu el dia, i diu que els detalls vindran més endavant.

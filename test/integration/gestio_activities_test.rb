@@ -90,7 +90,11 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     get gestio_activity_text_path(secret, "ca")
     assert_select "#phase h2", "Provisional"
 
-    secret.update! phase: "details", announced_at: 1.day.ago
+    secret.update! phase: "save_the_date", announced_at: 1.day.ago
+    get gestio_activity_text_path(secret, "ca")
+    assert_select "#phase p", /Ja ha passat i els detalls no s'han publicat/
+
+    secret.update! phase: "details"
     get gestio_activity_text_path(secret, "ca")
     assert_select "#phase h2", "Acabada"
     assert_select "#phase button", "Publica el resum"

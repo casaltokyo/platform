@@ -103,6 +103,21 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal ["details", 45, "Sopar de Nadal"], [activity.reload.phase, activity.places, activity.live_edition("ca").title]
   end
 
+  test "the text asks too before it is published without the settings that were not saved" do
+    activity = activities(:chestnuts)
+    visit gestio_activity_text_path(activity, "ca")
+    fill_in "title-ca", with: "Castanyada amb panellets"
+    within("#settings") { fill_in "Adult", with: "4500" }
+    dismiss_confirm("Hi ha canvis a sota del text") { find("#text-ca").click_on "Publica" }
+    assert_selector "#text-ca [data-autosave-target=answer]", text: "Esborrany desat"
+    assert_field "Adult", with: "4500"
+    assert_equal "Castanyada", activity.reload.live_edition("ca").title
+
+    accept_confirm("Hi ha canvis a sota del text") { find("#text-ca").click_on "Publica" }
+    assert_field "Adult", with: "3000"
+    assert_equal "Castanyada amb panellets", activity.reload.live_edition("ca").title
+  end
+
   test "a phase that does not arrive leaves its button to be pressed again" do
     activity = activities(:dinner)
     visit gestio_activity_text_path(activity, "ca")

@@ -32,7 +32,7 @@
   <div class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center gap-3 border-t border-line bg-white py-3">
     <%= form.submit t("gestio.texts.show.save"), name: nil, class: "button-quiet" %>
     <% if @record.has_page? %>
-      <%= form.submit t("gestio.texts.show.publish"), name: nil, formaction: polymorphic_path([:gestio, @record, :text, :publication], text_language: language), class: "button", data: { turbo_submits_with: t("gestio.texts.show.publishing") } %>
+      <%= form.submit t("gestio.texts.show.publish"), name: nil, formaction: polymorphic_path([:gestio, @record, :text, :publication], text_language: language), class: "button", data: { publishes: true, turbo_submits_with: t("gestio.texts.show.publishing") } %>
     <% end %>
     <div class="min-w-0 grow basis-60 text-sm" aria-live="polite">
       <p data-autosave-target="saving" hidden><%= t "gestio.texts.show.saving" %></p>
