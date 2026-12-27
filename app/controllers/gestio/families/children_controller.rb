@@ -8,17 +8,14 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
 
   def create
     @child = @family.children.new(child_params)
-    save_or_show :new, t(".added")
+    save_or_show :new, @child.save, t(".added")
   end
 
   def edit
   end
 
   def update
-    @child.assign_attributes child_params
-    save_or_show :edit, t(".saved")
-  rescue ActiveRecord::StaleObjectError
-    redirect_to edit_gestio_family_child_path(@family, @child), status: :see_other, alert: t("gestio.contacts.changed_meanwhile")
+    save_or_show :edit, @child.save_settings(child_params, read: params[:settings_read], by: Current.member), t(".saved")
   end
 
   def destroy
@@ -28,10 +25,10 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
 
   private
 
-  def child_params = params.expect(child: %i[allergies birth_date lock_version name photos_allowed])
+  def child_params = params.expect(child: %i[allergies birth_date name photos_allowed])
 
-  def save_or_show(form, notice)
-    return render(form, status: :unprocessable_content) unless @child.save
+  def save_or_show(form, saved, notice)
+    return render(form, status: :unprocessable_content) unless saved
 
     redirect_to gestio_family_path(@family), status: :see_other, notice:
   end

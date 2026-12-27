@@ -4,6 +4,7 @@ class Venue < ApplicationRecord
   include PubliclyShown
 
   shown_as "ve"
+  has_settings :name_ca, :name_ja, :address, :station_ca, :station_ja, :meeting_point_ca, :meeting_point_ja
 
   has_many :activities, dependent: :restrict_with_error
 

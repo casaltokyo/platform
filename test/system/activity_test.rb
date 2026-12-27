@@ -103,6 +103,52 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal ["details", 45, "Sopar de Nadal"], [activity.reload.phase, activity.places, activity.live_edition("ca").title]
   end
 
+  test "settings that somebody else saved meanwhile are shown above the button, and a second click saves on purpose" do
+    activity = activities(:dinner)
+    visit gestio_activity_text_path(activity, "ca")
+    places = find("[name='record[places]']")
+    places.set "45"
+    assert activity.save_settings({places: 30}, read: activity.settings_read, by: members(:bernat))
+
+    within "#settings" do
+      click_on "Desa", exact: true
+      assert_selector "[role=alert]", text: "Bernat Prova ho ha canviat"
+      assert_selector "[role=alert] dl", exact_text: "Places: 30"
+      assert_selector "[role=alert]:focus"
+      assert_field "record[places]", with: "45"
+    end
+    assert_equal 30, activity.reload.places
+    dismiss_confirm("Hi ha canvis a sota del text") { click_on "Publica els detalls" }
+
+    within "#settings" do
+      click_on "Desa", exact: true
+      assert_selector "[role=status]", text: "Desat."
+      assert_no_selector "[role=alert]"
+      find("[name='record[places]']").set "50"
+      form = find("[name=settings_read]", visible: false).value
+      click_on "Desa", exact: true
+      assert_no_selector "[name=settings_read][value='#{form}']", visible: false
+      assert_no_selector "[role=alert]"
+    end
+    click_on "Publica els detalls"
+    assert_text "S'han publicat els detalls"
+    assert_equal ["details", 50], [activity.reload.phase, activity.places]
+  end
+
+  test "a form of a page of its own shows too why it was not saved" do
+    venue = venues(:hall)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 600, deviceScaleFactor: 1, mobile: true)
+    visit edit_gestio_venue_path(venue)
+    fill_in "Nom en català", with: "Sala"
+    assert venue.save_settings({name_ca: "Sala gran"}, read: venue.settings_read, by: members(:bernat))
+    click_on "Desa"
+
+    assert_selector "[role=alert]:focus", text: "Bernat Prova ho ha canviat"
+    assert find("[role=alert]").evaluate_script("this.getBoundingClientRect().top < innerHeight - 100")
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "the text asks too before it is published without the settings that were not saved" do
     activity = activities(:chestnuts)
     visit gestio_activity_text_path(activity, "ca")

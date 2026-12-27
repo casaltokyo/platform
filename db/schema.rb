@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_140100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -300,6 +300,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_unsolved_incidents_on_key", unique: true, where: "closed_at IS NULL"
     t.index ["record_type", "record_id"], name: "index_incidents_on_record"
+  end
+
+  create_table "last_saves", id: :string, force: :cascade do |t|
+    t.string "record_type", null: false
+    t.string "record_id", null: false
+    t.string "saved_by_id", null: false
+    t.datetime "saved_at", null: false
+    t.string "mark", null: false
+    t.string "form"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["record_type", "record_id"], name: "index_last_saves_on_record", unique: true
+    t.index ["saved_by_id"], name: "index_last_saves_on_saved_by_id"
   end
 
   create_table "legal_texts", id: :string, force: :cascade do |t|
@@ -595,6 +608,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
   add_foreign_key "editions", "members", column: "saved_by_id"
+  add_foreign_key "last_saves", "members", column: "saved_by_id"
   add_foreign_key "members", "identities"
   add_foreign_key "members", "members", column: "added_by_id"
   add_foreign_key "members", "members", column: "removed_by_id"

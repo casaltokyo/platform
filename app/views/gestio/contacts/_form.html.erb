@@ -1,7 +1,6 @@
 <%# locals: (contact:, submit:) -%>
 <%= form_with model: [:gestio, contact], class: "flex flex-col gap-4 sm:max-w-md" do |form| %>
   <%= render "shared/errors", record: contact %>
-  <%= form.hidden_field :lock_version %>
   <div>
     <%= form.label :name, class: "mb-1 block font-bold" %>
     <%= form.text_field :name, maxlength: 100, autocomplete: "off", class: "field" %>
@@ -27,5 +26,6 @@
       <%= box.label(class: "flex min-h-11 items-center gap-2") { safe_join [box.check_box(class: "size-5"), box.text] } %>
     <% end %>
   </fieldset>
+  <%= render "gestio/settings/guard", record: contact, save: submit if contact.persisted? %>
   <%= form.submit submit, class: "button self-start" %>
 <% end %>

@@ -34,6 +34,7 @@
     <% end %>
     <%= render "gestio/#{@record.model_name.plural}/settings_fields" %>
     <% unless @record.needed? %>
+      <%= render "gestio/settings/guard", record: @record, save: t(".save") %>
       <%= form.submit t(".save"), class: "button-quiet self-start" %>
     <% end %>
   <% end %>

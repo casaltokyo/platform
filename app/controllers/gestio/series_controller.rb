@@ -17,7 +17,7 @@ class Gestio::SeriesController < Gestio::BaseController
   end
 
   def update
-    return render(:edit, status: :unprocessable_content) unless @one.update(series_params)
+    return render(:edit, status: :unprocessable_content) unless @one.save_settings(series_params, read: params[:settings_read], by: Current.member)
 
     redirect_to gestio_series_index_path, status: :see_other, notice: t("gestio.series.saved", name: @one.name)
   end

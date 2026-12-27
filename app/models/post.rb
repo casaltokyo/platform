@@ -7,6 +7,7 @@ class Post < ApplicationRecord
   shown_as "po"
   shown_by "public/posts#show", under: "/blog"
   self.untitled_address = "noticia"
+  has_settings :path, :published_at, :author, :poster_id
 
   normalizes :author, with: -> { it.squish.presence }
   # The form for it has no seconds, and would change the date with every other setting.

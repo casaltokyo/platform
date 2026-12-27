@@ -17,7 +17,7 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Pere Prova"
     assert_select "dd", "Professorat"
 
-    patch gestio_contact_path(pere), params: {contact: {name: "Pere Prova", email_address: "pere@example.com", phone: "03-0000-0000", language: "", roles: [""]}}
+    patch gestio_contact_path(pere), params: {settings_read: pere.settings_read, contact: {name: "Pere Prova", email_address: "pere@example.com", phone: "03-0000-0000", language: "", roles: [""]}}
     assert_equal ["03-0000-0000", nil, []], pere.reload.then { [it.phone, it.language, it.roles] }
 
     delete gestio_contact_path(pere)
@@ -139,29 +139,69 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_equal family, @merce.reload.family
   end
 
-  test "a form opened before somebody else withdrew the photos of a child does not give them back" do
+  test "a form opened before somebody else withdrew the photos of a child does not give them back, and keeps what was typed" do
     family, pau = families(:patufet), children(:pau)
     get edit_gestio_family_child_path(family, pau)
-    opened = css_select("input[name='child[lock_version]']").sole["value"]
-    pau.update! photos_allowed: false
+    other = Child.find(pau.id)
+    assert other.save_settings({photos_allowed: false}, read: other.settings_read, by: members(:bernat))
+    typed = {name: "Pau Inventat", birth_date: "2020-02-03", allergies: "Cap", photos_allowed: "true"}
 
-    patch gestio_family_child_path(family, pau), params: {child: {name: "Pau Inventat", birth_date: "", allergies: "Cap", photos_allowed: "true", lock_version: opened}}
-    assert_redirected_to edit_gestio_family_child_path(family, pau)
-    assert_match(/Algú ha canviat/, flash[:alert])
+    assert_difference -> { AccessRecord.where(child: pau, member: members(:anna)).count } do
+      patch gestio_family_child_path(family, pau), params: {settings_read:, child: typed}
+    end
+    assert_response :unprocessable_content
     assert_equal ["Cacauets", false], pau.reload.then { [it.allergies, it.photos_allowed] }
+    assert_select "form [role=alert]", /Bernat Prova ho ha canviat/
+    assert_select "form [role=alert] dt", "Pot sortir a les fotos?"
+    assert_select "form [role=alert] dd", I18n.t("gestio.families.children.form.refused", locale: :ca)
+    assert_select "textarea[name='child[allergies]']", "Cap"
+
+    patch gestio_family_child_path(family, pau), params: {settings_read:, child: typed}
+    assert_redirected_to gestio_family_path(family)
+    assert_equal ["Cap", true], pau.reload.then { [it.allergies, it.photos_allowed] }
   end
 
   test "a form opened before two contacts were joined does not take away what the other one brought" do
     roger = contacts(:roger)
     get edit_gestio_contact_path(roger)
-    opened = css_select("input[name='contact[lock_version]']").sole["value"]
     Contact::Merge.new(roger, Contact.for("roger@example.com")).call
 
-    patch gestio_contact_path(roger), params: {contact: {name: "Roger Prova", email_address: "", phone: "03-0000-0000", language: "", roles: ["", "teacher"], lock_version: opened}}
-    assert_redirected_to edit_gestio_contact_path(roger)
-    assert_match(/Algú ha canviat/, flash[:alert])
+    patch gestio_contact_path(roger), params: {settings_read:, contact: {name: "Roger Prova", email_address: "", phone: "03-0000-0000", language: "", roles: ["", "teacher"]}}
+    assert_response :unprocessable_content
+    assert_select "form [role=alert]", /Això ha canviat/
+    assert_select "form [role=alert] dd", "roger@example.com"
+    assert_select "input[name='contact[phone]'][value='03-0000-0000']"
     assert_equal ["roger@example.com", nil], roger.reload.then { [it.email_address, it.phone] }
     assert Identity.exists?(email_address: "roger@example.com")
+  end
+
+  test "a form without the address that is sent twice does not take the next address away too" do
+    get edit_gestio_contact_path(@merce)
+    form = {settings_read:, contact: {name: "Mercè Prova", email_address: "", phone: "090-0000-0000", language: "ca", roles: ["", "volunteer"]}}
+    patch gestio_contact_path(@merce), params: form
+    assert_redirected_to gestio_contact_path(@merce)
+    assert_equal "merce@work.example.com", @merce.reload.email_address
+
+    patch gestio_contact_path(@merce), params: form
+    assert_response :unprocessable_content
+    assert_select "form [role=alert] dd", "merce@work.example.com"
+    assert_equal "merce@work.example.com", @merce.reload.email_address
+  end
+
+  test "the refused page says the language and what somebody does in words" do
+    get edit_gestio_contact_path(@merce)
+    other = Contact.find(@merce.id)
+    assert other.save_settings({language: "ja", roles: %w[teacher volunteer]}, read: other.settings_read, by: members(:bernat))
+
+    patch gestio_contact_path(@merce), params: {settings_read:, contact: {name: "Mercè Prova", email_address: "merce@example.com", phone: "090-0000-0000", language: "ca", roles: [""]}}
+    assert_select "form [role=alert] dd", "Japonès"
+    assert_select "form [role=alert] dd", "Professorat i Voluntariat"
+  end
+
+  test "what is encrypted cannot be guessed from the mark of the last save" do
+    pau = children(:pau)
+    assert pau.save_settings({allergies: "Llet"}, read: pau.settings_read, by: members(:anna))
+    assert_not_equal Digest::SHA256.hexdigest(pau.settings.map { pau.public_send(it) }.to_json), pau.last_save.mark
   end
 
   test "an address that became the main one is not said to be removed" do
@@ -198,7 +238,7 @@ class ContactsTest < ActionDispatch::IntegrationTest
 
   test "a child is changed and deleted, and only through its own family" do
     family, pau = families(:patufet), children(:pau)
-    patch gestio_family_child_path(family, pau), params: {child: {name: "Pau Inventat", birth_date: "2021-02-28", allergies: "Cap", photos_allowed: ""}}
+    patch gestio_family_child_path(family, pau), params: {settings_read: pau.settings_read, child: {name: "Pau Inventat", birth_date: "2021-02-28", allergies: "Cap", photos_allowed: ""}}
     assert_equal ["Cap", nil], pau.reload.then { [it.allergies, it.photos_allowed] }
 
     get edit_gestio_family_child_path(Family.create!, pau)
@@ -206,4 +246,8 @@ class ContactsTest < ActionDispatch::IntegrationTest
     delete gestio_family_child_path(family, pau)
     assert_not Child.exists?(pau.id)
   end
+
+  private
+
+  def settings_read = css_select("form input[name=settings_read]").sole["value"]
 end

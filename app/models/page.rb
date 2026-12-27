@@ -4,6 +4,7 @@ class Page < ApplicationRecord
   include Addressed
 
   shown_as "pg"
+  has_settings :path
 
   enum :purpose, {home: "home"}
 

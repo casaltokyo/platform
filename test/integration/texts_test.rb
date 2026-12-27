@@ -268,29 +268,29 @@ class TextsTest < ActionDispatch::IntegrationTest
   end
 
   test "a page moves, and an address that leads elsewhere asks first" do
-    patch gestio_page_path(@page), params: {path: "nosaltres", text_language: "ca"}
+    patch gestio_page_path(@page), params: {settings_read: @page.reload.settings_read, path: "nosaltres", text_language: "ca"}
     assert_redirected_to gestio_page_text_path(@page, "ca")
     assert_equal "/nosaltres", @page.reload.path
 
     other = Page.create!
     other.save_draft("ca", seen: nil, by: nil, title: "Una altra", blocks: [])
-    patch gestio_page_path(other), params: {path: "qui-som", text_language: "ca"}
+    patch gestio_page_path(other), params: {settings_read: other.reload.settings_read, path: "qui-som", text_language: "ca"}
     assert_response :unprocessable_content
     assert_select "#path-errors", /\/qui-som ara porta a «Qui som\?»/
     assert_select "input[name=take]"
-    patch gestio_page_path(other), params: {path: "qui-som", take: "1", text_language: "ca"}
+    patch gestio_page_path(other), params: {settings_read: other.reload.settings_read, path: "qui-som", take: "1", text_language: "ca"}
     assert_equal "/qui-som", other.reload.path
   end
 
   test "the date and the author of a post change together with its address, or none does" do
-    patch gestio_post_path(@post), params: {path: "../entra", record: {author: "Un altre", published_at: "2026-03-01T10:00"}}
+    patch gestio_post_path(@post), params: {settings_read: @post.reload.settings_read, path: "../entra", record: {author: "Un altre", published_at: "2026-03-01T10:00"}}
     assert_response :unprocessable_content
     assert_equal "Anna Prova", @post.reload.author
 
-    patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "Un altre", published_at: "2026-03-01T10:00"}}
+    patch gestio_post_path(@post), params: {settings_read: @post.reload.settings_read, path: "calcotada", record: {author: "Un altre", published_at: "2026-03-01T10:00"}}
     assert_equal ["Un altre", Time.zone.local(2026, 3, 1, 10)], [@post.reload.author, @post.published_at]
 
-    patch gestio_post_path(@post), params: {path: "calcotada", record: {published_at: ""}}
+    patch gestio_post_path(@post), params: {settings_read: @post.reload.settings_read, path: "calcotada", record: {published_at: ""}}
     assert_select "#published-at-errors", /no pot estar en blanc/
   end
 
@@ -409,7 +409,7 @@ class TextsTest < ActionDispatch::IntegrationTest
     post.edition_published
     published = post.reload.published_at
     get gestio_post_text_path(post, "ca")
-    patch gestio_post_path(post), params: {path: "nova", record: {author: "Un altre", published_at: css_select("input[type=datetime-local]").sole["value"]}}
+    patch gestio_post_path(post), params: {settings_read: post.reload.settings_read, path: "nova", record: {author: "Un altre", published_at: css_select("input[type=datetime-local]").sole["value"]}}
 
     assert_equal ["Un altre", published], [post.reload.author, post.published_at]
   end
@@ -438,14 +438,14 @@ class TextsTest < ActionDispatch::IntegrationTest
   end
 
   test "the poster of a post is one of the photos that may be chosen" do
-    patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "", published_at: "2026-02-01T12:00", poster_id: photos(:hill).id}}
+    patch gestio_post_path(@post), params: {settings_read: @post.reload.settings_read, path: "calcotada", record: {author: "", published_at: "2026-02-01T12:00", poster_id: photos(:hill).id}}
     assert_equal photos(:hill), @post.reload.poster
-    patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "", published_at: "2026-02-01T12:00", poster_id: ""}}
+    patch gestio_post_path(@post), params: {settings_read: @post.reload.settings_read, path: "calcotada", record: {author: "", published_at: "2026-02-01T12:00", poster_id: ""}}
     assert_nil @post.reload.poster
 
     gone = photos(:hill).id
     photos(:hill).destroy!
-    patch gestio_post_path(@post), params: {path: "calcotada", record: {author: "Anna", published_at: "2026-02-01T12:00", poster_id: gone}}
+    patch gestio_post_path(@post), params: {settings_read: @post.reload.settings_read, path: "calcotada", record: {author: "Anna", published_at: "2026-02-01T12:00", poster_id: gone}}
     assert_equal ["Anna", nil], @post.reload.values_at(:author, :poster_id)
   end
 

@@ -48,6 +48,21 @@ ca:
         added: Adreça afegida.
       destroy:
         removed: Adreça treta.
+    posts:
+      fields:
+        author: Autor
+        poster: Cartell o foto per a les llistes
+        published_at: Data de publicació
+    settings:
+      guard:
+        again: "El que has escrit continua aquí. Si vols que quedi així, torna a prémer «%{save}»."
+        changed: Això ha canviat mentre tenies aquesta pàgina oberta.
+        changed_by: "%{name} ho ha canviat el %{time}, mentre tenies aquesta pàgina oberta."
+        now: "Ara hi ha això, que no és el que has escrit tu:"
+        refused: No s'ha desat.
+      nothing: res
+      "false": "no"
+      "true": "sí"
     texts:
       back: Torna al text
       language: Idioma
@@ -118,7 +133,6 @@ ca:
         withdraw: Retira de la web
       settings:
         add: Afegeix
-        author: Autor
         confirm_deletion: "Vols esborrar «%{name}» i totes les seves versions? No es podrà recuperar. Si només vols que no es vegi, amaga-la."
         confirm_removal: "Vols treure %{path}? Els cartells i enllaços que la fan servir deixaran de funcionar."
         delete: Esborra
@@ -127,12 +141,10 @@ ca:
         home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
         new_short_address: Una adreça curta nova
         path: Adreça
-        poster: Cartell o foto per a les llistes
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
         other_buttons: "Amb aquest canvi hi ha altres botons."
         publish_without: Hi ha canvis a sota del text que no s'han desat i es perdran. Vols publicar igualment?
         reopen: Torna a obrir aquesta pàgina per veure'ls
-        published_at: Data de publicació
         published_at_help: Amb una data futura, la notícia no es veu fins llavors, encara que la publiquis avui. Hora de Tòquio.
         remove: Treu
         save: Desa

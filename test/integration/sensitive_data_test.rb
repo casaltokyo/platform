@@ -112,7 +112,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
 
   test "changing a child is not recorded as taking the data away" do
     sign_in members(:anna)
-    patch gestio_family_child_path(families(:patufet), children(:pau)), params: {child: {name: "Pau Inventat", photos_allowed: ""}}
+    patch gestio_family_child_path(families(:patufet), children(:pau)), params: {settings_read: children(:pau).settings_read, child: {name: "Pau Inventat", photos_allowed: ""}}
     assert_response :see_other
 
     assert_equal [false], AccessRecord.where(child: children(:pau)).map(&:exported)

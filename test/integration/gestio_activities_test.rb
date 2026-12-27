@@ -240,28 +240,6 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "#duplicate-starts-at[value='2127-11-01T16:00']"
   end
 
-  test "a price that somebody else gave to the same age meanwhile is said, and not a second one" do
-    save_settings rates_attributes: {"0" => {category: "adult", price: "9000"}}
-    assert_response :unprocessable_content
-    assert_select "#settings [role=alert]", /algú hi ha posat preu/
-    assert_equal 3000, rates(:chestnuts_adult).reload.price
-  end
-
-  test "a price that somebody else deleted meanwhile is said, and what was typed next to it stays" do
-    adult, minor = rates(:chestnuts_adult, :chestnuts_minor)
-    prices = {"0" => {id: adult.id, category: "adult", price: "3500"}, "1" => {id: minor.id, category: "minor", price: "1700"}}
-    minor.destroy
-    save_settings rates_attributes: prices
-    assert_response :unprocessable_content
-    assert_select "#rates-errors [role=alert]", /Algú ha esborrat mentrestant/
-    assert_select "input[name$='[price]'][value='3500']"
-    assert_equal 3000, adult.reload.price
-
-    prices["1"][:price] = ""
-    save_settings rates_attributes: prices
-    assert_equal [3500, false], [adult.reload.price, Rate.exists?(minor.id)]
-  end
-
   test "prices that the new kind cannot have stay in sight, to be emptied" do
     prices = rates(:chestnuts_adult, :chestnuts_minor, :chestnuts_infant, :chestnuts_apron).each_with_index.to_h { |rate, index| [index.to_s, {id: rate.id, category: rate.category, name_ca: rate.name_ca, name_ja: rate.name_ja, price: rate.price}] }
     save_settings kind_name: "free", rates_attributes: prices
@@ -276,10 +254,10 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
   test "an activity that turns internal in its settings loses its address, and gets one when it turns back" do
     secret = activities(:secret)
     secret.rates.destroy_all
-    patch gestio_activity_path(secret), params: {path: "sorpresa-2126", text_language: "ca", record: {kind_name: "internal"}}
+    patch gestio_activity_path(secret), params: {settings_read: secret.reload.settings_read, path: "sorpresa-2126", text_language: "ca", record: {kind_name: "internal"}}
     assert_redirected_to gestio_activity_text_path(secret, "ca")
     assert_nil secret.reload.path
-    patch gestio_activity_path(secret), params: {text_language: "ca", record: {kind_name: "free"}}
+    patch gestio_activity_path(secret), params: {settings_read: secret.reload.settings_read, text_language: "ca", record: {kind_name: "free"}}
     assert_equal "/activitats/una-sorpresa-2126", secret.reload.path
   end
 
@@ -288,21 +266,23 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     secret.rates.destroy_all
     secret.update! kind_name: "free"
     read_before = Activity.find(secret.id)
+    settings_read = read_before.settings_read
     assert secret.enter("save_the_date", by: members(:anna))
 
-    Activity.define_singleton_method(:find) { |*| read_before }
-    patch gestio_activity_path(secret), params: {text_language: "ca", record: {kind_name: "internal"}}
+    Activity.define_singleton_method(:find) do |*|
+      singleton_class.remove_method :find
+      read_before
+    end
+    patch gestio_activity_path(secret), params: {settings_read:, text_language: "ca", record: {kind_name: "internal"}}
     assert_response :unprocessable_content
     assert_select "#kind-errors [role=alert]", /ja s'ha anunciat/
     assert_predicate secret.reload, :visible?
-  ensure
-    Activity.singleton_class.remove_method :find
   end
 
   test "an internal activity can move to a day before its old sign-up closed" do
     activities(:secret).rates.destroy_all
     activities(:secret).update! kind_name: "internal", sign_up_closes_at: activities(:secret).starts_at
-    patch gestio_activity_path(activities(:secret)), params: {text_language: "ca", record: {starts_at: "2027-06-01T10:00", ends_at: "2027-06-01T12:00"}}
+    patch gestio_activity_path(activities(:secret)), params: {settings_read: activities(:secret).reload.settings_read, text_language: "ca", record: {starts_at: "2027-06-01T10:00", ends_at: "2027-06-01T12:00"}}
     assert_redirected_to gestio_activity_text_path(activities(:secret), "ca")
   end
 
@@ -355,7 +335,7 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "#meeting_point_ja-errors [role=alert]"
     post gestio_venues_path, params: {venue: {name_ca: "Parc", name_ja: "公園", address: "東京都見本区例町4"}}
     venue = Venue.last
-    patch gestio_venue_path(venue), params: {venue: {name_ca: "Parc nou"}}
+    patch gestio_venue_path(venue), params: {settings_read: venue.settings_read, venue: {name_ca: "Parc nou"}}
     assert_equal "Parc nou", venue.reload.name_ca
     delete gestio_venue_path(venue)
     assert_not Venue.exists?(venue.id)
@@ -371,7 +351,7 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     post gestio_series_index_path, params: {series: {name: "Castanyada"}}
     assert_response :unprocessable_content
     post gestio_series_index_path, params: {series: {name: "Calçotada"}}
-    patch gestio_series_path(Series.last), params: {series: {name: "Gran calçotada"}}
+    patch gestio_series_path(Series.last), params: {settings_read: Series.last.settings_read, series: {name: "Gran calçotada"}}
     assert_equal "Gran calçotada", Series.last.name
 
     delete gestio_series_path(series(:chestnut_party))
@@ -402,7 +382,8 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
   # As the form on the screen, which sends back what it was given.
   def save_in_frame(activity, **settings)
     opened_with_page = css_select("#settings input[name=opened_with_page]").first["value"]
-    post_in_frame gestio_activity_path(activity), {_method: "patch", text_language: "ca", opened_with_page:, record: {ends_at: "2126-10-20T21:00", **settings}}
+    settings_read = css_select("#settings input[name=settings_read]").sole["value"]
+    post_in_frame gestio_activity_path(activity), {_method: "patch", text_language: "ca", opened_with_page:, settings_read:, record: {ends_at: "2126-10-20T21:00", **settings}}
   end
 
   def post_in_frame(address, params)
@@ -416,6 +397,6 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   def save_settings(**record)
-    patch gestio_activity_path(@activity), params: {path: "castanyada-2126", text_language: "ca", record:}
+    patch gestio_activity_path(@activity), params: {settings_read: @activity.reload.settings_read, path: "castanyada-2126", text_language: "ca", record:}
   end
 end

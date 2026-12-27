@@ -18,6 +18,8 @@ class Activity < ApplicationRecord
   shown_as "ac"
   shown_by "public/activities#show", under: "/activitats"
   self.untitled_address = "activitat"
+  has_settings :path, :kind_name, :starts_at, :ends_at, :venue_id, :series_id, :responsible_id, :second_responsible_id,
+    :needs_sign_up, :sign_up_opens_at, :sign_up_closes_at, :places, :rates, :poster_id
 
   belongs_to :series, optional: true
   belongs_to :venue, optional: true
@@ -44,7 +46,9 @@ class Activity < ApplicationRecord
   validates :grant_year, :purpose, absence: true, if: :dated?
   validates :purpose, inclusion: PURPOSES, allow_nil: true
   validate :no_price_for_what_is_free
-  validate -> { errors.add :rates, :deleted_meanwhile, message: self.class.refusal(:deleted_meanwhile) }, if: -> { @rates_gone }
+  # Deleted while the form offered it.
+  validates :venue, presence: {message: refusal(:gone)}, if: -> { venue_id && venue_id_changed? }
+  validates :series, presence: {message: refusal(:gone)}, if: -> { series_id && series_id_changed? }
   validate :price_stays_known, if: -> { details? && kind.price_needed? }
   validate :page_stays_public, on: :update
 
@@ -72,13 +76,21 @@ class Activity < ApplicationRecord
 
   def name = purpose ? I18n.t(purpose, scope: "gestio.activities.purposes", locale: :ca) : super
 
-  # Those that the form left empty go away. One that somebody else has deleted since is not written again.
+  # Those that the form left empty go away. One that somebody else deleted after the form was read is written
+  # again, and an age or a product that is there already keeps one row: whoever saves has seen what is
+  # there, and a form can be sent twice.
   def rates_attributes=(attributes)
-    sent = attributes.to_h.values.map { it.merge("_destroy" => it.values_at("price", "name_ca", "name_ja").all?(&:blank?)) }
-    gone, known = sent.partition { it["id"].present? && rates.map(&:id).exclude?(it["id"]) }
-    @rates_gone = gone.any? { !it["_destroy"] }
-    super(known)
+    sent_rates = attributes.to_h.values
+    others = rates.reject { sent_rates.pluck("id").include?(it.id) }
+    super(sent_rates.map do |sent|
+      stored = rates.find { it.id == sent["id"] } || others.find { it.stands_for?(Rate.new(sent.slice("category", "name_ca", "name_ja"))) }
+      others.delete stored
+      sent.merge("id" => stored&.id, "_destroy" => sent.values_at("price", "name_ca", "name_ja").all?(&:blank?))
+    end)
   end
+
+  # Without a page it has no address, whatever the form says.
+  def settings_unlike(other) = has_page? ? super : super.without(:path)
 
   private
 
