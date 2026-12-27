@@ -43,6 +43,22 @@ class BlockActivityCardTest < ActiveSupport::TestCase
     end
   end
 
+  test "sentences that are too long wait in the draft, and are not approved" do
+    block = card(sentences: "a" * 601)
+    assert_not block.edition.publish(by: @anna)
+    assert_equal [:sentences], block.edition.blocks.last.errors.attribute_names
+
+    assert card(sentences: "a" * 600).edition.publish(by: @anna)
+  end
+
+  test "to choose there are those that can be in the mail" do
+    @activity.update_columns cancelled_at: 1.day.ago
+    assert_equal [activities(:dinner)], Block::ActivityCard.to_choose.to_a
+
+    activities(:dinner).update_columns announced_at: nil
+    assert_empty Block::ActivityCard.to_choose
+  end
+
   test "a hidden one may be unfinished" do
     draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: @anna, title: "Butlletí", blocks: [{kind: "activity_card", hidden: true}])
     assert draft.publish(by: @anna)

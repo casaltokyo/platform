@@ -57,6 +57,14 @@ class NewsletterIssueTest < ActiveSupport::TestCase
     assert texts.values.all? { it.publish(by: @anna) }
   end
 
+  test "preparing the database writes the first one" do
+    require "rake"
+    Rails.application.load_tasks unless Rake::Task.task_defined?("db:prepare")
+    Rake::Task["db:prepare"].actions.last.call
+
+    assert NewsletterIssue.welcome.exists?
+  end
+
   test "a copy goes to the same people and is no welcome" do
     NewsletterIssue.write_welcome
     assert_equal ["activities", nil], newsletter_issues(:autumn).duplicate(by: @anna).then { [it.subject, it.purpose] }

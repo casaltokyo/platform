@@ -151,12 +151,14 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
 
   test "a link with half a subject leaves nothing, where one without would leave all" do
     reset!
-    get newsletter_departure_path(secret: @secret, subject: "activit")
-    assert_select "h1", "Aquest enllaç no serveix"
-    post newsletter_departure_path(secret: @secret, subject: "activit")
+    ["activit", ""].each do |subject|
+      get newsletter_departure_path(secret: @secret, subject:)
+      assert_select "h1", "Aquest enllaç no serveix"
+      post newsletter_departure_path(secret: @secret, subject:)
 
-    assert_response :not_found
-    assert_equal 3, @reader.subjects.size
+      assert_response :not_found
+      assert_equal 3, @reader.subjects.size
+    end
   end
 
   test "an invented link changes nothing" do

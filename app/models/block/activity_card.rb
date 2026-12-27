@@ -10,7 +10,8 @@ class Block::ActivityCard < Block
 
   setting :activity_id, :sentences
 
-  validates :sentences, length: {maximum: LONGEST}
+  # Not in a draft: the assistant may write more, and a member shortens it there.
+  validates :sentences, length: {maximum: LONGEST}, on: :publication, unless: :left_out?
   validate -> { errors.add :activity_id, refusal_in_words if refusal }, on: :publication, unless: :left_out?
 
   def self.to_choose = Activity.announced.not_cancelled.upcoming
