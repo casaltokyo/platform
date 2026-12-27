@@ -5,6 +5,9 @@ class Photo < ApplicationRecord
   has_one_attached :original
 
   include Claimable
+  include PubliclyShown
+
+  shown_as "fo"
 
   # Holding back does not take away what is public already.
   before_update -> { raise ArgumentError, "Only a new photo can be held back" }, if: -> { held_at_changed? from: nil }
@@ -28,7 +31,7 @@ class Photo < ApplicationRecord
   scope :settled, -> { where.not(ready_at: nil).or(failed) }
 
   scope :in_order, -> { order(:id) }
-  scope :with_web_versions, -> { includes(web_versions: {file_attachment: :blob}) }
+  scope :with_web_versions, -> { includes(:web_versions) }
   # In the workspace a photo without a description is named by its file.
   scope :for_workspace, -> { with_web_versions.with_attached_original }
 
@@ -104,7 +107,7 @@ class Photo < ApplicationRecord
 
   private
 
-  def keys = web_versions.map { it.file.key }
+  def keys = web_versions.map(&:key)
 
   def versions_to_show = ready? ? web_versions : []
 

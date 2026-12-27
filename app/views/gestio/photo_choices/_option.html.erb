@@ -1,7 +1,7 @@
 <%# locals: (photo:, chosen: false) -%>
 <li>
   <%# In the form of the page the field would be sent, and Enter would send that form. No form has this id. %>
-  <label class="block cursor-pointer rounded border-2 border-gray-200 p-2 has-checked:border-[#002E5D] has-checked:bg-blue-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+  <label class="block cursor-pointer border-2 border-line p-2 has-checked:border-navy has-checked:bg-navy/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
     <%= render "gestio/photos/thumbnail", photo: %>
     <span class="mt-2 flex items-center gap-2 text-sm">
       <input type="checkbox" value="<%= photo.id %>" form="none" data-photo-picker-target="option" data-action="photo-picker#choose" aria-label="<%= photo_name photo %>"

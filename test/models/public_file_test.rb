@@ -213,24 +213,12 @@ class PublicFileTest < ActiveSupport::TestCase
     assert_empty Incident.unsolved
   end
 
-  # Stands for the class of the edge cache while it is not here.
-  class Cache
-    class_attribute :sent, default: []
-
-    def self.current(part:) = new
-    def change(path, body, method:) = sent << {path:, body:, method:}
-  end
-
   test "Cloudflare forgets the address after a copy and after a deletion" do
-    cache = Object.const_defined?(:CloudflareGateway) ? Fake::CloudflareGateway : Cache
-    Object.const_set :CloudflareGateway, cache if cache == Cache
     sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
     address = sample.poster.url
     perform_enqueued_jobs { sample.destroy! }
 
-    assert_equal [["purge_cache", {files: [address]}, "POST"]] * 2, cache.sent.map { it.values_at(:path, :body, :method) }
-  ensure
-    Object.send :remove_const, :CloudflareGateway if cache == Cache
+    assert_equal [["purge_cache", {files: [address]}, "POST"]] * 2, Fake::CloudflareGateway.sent.map { it.values_at(:path, :body, :method) }
   end
 
   private

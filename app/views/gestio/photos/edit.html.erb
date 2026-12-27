@@ -13,17 +13,17 @@
       <%= render "gestio/albums/errors", record: @photo %>
       <p><%= t ".why" %></p>
       <div>
-        <%= form.label :description_ca, t(".description_ca"), class: "mb-1 block font-semibold" %>
-        <%= form.text_area :description_ca, rows: 3, maxlength: 500, class: GestioHelper::FIELD %>
+        <%= form.label :description_ca, t(".description_ca"), class: "mb-1 block font-bold" %>
+        <%= form.text_area :description_ca, rows: 3, maxlength: 500, class: "field" %>
       </div>
       <div>
-        <%= form.label :description_ja, t(".description_ja"), class: "mb-1 block font-semibold" %>
-        <%= form.text_area :description_ja, rows: 3, maxlength: 500, lang: "ja", class: GestioHelper::FIELD %>
+        <%= form.label :description_ja, t(".description_ja"), class: "mb-1 block font-bold" %>
+        <%= form.text_area :description_ja, rows: 3, maxlength: 500, lang: "ja", class: "field" %>
       </div>
-      <%= form.submit t(".save"), class: "#{GestioHelper::BUTTON} self-start bg-white" %>
+      <%= form.submit t(".save"), class: "button-quiet self-start" %>
     <% end %>
 
-    <div class="mt-10 border-t border-gray-200 pt-6">
+    <div class="mt-10 border-t border-line pt-6">
       <%= gestio_button_to t(".delete"), gestio_album_photo_path(@album, @photo), method: :delete, form: { data: { turbo_confirm: t(".confirm_deletion") } } %>
     </div>
   </div>

@@ -1,6 +1,6 @@
 class Gestio::PhotoChoicesController < Gestio::BaseController
   def index
-    @albums = Album.listed(Photo.choosable)
+    @albums = Album.with_covers(Photo.choosable)
   end
 
   def show

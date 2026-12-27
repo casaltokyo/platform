@@ -83,11 +83,7 @@ class PublicFile < ApplicationRecord
   def tell_owners = blob.attachments.map(&:record).each { it.try(:public_file_arrived) }
 
   # After a copy too, because Cloudflare also stores that there was no such file.
-  def purge_address
-    return unless Object.const_defined?(:CloudflareGateway)
-
-    CloudflareGateway.current(part: nil).change("purge_cache", {files: [self.class.store.url(key)]}, method: "POST")
-  end
+  def purge_address = CloudflareGateway.current(part: nil).purge_addresses([self.class.store.url(key)])
 
   def r2 = R2Gateway.current(part: nil)
 

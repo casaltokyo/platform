@@ -38,7 +38,7 @@ class Gestio::AlbumsController < Gestio::BaseController
   private
 
   def find_album = @album = Album.find(params[:id])
-  def load_albums = @albums = Album.listed(Photo.all)
+  def load_albums = @albums = Album.with_covers(Photo.all)
   def load_photos = @photos = @album.photos.in_order.for_workspace
   def album_params = params.expect(album: [:name])
 end

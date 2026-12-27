@@ -10,7 +10,7 @@
   </ul>
 </div>
 
-<section class="mt-12 border-t border-gray-200 pt-6">
+<section class="mt-12 border-t border-line pt-6">
   <h2 class="mb-4 text-xl font-bold"><%= t ".album" %></h2>
   <%= render "form", album: @album, url: gestio_album_path(@album), label: t(".name"), submit: t(".rename") %>
   <%= gestio_button_to t(".delete"), gestio_album_path(@album), method: :delete,

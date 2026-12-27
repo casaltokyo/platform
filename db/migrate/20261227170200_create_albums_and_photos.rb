@@ -29,6 +29,7 @@ class CreateAlbumsAndPhotos < ActiveRecord::Migration[8.1]
     create_table :photo_web_versions, id: :string do |t|
       t.references :photo, type: :string, null: false, foreign_key: true, index: false
       t.string :name, null: false
+      t.string :key, null: false
       t.integer :width, null: false
       t.integer :height, null: false
 

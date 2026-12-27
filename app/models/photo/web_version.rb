@@ -14,6 +14,8 @@ class Photo::WebVersion < ApplicationRecord
   # A long picture stops here, because WebP ends at 16,383 pixels.
   MOST_TIMES_AS_TALL = 3
 
+  include PubliclyShown
+
   belongs_to :photo
   has_one_attached :file, service: PublicFile::STORE, dependent: false
 
@@ -47,13 +49,18 @@ class Photo::WebVersion < ApplicationRecord
       picture.thumbnail_image(width, height:, size: :down).gravity(:centre, width, height, extend: :white)
     end
 
+    # The key is also in the row, so that a public page finds the address without reading the tables of
+    # the files, whose changes purge no page.
     def keep(photo, name, picture, ending, content)
-      create! photo:, name:, width: picture.width, height: picture.height,
-        file: {io: StringIO.new(content), filename: "#{name}#{ending}", content_type: Mime[ending.delete(".")].to_s, identify: false, metadata: {analyzed: true}}
+      key = ActiveStorage::Blob.generate_unique_secure_token + ending
+      create! photo:, name:, key:, width: picture.width, height: picture.height,
+        file: {key:, io: StringIO.new(content), filename: "#{name}#{ending}", content_type: Mime[ending.delete(".")].to_s, identify: false, metadata: {analyzed: true}}
     end
   end
 
-  def address = file.url
+  def address = PublicFile.store.url(key)
+
+  def edge_tags = [Photo.edge_tag(photo_id.last(12))]
 
   # PublicFile calls this when the copy is in R2.
   def public_file_arrived = photo.become_ready

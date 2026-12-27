@@ -3,7 +3,7 @@
 get "fitxers/:id", to: "private_files#show", as: :private_file
 
 # On the server R2 answers at another address.
-get "fitxers-publics/:key", to: "public_files#show", format: false, constraints: {key: %r{[^/]+}} unless Rails.env.production?
+get "fitxers-publics/:key", to: "public_files#show", as: :public_file, format: false, constraints: {key: %r{[^/]+}} unless Rails.env.production?
 
 namespace :gestio do
   resources :albums, path: "fotos", only: %i[index create show update destroy] do

@@ -183,6 +183,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
   create_table "photo_web_versions", id: :string, force: :cascade do |t|
     t.string "photo_id", null: false
     t.string "name", null: false
+    t.string "key", null: false
     t.integer "width", null: false
     t.integer "height", null: false
     t.datetime "created_at", null: false

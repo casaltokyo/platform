@@ -4,7 +4,7 @@ ActiveSupport.on_load :active_storage_blob do
   # Cloudflare looks at the ending of an address to decide whether it stores the file.
   before_create if: -> { service_name == PublicFile::STORE } do
     ending = filename.extension_with_delimiter.downcase
-    self.key += ending if ending.match?(/\A\.[a-z0-9]{1,5}\z/)
+    self.key += ending if ending.match?(/\A\.[a-z0-9]{1,5}\z/) && !key.end_with?(ending)
   end
   # The file is written after this transaction, and then looked at. This is for when that never happens,
   # and late enough for the work that was cut to have begun again and replaced the file.

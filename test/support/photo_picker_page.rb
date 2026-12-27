@@ -20,10 +20,10 @@ module PhotoPickerPage
         <% content_for :title, "Peça" %>
         <% if sent %><p id="sent"><%= {title: piece.title, photos: Photo.chosen(piece.photo_ids).map(&:description_ca), cover: Photo.chosen(piece.cover_id).map(&:description_ca)}.to_json %></p><% end %>
         <%= form_with model: piece, url: "/gestio/peces", class: "flex flex-col gap-6" do |form| %>
-          <%= form.label :title, "Títol" %><%= form.text_field :title, class: GestioHelper::FIELD %>
+          <%= form.label :title, "Títol" %><%= form.text_field :title, class: "field" %>
           <%= photo_picker form, :photo_ids, label: "Fotos" %>
           <%= photo_picker form, :cover_id, label: "Portada", multiple: false %>
-          <%= form.submit "Desa la peça", class: GestioHelper::BUTTON %>
+          <%= form.submit "Desa la peça", class: "button" %>
         <% end %>
       ERB
     end
