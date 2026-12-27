@@ -182,7 +182,9 @@ jobs:
             begin
               Vips::Image.new_from_file(path).avg
               abort "#{name} can be read"
-            rescue Vips::Error
+            rescue Vips::Error => error
+              # Another message would be of a reader that tried, and only disliked an invented file.
+              abort "A reader took #{name}: #{error.message}" unless error.message.match?(/is not a known file format|tiff/i)
               puts "#{name} cannot be read"
             end
           end

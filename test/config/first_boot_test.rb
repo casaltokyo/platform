@@ -1,4 +1,5 @@
 require "test_helper"
+require "active_support/encrypted_configuration"
 require "net/ssh"
 require "open3"
 
@@ -39,12 +40,22 @@ class FirstBootTest < ActiveSupport::TestCase
     assert_not_includes commands, "db:prepare"
   end
 
-  test "a key that does not open the credentials stops before anything is built" do
-    ["0" * 32, "short", ""].each do |key|
-      output, status = Open3.capture2e({"RAILS_MASTER_KEY" => key}, *SHELL, script("Check that the key opens the credentials", "reach_server"), chdir: Rails.root.to_s)
+  test "only the key that opens the credentials lets the deploy go on" do
+    Dir.mktmpdir do |folder|
+      key, file = ActiveSupport::EncryptedConfiguration.generate_key, File.join(folder, "key")
+      File.write file, key
+      FileUtils.mkdir File.join(folder, "config")
+      ActiveSupport::EncryptedConfiguration.new(config_path: File.join(folder, "config/credentials.yml.enc"), key_path: file, env_key: "NONE", raise_if_missing_key: true)
+        .write "secret_key_base: abc\n"
 
-      assert_equal 1, status.exitstatus
-      assert_equal "::error::RAILS_MASTER_KEY does not open config/credentials.yml.enc, or secret_key_base is not in it\n", output
+      output, status = check_key(key, folder)
+      assert_predicate status, :success?, output
+
+      ["0" * 32, "short", ""].each do |wrong|
+        output, status = check_key(wrong, folder)
+        assert_equal 1, status.exitstatus
+        assert_equal "::error::RAILS_MASTER_KEY does not open config/credentials.yml.enc, or secret_key_base is not in it\n", output
+      end
     end
   end
 
@@ -84,6 +95,11 @@ class FirstBootTest < ActiveSupport::TestCase
   end
 
   private
+
+  def check_key(key, folder)
+    Open3.capture2e({"RAILS_MASTER_KEY" => key, "BUNDLE_GEMFILE" => Rails.root.join("Gemfile").to_s}, *SHELL,
+      script("Check that the key opens the credentials", "reach_server"), chdir: folder)
+  end
 
   # An empty answer stands for a command that failed.
   def create_database(tables:, copies: "", new_database: false)

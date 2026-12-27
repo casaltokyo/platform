@@ -96,7 +96,7 @@ class DeployTest < ActiveSupport::TestCase
 
     assert_includes config.volume_args, volume
     assert_includes config.accessory("litestream").volume_args, volume
-    assert_equal 2, Rails.root.join(".github/actions/first_boot/action.yml").read.scan("--volume #{volume}").size
+    assert_equal [volume], Rails.root.join(".github/actions/first_boot/action.yml").read.scan(%r{--volume (\S+:/rails/storage)\b}).flatten.uniq
   end
 
   test "the web process has a limit of memory, and does not publish a port" do
