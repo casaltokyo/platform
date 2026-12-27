@@ -1,6 +1,8 @@
 class Open::PasskeysController < Open::BaseController
   signed_in_only
-  before_action(only: :create) { redirect_to new_passkey_path, status: :see_other unless Current.session.fresh_from_email? }
+  # An answer counts as long as its challenge lasts: the phone already holds the passkey, and a refusal
+  # would leave it there without use.
+  before_action(only: :create) { redirect_to new_passkey_path, status: :see_other unless Current.session.fresh_from_email?(at: PasskeyChallenge::LIFETIME.ago) }
 
   def new
     respond_to do |format|

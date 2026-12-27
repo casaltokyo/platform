@@ -7,7 +7,7 @@ const REFRESH_AFTER = 4 * 60 * 1000
 // before the button is pressed, because Safari refuses a passkey when the page waits for the server
 // after the press.
 export default class extends Controller {
-  static targets = ['answer', 'challengeToken', 'failure']
+  static targets = ['answer', 'button', 'challengeToken', 'failure']
   static values = { request: Object, url: String }
 
   #timer
@@ -37,6 +37,8 @@ export default class extends Controller {
   async refresh () {
     if (this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
 
+    // Off until the new challenge is here, because an old one is refused after the phone has asked for the finger.
+    this.buttonTarget.disabled = true
     const askedAt = Date.now()
     const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' } })
     // The session is closed or too old to add a passkey, and the page says what to do then.
@@ -44,6 +46,7 @@ export default class extends Controller {
 
     this.requestValue = await response.json()
     this.#receivedAt = askedAt
+    this.buttonTarget.disabled = false
   }
 
   async #submitAnswer (ask) {

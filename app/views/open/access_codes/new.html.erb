@@ -20,7 +20,7 @@
     <%= form.hidden_field :answer, data: { passkey_target: "answer" } %>
     <%= form.hidden_field :challenge_token, data: { passkey_target: "challengeToken" } %>
     <p><%= t ".passkey_intro" %></p>
-    <button type="button" class="<%= AccessHelper::SECOND_BUTTON %>" data-action="passkey#use"><%= t ".passkey" %></button>
+    <button type="button" class="<%= AccessHelper::SECOND_BUTTON %>" data-passkey-target="button" data-action="passkey#use"><%= t ".passkey" %></button>
     <p role="alert" hidden data-passkey-target="failure"><%= t ".passkey_failed" %></p>
   <% end %>
 </div>

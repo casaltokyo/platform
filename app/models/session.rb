@@ -20,5 +20,5 @@ class Session < ApplicationRecord
     update_columns(last_used_at: Time.current) if last_used_at.before? USE_INTERVAL.ago
   end
 
-  def fresh_from_email? = opened_by_email? && created_at.after?(FRESH_FOR.ago)
+  def fresh_from_email?(at: Time.current) = opened_by_email? && created_at.after?(at - FRESH_FOR)
 end

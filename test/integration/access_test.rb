@@ -298,7 +298,7 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   test "a passkey is added only from a session opened by email in the last 15 minutes" do
     device = PasskeyDevice.new
-    sign_in identities(:anna), created_at: 16.minutes.ago
+    sign_in identities(:anna), created_at: 21.minutes.ago
     add_passkey device
     assert_redirected_to new_passkey_path
     assert_empty Passkey.all
@@ -315,6 +315,17 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path
     assert_equal identities(:anna), Passkey.sole.identity
     assert_match(/clau d'accés nova/, last_mail.subject)
+  end
+
+  test "a passkey that the phone made just before the 15 minutes were over is still added" do
+    sign_in identities(:anna), created_at: 14.minutes.ago
+    request = Passkey.request_for(identities(:anna))
+    answer = PasskeyDevice.new.make(request)
+    travel 4.minutes
+
+    post passkeys_path, params: {answer: answer.to_json, challenge_token: request.challenge_token}
+    assert_redirected_to account_path
+    assert_equal identities(:anna), Passkey.sole.identity
   end
 
   test "whoever asks for a code to add a passkey comes back to add it, and whoever only looked does not" do

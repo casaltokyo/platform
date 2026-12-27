@@ -69,7 +69,7 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_not_equal before, request_in_page
   end
 
-  test "a challenge that could not be fetched is asked for again" do
+  test "a challenge that could not be fetched is asked for again, and the button waits for it" do
     visit sign_in_path
     before = request_in_page
     execute_script <<~JS
@@ -80,9 +80,11 @@ class PasskeySystemTest < ApplicationSystemTestCase
       document.dispatchEvent(new Event("visibilitychange"))
     JS
     assert_equal 1, evaluate_script("window.tries")
+    assert_button "Entra amb una clau d'accés", disabled: true
 
     assert_selector("form[data-controller=passkey]", wait: 10) { it["data-passkey-request-value"] != before }
     assert_equal 2, evaluate_script("window.tries")
+    assert_button "Entra amb una clau d'accés", disabled: false
   end
 
   test "a browser without passkeys shows the form for the email and no button" do
