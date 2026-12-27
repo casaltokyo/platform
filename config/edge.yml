@@ -43,7 +43,6 @@ shared:
             action_parameters:
               cache: false
 
-    # The site is right without these, so they come last.
     # It challenges the browsers inside LINE and Instagram, and the button of a form then does nothing.
     - path: bot_management
       method: PUT
