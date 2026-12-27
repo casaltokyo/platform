@@ -53,7 +53,17 @@ module Activity::Places
   # that changes.
   def follow_bookings
     offer_free_places if Booking.open_for?(self)
-    note_availability if takes_sign_ups?
+    note_availability
+  end
+
+  def note_availability
+    return unless takes_sign_ups?
+
+    now = Activity::Capacity.of(self).availability
+    return if now == availability
+
+    update_columns availability: now
+    EdgePurge.ask purge_tags
   end
 
   private
@@ -68,14 +78,6 @@ module Activity::Places
       it.offer capacity
       capacity = Activity::Capacity.of(self)
     end
-  end
-
-  def note_availability
-    now = Activity::Capacity.of(self).availability
-    return if now == availability
-
-    update_columns availability: now
-    EdgePurge.ask purge_tags
   end
 
   # Also when it would become the price of an age.

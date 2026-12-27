@@ -48,6 +48,9 @@ class LegalText < ApplicationRecord
   def source_to_translate(_language) = nil
   def about_privacy? = purpose.in?(ABOUT_PRIVACY)
 
+  # A place that became free while the text was missing was offered to nobody.
+  def edition_published = Activity.where(id: Booking.waiting.select(:activity_id)).find_each { it.lock!.follow_bookings }
+
   def below_text = ("open/photo_refusals/invitation" if photos?)
 
   def write_first_draft

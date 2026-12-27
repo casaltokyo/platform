@@ -204,6 +204,8 @@ class Activity::CapacityTest < ActiveSupport::TestCase
     @activity.update! most_adults: 0, most_minors: 0, most_infants: 0
     rates(:chestnuts_apron).update! stock: 0
     @activity.update_columns availability: "places"
+    # The server writes these after the migrations.
+    LegalText.where(purpose: %w[contact_phone bank_account]).delete_all
     require Rails.root.join("db/migrate/20261228180400_note_availability_of_activities")
     NoteAvailabilityOfActivities.new.up
 

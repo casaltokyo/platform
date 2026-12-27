@@ -3,8 +3,8 @@ module BookingsHelper
 
   # For the workspace: what is missing when the dates say that the sign-up is open and the form is not shown.
   def missing_for_sign_up(activity)
-    # A form that was refused can lack a date.
-    return [] if activity.errors.any? || activity.sign_up_state != :open
+    # A form that was refused can lack a date or a price.
+    return [] if activity.changed_for_autosave? || activity.sign_up_state != :open
 
     way, texts = Booking.missing_for(activity).partition { it == :way_to_pay }
     scope = "gestio.activities.missing"

@@ -141,6 +141,20 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal "offered", in_line.reload.state
   end
 
+  test "a place that became free while a text was withdrawn is offered when it is published again" do
+    @activity.update! places: 1
+    first = confirmed
+    in_line = waiting
+    phone = legal_texts(:contact_phone)
+    editions = %w[ca ja].map { phone.reload.live_edition(it) }
+    editions.each { phone.withdraw it.language, seen: it.mark }
+    first.reload.cancel
+    assert_equal "waiting", in_line.reload.state
+
+    editions.first.reload.publish_again by: members(:anna)
+    assert_equal "offered", in_line.reload.state
+  end
+
   test "whoever is offered a place at once gets the offer, and not that they wait" do
     booking = waiting
     assert_equal "offered", booking.state
