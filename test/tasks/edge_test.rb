@@ -97,6 +97,13 @@ class EdgeTaskTest < ActiveSupport::TestCase
     end
   end
 
+  test "verify asks twice for a page that must not be stored, because the first answer can come before it is stored" do
+    answer "/", hit
+    stub_request(:get, "https://#{HOST}/gestio").to_return({headers: private_page.merge("CF-Cache-Status" => "MISS")}, {headers: private_page.merge("CF-Cache-Status" => "HIT")})
+
+    assert_equal ["#{HOST}/gestio: is stored"], problems
+  end
+
   test "verify notices a stored page that a Turbo Frame gets" do
     answer "/gestio", private_page
 
