@@ -11,6 +11,5 @@ local:
 public:
   service: CopiedDisk
   public: true
-  # As in config/routes/photos.rb.
   address: /fitxers-publics
   root: <%= Rails.root.join(Rails.env.test? ? "tmp/storage/public" : "storage/public") %>

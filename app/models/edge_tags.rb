@@ -4,7 +4,7 @@ class EdgeTags < ActiveSupport::CurrentAttributes
   # Carried by every page.
   SITE = "site"
   # Carried by every file, instead of the one of the pages: a deploy or a change in the menu purges all
-  # the pages, and would otherwise send the server every photo again.
+  # the pages, and the server would otherwise have to send every photo again.
   ONE_FILE = "fi-"
   FILES = "#{ONE_FILE}all"
 

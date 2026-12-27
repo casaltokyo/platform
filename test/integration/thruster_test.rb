@@ -38,7 +38,7 @@ class ThrusterTest < ActionDispatch::IntegrationTest
       assert_match(/t-fi-all/, answer["cache-tag"])
       assert_nil answer["x-sendfile"]
     end
-    assert_equal ["200", "200"], @from_ruby.map(&:first).map(&:to_s)
+    assert_equal [200, 200], @from_ruby.map(&:first)
     assert_equal [0, 0], @from_ruby.map(&:last), "Ruby read the file itself"
   end
 
@@ -55,7 +55,7 @@ class ThrusterTest < ActionDispatch::IntegrationTest
   test "a private file is not stored either way" do
     sign_in members(:anna)
     file = new_photo.original.attachment
-    answer = ask(private_file_path(file), "Cookie" => cookies.to_hash.map { |name, value| "#{name}=#{CGI.escape value}" }.join("; "))
+    answer = ask(private_file_path(file), "Cookie" => cookies.for(URI("http://www.example.com/")))
 
     assert_equal ["200", "no-store", "image/jpeg"], [answer.code, answer["cache-control"], answer["content-type"]]
     assert_equal file.download, answer.body.b
@@ -67,11 +67,11 @@ class ThrusterTest < ActionDispatch::IntegrationTest
   # In production the middleware has this from the configuration, which it reads only at the start.
   def answer(env)
     status, headers, body = Rails.application.call(env.merge("sendfile.type" => "X-Sendfile"))
-    size = 0
-    parts = body.respond_to?(:to_path) ? raise("Not left to Thruster") : [].tap { |list| body.each { |part| list << part } }
-    parts.each { size += it.bytesize }
+    raise "Not left to Thruster" if body.respond_to?(:to_path)
+
+    parts = [].tap { |list| body.each { list << it } }
     body.close if body.respond_to?(:close)
-    (@from_ruby ||= []) << [status, size]
+    (@from_ruby ||= []) << [status, parts.sum(&:bytesize)]
     [status, headers, parts]
   end
 

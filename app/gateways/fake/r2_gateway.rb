@@ -1,7 +1,6 @@
 class Fake::R2Gateway < R2Gateway
   include Fake::Recorder
 
-  # The content of the files, by key.
   class_attribute :files, default: {}
 
   def self.reset

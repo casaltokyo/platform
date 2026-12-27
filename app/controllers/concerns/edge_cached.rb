@@ -11,7 +11,6 @@ module EdgeCached
     class_attribute :browsers_keep_for, default: 0.seconds
     # A purge can get lost, and then this ends the old copy.
     class_attribute :edge_keeps_for, default: 1.day
-    # Carried by every answer of the controller.
     class_attribute :tag_of_all, default: EdgeTags::SITE
 
     after_action :store_at_edge, if: :storable?

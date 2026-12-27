@@ -25,7 +25,7 @@ class R2GatewayTest < ActiveSupport::TestCase
     assert_requested request
   end
 
-  test "a file is fetched, piece by piece" do
+  test "a file is fetched, signed" do
     stub_request(:get, ADDRESS).with(headers: {"Authorization" => /SignedHeaders=host;x-amz-content-sha256;x-amz-date/}).to_return(body: "picture")
     file = StringIO.new
 

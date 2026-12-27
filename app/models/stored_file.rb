@@ -18,7 +18,6 @@ class StoredFile < ApplicationRecord
       end
     end
 
-    # Where visitors get a public file.
     def address_of(key) = ActiveStorage::Blob.services.fetch(PUBLIC).url(key)
 
     # The key is random, so its beginning is enough.
@@ -26,11 +25,11 @@ class StoredFile < ApplicationRecord
 
     def on_disk?(blob)
       path = blob.service.path_for(blob.key)
-      File.exist?(path) && OpenSSL::Digest::MD5.file(path).base64digest == blob.checksum
+      File.exist?(path) && intact?(path, blob)
     end
 
     # For a server that lost its disk, once the database is back. Gives how many files came from R2, and
-    # those that R2 does not have either.
+    # those that R2 does not have whole either.
     def bring_back
       back, lost = ActiveStorage::Blob.find_each.reject { on_disk? it }.partition { fetch it }
       # Those that were looked at while they were missing.
@@ -40,12 +39,14 @@ class StoredFile < ApplicationRecord
 
     private
 
+    def intact?(path, blob) = OpenSSL::Digest::MD5.file(path).base64digest == blob.checksum
+
     def fetch(blob)
       path = blob.service.path_for(blob.key)
       arriving = "#{path}.arriving"
       FileUtils.mkdir_p File.dirname(path)
       File.open(arriving, "wb") { |file| R2Gateway.current(part: nil).fetch blob.key, file }
-      return false unless OpenSSL::Digest::MD5.file(arriving).base64digest == blob.checksum
+      return false unless intact?(arriving, blob)
 
       File.rename arriving, path
       true

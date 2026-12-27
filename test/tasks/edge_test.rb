@@ -236,7 +236,6 @@ class EdgeTaskTest < ActiveSupport::TestCase
     stub_request(:get, "https://#{HOST}#{path}").with(headers: {"Turbo-Frame" => "check"}).to_return(headers:)
   end
 
-  # As Cloudflare would: what the disk has, and what it had if it does not forget.
   def answer_for_files(headers: {}, parts: true, forgets: true)
     stored = {}
     stub_request(:get, %r{/fitxers-publics/}).to_return do |request|

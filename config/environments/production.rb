@@ -7,7 +7,7 @@ Rails.application.configure do
   config.action_controller.perform_caching = true
   config.public_file_server.headers = {"cache-control" => "public, max-age=#{1.year.to_i}"}
   config.active_storage.service = :local
-  # Thruster offers it too, but Rack no longer believes the header that says so.
+  # Thruster asks for it in a request header, which Rack does not believe.
   config.action_dispatch.x_sendfile_header = "X-Sendfile"
 
   # Visitors arrive over HTTPS at a proxy, which talks to the application over HTTP.

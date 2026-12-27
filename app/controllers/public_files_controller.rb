@@ -1,4 +1,3 @@
-# The files of the public store, for visitors. An address has no language and is good on every host.
 class PublicFilesController < ApplicationController
   include EdgeCached
   include SendsFiles
@@ -14,9 +13,9 @@ class PublicFilesController < ApplicationController
 
     EdgeTags.show StoredFile.edge_tag_of(blob.key)
     # Rails makes a download of what could run in the browser.
-    blob.service_metadata => {content_type:, **others}
-    disposition = others.key?(:disposition) ? ActionDispatch::Http::ContentDisposition.format(disposition: others[:disposition], filename: blob.filename.sanitized) : "inline"
-    send_from_disk blob, content_type:, disposition:
+    forced = blob.forced_disposition_for_serving
+    disposition = forced ? ActionDispatch::Http::ContentDisposition.format(disposition: forced, filename: blob.filename.sanitized) : "inline"
+    send_from_disk blob, content_type: blob.content_type_for_serving, disposition:
   end
 
   private

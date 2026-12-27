@@ -29,7 +29,6 @@ class Photo < ApplicationRecord
   scope :held, -> { where.not(held_at: nil) }
   scope :due, -> { pending.where(due_at: ..Time.current, held_at: nil) }
 
-  # The page has something to say about them.
   scope :settled, -> { done.or(failed) }
 
   scope :in_order, -> { order(:id) }
