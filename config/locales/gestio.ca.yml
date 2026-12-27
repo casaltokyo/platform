@@ -57,6 +57,7 @@ ca:
       what:
         carry_out_job: Una feina pendent que no s'ha pogut començar
         mail_job: Un correu que no ha sortit
+        queue_figures_job: El recompte de les feines que esperen
         retention_job: L'esborrat diari de dades antigues
         unfinished_work_job: La cerca de feines pendents
         webhook_event: Un avís d'un servei de fora que no s'ha pogut tractar
