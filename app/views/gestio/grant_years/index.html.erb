@@ -9,6 +9,17 @@
       <h2 class="font-bold"><%= year.name %></h2>
       <p class="text-sm text-quiet"><%= t ".from_to", from: l(year.starts_on, format: :long), to: l(year.ends_on, format: :long) %></p>
       <p class="text-sm"><%= year.standing_activities.map(&:name).join(" · ") %></p>
+      <%= form_with model: [:gestio, year], class: "mt-3 flex flex-wrap items-end gap-3" do |form| %>
+        <div>
+          <%= form.label :rate, t(".rate"), for: dom_id(year, :rate), class: "mb-1 block text-sm font-bold" %>
+          <%= form.text_field :rate, id: dom_id(year, :rate), inputmode: "decimal", pattern: "[0-9]+([.][0-9]+)?", title: t(".rate_hint"), autocomplete: "off", class: "field" %>
+        </div>
+        <div>
+          <%= form.label :rate_option, t(".rate_option"), for: dom_id(year, :rate_option), class: "mb-1 block text-sm font-bold" %>
+          <%= form.text_field :rate_option, id: dom_id(year, :rate_option), maxlength: 100, autocomplete: "off", class: "field" %>
+        </div>
+        <%= form.submit t(".save"), class: "button-quiet", aria: { label: t(".save_name", name: year.name) } %>
+      <% end %>
     </li>
   <% end %>
 </ul>

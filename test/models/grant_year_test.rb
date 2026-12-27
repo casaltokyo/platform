@@ -29,6 +29,7 @@ class GrantYearTest < ActiveSupport::TestCase
   test "the next one to create follows the last, or is that of today" do
     assert_equal 2027, GrantYear.next_to_create
 
+    Expense.delete_all
     Activity.where(kind_name: "standing").delete_all
     GrantYear.delete_all
     {"2027-09-30" => 2026, "2027-10-01" => 2027}.each do |day, year|

@@ -19,5 +19,5 @@ namespace :gestio do
   end
   resources :venues, path: "llocs", path_names: {new: "nou", edit: "canvis"}, except: :show
   resources :series, path: "series", path_names: {edit: "canvis"}, only: %i[index create edit update destroy]
-  resources :grant_years, path: "anys-de-subvencio", only: %i[index create]
+  resources :grant_years, path: "anys-de-subvencio", only: %i[index create update]
 end

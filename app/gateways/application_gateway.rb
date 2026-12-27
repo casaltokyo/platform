@@ -31,6 +31,10 @@ class ApplicationGateway
     new
   end
 
+  # Whether asking makes sense, for what the platform does by itself. Without it, each try would only
+  # leave an incident.
+  def self.ready?(part:) = (part.nil? || Part.on?(part)) && ServiceKeys.missing(keys).empty?
+
   private
 
   # With a block, the block gets a good answer before its body is read, for one that is too large for the
