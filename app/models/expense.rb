@@ -258,9 +258,14 @@ class Expense < ApplicationRecord
       raise Conflict unless version.to_s == seen.to_s
       next add_refusal(:base, :decided_meanwhile) && false unless state.in? from
 
+      @typed = nil
       yield
     end
-    restore_attributes STATE_FIELDS unless done
+    unless done
+      restore_attributes STATE_FIELDS
+      # The form sends its fields again, and what followed would then pass for a choice.
+      assign_attributes @typed if @typed
+    end
     !!done
   end
 
@@ -286,24 +291,26 @@ class Expense < ApplicationRecord
   def settle_grant
     return if issued_on.nil? || (issued_on_changed? && !issued_on.between?(OLDEST.ago.to_date.tomorrow, Date.current))
 
+    @typed ||= slice(:grant_line, :grant_year_id, :official_type)
     settle_grant_year
-    self.grant_line = GrantLine.of(activity) if activity_id_changed? && grant_line == GrantLine.of(Activity.find_by(id: activity_id_was))
-    self.official_type = CATEGORIES[category] if category_changed? && official_type == CATEGORIES[category_was]
+    self.grant_line = GrantLine.of(activity) if activity_id_changed? && !grant_line_changed? && grant_line == GrantLine.of(Activity.find_by(id: activity_id_was))
+    self.official_type = CATEGORIES[category] if category_changed? && !official_type_changed? && official_type == CATEGORIES[category_was]
   end
 
   def settle_grant_year
     purpose = @purpose || activity&.purpose
-    return unless purpose || activity
-
-    self.grant_year = GrantYear.covering(purpose ? issued_on : activity.starts_at.to_date) if grant_year_to_follow?(purpose)
+    date = purpose ? issued_on : activity&.starts_at&.to_date
+    self.grant_year = date && GrantYear.covering(date) if grant_year_to_follow?(purpose)
     self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose && grant_year
   end
 
+  # Without an activity there is no year to follow, so one that is there was chosen.
   def grant_year_to_follow?(purpose)
     return false if grant_year_id_changed?
+    return true if grant_year_id.nil?
 
     before = Activity.find_by(id: activity_id_was)
-    return true if grant_year_id.nil? || before.nil?
+    return false if before.nil?
     return false unless issued_on_changed? || activity_id_changed? || purpose != before.purpose
 
     GrantYear.of(before.purpose ? issued_on_was : before.starts_at.to_date)&.id == grant_year_id
