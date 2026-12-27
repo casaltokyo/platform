@@ -12,9 +12,9 @@ class CatalanWords
     case word
     when /\A[^aeiou]{1,2}[aeiou]\z/ then ["#{word}ns", "#{word}s"]
     when /\A(.*?)(qu|gu|[cgjç])?a\z/ then ["#{$1}#{BEFORE_ES[$2]}es"]
-    when /\A(.+)([àèéíïòóú])\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}ns", "#{word}s"]
-    when /\A(.+)([àèéíïòóú])s\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}sos", "#{$1}#{WITHOUT_ACCENT[$2]}ssos", "#{$1}ïsos"]
-    when /\A(.+)ig\z/ then ["#{word}s", "#{$1}jos", "#{$1}itjos"]
+    when /\A(.+)([àèéíïòóú])\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}ns", "#{$1}ïns", "#{word}s"]
+    when /\A(.*)([àèéíïòóú])s\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}sos", "#{$1}#{WITHOUT_ACCENT[$2]}ssos", "#{$1}ïsos"]
+    when /\A(.+)ig\z/ then ["#{word}s", "#{$1}jos", "#{$1}tjos", "#{$1}itjos"]
     when /[sçxz]\z/ then ["#{word}os", "#{word}sos"]
     when /(sc|st|xt)\z/ then ["#{word}s", "#{word}os"]
     else ["#{word}s"]
