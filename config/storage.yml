@@ -5,3 +5,10 @@ test:
 local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
+
+# What everybody may see. A file goes here only when its attachment says `service: :public`.
+# On the server a copy in R2 answers at this address, and elsewhere PublicFilesController.
+public:
+  service: PublicDisk
+  root: <%= Rails.root.join(Rails.env.test? ? "tmp/storage/public" : "storage/public") %>
+  address: <%= Rails.env.production? ? "https://fotos.casal.tokyo" : "/fitxers-publics" %>

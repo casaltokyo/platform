@@ -1,0 +1,95 @@
+ca:
+  gestio:
+    menu:
+      photos: Fotos
+    incidents:
+      what:
+        photo: Una foto que no s'ha pogut preparar per a la web
+        photo_processing_job: Una foto que no s'ha pogut començar a preparar
+        public_file: Fitxers públics que no s'han pogut copiar o esborrar a Cloudflare
+    albums:
+      index:
+        title: Fotos
+        create: Crea'l
+        intro: Les fotos es guarden en àlbums. Des d'aquí es pugen, es descriuen i s'esborren.
+        new_album: Àlbum nou
+      list:
+        empty: Encara és buit
+        photos:
+          zero: Cap foto
+          one: 1 foto
+          other: "%{count} fotos"
+      show:
+        album: Aquest àlbum
+        all: Tots els àlbums
+        confirm_deletion: "Vols esborrar l'àlbum «%{name}» amb totes les fotos? Desapareixeran també de la web, i no es podran recuperar."
+        delete: Esborra l'àlbum
+        name: Nom de l'àlbum
+        rename: Canvia'l
+      update:
+        renamed: Nom canviat.
+      destroy:
+        deleted: "L'àlbum «%{name}» està esborrat."
+    photos:
+      create:
+        saved:
+          one: S'ha pujat 1 foto.
+          other: "S'han pujat %{count} fotos."
+      destroy:
+        deleted: Foto esborrada.
+      edit:
+        title: Foto
+        back: "Torna a «%{name}»"
+        confirm_deletion: Vols esborrar aquesta foto? Desapareixerà també de la web, i no es podrà recuperar.
+        delete: Esborra la foto
+        description_ca: Descripció en català
+        description_ja: Descripció en japonès
+        original: "Obre l'original (%{name})"
+        save: Desa
+        why: Digues en una frase què es veu a la foto. És el que senten les persones que no la poden veure.
+      errors:
+        description_ca:
+          too_long: La descripció en català no pot passar de 500 lletres.
+        description_ja:
+          too_long: La descripció en japonès no pot passar de 500 lletres.
+        name:
+          blank: L'àlbum ha de tenir un nom.
+          too_long: El nom no pot passar de 100 lletres.
+      photo:
+        no_description: Falta la descripció
+        no_japanese: Falta la descripció en japonès
+      refusals:
+        broken: "«%{name}» està malmesa i no es pot obrir. Torna-la a copiar des de la càmera o el telèfon."
+        camera_file: "«%{name}» és un fitxer RAW de la càmera, que la web no pot fer servir. Exporta'l com a JPEG amb el programa de fotos i puja el JPEG."
+        other_type: "«%{name}» no és una foto que es pugui fer servir. Han de ser JPEG, PNG, WebP o HEIC, el format de l'iPhone."
+        too_heavy: "«%{name}» passa de %{megabytes} MB. Exporta-la com a JPEG, que pesa menys, i torna-la a pujar."
+        too_many_pixels: "«%{name}» és massa gran: passa de %{megapixels} megapíxels. Redueix-la i torna-la a pujar."
+      thumbnail:
+        failed: No s'ha pogut preparar. Mira les incidències.
+        held: Pendent de revisar
+        waiting: S'està preparant…
+      update:
+        saved: Descripció desada.
+      upload:
+        failed: "no ha arribat. Comprova la connexió i torna-la a pujar."
+        hint: "Pots triar-ne unes quantes alhora. JPEG, PNG, WebP o HEIC (iPhone), de %{megabytes} MB com a màxim cadascuna."
+        label: Puja fotos
+        progress: "S'està pujant la foto %1 de %2. No tanquis aquesta pàgina."
+        submit: Puja-les
+    photo_choices:
+      chosen:
+        earlier: "Mou abans: %{name}"
+        later: "Mou després: %{name}"
+        remove: "Treu: %{name}"
+      index:
+        title: Tria un àlbum
+        create: Crea un àlbum
+        none: Encara no hi ha cap àlbum.
+      picker:
+        chosen: "Fotos triades:"
+        done: Fet
+        loading: S'estan carregant els àlbums…
+        open: Tria fotos
+        open_one: Tria una foto
+      show:
+        all: Tots els àlbums

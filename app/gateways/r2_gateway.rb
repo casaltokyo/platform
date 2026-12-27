@@ -1,0 +1,36 @@
+# The copies of the public files in Cloudflare R2, which visitors get.
+class R2Gateway < ApplicationGateway
+  self.keys = %i[r2_access_key_id r2_account_id r2_bucket r2_secret_access_key]
+
+  # Not the others: what stands in front of R2 may change them on the way.
+  SIGNED = %w[content-md5 content-type x-amz-content-sha256]
+
+  # headers are those that the visitors will get. checksum is an MD5 in Base64, and R2 refuses a file
+  # that does not match it.
+  def store(key, file, checksum:, headers:)
+    request = Net::HTTP::Put.new(address(key), {**headers, "Content-Length" => file.size.to_s, "Content-MD5" => checksum})
+    request.body_stream = file
+    exchange signed(request)
+  end
+
+  # R2 also says yes when there is no such file.
+  def delete(key) = exchange(signed(Net::HTTP::Delete.new(address(key))))
+
+  private
+
+  def address(key) = URI("https://#{ServiceKeys[:r2_account_id]}.r2.cloudflarestorage.com/#{ServiceKeys[:r2_bucket]}/#{key}")
+
+  def signed(request)
+    request["X-Amz-Content-Sha256"] = "UNSIGNED-PAYLOAD"
+    signature = signer.sign_request(http_method: request.method, url: request.uri.to_s, headers: request.each_header.to_h.slice(*SIGNED))
+    signature.headers.each { |name, value| request[name] = value }
+    request
+  end
+
+  def signer
+    Aws::Sigv4::Signer.new(service: "s3", region: "auto", uri_escape_path: false,
+      access_key_id: ServiceKeys[:r2_access_key_id], secret_access_key: ServiceKeys[:r2_secret_access_key])
+  end
+
+  def explain(response) = response.body.to_s[%r{<Code>(\w+)</Code>}, 1]
+end
