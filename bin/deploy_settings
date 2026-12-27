@@ -19,7 +19,7 @@ TEXT
 
 class DeploySettings
   ROOT = File.realpath("..", __dir__)
-  WORKFLOWS = %w[first_boot]
+  WORKFLOWS = %w[deploy first_boot]
 
   def initialize(path)
     @path = File.realpath(path)
@@ -30,6 +30,7 @@ class DeploySettings
   end
 
   def names = @values.keys
+  def left_out = known - names
 
   def send_to_github
     @values.each do |name, value|
@@ -64,20 +65,25 @@ class DeploySettings
 
   def check
     problems = {
-      "Missing" => known - names,
+      "Missing" => needed - names,
       "Empty" => names.select { @values[it].empty? },
       "Unknown to the workflows" => names - known
     }.reject { |_, wrong| wrong.empty? }
     abort problems.map { |problem, wrong| "#{problem}: #{wrong.join ", "}" }.join("\n") if problems.any?
   end
 
+  # What the workflows can do without is known and not needed, such as the key for Cloudflare's settings.
+  def needed = jobs.flat_map { |job| job.fetch("steps").first.fetch("run")[/for name in (.*?);/m, 1].delete("\\").split }.uniq.sort
   def known = @_known ||= workflows.flat_map { it.scan(/\bsecrets\.(\w+)/) }.flatten.uniq.sort
   def jobs = workflows.flat_map { YAML.load(it).fetch("jobs").values }
   def workflows = @_workflows ||= WORKFLOWS.map { File.read(File.join(ROOT, ".github/workflows/#{it}.yml")) }
 end
 
 case ARGV
-in ["--check", path] then puts "The #{DeploySettings.new(path).names.size} names are right."
+in ["--check", path]
+  settings = DeploySettings.new(path)
+  puts "The #{settings.names.size} names are right."
+  puts "Not there, and the deploy works without: #{settings.left_out.join ", "}" if settings.left_out.any?
 in [/\A[^-]/ => path] then DeploySettings.new(path).send_to_github
 in [/\A[^-]/ => path, "--", *command] if command.any? then DeploySettings.new(path).run command
 else abort USAGE

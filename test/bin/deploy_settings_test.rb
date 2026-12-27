@@ -3,7 +3,7 @@ require "open3"
 
 # Runs the script with a stand-in for `gh`, which writes down its arguments and what it is given.
 class DeploySettingsTest < ActiveSupport::TestCase
-  NAMES = Rails.root.join(".github/workflows/first_boot.yml").read.scan(/secrets\.(\w+)/).flatten.uniq
+  NAMES = %w[deploy first_boot].flat_map { Rails.root.join(".github/workflows/#{it}.yml").read.scan(/secrets\.(\w+)/) }.flatten.uniq
   KEY = "-----BEGIN KEY-----\nabc\n-----END KEY-----"
 
   setup do
@@ -37,6 +37,13 @@ class DeploySettingsTest < ActiveSupport::TestCase
     assert_predicate status, :success?, output
     assert_includes output, "#{NAMES.size} names"
     assert_nothing_sent
+  end
+
+  test "the key for Cloudflare's settings can come later" do
+    output, status = run_script "--check", settings(@values.except("CLOUDFLARE_DEPLOY_TOKEN"))
+
+    assert_predicate status, :success?, output
+    assert_includes output, "works without: CLOUDFLARE_DEPLOY_TOKEN"
   end
 
   test "a missing, empty, unknown or repeated name is named, and nothing is sent" do

@@ -92,4 +92,5 @@ builder:
   arch: amd64
   cache:
     type: gha
-    options: mode=max
+    # The image is on the server already when its cache is saved, so a cache that fails stops no deploy.
+    options: mode=max,ignore-error=true

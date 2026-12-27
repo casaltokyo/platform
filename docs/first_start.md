@@ -67,7 +67,7 @@ Each code asked for this way leaves an incident in the workspace, because its ma
 
 ## 4. Try a restore
 
-Do this before the platform has anything that matters, and before the automatic deploy is merged. First see that the member is in the copies: wait half a minute after creating it. The uploaded files stay where they are.
+Do this before the platform has anything that matters. First see that the member is in the copies: wait half a minute after creating it. The uploaded files stay where they are.
 
 ```sh
 bin/deploy_settings ~/casal-deploy.txt -- bash
@@ -97,6 +97,8 @@ bin/deploy_settings ~/casal-deploy.txt -- bin/kamal app exec --primary --reuse "
 
 It needs the four keys of R2 in the credentials. It says how many files came back, and names those that R2 does not have either. When it stops halfway, run it again. Until it is done, pages show without their pictures.
 
+Merge nothing into `main` while you restore: that would start a deploy in the middle.
+
 The job queue starts empty after a restore. What must happen is in the main database, and is taken up from there within a minute.
 
 ## When it stops
@@ -117,7 +119,7 @@ Everything can be run again. A step that was done is not done twice, and an exis
 | Another error of Litestream before that line | The machine of the copies did not answer, or refused the login | Correct it. No database was created |
 | `kamal-proxy version … is too old` | The proxy of the server is older than Kamal wants | Whoever keeps the server updates it. That stops every site there for some seconds |
 | `Deploy lock already in place` | A run was cut halfway | When no other run is going: `bin/deploy_settings FILE -- bin/kamal lock release` |
-| `target failed to become healthy` | The application did not start | Its last lines are in the run. The version before, if there is one, goes on answering |
+| `target failed to become healthy` | The application did not start | Its last lines are in the run. The version before, if there is one, goes on answering, but the database may be changed already |
 | `After two minutes there is no new copy…` | The site answers, but nothing is copied | `bin/deploy_settings FILE -- bin/kamal accessory logs litestream`. Enter nothing until this is solved |
 
 ## Going back
@@ -137,7 +139,7 @@ bin/service_key google_service_account=file:~/account.json      # takes a file, 
 
 A key that is there already is replaced. Several names in one command are asked for in turn. Delete the file of the last example afterwards.
 
-Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key from the next deploy on. Until deploys are automatic, that is "First boot" again, with `stop`. Then the board can switch the part on in the workspace.
+Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key when the deploy of that merge has ended. Then the board can switch the part on in the workspace.
 
 ### The second copy of the files, in R2
 
@@ -161,3 +163,13 @@ There are two keys, so that a hole in the site cannot change the zone:
 | `CLOUDFLARE_DEPLOY_TOKEN` | The environment of the deploy. It never reaches the server | Cache Settings Write, Zone Settings Write, Bot Management Write |
 
 Cloudflare's forms can say "Edit" for "Write" and "Cache Rules" for "Cache Settings".
+
+Add the second one to the file and run `bin/deploy_settings` again. Until then each deploy says that it skipped Cloudflare.
+
+## After the first start
+
+Each merge into `main` deploys itself when its checks pass (`.github/workflows/deploy.yml`), in 2 to 6 minutes. In GitHub: Actions, "Deploy". A run that ends well says "A new copy has arrived.", and has a notice about each of the two steps for Cloudflare.
+
+- **The checks of `main` failed:** nothing is deployed. Correct it with another merge. If the failure had nothing to do with the change, repeat the failed job of "CI": the deploy follows when it passes. If it does not, "First boot" with `stop` does the same.
+- **The deploy failed:** GitHub writes to whoever merged. "When it stops" says what each message means, and "Re-run failed jobs" begins the deploy again. What stopped before the new version answered left the one before in its place, but the database may be changed already. Some pages of the old version can then fail: correct the new one and merge it, instead of going back. If the last lines are about `post-deploy`, the copies or Cloudflare, the new version is there already: correct it, or go back as above.
+- **You went back to the version before:** the next merge deploys what is in `main` again. Revert the change there first.
