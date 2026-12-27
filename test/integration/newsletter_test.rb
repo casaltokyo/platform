@@ -166,6 +166,15 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", 0
   end
 
+  test "a contact without a language gets that of the page, and one with a language keeps it" do
+    {contacts(:jordi) => "ja", contacts(:merce) => "ca"}.each do |contact, language|
+      perform_enqueued_jobs { subscribe contact.email_address, path: "/ja/butlleti" }
+      get last_link
+      press_confirmation
+      assert_equal [language, %w[general]], contact.reload.then { [it.language, it.subjects] }
+    end
+  end
+
   test "mail that would not arrive is not sent, and leaves no incident" do
     perform_enqueued_jobs { subscribe "nova@example.org" }
 
