@@ -28,8 +28,8 @@ class Open::BookingsController < Open::BaseController
   end
 
   def create
-    return try_again if params[:update_numbers]
     return try_again(not_on_offer) if taken_off_meanwhile?
+    return try_again if params[:update_numbers]
     # Other numbers than those that the form was drawn with: only the person knows who does not come after all.
     return try_again(t("open.bookings.form.check_people")) unless @everybody_answered
 

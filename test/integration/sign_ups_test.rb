@@ -464,11 +464,43 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal "confirmed", booked.state
   end
 
+  test "a place is offered without the product that sold out meanwhile, and the page and the mail say so" do
+    @activity.update! places: 2
+    held
+    theirs = held
+    apron = rates(:chestnuts_apron)
+    send_answers products: {apron.id => 2}, wait: 1
+    apron.update! stock: 1
+    theirs.cancel
+    deliver_mail
+
+    assert_match(/Davantal × 1: 1.200 ¥\s+Davantal × 1: Esgotat/, mails.last.text_part.body.decoded)
+    get link_of(mails.last)
+    assert_select "dd", "Davantal × 1: Esgotat"
+    assert_equal 4200, booked.price_now
+  end
+
+  test "a product that somebody gave up is not called sold out" do
+    booking = confirmed(aprons: 1)
+    booking.take_out booking.products.sole
+    get booking_path(secret: booking.secret)
+    assert_select "dd", /Adult/
+    assert_select "dd", {text: /Davantal/, count: 0}
+  end
+
   test "whoever only buys products waits for them" do
     @activity.rates.where.not(category: "product").destroy_all
     apron = rates(:chestnuts_apron)
     apron.update! stock: 1
+    cup = @activity.rates.create!(category: "product", name_ca: "Got", name_ja: "コップ", price: 100, stock: 1)
     held people: [], aprons: 1
+    2.times do |step|
+      get step.zero? ? "/activitats/castanyada-2126/inscripcio" : FORM, params: {products: {cup.id => 1}}
+      assert_select "select[name^=products]", 1
+      assert_select "main span", "Esgotat"
+    end
+
+    held people: [], products_attributes: [{rate: cup}]
     get "/activitats/castanyada-2126/inscripcio"
     assert_select "select[name='products[#{apron.id}]'] option", 2
     send_answers places: {}, products: {apron.id => 1}, wait: 1
@@ -497,6 +529,8 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=wait]", 0
     assert_select "main summary", {text: /Davantal/, count: 0}
     get FORM, params: {places: {adult: 1}, products: {apron => 1}}
+    assert_select "[role=alert]", /ja no es pot demanar/
+    send_answers products: {apron => 1}, update_numbers: 1
     assert_select "[role=alert]", /ja no es pot demanar/
 
     sign_up

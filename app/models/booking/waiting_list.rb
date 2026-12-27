@@ -23,7 +23,8 @@ module Booking::WaitingList
   end
 
   # Called with the activity locked, by Activity#follow_bookings.
-  def offer
+  def offer(capacity)
+    leave_out_sold_out capacity
     update! offer_ends_at: OFFERED_FOR.from_now
     offer_until_its_end
     messages.create! kind: "offer"
@@ -50,6 +51,13 @@ module Booking::WaitingList
   # The board moved the closing of the sign-up. Whoever has accepted gets no more time than before.
   def move_end_of_offer
     offered? ? offer_until_its_end : keep_places_until([hold.ends_at, offer_end].min)
+  end
+
+  # Whoever waits for a place gets it also when the product has gone meanwhile. The page and the mail say so.
+  def leave_out_sold_out(capacity)
+    products.group_by(&:rate_id).each do |rate_id, units|
+      units.drop(capacity.stock_left(rate_id) || units.size).each { it.update! cancelled_at: Time.current }
+    end
   end
 
   def offer_until_its_end

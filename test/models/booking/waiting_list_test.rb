@@ -281,16 +281,41 @@ class Booking::WaitingListTest < ActiveSupport::TestCase
     assert_equal %w[cancelled offered cancelled], states(first, second, third)
   end
 
-  test "more places, or more of a product, go to the list as soon as the board saves them" do
+  test "more places go to the list as soon as the board saves them, also to whoever wanted a product that has gone" do
     rates(:chestnuts_apron).update! stock: 1
-    @last.cancel
-    held aprons: 1
     first, second = waiting, waiting(aprons: 1)
-    @activity.reload.update! places: 6
+    @last.cancel
     assert_equal %w[offered waiting], states(first, second)
+    first.cancel
+    assert_equal ["offered", 4200], [second.reload.state, second.price_now]
+    second.cancel
+
+    third = waiting(aprons: 1)
+    assert_equal "offered", third.state
+    fourth = waiting(aprons: 1)
+    @activity.reload.update! places: 5
+    assert_equal ["offered", 3000, nil], [fourth.reload.state, fourth.price_now, fourth.obstacle]
+  end
+
+  test "the last product goes once, also when the same browser waits and holds another booking" do
+    rates(:chestnuts_apron).update! stock: 1
+    @activity.update! places: 5
+    waits = waiting(adults: 2, aprons: 1, browser: "one")
+    holds = held(aprons: 1, browser: "one")
+    @activity.reload.update! places: 7
+
+    assert_equal ["offered", 6000, "held"], [waits.reload.state, waits.price_now, holds.reload.state]
+  end
+
+  test "more of a product goes to the list of an activity that sells products alone" do
+    @activity.reload.update! most_adults: 0, most_minors: 0, most_infants: 0
+    rates(:chestnuts_apron).update! stock: 1
+    held people: [], aprons: 1
+    buyer = waiting(people: [], aprons: 1)
+    assert_equal "waiting", buyer.state
 
     @activity.reload.update! rates_attributes: {"0" => {"id" => rates(:chestnuts_apron).id, "category" => "product", "name_ca" => "Davantal", "name_ja" => "エプロン", "price" => "1200", "stock" => "2"}}
-    assert_equal %w[offered offered], states(first, second)
+    assert_equal ["offered", 1200], [buyer.reload.state, buyer.price_now]
   end
 
   test "somebody who asks to wait when a place is free already gets the offer at once" do
