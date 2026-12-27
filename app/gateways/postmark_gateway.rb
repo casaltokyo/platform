@@ -59,22 +59,20 @@ class PostmarkGateway < ApplicationGateway
   def allow(address, stream:) = settle_suppression(address) { it.delete_suppressions stream, [address] }
 
   # A stream for a list, whose readers leave on our own page, and where Postmark tells what happens there.
-  # Says what was missing.
+  # Says what it did. The webhook is written each time, because its password can be another one by now.
   def prepare_stream(id, name:, hook:)
     ask do |client|
       stream = client.get_message_streams(count: 100).find { it[:id] == id }
-      hooks = stream ? client.get_webhooks(message_stream: id) : []
-      made = []
+      webhook = client.get_webhooks(message_stream: id).find { it[:url] == hook } if stream
+      settings = {
+        http_auth: {Username: "postmark", Password: ServiceKeys[:postmark_webhook_password]},
+        triggers: %w[Bounce SpamComplaint SubscriptionChange].index_with { {Enabled: true} }
+      }
       unless stream
         client.create_message_stream ID: id, name:, message_stream_type: "Broadcasts", subscription_management_configuration: {unsubscribe_handling_type: "Custom"}
-        made << :stream
       end
-      unless hooks.any? { it[:url] == hook }
-        client.create_webhook url: hook, message_stream: id, http_auth: {Username: "postmark", Password: ServiceKeys[:postmark_webhook_password]},
-          triggers: %w[Bounce SpamComplaint SubscriptionChange].index_with { {Enabled: true} }
-        made << :webhook
-      end
-      made
+      webhook ? client.update_webhook(webhook[:id], settings) : client.create_webhook(url: hook, message_stream: id, **settings)
+      [("stream made" unless stream), webhook ? "webhook updated" : "webhook made"].compact
     end
   end
 
@@ -107,9 +105,14 @@ class PostmarkGateway < ApplicationGateway
   end
 
   def failure_class_for(error)
-    return Unavailable if error.try(:status_code) == 429
+    return Unavailable if never_arrived?(error)
 
     error.retry? ? AnswerLost : Refused
+  end
+
+  # The gem makes one error of every timeout. 100 is the maintenance of Postmark.
+  def never_arrived?(error)
+    error.cause.is_a?(Net::OpenTimeout) || error.try(:status_code) == 429 || (error.try(:status_code) == 503 && error.parsed_body["ErrorCode"] == 100)
   end
 
   # Postmark's own message quotes the addresses, and this one reaches the log.

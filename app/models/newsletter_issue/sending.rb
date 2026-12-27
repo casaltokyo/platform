@@ -17,8 +17,6 @@ module NewsletterIssue::Sending
   # The first one is for whoever receives anything.
   def subjects = welcome? ? Subscription::SUBJECTS : [subject]
 
-  def stream = PostmarkGateway.stream_of(subject)
-
   def readers = Contact.where.not(identity: nil).where(id: Subscription.current.where(subject: subjects).select(:contact_id))
 
   # Those who have not got it yet, and of them those whom mail reaches now.
@@ -49,7 +47,9 @@ module NewsletterIssue::Sending
       current_editions.reset
       next false if obstacles.any? || sending_mark != seen
 
-      reached_now.each_slice(PostmarkGateway::LARGEST_BATCH) { |contacts| prepare_batch contacts }
+      reached_now.group_by { |contact| (subjects & contact.subjects).first }.each do |subject, contacts|
+        contacts.each_slice(PostmarkGateway::LARGEST_BATCH) { prepare_batch subject, it }
+      end
       update! sent_at: Time.current, sent_by: by if PostmarkGateway.reaches_everybody?
       @_still_to_get = @_reached_now = nil
       true
@@ -69,8 +69,8 @@ module NewsletterIssue::Sending
     end
   end
 
-  def prepare_batch(contacts)
-    batch = batches.create!
+  def prepare_batch(subject, contacts)
+    batch = batches.create!(subject:)
     rows = contacts.map do |contact|
       edition, other_edition = (contact.language ? [contact.language] : Edition::LANGUAGES).map { live_edition it }
       {id: SecureRandom.uuid_v7(extra_timestamp_bits: 12), newsletter_issue_id: id, batch_id: batch.id, contact_id: contact.id, edition_id: edition.id, other_edition_id: other_edition&.id}

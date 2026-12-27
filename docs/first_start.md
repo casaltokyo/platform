@@ -150,7 +150,7 @@ Then commit `config/credentials.yml.enc` on a branch and open a pull request, on
 bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails newsletter:prepare_postmark"
 ```
 
-It makes a stream for each subject and the webhook of each one, says what it made, and can be run again. The webhook of the stream `outbound`, for the other mails, is made in Postmark's own pages: its address is `/hooks/postmark`, with "Bounce" and "Spam complaint" ticked and the same password.
+It makes a stream for each subject and the webhook of each one, says what it did, and can be run again. Run it again whenever `postmark_webhook_password` changes, or what Postmark tells is refused. The webhook of the stream `outbound`, for the other mails, is made in Postmark's own pages: its address is `/hooks/postmark`, with "Bounce" and "Spam complaint" ticked and the same password.
 
 3. In the workspace, write the address of the association under "Adreça registrada". No issue leaves without it.
 

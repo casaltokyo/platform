@@ -24,6 +24,9 @@ module NewsletterReaders
   # The jobs of the batches, without those that tell Postmark who left.
   def carry_out = @issue.batches.reload.each(&:carry_out)
 
+  # Whose links a mail has.
+  def reader_of(mail) = Identity.from_newsletter(mail["List-Unsubscribe"].value[/secret=([^&>]+)/, 1].then { CGI.unescape it })
+
   def mails = Fake::PostmarkGateway.sent.filter_map { it[:mail] }
   def written_to = mails.flat_map(&:destinations).sort
 end

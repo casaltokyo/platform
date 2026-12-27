@@ -20,6 +20,7 @@ class NewsletterIssue::SendingTest < ActiveSupport::TestCase
     subjects = {"merce@example.com" => "Butlletí de tardor", "jordi@example.com" => "Butlletí de tardor / 秋のニュースレター", "nuria@example.com" => "秋のニュースレター"}
     assert_equal subjects, mails.to_h { [it.destinations.sole, it.subject] }
     assert_equal %w[newsletter-activities], mails.map(&:message_stream).uniq
+    assert_equal contacts(:merce).identity, reader_of(mails.find { it.destinations == ["merce@example.com"] })
     assert_equal ["sent"], @issue.deliveries.map(&:state).uniq
     assert_equal Fake::PostmarkGateway.sent.pluck(:message_id).sort, @issue.deliveries.map(&:message_id).sort
   end
@@ -44,6 +45,34 @@ class NewsletterIssue::SendingTest < ActiveSupport::TestCase
     header = mails.find { it.destinations == ["merce@example.com"] }["List-Unsubscribe"].value
     assert_equal "newsletter-general", mails.first.message_stream
     assert_no_match(/subject=/, header)
+  end
+
+  test "the first issue leaves in the stream of a subject that each one still receives" do
+    read @jordi, "general", "classes"
+    @jordi.leave_newsletter because: :asked, subjects: %w[general]
+    read @merce, "general"
+    @issue = welcome
+    assert send_out
+    carry_out
+
+    assert_equal({"merce@example.com" => "newsletter-general", "jordi@example.com" => "newsletter-classes"}, mails.to_h { [it.destinations.sole, it.message_stream] })
+  end
+
+  test "whoever is on the way is not sent to again, and whoever was passed over can be" do
+    assert send_out
+    assert_empty again.still_to_get
+    assert_equal [:nobody], again.obstacles
+
+    @merce.leave_newsletter because: :asked
+    carry_out
+    read @merce, "activities"
+    assert_equal [@merce], again.still_to_get
+  end
+
+  test "an issue that only the board got can be deleted" do
+    assert send_out
+    carry_out
+    assert again.destroy
   end
 
   test "it cannot be sent without the text in both languages, approved" do
@@ -75,7 +104,7 @@ class NewsletterIssue::SendingTest < ActiveSupport::TestCase
   test "it is not sent when it is no longer what the member saw" do
     seen = @issue.sending_mark
     read @jordi, "activities"
-    assert_not again.send_out(by: @anna, seen:)
+    assert_not @issue.send_out(by: @anna, seen:)
     seen = again.sending_mark
     write_draft("ca").publish(by: @anna)
     @issue.confirm_translation "ja", seen: again.newest_edition("ja").mark, source: again.newest_edition("ca").reading

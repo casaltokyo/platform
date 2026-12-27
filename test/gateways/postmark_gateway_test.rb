@@ -136,12 +136,14 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
         batch.to_return(status:, body: {ErrorCode: 1, Message: "No"}.to_json)
         assert_equal lost, lost?, status
       end
-      {Net::ReadTimeout => true, Errno::ECONNRESET => true, EOFError => true, Errno::ECONNREFUSED => false, SocketError => false}.each do |failure, lost|
+      batch.to_return(status: 503, body: {ErrorCode: 100, Message: "Maintenance"}.to_json)
+      assert_not lost?
+      {Net::OpenTimeout => false, Net::ReadTimeout => true, Errno::ECONNRESET => true, EOFError => true, Errno::ECONNREFUSED => false, SocketError => false}.each do |failure, lost|
         batch.to_raise failure
         assert_equal lost, lost?, failure
       end
     end
-    assert_requested batch, times: 10
+    assert_requested batch, times: 12
   end
 
   test "a batch is looked up by its number" do
@@ -174,7 +176,7 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
     hook = stub_request(:post, "#{api}/webhooks").to_return(body: {ID: 1}.to_json)
     prepare = -> { on_the_server(postmark_api_token: "token", postmark_webhook_password: "secret") { gateway.prepare_stream("newsletter-general", name: "General", hook: "https://example.com/hook") } }
 
-    assert_equal %i[stream webhook], prepare.call
+    assert_equal ["stream made", "webhook made"], prepare.call
     assert_requested(:post, "#{api}/message-streams") { JSON.parse(it.body) == {"ID" => "newsletter-general", "Name" => "General", "MessageStreamType" => "Broadcasts", "SubscriptionManagementConfiguration" => {"UnsubscribeHandlingType" => "Custom"}} }
     assert_requested(:post, "#{api}/webhooks") do
       body = JSON.parse(it.body)
@@ -183,8 +185,10 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
     end
 
     streams.to_return(body: {TotalCount: 1, MessageStreams: [{ID: "newsletter-general"}]}.to_json)
-    stub_request(:get, "#{api}/webhooks").with(query: hash_including("MessageStream" => "newsletter-general")).to_return(body: {Webhooks: [{Url: "https://example.com/hook"}]}.to_json)
-    assert_empty prepare.call
+    stub_request(:get, "#{api}/webhooks").with(query: hash_including("MessageStream" => "newsletter-general")).to_return(body: {Webhooks: [{ID: 7, Url: "https://example.com/hook"}]}.to_json)
+    update = stub_request(:put, "#{api}/webhooks/7").with { JSON.parse(it.body).then { |body| body.dig("HttpAuth", "Password") == "secret" && body["Triggers"].size == 3 } }.to_return(body: {ID: 7}.to_json)
+    assert_equal ["webhook updated"], prepare.call
+    assert_requested update
     assert_requested made, times: 1
     assert_requested hook, times: 1
   end

@@ -7,6 +7,7 @@ class CreateNewsletterDeliveries < ActiveRecord::Migration[8.1]
 
     create_table :newsletter_issue_batches, id: :string do |t|
       t.references :newsletter_issue, type: :string, null: false, foreign_key: true
+      t.string :subject, null: false
       t.datetime :left_at
       t.string :state, null: false, default: "pending"
       t.integer :attempts, null: false, default: 0

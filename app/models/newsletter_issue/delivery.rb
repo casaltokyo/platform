@@ -13,11 +13,17 @@ class NewsletterIssue::Delivery < ApplicationRecord
 
   # Nobody knows whether these arrived, and they are not sent again.
   scope :unclear, -> { waiting.where(batch: NewsletterIssue::Batch.failed.where.not(left_at: nil)) }
+  # These wait for the board to try again.
+  scope :stopped, -> { waiting.where(batch: NewsletterIssue::Batch.failed.where(left_at: nil)) }
 
-  def wanted? = contact.present? && newsletter_issue.readers.exists?(contact.id) && !twice?
+  # One address that mail does not reach would stop the whole batch.
+  def wanted?
+    contact&.identity.present? && contact.subjects.include?(batch.subject) && PostmarkGateway.reaches?(contact.email_address) && !twice?
+  end
 
   def mail
     NewsletterMailer.issue([edition, other_edition].compact, to: contact.email_address, secret: contact.identity.newsletter_secret).message.tap do
+      it.message_stream = batch.stream
       it.metadata = {"batch" => batch_id, "delivery" => id}
     end
   end

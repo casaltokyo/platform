@@ -72,6 +72,8 @@ class NewsletterSendingTest < ActionDispatch::IntegrationTest
     mail = mails.sole
     assert_equal [["anna@example.com"], "[Prova] Butlletí de tardor / 秋のニュースレター"], [mail.destinations, mail.subject]
     assert_empty @issue.deliveries
+    assert_empty mail.message_stream.to_s
+    assert_equal members(:anna).identity, reader_of(mail)
 
     parts(:newsletter).switch_off
     assert_no_enqueued_emails { post gestio_newsletter_issue_trial_path(@issue) }
@@ -90,6 +92,34 @@ class NewsletterSendingTest < ActionDispatch::IntegrationTest
     assert_select "#refused a[href=?]", gestio_contact_path(contacts(:jordi))
     assert_select "#unclear a", "Mercè Prova"
     assert_select "#sending p", {text: /Falta/, count: 0}
+  end
+
+  test "a sending that stopped leads to the incident, and not to wait" do
+    send_out
+    parts(:newsletter).switch_off
+    carry_out
+    open_issue
+
+    assert_select "#sending p", /no ha sortit per a 1 persona/ do
+      assert_select "a[href=?]", gestio_incidents_path
+    end
+    assert_select "#sending p", {text: /Falta 1 persona/, count: 0}
+  end
+
+  test "without a text there is no trial" do
+    empty = NewsletterIssue.create!
+    get gestio_newsletter_issue_text_path(empty, "ca")
+    assert_select "#sending"
+    assert_select "#sending button", 0
+    assert_no_enqueued_emails { post gestio_newsletter_issue_trial_path(empty) }
+    assert_response :not_found
+  end
+
+  test "an editor that was open when the issue was sent is told so" do
+    @issue.update! sent_at: Time.current, sent_by: members(:anna)
+    patch gestio_newsletter_issue_text_publication_path(@issue, "ca"), as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_match "ja s'ha enviat", CGI.unescapeHTML(response.body)
   end
 
   test "an issue that was sent keeps its text, also from the page of its versions" do
@@ -114,6 +144,8 @@ class NewsletterSendingTest < ActionDispatch::IntegrationTest
     read @merce, "patufets"
     change_at_postmark "Origin" => "Customer"
     change_at_postmark "Origin" => "Recipient", "MessageStream" => "outbound"
+    change_at_postmark "Origin" => "Recipient", "SuppressSending" => false
+    change_at_postmark "Origin" => "Recipient", "SuppressionReason" => "HardBounce"
     change_at_postmark "Origin" => "Admin", "SuppressSending" => false, "SuppressionReason" => nil
     change_at_postmark "Origin" => "Recipient", :password => "wrong"
     assert_response :unauthorized
@@ -140,7 +172,7 @@ class NewsletterSendingTest < ActionDispatch::IntegrationTest
   test "the streams of Postmark are made with one command" do
     require "rake"
     Rails.application.load_tasks unless Rake::Task.task_defined?("newsletter:prepare_postmark")
-    assert_output(/newsletter-general: nothing was missing/) { Rake::Task["newsletter:prepare_postmark"].execute }
+    assert_output(/newsletter-general: webhook updated/) { Rake::Task["newsletter:prepare_postmark"].execute }
 
     asked = Fake::PostmarkGateway.sent
     assert_equal Subscription::SUBJECTS.map { "newsletter-#{it}" }, asked.pluck(:id)

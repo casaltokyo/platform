@@ -26,10 +26,11 @@ class RegisteredAddress < ApplicationRecord
 
     LegalText.find_each do |text|
       drafts = text.newest_editions.select(&:draft?)
-      up_to_date = drafts.select { it.translation? && !it.outdated? }
+      up_to_date = drafts.select { it.source && !it.outdated? }
       drafts.each do |draft|
-        old = Regexp.union([GAP, before[draft.language]&.then { ERB::Util.h it }].compact)
-        words = draft.texts.transform_values { it.gsub(old) { ERB::Util.h in_language(draft.language) } }
+        # Only what the stored HTML escapes: it has quotation marks and apostrophes as they are.
+        old = Regexp.union([GAP, before[draft.language]&.encode(xml: :text)].compact)
+        words = draft.texts.transform_values { it.gsub(old) { in_language(draft.language).encode(xml: :text) } }
         next if words == draft.texts
 
         text.save_draft draft.language, seen: draft.mark, by: Current.member, **draft.contents_with(words)

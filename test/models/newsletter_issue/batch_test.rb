@@ -43,11 +43,38 @@ class NewsletterIssue::BatchTest < ActiveSupport::TestCase
     5.times { try_again }
 
     assert_equal ["failed", 0, 2], [@batch.reload.state, mails.size, @issue.deliveries.unclear.count]
+    assert_empty NewsletterIssue.find(@issue.id).still_to_get
     assert_match "No se sap si han arribat 2 correus", Incident.unsolved.sole.reason
 
     @batch.try_again
     @batch.reload.carry_out
     assert_empty mails
+  end
+
+  test "an answer that is lost in the last try is still looked up" do
+    @batch.update! attempts: 4
+    Fake::PostmarkGateway.loses_answers = true
+    @batch.carry_out
+    assert_equal "pending", @batch.reload.state
+
+    try_again
+    assert_equal [2, "done"], [mails.size, @batch.reload.state]
+  end
+
+  test "it is looked up where it left, also when the issue is for others by now" do
+    Fake::PostmarkGateway.loses_answers = true
+    @batch.carry_out
+    @issue.update! subject: "classes"
+
+    try_again
+    assert_equal ["done", %w[sent sent]], [@batch.reload.state, states]
+  end
+
+  test "somebody whom mail no longer reaches does not stop the others" do
+    @jordi.update! email_address: "jordi@example.org"
+    @batch.carry_out
+    assert_equal ["done", %w[merce@example.com]], [@batch.reload.state, written_to]
+    assert_equal [@jordi], NewsletterIssue.find(@issue.id).still_to_get
   end
 
   test "when Postmark refuses one address the others get it" do
@@ -105,6 +132,15 @@ class NewsletterIssue::BatchTest < ActiveSupport::TestCase
     @batch.carry_out
     assert_equal %w[sent skipped], states
     assert_equal 1, mails.size
+  end
+
+  test "whoever got it already does not get it as the other contact that they were" do
+    first, last = @issue.deliveries.order(:id).to_a
+    last.update! state: "sent"
+    Contact::Merge.new(last.contact, first.contact).call
+    @batch.carry_out
+    assert_empty mails
+    assert_equal %w[sent skipped], states
   end
 
   test "nothing leaves once the part is off, until it is on again" do

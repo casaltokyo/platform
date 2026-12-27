@@ -31,6 +31,17 @@ class RegisteredAddressTest < ActiveSupport::TestCase
     assert_equal [true, false], [behind, up_to_date].map { LegalText.find(it.id).newest_edition("ca").outdated? }
   end
 
+  test "a translation whose source is gone gets the address too" do
+    text = LegalText.of("legal_notice")
+    text.newest_edition("ja").destroy!
+    save in_latin_letters: "4 San'ei \"B\" <1>"
+    assert_includes words("legal_notice", "ca"), "4 San'ei \"B\" <1>"
+
+    save in_latin_letters: "5 San'ei"
+    assert_includes words("legal_notice", "ca"), "5 San'ei"
+    assert_not_includes words("legal_notice", "ca"), "4 San"
+  end
+
   test "what is published stays as people read it" do
     edition = LegalText.of("legal_notice").newest_edition("ja")
     edition.update_columns state: "live", published_at: Time.current

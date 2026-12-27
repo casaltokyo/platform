@@ -517,6 +517,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
 
   create_table "newsletter_issue_batches", id: :string, force: :cascade do |t|
     t.string "newsletter_issue_id", null: false
+    t.string "subject", null: false
     t.datetime "left_at"
     t.string "state", default: "pending", null: false
     t.integer "attempts", default: 0, null: false

@@ -28,9 +28,13 @@
         <%= button_to t(".send", count: reached), gestio_newsletter_issue_sending_path(@record, text_language: language), params: { seen: @record.sending_mark }, class: "button",
               form: { data: { turbo_confirm: t(".confirm", count: reached, name: record_name(@record)) } } %>
       <% end %>
-      <%= gestio_button_to t(".trial"), gestio_newsletter_issue_trial_path(@record, text_language: language) %>
+      <% if @record.newest_editions.any? %>
+        <%= gestio_button_to t(".trial"), gestio_newsletter_issue_trial_path(@record, text_language: language) %>
+      <% end %>
     </div>
-    <p class="mt-3 text-sm"><%= t ".trial_help", address: Current.member.email_address %></p>
+    <% if @record.newest_editions.any? %>
+      <p class="mt-3 text-sm"><%= t ".trial_help", address: Current.member.email_address %></p>
+    <% end %>
   <% end %>
 
   <% if @record.deliveries.any? %>

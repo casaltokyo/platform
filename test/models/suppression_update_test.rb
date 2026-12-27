@@ -41,6 +41,27 @@ class SuppressionUpdateTest < ActiveSupport::TestCase
     assert_equal %w[newsletter-activities newsletter-patufets].map { [:allow, "merce@work.example.com", it] }, told.sort_by(&:last)
   end
 
+  test "an address that is no longer the main one is taken out" do
+    SuppressionUpdate.ask @merce.identity, "activities"
+    @merce.update! email_address: "merce@work.example.com"
+    SuppressionUpdate.order(:id).first.carry_out
+
+    assert_equal [[:suppress, "merce@example.com", "newsletter-activities"]], told
+  end
+
+  test "a subject that comes from a contact that was joined can be written to again" do
+    jordi = contacts(:jordi)
+    read jordi, "general", "classes"
+    jordi.leave_newsletter because: :asked, subjects: %w[classes]
+    travel 1.day
+    read @merce, "classes"
+    SuppressionUpdate.destroy_all
+    Contact::Merge.new(jordi, @merce).call
+    SuppressionUpdate.find_each(&:carry_out)
+
+    assert_includes told, [:allow, "jordi@example.com", "newsletter-classes"]
+  end
+
   test "whoever has no address any more has nothing to tell" do
     contacts(:jordi).then do |jordi|
       read jordi, "general"

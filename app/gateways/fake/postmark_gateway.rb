@@ -22,7 +22,7 @@ class Fake::PostmarkGateway < PostmarkGateway
 
   def suppress(address, stream:) = record(:suppress, address:, stream:)
   def allow(address, stream:) = record(:allow, address:, stream:)
-  def prepare_stream(id, name:, hook:) = record(:prepare_stream, id:, name:, hook:) && []
+  def prepare_stream(id, name:, hook:) = record(:prepare_stream, id:, name:, hook:) && ["webhook updated"]
 
   private
 

@@ -5,8 +5,10 @@ module Contact::Reader
   included do
     has_many :subscriptions, dependent: :destroy
     # Postmark may have stopped writing to the new address when it was of somebody who left.
-    after_update -> { subjects.each { SuppressionUpdate.ask identity, it } }, if: :saved_change_to_identity_id?
+    after_update :allow_at_postmark, if: :saved_change_to_identity_id?
   end
+
+  def allow_at_postmark = subjects.each { SuppressionUpdate.ask identity, it }
 
   def subjects = subscriptions.current.pluck(:subject).uniq
 

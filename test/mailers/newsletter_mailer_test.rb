@@ -136,7 +136,6 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     {%w[ca] => "http://example.com/butlleti/baixa?", %w[ja] => "http://example.com/ja/butlleti/baixa?", %w[ca ja] => "http://example.com/butlleti/baixa?"}.each do |languages, address|
       mail = mail(*languages)
       assert_equal ["<#{address}secret=abc&subject=activities>", "List-Unsubscribe=One-Click"], %w[List-Unsubscribe List-Unsubscribe-Post].map { mail[it].value.sub("subject=activities&secret=abc", "secret=abc&subject=activities") }
-      assert_equal "newsletter-activities", mail.message_stream
     end
   end
 

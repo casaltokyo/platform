@@ -4,7 +4,12 @@ class NewsletterIssue::Batch < ApplicationRecord
   include Claimable
 
   belongs_to :newsletter_issue
+  # What its people receive, and so the stream it leaves in. Of the first issue there is a batch for each subject,
+  # because Postmark refuses whoever left the subject of a stream.
+  enum :subject, Subscription::SUBJECTS.index_by(&:itself), scopes: false, instance_methods: false
   has_many :deliveries, class_name: "NewsletterIssue::Delivery", dependent: :delete_all
+
+  def stream = PostmarkGateway.stream_of(subject)
 
   private
 
@@ -12,7 +17,7 @@ class NewsletterIssue::Batch < ApplicationRecord
 
   def send_out
     # Before the last look at who still wants it, because making the mails takes a while.
-    mails = deliveries.waiting.includes(:newsletter_issue, :edition, :other_edition, contact: :identity).select(&:wanted?).to_h { [it, it.mail] }
+    mails = deliveries.waiting.includes(:newsletter_issue, :batch, :edition, :other_edition, contact: :identity).select(&:wanted?).to_h { [it, it.mail] }
     leaving = leave_with(mails.keys)
     return if leaving.empty?
 
@@ -21,6 +26,8 @@ class NewsletterIssue::Batch < ApplicationRecord
 
     keep leaving.zip(answers)
   rescue PostmarkGateway::AnswerLost
+    # Asking Postmark gets all its tries, also after the last one of sending.
+    settle attempts: 1
     raise
   rescue ApplicationGateway::Failure
     settle left_at: nil
@@ -52,7 +59,7 @@ class NewsletterIssue::Batch < ApplicationRecord
   end
 
   def look_up
-    found = PostmarkGateway.current(part: :newsletter).find_batch(id, stream: newsletter_issue.stream)
+    found = PostmarkGateway.current(part: :newsletter).find_batch(id, stream:)
     deliveries.waiting.each { it.update! state: "sent", message_id: found[it.id] if found.key? it.id }
     missing = deliveries.waiting.count
     raise ApplicationGateway::Unavailable.because(:unclear_deliveries, count: missing) if missing.positive?

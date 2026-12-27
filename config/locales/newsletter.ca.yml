@@ -174,8 +174,11 @@ ca:
           one: Ha sortit per a 1 persona.
           other: "Ha sortit per a %{count} persones."
         skipped:
-          one: 1 persona ja no el volia quan havia de sortir.
-          other: "%{count} persones ja no el volien quan havia de sortir."
+          one: "Quan havia de sortir, 1 persona ja no l'havia de rebre."
+          other: "Quan havia de sortir, %{count} persones ja no l'havien de rebre."
+        stopped:
+          one: "Encara no ha sortit per a 1 persona, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
+          other: "Encara no ha sortit per a %{count} persones, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
         somebody_deleted: algú que ja no és als contactes
         unclear: "No se sap si els ha arribat, i no els el tornem a enviar:"
         waiting:
@@ -241,7 +244,9 @@ ca:
         newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."
     refusals:
       suppression: "Postmark no ha volgut canviar si una adreça rep un tema. Passa quan la persona havia marcat un correu com a brossa: Postmark ja no li escriu més."
-      unclear_deliveries: "No se sap si han arribat %{count} correus d'un butlletí. No es tornen a enviar."
+      unclear_deliveries:
+        one: "No se sap si ha arribat 1 correu d'un butlletí. No es torna a enviar."
+        other: "No se sap si han arribat %{count} correus d'un butlletí. No es tornen a enviar."
       needed:
         newsletter_issue_sent: "Aquest butlletí ja s'ha enviat. No es pot canviar ni esborrar."
         newsletter_issue: "El primer butlletí no es pot retirar ni esborrar: és el que diu que la web és nova. Si cal canviar-lo, aprova'n una versió nova."
@@ -266,6 +271,8 @@ ca:
         preferences: "Triat a la pàgina dels temes el %{time}"
         site: "Confirmat des del web el %{time}"
     texts:
+      refused:
+        newsletter_issue_sent: "No s'ha aprovat: aquest butlletí ja s'ha enviat. El text continua en aquesta pantalla."
       settings:
         needed:
           newsletter_issue: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."

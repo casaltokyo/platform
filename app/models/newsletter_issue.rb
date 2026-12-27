@@ -24,6 +24,7 @@ class NewsletterIssue < ApplicationRecord
   end
 
   def publishable? = !sent?
+  def unpublishable_because = "newsletter_issue_sent"
   def previewable? = true
   def needed? = welcome? || sent?
   def needed_because = sent? ? "newsletter_issue_sent" : super

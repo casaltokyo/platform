@@ -1,10 +1,13 @@
 <%# locals: (deliveries:) -%>
-<% unclear = deliveries.unclear %>
+<% unclear, stopped = deliveries.unclear, deliveries.stopped.count %>
 <h3 class="mt-4 font-bold"><%= t ".title" %></h3>
-<% { sent: deliveries.sent.count, waiting: deliveries.waiting.count - unclear.count, skipped: deliveries.skipped.count }.each do |state, count| %>
+<% { sent: deliveries.sent.count, waiting: deliveries.waiting.count - unclear.count - stopped, skipped: deliveries.skipped.count }.each do |state, count| %>
   <% if count.positive? %>
     <p><%= t ".#{state}", count: %></p>
   <% end %>
+<% end %>
+<% if stopped.positive? %>
+  <p><%= t ".stopped", count: stopped %> <%= link_to t("gestio.menu.incidents"), gestio_incidents_path, class: "underline" %></p>
 <% end %>
 <% { refused: deliveries.refused, unclear: }.each do |state, people| %>
   <% if people.any? %>
