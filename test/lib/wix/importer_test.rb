@@ -94,10 +94,12 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     EdgePurge.delete_all
     clear_enqueued_jobs
 
-    assert_no_difference(-> { works.sum(&:count) }) { import posts: [old_post("una", "Una")], events: [old_event("sopar", "Sopar"), old_event("altre", "Altre")], files: ADDRESSES }
+    assert_no_difference(-> { works.sum(&:count) }) { import posts: [old_post("una", "Una")], events: [old_event("sopar", "Sopar"), old_event("altre", "Altre"), old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")], files: ADDRESSES }
 
-    assert_equal [EdgeTags::SITE], EdgePurge.pluck(:tag)
-    assert_equal %w[EdgePurgeJob], enqueued_jobs.pluck("job_class")
+    assert_equal [EdgeTags::SITE], EdgePurge.due.pluck(:tag)
+    assert_equal here("caminada").record.then { [it.starts_at, it.ends_at] }, EdgePurge.where.not(id: EdgePurge.due).order(:due_at).pluck(:due_at).uniq
+    assert_equal %w[EdgePurgeJob], enqueued_jobs.pluck("job_class").uniq
+    assert_equal [false, true, true], enqueued_jobs.map { it[:at].to_f > 1.day.from_now.to_f }.sort_by { it ? 1 : 0 }
     assert_equal [:posts, :events], Fake::WixGateway.sent.pluck(:call)
     fakes = Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }
     assert_includes fakes, Fake::PostmarkGateway
@@ -418,6 +420,9 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     counts = import events: [old_event("buida", "Buida", description: nil), old_event("curta", "Curta", description: nil, shortDescription: "Vine!"), old_event("sopar", "Sopar")]
     assert_equal [[%w[without_text Buida]], []], %w[buida curta].map { reasons it }
     assert_equal 2, counts[:without_description]
+
+    import events: [old_event("japonesa", "コンサート", description: nil)]
+    assert_equal "ja", here("japonesa").language
   end
 
   test "a page or a file that was deleted here does not come back" do
@@ -432,7 +437,9 @@ class Wix::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a page of two languages with a text in one of them stops" do
-    assert_no_difference(-> { Page.count }) { assert_raises(KeyError) { import files: {"pages/x.yml" => "{address: /x, title: {ca: X, ja: 頁}, blocks: [{kind: text, body: {ca: <p>Hola</p>}}]}"} } }
+    ["title: {ca: X, ja: 頁}, blocks: [{kind: text, body: {ca: <p>Hola</p>}}]", "title: {ca: X}, blocks: [{kind: text, body: {ca: <p>Hola</p>, ja: <p>はい</p>}}]"].each do |page|
+      assert_no_difference(-> { Page.count }) { assert_raises(KeyError) { import files: {"pages/x.yml" => "{address: /x, #{page}}"} } }
+    end
   end
 
   test "what is told about our text stays while somebody has to choose" do

@@ -11,8 +11,18 @@
 class Wix::OldPage < Wix::OldText
   def self.all_in(file, old_addresses:)
     page = YAML.safe_load_file(file)
-    Edition::LANGUAGES.select { page.fetch("title").key? it }.map { |language| new(page.merge("language" => language), old_addresses:) }
+    languages_in(page.values_at("title", "blocks")).uniq.map { |language| new(page.merge("language" => language), old_addresses:) }
   end
+
+  # Those of the blocks count too, so that a page whose title lacks one stops.
+  def self.languages_in(content)
+    case content
+    when Array then content.flat_map { languages_in it }
+    when Hash then (content.keys.all? { it.in? Edition::LANGUAGES }) ? content.keys : content.values.flat_map { languages_in it }
+    else []
+    end
+  end
+  private_class_method :languages_in
 
   def model = Page
   def id = "#{language} #{new_path}"
