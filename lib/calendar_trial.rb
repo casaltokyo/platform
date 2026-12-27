@@ -34,8 +34,9 @@ class CalendarTrial
     true
   rescue ApplicationGateway::Failure => error
     @output.puts "  FAILED: #{error.message}"
-    clean_up gateway
     false
+  ensure
+    clean_up gateway
   end
 
   private

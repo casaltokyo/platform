@@ -26,6 +26,16 @@ class CalendarsTaskTest < ActiveSupport::TestCase
     Fake::GoogleCalendarGateway.define_method :keep, keep
   end
 
+  test "a trial that breaks removes its event too" do
+    keep = Fake::GoogleCalendarGateway.instance_method(:keep)
+    Fake::GoogleCalendarGateway.define_method(:keep) { |events, body| keep.bind_call(self, events, body) && raise(JSON::ParserError) }
+
+    assert_raises(JSON::ParserError) { CalendarTrial.run(output: StringIO.new, pause: 0) }
+    assert_equal "cancelled", Fake::GoogleCalendarGateway.calendars["public"].values.sole["status"]
+  ensure
+    Fake::GoogleCalendarGateway.define_method :keep, keep
+  end
+
   test "the same calendar in both keys is refused" do
     output = with_keys(google_service_account: "{}", google_public_calendar_id: "a@example.com", google_board_calendar_id: "a@example.com") do
       capture_io { assert_raises(SystemExit) { Rake::Task["calendars:try"].execute } }

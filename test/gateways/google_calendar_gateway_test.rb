@@ -40,6 +40,16 @@ class GoogleCalendarGatewayTest < ActiveSupport::TestCase
     assert_equal "Activitats", google { it.title "public" }
   end
 
+  test "with the same calendar in both keys nothing is asked" do
+    on_the_server(**KEYS, google_board_calendar_id: KEYS[:google_public_calendar_id]) do
+      gateway = GoogleCalendarGateway.current(part: nil)
+      [-> { gateway.events "board" }, -> { gateway.write "board", EVENT, there: false }, -> { gateway.remove "public", EVENT }].each do |call|
+        assert_match(/mateix calendari/, assert_raises(ApplicationGateway::Refused, &call).message)
+      end
+    end
+    assert_not_requested :any, /googleapis/
+  end
+
   test "a new event is inserted with its identifier" do
     request = stub_request(:post, EVENTS).with(body: EVENT.to_google).to_return body: "{}"
     google { it.write "public", EVENT, there: false }

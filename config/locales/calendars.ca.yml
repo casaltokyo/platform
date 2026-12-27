@@ -38,6 +38,8 @@ ca:
         repairs_help: "Cada nit es comparen els calendaris amb les activitats, i aquí surt el que no coincidia."
         waiting: Hi ha canvis que s'hi escriuran d'aquí a un moment.
         written: "Al dia des del %{time}."
+    refusals:
+      same_calendar: Les dues claus dels calendaris de Google porten al mateix calendari. No s'hi ha escrit res.
     incidents:
       what:
         calendar_check_job: La comprovació de cada nit dels calendaris de Google

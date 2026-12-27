@@ -58,5 +58,10 @@ class GoogleCalendarGateway < GoogleGateway
     URI([path, query.compact.to_query.presence].compact.join("?"))
   end
 
-  def calendar_id(calendar) = ServiceKeys[:"google_#{calendar}_calendar_id"]
+  # With one calendar in both keys, everybody would read what is of the board.
+  def calendar_id(calendar)
+    raise Refused.because(:same_calendar) if ServiceKeys[:google_public_calendar_id] == ServiceKeys[:google_board_calendar_id]
+
+    ServiceKeys[:"google_#{calendar}_calendar_id"]
+  end
 end
