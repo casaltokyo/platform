@@ -1,0 +1,108 @@
+require "test_helper"
+require "support/sample_bookings"
+
+class Booking::FormTest < ActiveSupport::TestCase
+  include SampleBookings
+
+  setup { @activity = activities(:chestnuts) }
+
+  test "the same browser holds one booking, and another person's stays" do
+    @activity.update! places: 2
+    held browser: "one"
+    second = held(browser: "two")
+    again = held(browser: "one")
+
+    assert_equal [second, again].map(&:id).sort, Booking.held.ids.sort
+    assert_equal ["full"], reasons(booking(adults: 2, browser: "two").tap { assert_not it.take_places }).map(&:to_s)
+    assert Booking.exists?(second.id)
+  end
+
+  test "a place that was offered is not given back by filling in the form again" do
+    @activity.update! places: 2
+    first = confirmed(adults: 2)
+    offered = waiting(browser: "one")
+    first.cancel
+    assert offered.reload.accept
+
+    held browser: "one"
+    assert_equal "held", offered.reload.state
+  end
+
+  test "whoever asks for the list twice is in it once, and what was held goes" do
+    @activity.update! places: 2
+    confirmed
+    held browser: "one", email_address: "nora@example.com"
+    waiting adults: 2, browser: "one", email_address: "nora@example.com"
+    assert_equal %w[confirmed waiting], Booking.pluck(:state).sort
+
+    again = booking(browser: "one", email_address: "nora@example.com")
+    assert_not again.wait
+    assert_equal [:waiting_already], reasons(again)
+    waiting browser: "one", email_address: "quim@example.com"
+    waiting browser: "two", email_address: "nora@example.com"
+  end
+
+  test "a total that is not the one that was read is refused" do
+    booking = held
+    @activity.update! pay_later: %w[cash]
+
+    assert_not booking.confirm(way_to_pay: "cash", seen: "2999")
+    assert_equal [:other_total], reasons(booking)
+    assert booking.confirm(way_to_pay: "cash", seen: "3000")
+  end
+
+  test "whoever pays later has until the date to cancel, or the one of the board, or the beginning" do
+    booking = confirmed
+    assert_equal @activity.starts_at - 7.days, booking.pay_by
+    @activity.update! refund_until: @activity.starts_at - 3.days
+    assert_equal @activity.starts_at - 3.days, booking.reload.pay_by
+    @activity.update! pay_until: @activity.starts_at - 1.day
+    assert_equal @activity.starts_at - 1.day, booking.reload.pay_by
+    booking.update! confirmed_at: @activity.starts_at - 1.hour
+    assert_equal @activity.starts_at, booking.pay_by
+  end
+
+  test "a date to pay or to cancel is not after the activity begins" do
+    %i[pay_until refund_until].each do |name|
+      assert_not @activity.update(name => @activity.starts_at + 1.minute), name
+      assert_predicate @activity.errors[name], :any?
+      assert @activity.reload.update(name => @activity.starts_at), name
+    end
+  end
+
+  test "the dates to pay and to cancel go along with a copy" do
+    @activity.update! pay_until: @activity.starts_at - 2.days, refund_until: @activity.starts_at - 3.days
+    copy = @activity.duplicate(by: members(:anna), starts_at: "2128-10-31T16:00")
+
+    assert_equal [copy.starts_at - 2.days, copy.starts_at - 3.days], copy.values_at(:pay_until, :refund_until)
+  end
+
+  test "each change that the person has to know leaves one mail, and what happens in the form none" do
+    @activity.update! places: 2
+    held.cancel
+    booking = confirmed(adults: 2)
+    waiting_one = waiting
+    assert booking.take_out(booking.attendees.first)
+    assert booking.reload.cancel
+    held
+
+    assert_equal %w[confirmation change cancellation].sort, booking.messages.map(&:kind).sort
+    assert_equal %w[offer waiting], waiting_one.reload.messages.map(&:kind).sort
+    assert_equal 5, Booking::Message.count
+  end
+
+  test "whoever is offered a place at once gets the offer, and not that they wait" do
+    booking = waiting
+    assert_equal "offered", booking.state
+
+    assert_equal({"waiting" => false, "offer" => true}, booking.messages.to_h { [it.kind, it.current?] })
+  end
+
+  test "somebody without an address, because the person was deleted, gets no mail" do
+    booking = confirmed
+    booking.forget_person
+    booking.messages.sole.carry_out
+
+    assert_equal ["done", []], [booking.messages.sole.state, Fake::PostmarkGateway.sent]
+  end
+end

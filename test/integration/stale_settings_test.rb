@@ -74,6 +74,20 @@ class StaleSettingsTest < ActionDispatch::IntegrationTest
     assert_select "form [role=alert]", /Això ha canviat mentre tenies/
   end
 
+  test "what the form asks, who counts and how to pay later is shown in words when somebody else changed it" do
+    get gestio_activity_text_path(@activity, "ca")
+    change @activity, asks: %w[allergies phone], bands_without_place: %w[infant], pay_later: %w[cash transfer], refund_until: "2126-10-20T12:00", most_minors: 6
+    save_activity asks: [""], bands_without_place: [""], pay_later: [""], refund_until: "", most_minors: ""
+
+    assert_response :unprocessable_content
+    assert_equal ["6", "Infant (0-5)", "Al·lèrgies i Telèfon", "Efectiu i Transferència"], there_now.values.grep(/Al·l|Infant|Efectiu|\A6\z/)
+    assert_equal 5, there_now.size
+    assert_equal %w[allergies phone], @activity.reload.asks
+    save_activity asks: [""], bands_without_place: [""], pay_later: [""], refund_until: "", most_minors: ""
+    assert_response :see_other
+    assert_equal [[], [], [], nil, nil], @activity.reload.values_at(:asks, :bands_without_place, :pay_later, :refund_until, :most_minors)
+  end
+
   test "prices count by what they say, and one that both took away is no difference" do
     get gestio_activity_text_path(@activity, "ca")
     adult, minor = rates(:chestnuts_adult, :chestnuts_minor)

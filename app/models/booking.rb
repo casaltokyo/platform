@@ -179,9 +179,11 @@ class Booking < ApplicationRecord
     end
   end
 
+  # The form sets the contact only of somebody who is signed in.
   def keep_contact
+    signed_in = contact.present?
     self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
-    Consent.give contact, questions, answer: consent, form: "sign_up"
+    Consent.give contact, questions, answer: consent, form: "sign_up", proven: signed_in
   end
 
   def on_offer?

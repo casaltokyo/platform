@@ -1,6 +1,7 @@
 # One sentence that a person accepted in a form, with the edition of it that was on the screen, and that of
 # the privacy policy when the sentence is about it. It counts while visitors read these same editions:
-# when one of them changes, the person is asked again.
+# when one of them changes, the person is asked again. One that is not proven was given by somebody who typed the
+# address of the contact, so it holds for what was sent with it and never answers for the owner of the address.
 class Consent < ApplicationRecord
   include Sensitive
 
@@ -29,7 +30,7 @@ class Consent < ApplicationRecord
     # The questions for a form, without those that the contact has accepted already. Pass a contact only when
     # the person is signed in: whoever types an address must not learn what its owner accepted.
     def missing(*purposes, contact: nil, language: I18n.locale)
-      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question_of it, language }
+      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:, proven: true)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question_of it, language }
     end
 
     # For a sentence that stands beside a button, without a box.
@@ -50,11 +51,11 @@ class Consent < ApplicationRecord
     end
 
     # False, and nothing is kept, when they were not accepted.
-    def give(contact, questions, answer:, form:)
+    def give(contact, questions, answer:, form:, proven: true)
       transaction do
         next false unless accepted?(questions, answer)
 
-        questions.each { create! contact:, form:, **it.to_consent }
+        questions.each { create! contact:, form:, proven:, **it.to_consent }
         true
       end
     end

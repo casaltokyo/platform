@@ -35,7 +35,7 @@ module SigningUp
 
   def deliver_mail = perform_enqueued_jobs(only: CarryOutJob)
 
-  def mails = Fake::PostmarkGateway.sent.map { it[:mail] }
+  def mails = Fake::PostmarkGateway.sent.pluck(:mail)
 
   def link_of(mail) = URI(mail.text_part.body.decoded[%r{https?://\S+la-meva-inscripcio\S+}]).request_uri
 end

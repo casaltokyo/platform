@@ -48,6 +48,21 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the board decides what the form asks, who can come and how to pay" do
+    get gestio_activity_text_path(@activity, "ca")
+    assert_select "#settings input[name='record[asks][]'][type=checkbox]", 5
+    assert_select "#settings input[name='record[pay_later][]'][checked]", 1
+    save_settings asks: ["", "photos", "allergies"], bands_without_place: ["", "infant"], pay_later: ["", "transfer"], most_adults: "10", most_minors: "", most_infants: "0", pay_until: "2126-10-20T12:00", refund_until: "2126-10-21T12:00"
+
+    assert_response :see_other
+    assert_equal [%w[allergies photos], %w[infant], %w[transfer], 10, nil, 0, Time.zone.local(2126, 10, 20, 12), Time.zone.local(2126, 10, 21, 12)],
+      @activity.reload.values_at(:asks, :bands_without_place, :pay_later, :most_adults, :most_minors, :most_infants, :pay_until, :refund_until)
+    save_settings most_adults: "-1", refund_until: "2126-11-01T16:01"
+    assert_response :unprocessable_content
+    assert_select "#most_adults-errors [role=alert]"
+    assert_select "#refund_until-errors [role=alert]"
+  end
+
   test "each phase is one click, and says what is missing" do
     secret = activities(:secret)
     get gestio_activity_text_path(secret, "ca")

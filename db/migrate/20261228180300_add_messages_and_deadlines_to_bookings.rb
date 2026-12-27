@@ -5,6 +5,7 @@ class AddMessagesAndDeadlinesToBookings < ActiveRecord::Migration[8.1]
       t.datetime :refund_until
     end
     add_column :bookings, :browser, :string
+    add_column :consents, :proven, :boolean, null: false, default: true
 
     create_table :booking_messages, id: :string do |t|
       t.references :booking, type: :string, null: false, foreign_key: true

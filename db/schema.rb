@@ -263,6 +263,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.string "form", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "proven", default: true, null: false
     t.index ["contact_id"], name: "index_consents_on_contact_id"
     t.index ["edition_id"], name: "index_consents_on_edition_id"
     t.index ["policy_edition_id"], name: "index_consents_on_policy_edition_id"
