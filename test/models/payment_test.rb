@@ -396,6 +396,18 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal %i[too_late], reasons(booking)
   end
 
+  test "nobody pays while the sentence about the mail is withdrawn" do
+    booking = held
+    booking.update_columns agreed_to_mail: false
+    legal_texts(:confirmation_by_email).editions.update_all state: "draft"
+
+    assert_not booking.go_to_pay(seen: booking.total)
+    assert_equal %i[closed], reasons(booking)
+    assert_not booking.begin_payment("card")
+    assert_equal %i[closed], reasons(booking)
+    assert_not booking.ready_to_pay?
+  end
+
   test "what is being paid cannot change" do
     booking = paying(adults: 2).payable.reload
 

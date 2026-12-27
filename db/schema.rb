@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_220100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -567,6 +567,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
     t.index ["webauthn_id"], name: "index_passkeys_on_webauthn_id", unique: true
   end
 
+  create_table "payment_fees", id: :string, force: :cascade do |t|
+    t.string "payment_id", null: false
+    t.integer "amount"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payment_id"], name: "index_payment_fees_on_payment_id", unique: true
+    t.index ["state", "due_at"], name: "index_payment_fees_on_state_and_due_at"
+  end
+
+  create_table "payments", id: :string, force: :cascade do |t|
+    t.string "payable_type", null: false
+    t.string "payable_id", null: false
+    t.integer "amount", null: false
+    t.json "accepts", null: false
+    t.string "way"
+    t.string "status", default: "starting", null: false
+    t.string "stripe_id"
+    t.integer "refused_cards", default: 0, null: false
+    t.datetime "received_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"
+    t.index ["state", "due_at"], name: "index_payments_on_state_and_due_at"
+    t.index ["stripe_id"], name: "index_payments_on_stripe_id", unique: true
+  end
+
   create_table "personal_links", id: :string, force: :cascade do |t|
     t.string "task", null: false
     t.string "subject_type", null: false
@@ -677,6 +713,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
     t.datetime "updated_at", null: false
     t.index ["activity_id", "category"], name: "index_rates_of_age_bands", unique: true, where: "category <> 'product'"
     t.index ["activity_id"], name: "index_rates_on_activity_id"
+  end
+
+  create_table "refunds", id: :string, force: :cascade do |t|
+    t.string "payment_id", null: false
+    t.integer "amount", null: false
+    t.string "reason", null: false
+    t.string "stripe_id"
+    t.datetime "refunded_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payment_id"], name: "index_refunds_on_payment_id"
+    t.index ["state", "due_at"], name: "index_refunds_on_state_and_due_at"
+    t.index ["stripe_id"], name: "index_refunds_on_stripe_id", unique: true
   end
 
   create_table "reimbursements", id: :string, force: :cascade do |t|
@@ -855,6 +909,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
   add_foreign_key "members", "members", column: "removed_by_id"
   add_foreign_key "menu_entries", "menu_entries", column: "parent_id"
   add_foreign_key "passkeys", "identities"
+  add_foreign_key "payment_fees", "payments"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
   add_foreign_key "photo_refusals", "contacts"
@@ -865,6 +920,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "rates", "activities"
+  add_foreign_key "refunds", "payments"
   add_foreign_key "reimbursements", "contacts"
   add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"

@@ -36,7 +36,7 @@ class LegalText < ApplicationRecord
     # What the program knows, in the order of WRITTEN_BY_THE_PROGRAM.
     def fill_in(purpose, html, gaps)
       values = WRITTEN_BY_THE_PROGRAM.fetch(purpose, []).zip(gaps).to_h
-      html.to_str.gsub(GAP) { ERB::Util.html_escape values.fetch($1.squish) }.html_safe
+      html.to_str.gsub(Edition::GAP) { ERB::Util.html_escape values.fetch($1.squish) }.html_safe
     end
 
     def in_order = includes(:current_address, current_editions: [:source, {blocks: :rich_text_body}]).sort_by { purposes.keys.index it.purpose }
