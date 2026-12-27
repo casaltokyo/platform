@@ -12,8 +12,10 @@ module SiteMenu
     end
   end
 
+  HOME = Entry.new(name: :home, path: "/")
+
   MAIN = [
-    Entry.new(name: :home, path: "/"),
+    HOME,
     Entry.new(name: :classes, path: "/classes-de-catala"),
     Entry.new(name: :patufets, entries: [
       Entry.new(name: :patufets_about, path: "/patufets"),

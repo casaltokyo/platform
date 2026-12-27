@@ -1,6 +1,7 @@
 <header data-controller="menu" data-action="resize@window->menu#closeWhenWide turbo:before-cache@document->menu#close" class="bg-white">
   <div class="relative mx-auto flex h-18 max-w-site items-start justify-center wide:h-27.5 wide:justify-between">
-    <%= link_to address_in(I18n.locale, "/"), class: "block" do %>
+    <%# Without an address while the public site is off: people sign in before it opens. %>
+    <%= tag.a href: (address_in(I18n.locale, SiteMenu::HOME.path) if SiteMenu::HOME.page?), class: "block" do %>
       <%= image_tag "logo.svg", alt: t("public.name"), width: 196, height: 98, class: "h-18 w-auto wide:h-24.5" %>
     <% end %>
 

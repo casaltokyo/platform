@@ -1,6 +1,16 @@
 require "test_helper"
 
 class PartsTest < ActionDispatch::IntegrationTest
+  test "while the public site is off, the pages for signing in lead to none of its pages" do
+    get "/ja/entra"
+    assert_select "header a[href='/ja']", minimum: 2
+
+    parts(:public_site).switch_off
+    get "/ja/entra"
+    assert_select "header a img[alt]"
+    assert_select "header a[href='/ja']", 0
+  end
+
   # Stands for the community page and for a page that links to it.
   class CommunityController < ApplicationController
     def show = render(plain: "Comunitat")
