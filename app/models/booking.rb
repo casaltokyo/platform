@@ -94,9 +94,10 @@ class Booking < ApplicationRecord
     end
   end
 
-  def cancel(by: nil)
+  # seen is the state that the person read: whoever declines an offer in an old page can have confirmed it since.
+  def cancel(by: nil, seen: nil)
     change do
-      next refuse(:changed_meanwhile) if given_up?
+      next refuse(:changed_meanwhile) if given_up? || (seen && seen != state)
 
       give_up_and_tell(pieces, by:)
     end
@@ -174,8 +175,8 @@ class Booking < ApplicationRecord
   def answered_change
     change do
       next refuse(:changed_meanwhile) unless new_record?
+      next refuse(:closed) unless Booking.open_for?(activity)
       next false unless valid?(:answers)
-      next refuse(:closed) unless activity.sign_up_state == :open
       next refuse(:not_on_offer) unless on_offer?
       next refuse(:too_many) unless Activity::Capacity.whole(activity).fits?(self)
 

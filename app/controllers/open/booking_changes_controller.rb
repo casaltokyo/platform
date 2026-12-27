@@ -12,6 +12,6 @@ class Open::BookingChangesController < Open::BaseController
   end
 
   def destroy
-    show_booking alert: (why_not unless @booking.cancel)
+    show_booking alert: (why_not unless @booking.cancel(seen: params.expect(:state)))
   end
 end

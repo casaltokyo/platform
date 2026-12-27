@@ -22,7 +22,7 @@
       <%= render "open/bookings/last_step", booking: @booking if last_step && !obstacle %>
       <%= render "open/bookings/changes", booking: @booking if @booking.confirmed? %>
       <% if @booking.waiting? || @booking.offered? %>
-        <%= button_to t(@booking.offered? ? ".decline" : ".leave_list"), booking_change_path, method: :delete, params: { secret: params[:secret] }, class: "button-quiet w-full", form: { data: { turbo_confirm: t("open.bookings.changes.confirm") } } %>
+        <%= button_to t(@booking.offered? ? ".decline" : ".leave_list"), booking_change_path, method: :delete, params: { secret: params[:secret], state: @booking.state }, class: "button-quiet w-full", form: { data: { turbo_confirm: t("open.bookings.changes.confirm") } } %>
       <% end %>
     <% end %>
   <% else %>
