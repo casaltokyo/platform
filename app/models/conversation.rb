@@ -77,7 +77,9 @@ class Conversation < ApplicationRecord
     end
   end
 
-  def answer_sent_again(message) = with_lock { update! state: "answered" if waiting? && messages.last == message }
+  def answer_sent_again(message)
+    with_lock { settled "answered", by: message.member, at: message.created_at if waiting? && messages.last == message }
+  end
 
   def assign(member) = update!(member:)
 

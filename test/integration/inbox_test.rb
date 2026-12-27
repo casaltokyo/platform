@@ -103,6 +103,21 @@ class InboxTest < ActionDispatch::IntegrationTest
     assert_select "#messages li:last-child", text: /incidències/, count: 0
   end
 
+  test "an answer that failed after it was opened again can be sent again" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
+    open_one
+    answer "Diumenge."
+    @conversation.reload.reopen
+    perform_enqueued_jobs
+    Fake::PostmarkGateway.fail_with nil
+    perform_enqueued_jobs { assert Incident.unsolved.sole.try_again }
+
+    get gestio_conversation_path(@conversation)
+    assert_response :success
+    assert_equal [true, @anna], @conversation.reload.then { [it.answered?, it.settled_by] }
+    assert_select "#messages li:last-child", text: /no ha sortit/, count: 0
+  end
+
   test "a consent that somebody gave with the address of another is not shown as theirs" do
     question = Consent.question(:data_abroad, language: "ca")
     {merce: false, jordi: true}.each do |name, proven|
