@@ -155,7 +155,7 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
   test "a page comes from its file, in the languages that it has" do
     brought photos(:sun), as: "sun~mv2.jpg"
-    brought site_files(:programme), as: "ugd/p.pdf"
+    brought site_files(:programme), as: "p.pdf"
     page = <<~YAML
       address: /entitat
       title: {ca: Entitat, ja: 団体}

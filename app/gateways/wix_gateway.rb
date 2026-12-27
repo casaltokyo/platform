@@ -39,10 +39,7 @@ class WixGateway < ApplicationGateway
 
   # Everybody can read the originals, so the key stays out of the request.
   def original(kind, id, file)
-    exchange(Net::HTTP::Get.new(URI(address_of(kind, id)))) do |answer|
-      answer.ignore_eof = false
-      answer.read_body { file.write it }
-    end
+    exchange(Net::HTTP::Get.new(URI(address_of(kind, id)))) { |answer| answer.read_body { file.write it } }
   end
 
   private

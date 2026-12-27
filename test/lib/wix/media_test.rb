@@ -82,18 +82,34 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_equal [true, nil], ImportedRecord.where(outside_id: %w[a.jpg b.jpg]).order(:outside_id).map { it.deleted_at&.present? }
   end
 
+  test "a text that was deleted here brings no photos" do
+    bring_all posts: [old_post("una", "Una")]
+    here("una").record.destroy!
+
+    assert_no_difference(-> { Photo.count }) { bring_all posts: [old_post("una", "Una", gallery("a.jpg"))], originals: pictures("a.jpg") }
+  end
+
+  test "an album has the name in Catalan, whichever text comes first" do
+    bring_all posts: [old_post("hitotsu", "遠足", gallery("a.jpg"), language: "ja", translationId: "t"), old_post("una", "Una sortida", gallery("a.jpg"), translationId: "t")], originals: pictures("a.jpg")
+
+    assert_equal "Una sortida", Photo.find(ours("a.jpg")).album.name
+  end
+
   test "a second import asks for no original and makes no second photo" do
-    site = {posts: [old_post("una", "Una", gallery("a.jpg"), picture("b.jpg"))], originals: pictures("a.jpg", "b.jpg")}
+    file = node("FILE", fileData: {name: "Programa", src: {id: "ugd/p.pdf"}})
+    site = {posts: [old_post("una", "Una", gallery("a.jpg"), picture("b.jpg"), file)], originals: {**pictures("a.jpg", "b.jpg"), "p.pdf" => "%PDF-1.4\n%%EOF\n"}}
     bring_all(**site)
     Fake::WixGateway.sent.clear
 
-    assert_no_difference(-> { [Photo, Album, ArchivedFile, ActiveStorage::Blob].sum(&:count) }) { bring_all(**site) }
+    assert_no_difference(-> { [Photo, Album, SiteFile, ArchivedFile, ActiveStorage::Blob].sum(&:count) }) { bring_all(**site) }
     assert_not_includes Fake::WixGateway.sent.pluck(:call), :original
   end
 
   test "an import whose texts stop keeps the photos, and the next one uses them" do
     originals = pictures("a.jpg", "b.jpg")
-    assert_raises(Wix::Importer::Stopped) { import posts: [old_post("una", "Una", gallery("a.jpg")), old_post("dues", "Dues", picture("lost.jpg"))], originals: }
+    assert_no_difference(-> { EdgePurge.count }) do
+      assert_raises(Wix::Importer::Stopped) { import posts: [old_post("una", "Una", gallery("a.jpg")), old_post("dues", "Dues", picture("lost.jpg"))], originals: }
+    end
     photo = ours("a.jpg")
     assert_not ImportedRecord.exists?(outside_id: "una")
 

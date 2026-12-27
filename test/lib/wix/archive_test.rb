@@ -41,10 +41,12 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
   end
 
   test "an original that arrives at the second try is whole" do
-    tries = 0
+    broken = Fake::WixGateway.originals.keys
     gateway = Fake::WixGateway.new
     gateway.define_singleton_method(:original) do |kind, id, file|
-      ((tries += 1) == 1) ? file.write("a longer beginning of something that broke") && raise(ApplicationGateway::Unavailable, "gone") : super(kind, id, file)
+      next super(kind, id, file) unless broken.delete(id)
+      file.write "x" * 100
+      raise ApplicationGateway::Unavailable, "gone"
     end
     bring(gateway:)
 

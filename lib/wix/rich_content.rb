@@ -12,7 +12,7 @@ class Wix::RichContent
   UNCROPPED = %w[COLLAGE MASONRY]
   COLUMN_COUNTS = Block::Columns::COUNTS.map(&:to_i)
 
-  def self.media_id(address) = address[%r{(?:\A|/)(?:media|video)/([^/?]+)}, 1] || address
+  def self.media_id(address) = address[%r{(?:\A|/)(?:media|video|ugd)/([^/?]+)}, 1] || address
 
   # In an address such as wix:image://v1/abc~mv2.jpg/name.jpg.
   def self.id_in(address) = address[%r{\Awix:image://v1/([^/#?]+)}, 1]

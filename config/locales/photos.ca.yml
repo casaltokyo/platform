@@ -43,7 +43,7 @@ ca:
         back: Torna a la llista
         confirm: "Les fotos marcades s'esborraran i no es podran recuperar des d'aquí. Les altres podran sortir a la web. Vols continuar?"
         done: "Ja està mirat: publica les altres"
-        intro: "Marca les fotos on surt algú que no ho vol. S'esborraran de l'àlbum i no tornaran, encara que es torni a copiar la web antiga."
+        intro: "Marca les fotos on surt algú que no ho vol. S'esborraran de l'àlbum i no tornaran, encara que es torni a copiar la web antiga. L'original es queda a l'arxiu, que no és públic."
         larger: "Obre la foto %{number} més gran"
         none: Aquest àlbum ja està mirat.
         refuse: No la publiquis

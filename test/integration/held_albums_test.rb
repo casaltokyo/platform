@@ -25,6 +25,7 @@ class HeldAlbumsTest < ActionDispatch::IntegrationTest
 
     get gestio_album_path(@album)
     assert_select "main a[href='#{gestio_held_album_path(@album)}']"
+    assert_select "#photos li", {text: "Pendent de revisar", count: 2}
   end
 
   test "the marked photos go, the others get their sizes, and one that came meanwhile still waits" do
