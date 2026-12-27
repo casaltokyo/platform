@@ -119,6 +119,20 @@ Everything can be run again. A step that was done is not done twice, and an exis
 - **To the version before:** `bin/deploy_settings FILE -- bin/kamal rollback VERSION`, where VERSION is the commit. `bin/kamal app containers` lists those that are left. A database that a newer version has changed stays changed.
 - **To nothing, while there is only invented data:** `bin/deploy_settings FILE -- bin/kamal app remove` and `bin/kamal accessory remove litestream`, the same for `prometheus-exporter`. Then whoever keeps the server deletes the volume `casal_storage` and the folder of the copies. With both gone, the first start begins again. Do not use `bin/kamal remove`: it also removes the proxy, which other sites on the server may use.
 
+## The keys of the outside services
+
+They are in `config/credentials.yml.enc`, and only `config/master.key` opens it. When you have copied a key from the page of its service:
+
+```sh
+bin/service_key                                                 # lists the names, and which are missing
+bin/service_key postmark_api_token                              # asks for it, and does not show what you paste
+bin/service_key google_service_account=file:~/account.json      # takes a file, for a key of several lines
+```
+
+A key that is there already is replaced. Several names in one command are asked for in turn. Delete the file of the last example afterwards.
+
+Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key from the next deploy on. Until deploys are automatic, that is "First boot" again, with `stop`. Then the board can switch the part on in the workspace.
+
 ## Later: the key for Cloudflare's settings
 
 There are two keys, so that a hole in the site cannot change the zone:

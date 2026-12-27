@@ -1,0 +1,88 @@
+#!/usr/bin/env ruby
+
+# Puts the keys of outside services into the encrypted credentials. It asks for each one without
+# showing it, and never prints one. docs/first_start.md says what comes after.
+
+require "io/console"
+require_relative "../config/application"
+
+USAGE = <<~TEXT
+  bin/service_key NAME...               ask for each key in turn and put it in the credentials
+  bin/service_key NAME=file:/some/path  take what is in that file, for a key of several lines
+TEXT
+
+class ServiceKeyEntry
+  def initialize(credentials = Rails.application.credentials)
+    @credentials = credentials
+    abort "config/master.key is missing. Nothing was changed." unless credentials.key?
+    keys
+    # Only now, because the application starts with the credentials and would fail with a long error.
+    Rails.application.initialize!
+  rescue ActiveSupport::MessageEncryptor::InvalidMessage
+    abort "The master key does not open the credentials. Nothing was changed."
+  end
+
+  def list = known.map { "  #{it}#{" (missing)" unless keys[it].present?}" }.join("\n")
+
+  # Everything that can be wrong before somebody is asked is found first. What was typed in place of a
+  # name is not repeated, because it can be the key itself.
+  def add(arguments)
+    wanted = arguments.each.with_index(1).map do |argument, number|
+      name, value = argument.split("=", 2)
+      abort "Number #{number} is not the name of a key. These are:\n#{list}" unless known.include? name
+      abort "Do not write the key of #{name} in the command: the shell remembers it. Nothing was changed." unless value.nil? || value.start_with?("file:")
+      [name, value && content_of(name, value.delete_prefix("file:"))]
+    end
+
+    wanted.each do |name, value|
+      puts "#{name} is there already. This replaces it." if keys[name].present?
+      write name, value || ask(name)
+      puts "#{name} is in."
+    end
+  end
+
+  private
+
+  def known
+    @_known ||= begin
+      Rails.autoloaders.main.eager_load_dir Rails.root.join("app/gateways").to_s
+      (Part::KEYS.values + ApplicationGateway.descendants.map(&:keys)).flatten.map(&:to_s).uniq.sort
+    end
+  end
+
+  def keys = YAML.load(@credentials.read) || {}
+
+  def content_of(name, path)
+    present name, File.read(File.expand_path(path))
+  rescue SystemCallError => error
+    abort "The file for #{name} cannot be read (#{error.class.name.demodulize}). Nothing was changed."
+  end
+
+  # The lines after the first one of a paste would be taken for the next key, or run by the shell.
+  def ask(name)
+    IO.console.print "#{name}: "
+    line, more = IO.console.noecho { |console| [console.gets.to_s, console.wait_readable(0.2)].tap { console.iflush } }
+    IO.console.puts
+    abort "#{name} has several lines. Save it in a file and use #{name}=file:/some/path. It was not changed." if more
+    present name, line
+  end
+
+  def present(name, value) = value.strip.presence || abort("The key of #{name} is empty. It was not changed.")
+
+  # As text, because YAML would drop the comments. Not with `change`, which writes a plain file for an editor.
+  def write(name, value)
+    before = @credentials.read
+    entry = {name => value}.to_yaml.delete_prefix("---\n")
+    after = before.sub(/^#{name}:.*\n?(?:(?:[ \t]*\n)*[ \t]+\S.*\n?)*/) { entry }
+    after = "#{before.chomp}\n#{entry}" unless before.match?(/^#{name}:/)
+    abort "#{name} cannot be put in without touching the others. It was not changed." unless YAML.load(after) == keys.merge(name => value)
+
+    @credentials.write after
+  end
+end
+
+trap("INT") { exit 130 }
+
+entry = ServiceKeyEntry.new
+abort "#{USAGE}\n#{entry.list}" if ARGV.empty? || ARGV.first.start_with?("-")
+entry.add ARGV
