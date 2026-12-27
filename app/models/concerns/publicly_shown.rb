@@ -8,7 +8,7 @@
 #
 # A page that shows several records, or the first of an order, reads them through listed:
 # Post.listed.latest. The page then carries the tag of the list, also when the list is empty, and a
-# new record purges it. update_all, insert_all and delete_all purge nothing: follow them with
+# new record purges it. update_all, insert_all, delete_all and touch purge nothing: follow them with
 # EdgePurge.ask, or put them in EdgePurge.once_for_everything.
 module PubliclyShown
   extend ActiveSupport::Concern

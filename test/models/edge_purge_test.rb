@@ -367,6 +367,17 @@ class EdgePurgeTest < ActiveJob::TestCase
     EdgePurge.define_singleton_method :ask_for_everything, asking
   end
 
+  test "tags wait until the request that takes them is written down" do
+    EdgePurge.ask ["po-1"]
+    create = EdgeRequest.method(:create!)
+    EdgeRequest.define_singleton_method(:create!) { |**| raise ActiveRecord::StatementTimeout }
+
+    assert_raises(ActiveRecord::StatementTimeout) { EdgePurge.send_due }
+    assert_equal [["po-1", "change"]], EdgePurge.pluck(:tag, :reason)
+  ensure
+    EdgeRequest.define_singleton_method :create!, create
+  end
+
   test "requests that were sent are forgotten after a day" do
     EdgeRequest.create! tags: ["a"], state: "done", updated_at: 2.days.ago
     kept = [EdgeRequest.create!(tags: ["b"], state: "done"), EdgeRequest.create!(tags: ["c"], state: "failed", updated_at: 2.days.ago)]
