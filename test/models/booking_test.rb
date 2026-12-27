@@ -10,6 +10,13 @@ class BookingTest < ActiveSupport::TestCase
     @activity = activities(:chestnuts)
   end
 
+  test "a booking that was never saved cannot be given up" do
+    never_saved = booking(adults: 2)
+    assert_not never_saved.cancel
+    assert_not never_saved.take_out(never_saved.attendees.first)
+    assert_equal [%i[changed_meanwhile], 0], [reasons(never_saved), Booking.count]
+  end
+
   test "places are held for half an hour, and then given back" do
     booking = held(adults: 2)
     assert_equal ["held", 30.minutes.from_now], [booking.state, booking.hold.due_at]
