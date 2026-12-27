@@ -1,7 +1,7 @@
 class Open::BaseController < ApplicationController
   include Authentication
+  include LanguageOfAddress
 
-  around_action :speak_the_language_of_the_address
   before_action :resume_session
 
   def self.rate_limit(by: :place, **) = super
@@ -14,12 +14,7 @@ class Open::BaseController < ApplicationController
     end
   end
 
-  # Addresses of the workspace have no language: give them locale: nil.
-  def default_url_options = {locale: (:ja if I18n.locale == :ja)}
-
   private
-
-  def speak_the_language_of_the_address(&) = I18n.with_locale(request.path_parameters[:locale] || I18n.default_locale, &)
 
   # Where a request comes from. One home has 2^64 addresses of IPv6, which share their first half.
   def place

@@ -1,0 +1,31 @@
+# The cache in front of the site. What it has to know about the zone is in config/edge.yml.
+class CloudflareGateway < ApplicationGateway
+  ZONES = "https://api.cloudflare.com/client/v4/zones"
+
+  self.keys = %i[cloudflare_api_token cloudflare_zone_id]
+
+  # Tags belong to the whole zone, so they say which environment they are of. Its cache rules have only
+  # one owner: see config/edge.yml.
+  def self.name_of(tag) = "#{Rails.env.first}-#{tag}"
+
+  def purge(tags) = change("purge_cache", {tags: tags.map { self.class.name_of it }}, method: "POST")
+
+  def change(path, body, method: "PATCH")
+    request = Net::HTTPGenericRequest.new(method, true, true, URI("#{ZONES}/#{ServiceKeys[:cloudflare_zone_id]}/#{path}"),
+      "Authorization" => "Bearer #{ServiceKeys[:cloudflare_api_token]}", "Content-Type" => "application/json")
+    request.body = body.to_json
+    exchange request
+  end
+
+  private
+
+  # Nothing that is sent here is about a person.
+  def explain(response)
+    case JSON.parse(response.body, symbolize_names: true)
+    in {errors: [Hash, *] => errors} then errors.map { it.values_at(:code, :message).join(" ") }.join(", ")
+    else nil
+    end
+  rescue JSON::ParserError
+    nil
+  end
+end

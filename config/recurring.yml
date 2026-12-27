@@ -8,3 +8,6 @@ production:
   unfinished_work:
     class: UnfinishedWorkJob
     schedule: every minute
+  year_of_the_footer:
+    command: "EdgePurge.ask([EdgeTags::SITE])"
+    schedule: "0 0 1 1 * Asia/Tokyo"

@@ -3,13 +3,13 @@
 <% if @incidents.empty? %>
   <p><%= t ".none" %></p>
 <% else %>
-  <ul class="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
+  <ul class="divide-y divide-line border border-line">
     <% @incidents.each do |incident| %>
       <li id="<%= dom_id incident %>" class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
-          <h2 class="font-semibold"><%= incident.label %></h2>
+          <h2 class="font-bold"><%= incident.label %></h2>
           <p class="wrap-anywhere"><%= incident.reason %></p>
-          <p class="text-sm text-gray-600">
+          <p class="text-sm text-quiet">
             <%= t ".times", count: incident.times, time: l(incident.updated_at, format: :short) %>
             <% if incident.retried_at %>
               <%= t ".retried", time: l(incident.retried_at, format: :short) %>

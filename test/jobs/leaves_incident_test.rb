@@ -90,7 +90,7 @@ class LeavesIncidentTest < ActiveJob::TestCase
     part = Part[:newsletter]
     CalendarJob.perform_later part
     part.destroy!
-    perform_enqueued_jobs
+    perform_enqueued_jobs only: CalendarJob
 
     assert_performed_jobs 1
     assert_empty Incident.all

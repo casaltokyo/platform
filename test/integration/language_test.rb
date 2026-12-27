@@ -1,0 +1,53 @@
+require "test_helper"
+
+class LanguageTest < ActionDispatch::IntegrationTest
+  JAPANESE = {"Accept-Language" => "ja,en;q=0.5"}
+
+  test "a browser set to Japanese gets Catalan at the Catalan address" do
+    get "/", headers: JAPANESE
+
+    assert_response :success
+    assert_select "html[lang=ca]"
+    assert_select "h1", /La comunitat catalana/
+  end
+
+  test "only the path gives the language, not a parameter" do
+    get "/?locale=ja"
+    assert_select "html[lang=ca]"
+
+    get "/ja", headers: {"Accept-Language" => "ca"}
+    assert_select "html[lang=ja]"
+  end
+
+  test "every page of visitors speaks the language of its address" do
+    sign_in members(:anna)
+    addresses = SiteAddresses.list.reject { it.controller.start_with? "gestio/" }.map(&:path).select { it.match? %r{\A/(ja|entra|compte)?(/|\z)} }
+    assert_operator addresses.size, :>=, 8
+
+    pages = addresses.select do |path|
+      get path
+      next unless response.successful? && response.media_type == "text/html"
+
+      assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path
+    end
+    assert_equal %w[/ /compte /compte/claus/nova /entra /entra/enllac], pages.reject { it.start_with? "/ja" }.sort
+    assert_equal 10, pages.size
+  end
+
+  test "a page for signing in names itself and the Casal once in its title" do
+    get sign_in_path
+
+    assert_select "title", text: "Entra · Casal Català Tokyo", count: 1
+  end
+
+  test "the page of a link keeps its secret in the other language" do
+    get "/entra/enllac?secret=a%26b&other=1"
+
+    assert_select "header a[hreflang=ja][href='/ja/entra/enllac?secret=a%26b&other=1']"
+  end
+
+  test "a language the site does not speak is not found" do
+    get "/en"
+    assert_response :not_found
+  end
+end

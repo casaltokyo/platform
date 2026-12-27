@@ -1,0 +1,339 @@
+require "test_helper"
+require "support/forgery_protection"
+require "support/sample_pages"
+
+class EdgeCacheTest < ActionDispatch::IntegrationTest
+  include ForgeryProtection
+  include SamplePages
+
+  STORED = "max-age=0, public, s-maxage=86400"
+
+  # What a route with a parameter is visited with, by the name of the route.
+  SAMPLES = {}
+
+  def self.addresses = SiteAddresses.list(samples: SAMPLES)
+
+  test "a public page is stored for a day at the edge and never in the browser" do
+    get root_path
+
+    assert_response :success
+    assert_equal STORED, response.headers["cache-control"]
+    assert_equal ["t-site"], response.headers["cache-tag"].split(",")
+  end
+
+  test "of all addresses, only public pages may be stored, whoever asks" do
+    addresses = self.class.addresses
+    assert_equal %w[/ /ja], addresses.select(&:public?).map(&:path).first(2)
+    assert_empty %w[/entra /ja/entra /compte /ja/compte/claus/nova /gestio /gestio/membres] - addresses.map(&:path)
+
+    [nil, identities(:carla), members(:anna)].each do |person|
+      reset!
+      sign_in person if person
+      addresses.each do |address|
+        get address.path
+        assert_equal address.public?, storable?, "#{address.path}: #{response.headers["cache-control"]}"
+        assert_response :success, address.path if address.public?
+      end
+      # The session was still open at the end.
+      get account_path
+      assert_response person ? :success : :see_other
+    end
+  end
+
+  test "the page of a link that signs in is not stored" do
+    code = AccessCode.ask("anna@example.com")
+
+    get access_link_path(secret: code.secret)
+    assert_select "main", /anna@example.com/
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "a public page is the same for a visitor, a member and a browser with a cookie of its own" do
+    public_addresses.each do |address|
+      bodies = [open_session, member, stranger].map do |browser|
+        browser.get address.path
+        assert_equal 200, browser.response.status
+        assert_empty browser.response.headers["set-cookie"].to_s
+        browser.response.body
+      end
+
+      assert_equal 1, bodies.uniq.size, address.path
+    end
+  end
+
+  test "a public page holds nothing that belongs to one visitor" do
+    protect_from_forgery do
+      public_addresses.each do |address|
+        get address.path
+        assert_response :success
+        assert_empty response.cookies
+        assert_no_match(/csrf-token|authenticity_token|nonce=/, response.body)
+      end
+
+      # The same helpers leave a token anywhere else.
+      get sign_in_path
+      assert_match(/csrf-token/, response.body)
+    end
+  end
+
+  test "a form in a public page has no token, and its page may be stored" do
+    protect_from_forgery do
+      with_sample_pages do
+        get "/form"
+        assert_select "form"
+        assert_no_match(/csrf-token|authenticity_token/, response.body)
+        assert storable?
+      end
+    end
+  end
+
+  test "a public page cannot write in the session, and reads nothing from it" do
+    with_sample_pages do
+      get "/session_reader"
+      assert_equal "nil", response.body
+      assert_raises(ActionDispatch::Request::Session::DisabledSessionError) { get "/session_writer" }
+    end
+  end
+
+  test "a public page does not see the cookies of the visitor" do
+    with_sample_pages do
+      cookies["_other"] = "1"
+      get "/cookie_reader"
+
+      assert_equal "[nil, nil, nil]", response.body
+    end
+  end
+
+  test "a callback that comes before all others sees no visitor either, and its records bring their tags" do
+    post = SamplePost.named("a")
+
+    with_sample_pages do
+      cookies["_other"] = "1"
+
+      assert_includes tags_of("/early/#{post.id}"), "t-sp-#{post.id.last 12}"
+      assert_equal '["a", nil, nil]', response.body
+    end
+  end
+
+  test "links in a page stay in its language" do
+    with_sample_pages do
+      {"/address" => "/", "/ja/address" => "/ja"}.each do |path, home|
+        get path
+        assert_equal home, response.body
+      end
+    end
+  end
+
+  test "redirects, refusals and pages that are missing are not stored" do
+    with_sample_pages do
+      {"/moved" => 302, "/refused" => 422, "/limited" => 429, "/posts/none" => 404}.each do |path, status|
+        get path
+        assert_response status
+        assert_equal "no-store", response.headers["cache-control"], path
+        assert_nil response.headers["cache-tag"], path
+      end
+    end
+  end
+
+  test "a page asked for by a Turbo Frame is not stored" do
+    get root_path, headers: {"Turbo-Frame" => "list"}
+
+    assert_response :success
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "a stored page that is still good stays stored" do
+    get root_path
+    get root_path, headers: {"If-None-Match" => response.headers["etag"]}
+
+    assert_response :not_modified
+    assert storable?
+  end
+
+  test "a page is the same whatever format the headers ask for" do
+    get root_path
+    page = response.body
+
+    [{"Accept" => "text/javascript"}, {"Accept" => "application/json"}, {"Accept" => "*/*"}, {"X-Requested-With" => "XMLHttpRequest"}].each do |headers|
+      get(root_path, headers:)
+      assert_equal page, response.body, headers.inspect
+      assert storable?
+    end
+  end
+
+  test "a page asked for with parameters in the body is not stored" do
+    get root_path, env: {"rack.input" => StringIO.new("page=2"), "CONTENT_LENGTH" => "6", "CONTENT_TYPE" => "application/x-www-form-urlencoded"}
+
+    assert_response :success
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "a page with more tags than Cloudflare reads is not stored" do
+    with_sample_pages do
+      stub_const EdgeCached, :MOST_TAGS, 2 do
+        get "/posts"
+        assert storable?
+        SamplePost.named "a"
+        get "/posts"
+        assert_equal "no-store", response.headers["cache-control"]
+      end
+    end
+  end
+
+  test "a page carries the tags of the records it shows, and no others" do
+    shown, other = %w[a b].map { SamplePost.named it }
+
+    with_sample_pages do
+      assert_equal ["t-site", "t-sp-#{shown.id.last 12}"], tags_of("/posts/#{shown.id}").sort
+      assert_not_includes tags_of("/posts/#{shown.id}"), "t-sp-#{other.id.last 12}"
+      assert_equal 4, tags_of("/posts").size
+    end
+  end
+
+  test "an empty list has its tag, and the first record purges it" do
+    with_sample_pages do
+      tags = tags_of("/posts")
+      assert_includes tags, "t-sp-list"
+
+      SamplePost.named "a"
+      assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags
+    end
+  end
+
+  test "a change purges the pages that show the record and leaves the others" do
+    changed, other = %w[a b].map { SamplePost.named it }
+
+    with_sample_pages do
+      pages = ["/posts", "/posts/#{changed.id}", "/posts/#{other.id}"].index_with { tags_of it }
+      EdgePurge.delete_all
+      changed.update! kind: "c"
+      purged = EdgePurge.pluck(:tag).map { "t-#{it}" }
+
+      assert_equal ["/posts", "/posts/#{changed.id}"], pages.select { |_, tags| tags.intersect? purged }.keys
+    end
+  end
+
+  test "every model that a public page reads purges the pages" do
+    public_addresses.each do |address|
+      reads = reads_of { get address.path }
+      assert_empty without_purge(reads), address.path
+      assert_empty without_records(reads), "#{address.path} needs fixtures: what it does with each record was not seen"
+    end
+  end
+
+  test "a model that does not purge is noticed, also when only a column is read" do
+    with_sample_pages do
+      assert_equal [Incident], without_purge(reads_of { get "/incidents" })
+    end
+  end
+
+  test "a route is visited with and without a parameter that it can do without, and needs an example of it" do
+    with_routing do |routes|
+      routes.draw { scope("(:locale)", locale: /ja/) { get "posts(/:year)", to: "sample_pages#index", as: :posts } }
+
+      assert_equal %w[/posts /ja/posts /posts/2027 /ja/posts/2027].sort, SiteAddresses.list(samples: {"posts" => {year: "2027"}}).map(&:path).sort
+      assert_equal %w[/posts /ja/posts], SiteAddresses.list.map(&:path)
+      assert_raises(KeyError) { SiteAddresses.list(samples: {}) }
+    end
+  end
+
+  test "a page that shows several records without the tag of the list is noticed" do
+    post = SamplePost.named("a")
+
+    with_sample_pages do
+      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/newest" => [SamplePost], "/by_hand" => [SamplePost], "/chosen/#{post.id}" => [SamplePost], "/nobody" => [SamplePost], "/one_and_nobody/#{post.id}" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
+        assert_equal noticed, without_purge(reads_of([SamplePost]) { get path }), path
+      end
+    end
+  end
+
+  test "a model that only a join or a condition reads is noticed" do
+    SamplePost.named "a"
+
+    with_sample_pages do
+      %w[/joined /in_a_condition].each do |path|
+        assert_equal [SamplePost], without_purge(reads_of([Part, SamplePost]) { get path }), path
+      end
+    end
+  end
+
+  test "a page that read an empty table is noticed" do
+    with_sample_pages do
+      pages = %w[/posts /counted /counted_and_listed]
+      pages.each { |path| assert_equal [SamplePost], without_records(reads_of([SamplePost]) { get path }), path }
+      SamplePost.named "a"
+      pages.each { |path| assert_empty without_records(reads_of([SamplePost]) { get path }), path }
+    end
+  end
+
+  test "pieces that are not read through their owner are noticed" do
+    post = SamplePost.named("a")
+
+    with_sample_pages do
+      {"/pieces" => [SamplePiece], "/pieces/#{post.id}" => []}.each do |path, noticed|
+        assert_equal noticed, without_purge(reads_of([SamplePiece]) { get path }), path
+      end
+    end
+  end
+
+  private
+
+  def public_addresses = self.class.addresses.select(&:public?).tap { assert_not_empty it }
+
+  def storable? = response.headers["cache-control"].to_s.exclude?("no-store")
+
+  # The notice after a change is kept in a session.
+  def member
+    open_session.tap do |browser|
+      browser.sign_in members(:anna)
+      browser.patch "/gestio/parts/newsletter", params: {on: "1"}
+      assert_not_empty browser.cookies.to_hash
+    end
+  end
+
+  def stranger = open_session.tap { it.cookies["_other"] = "1" }
+
+  Query = Data.define(:sql, :rows) do
+    def rows? = rows.positive? && !figure?
+
+    # A count of an empty table is a row too.
+    def figure? = sql.match?(/\ASELECT (COUNT|SUM|MAX|MIN|AVG)\(/)
+  end
+
+  # The models of which the page saw no record.
+  def without_records(reads)
+    reads.reject { |model, queries| queries.any?(&:rows?) || (queries.all?(&:figure?) && model.unscoped.exists?) }.keys
+  end
+
+  # The models that the page just visited read, and whose changes would leave its copy as it is.
+  def without_purge(reads)
+    tags = response.headers["cache-tag"].split(",")
+    reads.reject { |model, queries|
+      model.include?(PubliclyShown) && (model.edge_code == EdgeTags::SITE || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up?(model, it) })
+    }.keys
+  end
+
+  # A record that was looked up brings its own tag, and one that was not found has none. The tags of a
+  # piece are those of its owner.
+  def looks_up?(model, query)
+    return query.sql.match?(/ WHERE .*"(\w+_)?id" (=|IN)/) unless model.edge_code
+
+    table = Regexp.escape(model.quoted_table_name)
+    query.rows? && query.sql.match?(/\ASELECT #{table}\.\* FROM #{table} WHERE (#{table}\."id" (= \?|IN \([?, ]+\))|.* LIMIT 1)\z/) && query.sql.exclude?("ORDER BY")
+  end
+
+  # Each model with its queries.
+  def reads_of(models = nil)
+    Rails.application.eager_load!
+    models = (models || ApplicationRecord.descendants - [SamplePost, SamplePiece]).index_by(&:table_name)
+    queries = []
+    note = ->(event) do
+      next if event.payload[:name] == "SCHEMA"
+
+      queries << Query.new(event.payload[:sql].sub("LIMIT ?") { "LIMIT #{event.payload[:binds].last.value}" }, event.payload[:row_count].to_i)
+    end
+    ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
+    queries.flat_map { |query| query.sql.scan(/\b(?:FROM|JOIN)\s+"?(\w+)/i).flatten.map { [models.fetch(it), query] } }
+      .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+  end
+end

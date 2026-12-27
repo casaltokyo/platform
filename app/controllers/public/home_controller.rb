@@ -1,4 +1,4 @@
-class Public::HomeController < ApplicationController
+class Public::HomeController < Public::BaseController
   def show
   end
 end

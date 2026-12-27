@@ -1,4 +1,6 @@
 class ApplicationMailer < ActionMailer::Base
+  include LanguageOfAddress::InLinks
+
   # The part whose mail this is. While it is off, its mail does not leave.
   class_attribute :part, instance_accessor: false
 

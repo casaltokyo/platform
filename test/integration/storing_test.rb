@@ -2,20 +2,44 @@ require "test_helper"
 
 class StoringTest < ActionDispatch::IntegrationTest
   test "a page is not stored unless it says so" do
-    get root_path
+    %w[/entra /up].each do |path|
+      get path
 
-    assert_response :success
+      assert_response :success
+      assert_equal "no-store", response.headers["cache-control"], path
+    end
+  end
+
+  test "an answer that never reached a controller is not stored" do
+    get "/nowhere"
+
+    assert_response :not_found
     assert_equal "no-store", response.headers["cache-control"]
   end
 
-  test "a public page opens no session" do
-    protection = ActionController::Base.allow_forgery_protection
-    ActionController::Base.allow_forgery_protection = true
-    get root_path
+  test "only a complete answer that says public, without a cookie, keeps its header" do
+    public_header = {"cache-control" => "public, max-age=60"}
 
-    assert_response :success
-    assert_empty response.cookies
-  ensure
-    ActionController::Base.allow_forgery_protection = protection
+    assert_equal "public, max-age=60", header_after(200, public_header)
+    assert_nil header_after(304, {})
+    [[304, {"cache-control" => "private"}], [200, {}], [200, {"cache-control" => "max-age=60, private"}], [200, {**public_header, "set-cookie" => "a=1"}], [301, public_header], [500, public_header]].each do |status, headers|
+      assert_equal "no-store", header_after(status, headers), [status, headers].inspect
+    end
   end
+
+  test "a file asked for by an address that Cloudflare reads as another page is not stored" do
+    %w[/404.html%2Fx/.. /404.html%2fx/..].each do |path|
+      assert_equal "no-store", header_after(200, {"cache-control" => "public, max-age=60"}, path:), path
+    end
+  end
+
+  test "the error page is not stored in the place of the home page" do
+    status, headers = Rails.application.call(Rack::MockRequest.env_for("/404.html%2Fx/.."))
+
+    assert_equal [200, "no-store"], [status, headers["cache-control"]]
+  end
+
+  private
+
+  def header_after(status, headers, path: "/") = NoStoreByDefault.new(->(_) { [status, headers.dup, []] }).call({"PATH_INFO" => path}).second["cache-control"]
 end

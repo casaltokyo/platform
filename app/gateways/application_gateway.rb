@@ -1,5 +1,5 @@
 # The one door to an outside service. Call it from a job or a Claimable row, which turn its two
-# errors into another try or an incident.
+# errors into another try or an incident, or from a task of the deploy, which has to fail.
 class ApplicationGateway
   # Trying again would end the same way.
   class Refused < StandardError
@@ -30,7 +30,7 @@ class ApplicationGateway
   def exchange(request)
     uri = request.uri
     # Without retries of its own: they would send a file again from where the first try stopped.
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60, max_retries: 0) { it.request request }
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60, write_timeout: 10, max_retries: 0) { it.request request }
     return response if response.is_a? Net::HTTPSuccess
 
     raise (temporary?(response) ? Unavailable : Refused).new("#{uri.host}: #{response.code} #{explain response}".strip)

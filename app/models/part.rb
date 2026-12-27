@@ -1,9 +1,13 @@
 # A piece of the platform that the board switches on when it is ready, with the keys it needs.
 class Part < ApplicationRecord
+  include PubliclyShown
+
+  shown_on_every_page
+
   KEYS = {
     expenses: %i[openrouter_api_key],
     activities: %i[google_service_account],
-    public_site: %i[postmark_api_token],
+    public_site: %i[cloudflare_api_token cloudflare_zone_id postmark_api_token],
     sign_ups: %i[postmark_api_token],
     card_payments: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],
     paypay: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],
@@ -47,4 +51,8 @@ class Part < ApplicationRecord
 
   # Only where the name does not say what the switch does.
   def explanation = I18n.t(name, scope: "gestio.parts.explanations", locale: :ca, default: nil)
+
+  private
+
+  def purge_from_edge = (name == "public_site") ? EdgePurge.ask_for_everything : super
 end

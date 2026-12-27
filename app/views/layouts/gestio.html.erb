@@ -12,9 +12,12 @@
     <%= render "layouts/assets" %>
   </head>
 
-  <body class="bg-gray-50 text-gray-900">
-    <header class="border-b border-gray-200 bg-white">
-      <nav class="mx-auto flex max-w-4xl flex-wrap gap-x-6 gap-y-2 px-5 py-4" aria-label="<%= t "gestio.title" %>">
+  <body class="bg-white text-black">
+    <header class="border-b-4 border-yellow bg-white">
+      <nav class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 font-bold" aria-label="<%= t "gestio.title" %>">
+        <%= link_to gestio_root_path do %>
+          <%= image_tag "logo-mark.svg", alt: t("gestio.title"), width: 44, height: 44 %>
+        <% end %>
         <% menu_entries.each do |entry| %>
           <%= render "gestio/menu/#{entry}" %>
         <% end %>
@@ -24,7 +27,7 @@
     <main class="mx-auto max-w-4xl px-5 py-8">
       <%= render "shared/flash" %>
 
-      <h1 class="mb-4 text-2xl font-bold"><%= content_for :title %></h1>
+      <h1 class="heading mb-6 wide:text-3xl"><%= content_for :title %></h1>
       <%= yield %>
     </main>
   </body>

@@ -2,15 +2,15 @@
 
 <p class="mb-6"><%= t ".intro" %></p>
 
-<ul class="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
+<ul class="divide-y divide-line border border-line">
   <% @parts.each do |part| %>
     <li id="<%= part.name %>" class="flex items-center justify-between gap-4 px-4 py-3">
       <div>
-        <h2 class="font-semibold"><%= part.label %></h2>
+        <h2 class="font-bold"><%= part.label %></h2>
         <% if part.explanation %>
           <p class="text-sm"><%= part.explanation %></p>
         <% end %>
-        <p class="text-sm text-gray-600">
+        <p class="text-sm text-quiet">
           <%= part.on? ? t(".since", time: l(part.switched_on_at, format: :short)) : t(".off") %>
         </p>
         <% if part.missing_keys.any? %>

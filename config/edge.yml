@@ -1,0 +1,62 @@
+# What Cloudflare has to know about the zone. `bin/rails edge:apply` sends it on each deploy, so a
+# rule or one of these settings changed by hand there is lost.
+<% site = "http.host in {#{Rails.configuration.x.site_hosts.map(&:to_json).join " "}}" %>
+shared:
+  changes:
+    # The application says how long. Cloudflare's own 4 hours would keep old pages in browsers.
+    - path: settings/browser_cache_ttl
+      body: { value: 0 }
+    # They would change the pages, or show old ones.
+    - path: settings/always_online
+      body: { value: "off" }
+    - path: settings/email_obfuscation
+      body: { value: "off" }
+    - path: settings/rocket_loader
+      body: { value: "off" }
+    # The application reads the visitor's true address.
+    - path: settings/pseudo_ipv4
+      body: { value: "off" }
+    # The key of a copy is the cleaned address, so the application has to answer the cleaned one too.
+    # Otherwise /404.html%2Fx/.. puts the error page in the place of the home page.
+    - path: url_normalization
+      method: PUT
+      body: { type: cloudflare, scope: both }
+
+    # This replaces all the cache rules of the zone. When two match, the last one wins.
+    - path: rulesets/phases/http_request_cache_settings/entrypoint
+      method: PUT
+      body:
+        rules:
+          - description: Store what the application marks as public
+            expression: <%= "(#{site})".to_json %>
+            action: set_cache_settings
+            action_parameters:
+              cache: true
+              edge_ttl: { mode: bypass_by_default }
+              browser_ttl: { mode: respect_origin }
+              cache_key: { cache_deception_armor: true }
+          # The key of a copy leaves out this header, so a frame would get the stored whole page.
+          - description: Ask the application for what goes in a Turbo Frame
+            expression: <%= "(#{site} and any(http.request.headers[\"turbo-frame\"][*] ne \"\"))".to_json %>
+            action: set_cache_settings
+            action_parameters:
+              cache: false
+          - description: Never store the workspace
+            expression: <%= "(#{site} and (http.request.uri.path eq \"/gestio\" or starts_with(http.request.uri.path, \"/gestio/\")))".to_json %>
+            action: set_cache_settings
+            action_parameters:
+              cache: false
+
+    # The site is right without these, so they come last: one that Cloudflare refuses ends the task.
+    # It challenges the browsers inside LINE and Instagram, and the button of a form then does nothing.
+    - path: bot_management
+      method: PUT
+      body: { fight_mode: false }
+    # A copy in one city serves the others.
+    - path: argo/tiered_caching
+      body: { value: "on" }
+    - path: cache/tiered_cache_smart_topology_enable
+      body: { value: "on" }
+    # Counts visits without cookies.
+    - path: settings/rum
+      body: { value: "on" }

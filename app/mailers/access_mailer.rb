@@ -1,4 +1,4 @@
-# Mail about signing in belongs to no part. It is in the language of the page that asked for it.
+# Mail about signing in belongs to no part.
 class AccessMailer < ApplicationMailer
   helper AccessHelper
 
@@ -17,6 +17,4 @@ class AccessMailer < ApplicationMailer
     @passkey = passkey
     mail to: passkey.identity.email_address
   end
-
-  def default_url_options = super.merge(locale: (:ja if I18n.locale == :ja))
 end

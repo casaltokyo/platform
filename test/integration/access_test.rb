@@ -1,9 +1,11 @@
 require "test_helper"
+require "support/forgery_protection"
 require "support/passkey_device"
 require "support/rate_limits"
 
 class AccessTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include ForgeryProtection
   include RateLimits
 
   # Stands for the page of a participant.
@@ -38,7 +40,7 @@ class AccessTest < ActionDispatch::IntegrationTest
   end
 
   test "somebody who is not signed in changes nothing in the workspace, whatever the form says" do
-    with_forgery_protection { patch gestio_part_path("newsletter"), params: {on: "0"} }
+    protect_from_forgery { patch gestio_part_path("newsletter"), params: {on: "0"} }
 
     assert_redirected_to sign_in_path
     assert Part.on?(:newsletter)
@@ -70,7 +72,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_operator addresses.size, :>=, 8
     addresses.each do |route|
       path = route.format(route.required_parts.index_with("1"))
-      with_forgery_protection { assert_equal 404, process(route.verb.downcase.to_sym, path), "#{route.verb} #{path}" }
+      protect_from_forgery { assert_equal 404, process(route.verb.downcase.to_sym, path), "#{route.verb} #{path}" }
     end
   end
 
@@ -184,6 +186,25 @@ class AccessTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "whoever changes the language while signing in comes back in the new one" do
+    with_family_page do
+      {"/familia" => "/ja/familia", "/compte/claus/nova" => "/ja/compte/claus/nova", "/gestio/parts" => "/gestio/parts"}.each do |asked, reached|
+        reset!
+        get asked
+        assert_redirected_to "/entra"
+        perform_enqueued_jobs { post "/ja/entra", params: {email: "anna@example.com"} }
+        patch "/ja/entra/codi", params: {code: mail_code}
+        assert_redirected_to reached
+      end
+
+      reset!
+      get "/ja/compte/claus/nova"
+      perform_enqueued_jobs { post "/entra", params: {email: "anna@example.com"} }
+      patch "/entra/codi", params: {code: mail_code, passkeys: "1"}
+      assert_redirected_to "/compte/claus/nova"
+    end
+  end
+
   test "a personal link opens its page, and a cancelled one or another task's does not" do
     link = PersonalLink.create!(task: "teacher_sheet", subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
     other = PersonalLink.create!(task: "photo_uploads", subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
@@ -240,6 +261,8 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_passkey_path(return_to: account_path)
     follow_redirect!
     assert_select "a[href='#{account_path}']", "Ara no"
+    get css_select("header a[hreflang=ja]").first["href"]
+    assert_select "main a[href='/ja/compte']"
 
     enter "carla@example.com", passkeys: "1"
     assert_redirected_to account_path
@@ -254,6 +277,12 @@ class AccessTest < ActionDispatch::IntegrationTest
         assert_equal [account_path], links.pluck(:href)
       end
     end
+
+    get new_passkey_path(return_to: "/ja?page=2#end")
+    assert_equal "/?page=2#end", css_select("main a").last["href"]
+
+    get new_passkey_path(return_to: "/ja//evil.example")
+    assert_select "main a[href='#{account_path}']", "Ara no"
   end
 
   test "signing in is possible while every part is off" do
@@ -353,6 +382,9 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_passkey_path(return_to: account_path)
     assert_predicate flash[:alert], :present?
     assert_empty Passkey.all
+
+    post passkeys_path, params: {answer: PasskeyDevice.new.make(request, user_verified: false).to_json, challenge_token: request.challenge_token, return_to: "/gestio/parts"}
+    assert_redirected_to new_passkey_path(return_to: "/gestio/parts")
   end
 
   test "after five wrong codes the right one opens nothing" do
@@ -588,13 +620,6 @@ class AccessTest < ActionDispatch::IntegrationTest
       end
       yield
     end
-  end
-
-  def with_forgery_protection
-    ActionController::Base.allow_forgery_protection = true
-    yield
-  ensure
-    ActionController::Base.allow_forgery_protection = false
   end
 
   def log_of

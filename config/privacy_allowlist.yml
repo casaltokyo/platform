@@ -9,6 +9,8 @@ domains:
 
 addresses:
   - git@github.com
+  # In the licence of the font Raleway, which has to stay complete.
+  - impallari@gmail.com
   - info@casal.tokyo
   - noreply@github.com
   - support@github.com

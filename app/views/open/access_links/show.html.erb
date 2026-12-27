@@ -6,7 +6,7 @@
       <p class="wrap-anywhere"><%= t ".intro", email: @access_code.identity.email_address %></p>
       <%= form.hidden_field :secret, value: params[:secret] %>
       <%= render "open/shared/passkey_support", form: %>
-      <%= form.submit t(".submit"), class: AccessHelper::BUTTON %>
+      <%= form.submit t(".submit"), class: "button w-full" %>
     <% end %>
   <% else %>
     <%= render "open/shared/heading", title: t(".spent") %>

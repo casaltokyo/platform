@@ -13,10 +13,12 @@ require "rails/test_unit/railtie"
 
 Bundler.require(*Rails.groups)
 
+require_relative "../lib/no_store_by_default"
+
 module Casal
   class Application < Rails::Application
     config.load_defaults 8.1
-    config.autoload_lib ignore: %w[assets part_routes.rb request_metrics.rb tasks]
+    config.autoload_lib ignore: %w[assets no_store_by_default.rb part_routes.rb request_metrics.rb tasks]
 
     config.i18n.available_locales = %i[ca ja]
     config.i18n.default_locale = :ca
@@ -25,8 +27,12 @@ module Casal
     # Its addresses give a file to anybody who has the link, and files here are private by default.
     config.active_storage.draw_routes = false
 
+    config.middleware.insert_before 0, NoStoreByDefault
+
     # Set, because a name in config.x that nobody has set is an empty object, which counts as true.
     config.x.live_services = false
+
+    config.x.site_hosts = []
 
     # Who can get mail while the public site is not open, and always outside the server: addresses,
     # or @ and a domain for everybody there.

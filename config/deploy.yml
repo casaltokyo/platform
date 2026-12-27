@@ -35,6 +35,8 @@ env:
     - RAILS_MASTER_KEY
   clear:
     APP_HOSTS: <%= setting["APP_HOSTS"] %>
+    # Thruster would keep copies of the public pages that no purge reaches.
+    CACHE_SIZE: 0
     # Thruster would write every address a second time.
     LOG_REQUESTS: false
     PROMETHEUS_EXPORTER_HOST: casal-prometheus-exporter
