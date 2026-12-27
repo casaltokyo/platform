@@ -8,9 +8,12 @@ class Fake::PostmarkGateway < PostmarkGateway
     # Postmark takes the next batches, and its answer does not arrive.
     attr_accessor :loses_answers
 
+    # Its answer says nothing about the last mail of the next batches.
+    attr_accessor :omits_an_answer
+
     def reset
       super
-      @_refusals = @loses_answers = nil
+      @_refusals = @loses_answers = @omits_an_answer = nil
     end
   end
 
@@ -40,6 +43,6 @@ class Fake::PostmarkGateway < PostmarkGateway
       Answer.new(code:, message_id: (post(mail) if code.zero?))
     end
     raise AnswerLost, "Postmark: TimeoutError" if self.class.loses_answers
-    answers
+    self.class.omits_an_answer ? answers[...-1] : answers
   end
 end

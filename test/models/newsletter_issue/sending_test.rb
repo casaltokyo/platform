@@ -169,6 +169,14 @@ class NewsletterIssue::SendingTest < ActiveSupport::TestCase
     assert_equal ["sent", nil], @issue.deliveries.sole.then { [it.state, it.contact] }
   end
 
+  test "somebody who is deleted from the contacts does not hide those who still have to get it" do
+    send_out
+    carry_out
+    @merce.destroy!
+    read @jordi, "activities"
+    assert_equal [@jordi], again.still_to_get
+  end
+
   private
 
   def again = NewsletterIssue.find(@issue.id)

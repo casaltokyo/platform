@@ -37,6 +37,15 @@ class NewsletterIssue::BatchTest < ActiveSupport::TestCase
     assert_equal [2, "done", %w[sent sent]], [mails.size, @batch.reload.state, states]
   end
 
+  test "an answer about fewer mails than were sent counts as lost" do
+    Fake::PostmarkGateway.omits_an_answer = true
+    @batch.carry_out
+    assert_equal ["pending", %w[waiting waiting]], [@batch.reload.state, states]
+
+    try_again
+    assert_equal [2, "done", %w[sent sent]], [mails.size, @batch.reload.state, states]
+  end
+
   test "what Postmark never tells is for the board, and is not sent again" do
     @batch.claim
     @batch.update_columns left_at: Time.current, state: "pending", attempts: 0
