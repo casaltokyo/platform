@@ -1,0 +1,30 @@
+<% content_for :title, t(".title") %>
+
+<p class="mb-6"><%= link_to t(".back", name: @album.name), gestio_album_path(@album), class: "underline" %></p>
+
+<div class="grid gap-8 sm:grid-cols-2" data-controller="photo-progress" data-photo-progress-url-value="<%= gestio_photo_thumbnails_path %>">
+  <div>
+    <%= render "thumbnail", photo: @photo %>
+    <p class="mt-2 text-sm wrap-anywhere"><%= link_to t(".original", name: @photo.original.filename), private_file_path(@photo.original.attachment), class: "underline", target: "_blank" %></p>
+  </div>
+
+  <div>
+    <%= form_with model: @photo, url: gestio_album_photo_path(@album, @photo), class: "flex flex-col gap-4" do |form| %>
+      <%= render "gestio/albums/errors", record: @photo %>
+      <p><%= t ".why" %></p>
+      <div>
+        <%= form.label :description_ca, t(".description_ca"), class: "mb-1 block font-semibold" %>
+        <%= form.text_area :description_ca, rows: 3, maxlength: 500, class: GestioHelper::FIELD %>
+      </div>
+      <div>
+        <%= form.label :description_ja, t(".description_ja"), class: "mb-1 block font-semibold" %>
+        <%= form.text_area :description_ja, rows: 3, maxlength: 500, lang: "ja", class: GestioHelper::FIELD %>
+      </div>
+      <%= form.submit t(".save"), class: "#{GestioHelper::BUTTON} self-start bg-white" %>
+    <% end %>
+
+    <div class="mt-10 border-t border-gray-200 pt-6">
+      <%= gestio_button_to t(".delete"), gestio_album_photo_path(@album, @photo), method: :delete, form: { data: { turbo_confirm: t(".confirm_deletion") } } %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+<% content_for :title, @album.name_in_database %>
+
+<p class="mb-6"><%= link_to t(".all"), gestio_albums_path, class: "underline" %></p>
+
+<%= render "gestio/photos/upload", album: @album, list: "photos", choosing: false %>
+
+<div data-controller="photo-progress" data-photo-progress-url-value="<%= gestio_photo_thumbnails_path %>">
+  <ul id="photos" class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <%= render partial: "gestio/photos/photo", collection: @photos %>
+  </ul>
+</div>
+
+<section class="mt-12 border-t border-gray-200 pt-6">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".album" %></h2>
+  <%= form_with model: @album, url: gestio_album_path(@album), class: "mb-6 flex flex-col gap-3 sm:max-w-md" do |form| %>
+    <%= render "errors", record: @album %>
+    <%= form.label :name, t(".name"), class: "font-semibold" %>
+    <div class="flex gap-2">
+      <%= form.text_field :name, required: true, maxlength: 100, autocomplete: "off", class: GestioHelper::FIELD %>
+      <%= form.submit t(".rename"), class: "#{GestioHelper::BUTTON} shrink-0 bg-white" %>
+    </div>
+  <% end %>
+  <%= gestio_button_to t(".delete"), gestio_album_path(@album), method: :delete,
+        form: { data: { turbo_confirm: t(".confirm_deletion", name: @album.name_in_database) } } %>
+</section>

@@ -1,0 +1,16 @@
+<% content_for :title, t(".title") %>
+
+<p class="mb-6"><%= t ".intro" %></p>
+
+<%= form_with model: @album, url: gestio_albums_path, class: "mb-8 flex flex-col gap-3 sm:max-w-md" do |form| %>
+  <%= render "errors", record: @album %>
+  <%= form.label :name, t(".new_album"), class: "font-semibold" %>
+  <div class="flex gap-2">
+    <%= form.text_field :name, required: true, maxlength: 100, autocomplete: "off", class: GestioHelper::FIELD %>
+    <%= form.submit t(".create"), class: "#{GestioHelper::BUTTON} shrink-0 bg-white" %>
+  </div>
+<% end %>
+
+<div data-controller="photo-progress" data-photo-progress-url-value="<%= gestio_photo_thumbnails_path %>">
+  <%= render "list", albums: @albums, address: ->(album) { gestio_album_path(album) } %>
+</div>

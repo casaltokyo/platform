@@ -1,0 +1,31 @@
+module PhotoHelper
+  # A photo for visitors. sizes says how wide the page shows it, as in the attribute of <img>: the
+  # browser needs it to pick a file. eager is for the first picture of a page, which should not wait.
+  # Writes nothing while the photo has no sizes. Load several with Photo.with_web_versions.
+  #
+  #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 100vw", class: "w-full"
+  def photo_tag(photo, sizes: "100vw", eager: false, **)
+    versions = photo.web_versions.reject(&:social?).sort_by(&:width)
+    return if versions.empty?
+
+    largest = versions.last
+    # Without a Japanese description a reader gets the Catalan one, said in Catalan.
+    language = [I18n.locale, I18n.default_locale].uniq.find { photo.description it }
+    tag.img(src: (versions.find(&:medium?) || largest).address, srcset: versions.map { "#{it.address} #{it.width}w" }.join(", "), sizes:,
+      width: largest.width, height: largest.height, alt: photo.description(language || I18n.locale).to_s, lang: (language unless language == I18n.locale),
+      loading: ("lazy" unless eager), fetchpriority: ("high" if eager), decoding: "async", **)
+  end
+
+  # A form field to choose photos, from the albums or by uploading them. The form sends their
+  # identifiers in order. Read them back with Photo.chosen.
+  #
+  #   photo_picker form, :photo_ids, label: "Fotos"
+  def photo_picker(form, attribute, label:, multiple: true)
+    name = form.field_name(attribute, multiple:)
+    render "gestio/photo_choices/picker", id: form.field_id(attribute), name:, label:, multiple:,
+      photos: Photo.chosen(form.object.public_send(attribute)).with_web_versions
+  end
+
+  # What a person hears for this photo in the workspace.
+  def photo_name(photo) = photo.description_ca || photo.original.filename.to_s
+end

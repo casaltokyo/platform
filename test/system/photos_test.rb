@@ -1,0 +1,159 @@
+require "application_system_test_case"
+require "support/photo_picker_page"
+require "support/sample_photos"
+
+class PhotosSystemTest < ApplicationSystemTestCase
+  include PhotoPickerPage
+  include SamplePhotos
+
+  setup { sign_in members(:anna) }
+
+  test "pictures are uploaded one by one, and the refused one says why" do
+    visit gestio_album_path(albums(:castanyada))
+    perform_enqueued_jobs do
+      attach_file "Puja fotos", [named("panellets.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("castanyes.jpg")]
+      click_on "Puja-les"
+
+      assert_selector "#photos > li", count: 2
+      assert_selector "[role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
+      assert_field "Puja fotos", disabled: false
+    end
+    assert_equal 2, Photo.count
+    # The page asks for the pictures by itself.
+    assert_selector "#photos img[alt='castanyes.jpg']", wait: 10
+  end
+
+  test "a picture that does not arrive is named" do
+    visit gestio_album_path(albums(:castanyada))
+    attach_file "Puja fotos", [named("panellets.jpg")]
+    page.driver.browser.network_conditions = {offline: true, latency: 0, throughput: 0}
+    click_on "Puja-les"
+
+    assert_selector "[role=alert] li", text: "panellets.jpg no ha arribat"
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
+
+  test "photos are chosen from the albums, put in order, taken away and sent" do
+    %w[Primera Segona Tercera].each { ready_photo description_ca: it }
+    visit "/gestio/peces"
+    fill_in "Títol", with: "Castanyada"
+
+    within_picker "Fotos" do
+      open_album
+      check "Tercera"
+      check "Primera"
+      check "Segona"
+      assert_text "Fotos triades: 3"
+      uncheck "Tercera"
+      assert_text "Fotos triades: 2"
+      check "Tercera"
+      click_on "Fet"
+      assert_no_selector "dialog"
+      assert_equal %w[Primera Segona Tercera], chosen
+
+      find_button("Mou abans: Tercera", enable_aria_label: true).click
+      assert_equal %w[Primera Tercera Segona], chosen
+      assert_equal "Mou abans: Tercera", focused
+      find_button("Mou després: Primera", enable_aria_label: true).click
+      assert_equal %w[Tercera Primera Segona], chosen
+      find_button("Treu: Segona", enable_aria_label: true).click
+      assert_equal %w[Tercera Primera], chosen
+      assert_equal "Treu: Primera", focused
+    end
+    click_on "Desa la peça"
+
+    assert_equal({"title" => "Castanyada", "photos" => %w[Tercera Primera], "cover" => []}, sent)
+    # The form that comes back has them, and the picker marks them.
+    within_picker "Fotos" do
+      assert_equal %w[Tercera Primera], chosen
+      open_album
+      assert_checked_field "Tercera"
+      assert_unchecked_field "Segona"
+    end
+  end
+
+  test "the keyboard is enough, and Enter in the window does not send the form" do
+    ready_photo description_ca: "Primera"
+    visit "/gestio/peces"
+    within_picker("Fotos") { find_button("Tria fotos").send_keys :enter }
+    find_link("Castanyada de prova").send_keys :enter
+    find_field("Primera").send_keys :space
+    find_field("Primera").send_keys :enter
+    assert_checked_field "Primera"
+    assert_no_selector "#sent"
+    find("body").send_keys :escape
+
+    assert_no_selector "dialog"
+    assert_equal "Tria fotos", evaluate_script("document.activeElement.textContent")
+    within_picker("Fotos") { assert_equal %w[Primera], chosen }
+  end
+
+  test "a photo uploaded from the picker is chosen, without losing what the form had" do
+    visit "/gestio/peces"
+    fill_in "Títol", with: "Castanyada"
+    within_picker "Fotos" do
+      open_album
+      attach_file "Puja fotos", [named("panellets.jpg"), named("castanyes.jpg")]
+      click_on "Puja-les"
+      assert_checked_field "castanyes.jpg"
+      assert_checked_field "panellets.jpg"
+      click_on "Fet"
+      assert_equal ["Treu: panellets.jpg", "Treu: castanyes.jpg"], all("ol button[aria-label^=Treu]").pluck("aria-label")
+    end
+    assert_field "Títol", with: "Castanyada"
+    click_on "Desa la peça"
+
+    assert_selector "#sent"
+    assert_selector "ol > li", count: 2
+  end
+
+  test "a field for one photo keeps the last one" do
+    %w[Primera Segona].each { ready_photo description_ca: it }
+    visit "/gestio/peces"
+    within_picker "Portada" do
+      click_on "Tria una foto"
+      click_on "Castanyada de prova"
+      check "Primera"
+      check "Segona"
+      assert_unchecked_field "Primera"
+      click_on "Fet"
+      assert_equal %w[Segona], chosen
+    end
+    click_on "Desa la peça"
+
+    assert_equal %w[Segona], sent["cover"]
+  end
+
+  test "the picker fits a phone" do
+    ready_photo description_ca: "Primera"
+    page.current_window.resize_to 500, 800
+    page.driver.browser.execute_cdp "Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+    visit "/gestio/peces"
+    within_picker "Fotos" do
+      open_album
+      check "Primera"
+      assert_equal [390, 844], evaluate_script("(box => [box.width, box.height])(document.querySelector('dialog[open]').getBoundingClientRect())")
+      click_on "Fet"
+      assert_equal %w[Primera], chosen
+    end
+    assert_equal 390, evaluate_script("document.documentElement.scrollWidth")
+  ensure
+    page.driver.browser.execute_cdp "Emulation.clearDeviceMetricsOverride"
+    page.current_window.resize_to 1280, 900
+  end
+
+  private
+
+  def within_picker(label, &) = within("[role=group][aria-labelledby='#{find("p", text: label, exact_text: true)[:id]}']", &)
+
+  def open_album
+    click_on "Tria fotos"
+    click_on "Castanyada de prova"
+  end
+
+  def chosen = all("ol > li img", minimum: 1).pluck(:alt)
+  def focused = evaluate_script("document.activeElement.getAttribute('aria-label')")
+  def sent = JSON.parse(find("#sent").text)
+  def named(name) = File.join(Dir.mktmpdir(nil, File.dirname(draw(60, 40))), name).tap { FileUtils.cp draw(60, 40), it }
+end
