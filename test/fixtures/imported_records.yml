@@ -1,0 +1,11 @@
+# A text that changed here and in the site that it came from. An import of the old site does not see it.
+notice:
+  source: another_site
+  outside_id: notice
+  record: only_catalan (Post)
+  language: ca
+  text_digest: new
+  settings_digest: same
+  reading: before
+  theirs: {title: "Una altra notícia", blocks: [{kind: text, body: "<p>Hola</p>"}]}
+  notes: [{reason: anchor, detail: "aquí"}]

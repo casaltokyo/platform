@@ -70,6 +70,10 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     link = {url: "https://example.com"}
     assert_equal %w[black red yellow], blocks(button("a", link:), button("a", link:, background: "#D91B10"), button("a", link:, background: "#F9B233")).pluck(:colour)
 
+    content = content(*%w[CENTER LEFT RIGHT].map { button(it, link:, containerData: {alignment: it}) }, button("sense", link:))
+    assert_equal %w[center left left left], content.blocks.pluck(:place)
+    assert_equal [[:alignment, "RIGHT"]], reasons(content)
+
     content = content(button("Reserves", link: {url: ""}))
     assert_equal [text("<p><strong>Reserves</strong></p>")], content.blocks
     assert_equal [[:button_without_link, "Reserves"]], reasons(content)
@@ -110,6 +114,9 @@ class Wix::RichContentTest < ActiveSupport::TestCase
   test "a picture that was not brought stops, with the name of the text" do
     error = assert_raises(Wix::RichContent::Refused) { blocks(gallery("sun.jpg", "lost.jpg")) }
     assert_equal "Sant Joan 2024: lost.jpg was not brought from the old site", error.message
+
+    @photos["empty.jpg"] = nil
+    assert_match(/empty.jpg was not brought/, assert_raises(Wix::RichContent::Refused) { blocks(picture("empty.jpg")) }.message)
   end
 
   test "pictures, galleries, videos and files are counted before and after, also those in columns" do

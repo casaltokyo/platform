@@ -28,11 +28,10 @@ class FirstContent
   def self.in_language(content, language)
     case content
     when Array then content.map { in_language it, language }
-    when Hash then (content.keys.sort == Edition::LANGUAGES.sort) ? content[language] : content.transform_values { in_language it, language }
+    when Hash then (content.keys.all? { it.in? Edition::LANGUAGES }) ? content.fetch(language) : content.transform_values { in_language it, language }
     else content
     end
   end
-  private_class_method :in_language
 
   def create
     home = Page.create!(purpose: "home")

@@ -17,7 +17,7 @@ Test data uses invented people at `example.com`. `bin/privacy_check` refuses mos
 | When | What is checked |
 |---|---|
 | Before a commit | The files in it, and its message |
-| Before a push | The messages and files of the commits that leave. A push to `main` is refused |
+| Before a push | The messages and files of the commits that leave, and the templates of `app`. A push to `main` is refused |
 | Before you create or edit a pull request or a comment | You run it: `printf '%s\n\n%s\n' "$title" "$body" \| bin/privacy_check --text` |
 | In CI | Every tracked file, the commits and the text of the pull request, also after an edit, the message of a merge, and the history for secrets |
 
@@ -29,7 +29,7 @@ The private list of names is a file outside the repository, one name per line. I
 |---|---|
 | `bin/setup` | Gems, git hooks, database, server |
 | `bin/dev` | Server and Tailwind |
-| `bin/ci` | Everything a pull request needs. The steps are in `config/ci.rb` |
+| `bin/ci` | Everything a pull request needs. The steps are in `config/ci.rb`: the tests run only when the short checks before them passed |
 | `bin/rails test`, `bin/rails test:system` | Tests; browser tests in headless Chrome |
 | `bin/standardrb --fix` | Ruby style |
 | `bin/herb analyze app` | Checks the templates |
@@ -89,6 +89,11 @@ The private list of names is a file outside the repository, one name per line. I
 - An `Addressed` record defines `shown_since`, and its table has `hidden_at`. One with a route of its own says `shown_by "public/posts#show", under: "/blog"`, and its controller includes `AtAddress`. `record.move_to("/blog/x")` changes its address, and the old one redirects if the record was ever published. `Address` holds the old addresses too: `kind: "wix"`, with an `owner`, or a `place` such as `/blog` when no record has that page. An address that a later part needs goes in `Address::RESERVED` until its route exists.
 - `config/legacy_addresses.tsv` says where each address of the old site leads. `LegacyAddresses.new.write` makes their `Address` rows at each start of the server, and after an import: one whose page does not exist yet waits, and `bin/rails old_site:addresses` names those. An old address with a person's name stays out of the file: write it as an `Address` with its post. `/so/*` is everything below `/so/`.
 - `Wix::RichContent` turns a text of the old site into blocks. It stops with the name of the text at anything it does not know, and when the words before and after are not the same, or the pictures, galleries, videos or files not as many. `notes` says what a person has to look at, such as a link that led nowhere.
+- `bin/rails "old_site:import[folder]"` brings the posts and activities of the old site, and the pages that somebody wrote in files of that folder (`Wix::Folder`, outside the repository). It writes everything or nothing, and prints counts. An address of the folder's list whose page does not exist yet waits for the next import, and `old_site:addresses` does not name it. Without a key, in development, it brings an invented site.
+  - The first import publishes. A later one leaves drafts: what is public stays until somebody publishes. When a text changed in both places ours stays, and a member chooses under "La web antiga".
+  - `ImportedRecord` holds the source, the identifier there and the record here. A model that an import brings includes `Importable`, and what is deleted here does not come back. An old text finds its photo by a row with the identifier of the old site, which is written before the text.
+  - A post or activity whose old address leads to a page that is not of its kind stays there: so do the demonstration posts. Two with one new address and two languages are one record.
+  - **Nothing leaves while an import runs.** Whoever adds work that starts when a record is saved looks first at `EdgeTags.importing`, and at `finished?` for an activity. A test of the importer fails when a new row of a `Claimable` model, a job or a call to a service appears.
 - In the workspace, write `gestio/<records>/_settings_fields` with the fields besides the address, name them and `:path` in `has_settings` of the model (see below), add the class to `RecordWithTexts::KINDS`, use the concern `:with_texts` in the routes, and inherit from `Gestio::RecordsController`, with `model`, `in_order`, and `fields` for what `_settings_fields` sends.
 - A kind of record whose pages have a part of their own overrides `self.on_site?` and is asked for in `MenuEntry#kind_on_site?`, and one that can be without a page overrides `has_page?`, and also `publishable?` when a form or a mail shows its text. A view `_above_texts` or `_duplicate` in `gestio/<records>/` adds to the editor or replaces its button, `_saved` adds to the answer of a save, and `self.asked_to_duplicate` names what that second one sends.
 - `/esborrany` shows the draft to a member, or to whoever has a personal link of the task `preview`. A new kind of record needs its own route in `config/routes/previews.rb`, called `<record>_preview`.
@@ -106,7 +111,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February: run `bin/rails holidays:renew` and commit the file.
 
 **Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.
-- `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or an import, call it.
+- `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or `EdgePurge.once_for_everything`, call it: what an import saves does not ask.
 - What an event shows is decided in `CalendarEvent`. Its identifier is that of the activity without hyphens, and any other event was added by somebody and stays. Google gets only what ends on `CalendarEvent::KEPT_FROM` or later, so an import of old activities needs no rule of its own.
 - `CalendarCheckJob` compares them each night. What it had to write is a `CalendarRepair`, which the workspace shows.
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
@@ -152,7 +157,7 @@ The private list of names is a file outside the repository, one name per line. I
 **Outside services.** `class StripeGateway < ApplicationGateway` lists its `keys`, which are names in the encrypted credentials. `StripeGateway.current(part: :card_payments)` gives the object to call. `part: nil` is for what belongs to no part, such as the mail for signing in.
 - A call for a part that is off is refused. On the server, so is one whose key is missing: a stand-in there would say that something was sent when it was not.
 - Everywhere else `Fake::StripeGateway` answers, in `app/gateways/fake/`. It inherits from the real class, so its rules hold, and replaces only what talks to the service. With `Fake::Recorder` it lists its calls in `sent` and fails after `fail_with(error)`. Every test starts with empty fakes.
-- `exchange(request)` sends the request and raises `Unavailable` when another try can help and `Refused` when it cannot. Call a gateway only from a job or a `Claimable` row, which handle both, or from a task that has to fail: one of the deploy, or `files:restore`. Only `SpamGuarded` calls one while a visitor waits: it handles both and then accepts nothing.
+- `exchange(request)` sends the request and raises `Unavailable` when another try can help and `Refused` when it cannot. Call a gateway only from a job or a `Claimable` row, which handle both, or from a task that has to fail: one of the deploy, `files:restore` or `old_site:import`. Only `SpamGuarded` calls one while a visitor waits: it handles both and then accepts nothing.
 - `on_the_server(stripe_secret_key: "x") { ... }` tests the real class. WebMock stops every call without a prepared answer.
 
 **Mail.** A mailer inherits from `ApplicationMailer` and names its part with `self.part = :newsletter`. Mail reaches everybody only on the server, with both `public_site` and `mail_to_everybody` on: the board looks at the public site for weeks, with invented people, before it opens. Until then it leaves only to members of the board and to `MAIL_ALLOW_LIST`: addresses, or `@example.com` for a whole domain, with commas between them. A mail whose worker is killed is lost without an incident, so mail that must arrive has a row (see below).

@@ -1,0 +1,162 @@
+class Wix::Importer
+  Stopped = Class.new(StandardError)
+  # They are about the record, and stay when the words change. The others are made again with each text.
+  NOTES_OF_RECORD = %w[address_taken cover_not_a_picture settings_changed unknown_writer]
+
+  def initialize(gateway:, folder: Wix::Folder.new, test_data: false)
+    @gateway, @folder, @test_data = gateway, folder, test_data
+    @counts = Hash.new(0)
+  end
+
+  def run
+    texts = [*read(:posts, Wix::OldPost), *read(:events, Wix::OldEvent), *pages]
+    twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
+    raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
+
+    ApplicationRecord.transaction do
+      EdgePurge.once_for_everything { bring texts }
+      GoogleCalendar.ask
+    end
+    @counts
+  rescue Wix::RichContent::Refused => refusal
+    raise Stopped, refusal.message
+  end
+
+  private
+
+  def read(name, kind)
+    list = @gateway.public_send(name)
+    there = list.items.pluck("id").uniq.size
+    again = list.items.size - there
+    raise Stopped, "The old site has #{list.total} #{name} and gave #{there}#{", #{again} of them twice" if again > 0}" unless there == list.total && again.zero?
+
+    @counts[name] = there
+    list.items.map { kind.new(it, old_addresses:) }
+  end
+
+  def pages = @folder.pages.tap { @counts[:pages] = it.map(&:new_path).uniq.size }
+
+  def bring(texts)
+    @rows = ImportedRecord.wix.of_texts.includes(:record).index_by(&:outside_id)
+    @first_time = @rows.empty?
+    @media = Wix::Media.new(links: @folder.links, test_data: @test_data)
+
+    texts.filter_map(&:left_out).tally.each { |reason, number| @counts[:"left_out_#{reason}"] = number }
+    moving = texts.reject(&:left_out)
+    of_pairs = moving.select { it.pair && it.new_path }.to_h { [it.pair, it.new_path] }
+    moving.group_by { [it.model, it.new_path || of_pairs[it.pair] || it.pair || it.id] }.each_value { bring_record it }
+    @counts[:gone_from_there] = (@rows.keys - texts.map(&:id)).size
+    @counts[:addresses_waiting] = old_addresses.write.size
+  end
+
+  def bring_record(texts)
+    mains = texts.group_by { language_of it }.sort.each_with_object([]) do |(_, same), chosen|
+      chosen << same.max_by { [(it.pair && it.pair == chosen.first&.pair) ? 1 : 0, @rows.key?(it.id) ? 1 : 0, it.rank].flatten }
+    end
+    # A translation goes with its own post, also when a newer one has the address.
+    pairs = (texts - mains).filter_map(&:pair)
+    apart, together = texts.partition { it.pair.in? pairs }
+    return [together, apart].each { bring_record it } if apart.any? && together.any?
+
+    known = mains.filter_map { @rows[it.id] }.first
+    record = known&.record
+    address = texts.filter_map(&:new_path).first
+
+    (mains | texts).each do |text|
+      if @rows.key? text.id then follow text, @rows[text.id]
+      elsif mains.exclude?(text) then bring_other(text, address)
+      elsif known&.deleted? then @counts[:deleted_here] += 1
+      else record = bring_new(text, record, address)
+      end
+    rescue ActiveRecord::RecordInvalid => error
+      raise Stopped, "#{text.title}: #{error.message}"
+    end
+  end
+
+  # Two posts had one address, and the older could not be opened. Two activities are one that was copied.
+  def bring_other(text, address)
+    (text.model == Activity) ? @counts[:left_out_copy] += 1 : bring_new(text, nil, address)
+  end
+
+  def bring_new(text, record, address)
+    count_media text
+    record ||= create(text)
+
+    row = ImportedRecord.new(source: "wix", outside_id: text.id, record:, language: language_of(text), settings_digest: text.settings_digest, test_data: @test_data)
+    record.newest_edition(row.language) ? keep_theirs(text, row) : write(text, row, :new)
+    give_address(record, text, address)
+    keep_old_address(record, text)
+    publish row, text if @first_time
+    row.update! notes: text.notes.uniq.presence
+    record
+  end
+
+  def count_media(text) = text.counts.each { |what, number| @counts[what] += number }
+
+  def create(text)
+    text.model.create!(**text.settings(@media, author: writer_of(text)), test_data: @test_data)
+  end
+
+  def writer_of(text)
+    return unless text.writer
+    @folder.authors[text.writer].tap { |name| text.note({reason: :unknown_writer, detail: text.writer}) unless name }
+  end
+
+  def follow(text, row)
+    return @counts[:deleted_here] += 1 if row.deleted?
+
+    count_media text
+    keep_old_address row.record, text
+    text.note({reason: :settings_changed, detail: text.title}) if row.settings_digest != text.settings_digest
+    row.settings_digest = text.settings_digest
+    if row.text_digest == text.text_digest
+      @counts[:same] += 1
+      row.update! notes: [*row.notes, *text.notes].uniq.presence
+    elsif row.untouched?
+      write text, row, :changed
+    else
+      keep_theirs text, row
+    end
+  end
+
+  def write(text, row, count)
+    @counts[count] += 1
+    draft = row.record.save_draft(row.language, seen: row.edition&.mark, by: nil, **text.content(@media))
+    save text, row, reading: draft.reading, theirs: nil
+  end
+
+  def keep_theirs(text, row)
+    theirs = text.content(@media)
+    agreed = row.edition&.says?(**theirs)
+    @counts[agreed ? :same : :changed_on_both_sides] += 1
+    agreed ? save(text, row, reading: row.edition.reading, theirs: nil) : save(text, row, theirs:, kept: row.notes.to_a)
+  end
+
+  def save(text, row, kept: row.notes.to_a.select { it["reason"].in? NOTES_OF_RECORD }, **)
+    row.update!(text_digest: text.text_digest, notes: [*kept, *text.notes].uniq.presence, **)
+  end
+
+  def give_address(record, text, wanted)
+    return if record.path || (wanted && record.move_to(wanted))
+
+    record.give_address except: old_addresses.lines.values
+    text.note({reason: :address_taken, detail: wanted}) if wanted
+  end
+
+  def keep_old_address(record, text)
+    return if text.old_path.nil? || old_addresses.new_path(text.old_path)
+
+    path = Address.decode(text.old_path)
+    record.addresses.create! path:, kind: "wix" unless Address.exists?(path:)
+  end
+
+  def publish(row, text)
+    draft = row.record.reload.draft_edition(row.language)
+    draft.publish(by: nil) or raise Stopped, "#{text.title}: #{[draft, *draft.blocks].flat_map { it.errors.full_messages }.to_sentence}"
+  end
+
+  # What was found the first time stays, whatever words are added.
+  def language_of(text) = @rows[text.id]&.language || text.language
+
+  def old_addresses = @folder.old_addresses
+end

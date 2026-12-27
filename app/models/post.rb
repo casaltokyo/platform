@@ -3,6 +3,7 @@ class Post < ApplicationRecord
   include Editioned
   include Addressed
   include HasPoster
+  include Importable
 
   shown_as "po"
   shown_by "public/posts#show", under: "/blog"

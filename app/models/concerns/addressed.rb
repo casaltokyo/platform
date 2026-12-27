@@ -51,11 +51,12 @@ module Addressed
 
   def visible? = visible_from.present? && !visible_from.future?
 
-  def suggested_path
-    Address.numbered("#{folder}/#{address_word}").find(-> { raise "No free address like #{address_word}" }) { Address.new(path: it, kind: "current", owner: self).valid? }
+  # except holds addresses that wait for another record.
+  def suggested_path(except: [])
+    Address.numbered("#{folder}/#{address_word}").reject { it.in? except }.find(-> { raise "No free address like #{address_word}" }) { Address.new(path: it, kind: "current", owner: self).valid? }
   end
 
-  def give_address = has_page? && move_to(suggested_path)
+  def give_address(except: []) = has_page? && move_to(suggested_path(except:))
 
   # The old address leads here from now on. False, with an error, when the new one is not free. One
   # that only leads to another record is free with take: true, and then no longer leads there.

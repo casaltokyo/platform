@@ -17,6 +17,15 @@ class Wix::RichContent
   # Every node of a document, in the order of reading.
   def self.nodes_in(node) = node.fetch("nodes", []).flat_map { [it, *nodes_in(it)] }
 
+  def self.plain(node) = nodes_in(node).map { it.dig("textData", "text") }.join
+
+  def self.counts(document)
+    nodes = nodes_in(document)
+    galleries = nodes.select { it["type"] == "GALLERY" }
+    {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
+     videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
+  end
+
   def initialize(document, name:, photos:, files:, links:)
     @document, @name, @photos, @files = document, name, photos, files
     @text = Wix::RichText.new(refuse: method(:refuse), links:)
@@ -33,13 +42,7 @@ class Wix::RichContent
   # What a person has to look at, each with its reason.
   def notes = blocks && @text.notes.uniq
 
-  def counts
-    @_counts ||= self.class.nodes_in(@document).then do |nodes|
-      galleries = nodes.select { it["type"] == "GALLERY" }
-      {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
-       videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
-    end
-  end
+  def counts = @_counts ||= self.class.counts(@document)
 
   private
 
@@ -105,10 +108,16 @@ class Wix::RichContent
     nothing_inside node
     data = node["buttonData"]
     link = address(data["link"])
-    return [{kind: "button", label: data["text"], link:, colour: button_colour(data)}] if link
+    return [{kind: "button", label: data["text"], link:, colour: button_colour(data), place: button_place(data)}] if link
 
     @text.note :button_without_link, data["text"]
     text("<p><strong>#{ERB::Util.html_escape data["text"]}</strong></p>")
+  end
+
+  def button_place(data)
+    place = data.dig("containerData", "alignment")
+    @text.note :alignment, data["text"] if place == "RIGHT"
+    (place == "CENTER") ? "center" : "left"
   end
 
   def button_colour(data)
@@ -166,7 +175,7 @@ class Wix::RichContent
   def brought(ours, old)
     refuse "a picture, video or file without its identifier" unless old
     id = self.class.media_id(old)
-    ours.fetch(id) { refuse "#{id} was not brought from the old site" }
+    ours[id].presence || refuse("#{id} was not brought from the old site")
   end
 
   def size(container)
@@ -188,7 +197,7 @@ class Wix::RichContent
       case node["type"]
       when "TEXT" then node["textData"]["text"]
       when "BUTTON" then node["buttonData"]["text"]
-      when "IMAGE" then node["imageData"]["caption"] if letters([@text.plain(node)]).empty?
+      when "IMAGE" then node["imageData"]["caption"] if letters([self.class.plain(node)]).empty?
       end
     end)
   end

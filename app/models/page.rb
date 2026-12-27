@@ -2,6 +2,7 @@ class Page < ApplicationRecord
   include PubliclyShown
   include Editioned
   include Addressed
+  include Importable
 
   shown_as "pg"
   has_settings :path
