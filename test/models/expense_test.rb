@@ -237,6 +237,14 @@ class ExpenseTest < ActiveSupport::TestCase
     assert_empty wrong(sent, tax_id: "IE1234567X")
   end
 
+  test "one from years ago still goes to another activity" do
+    expense = sent(activity_choice: activity_on(Date.new(2026, 11, 20), "Passejada").id)
+    travel 4.years
+    assert expense.correct(by: members(:anna), seen: expense.version, activity_choice: "running"), expense.errors.full_messages.to_sentence
+
+    assert_equal ["running", "L1", "2026-27"], [expense.reload.activity.purpose, expense.grant_line, expense.grant_year.name]
+  end
+
   test "a date that cannot be right is refused" do
     assert_equal [:issued_on], wrong(sent, issued_on: Date.new(2026, 12, 2))
     assert_equal [:issued_on], wrong(sent, issued_on: Date.new(2016, 11, 20))

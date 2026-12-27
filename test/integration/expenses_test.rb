@@ -127,6 +127,13 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_predicate expenses(:cups).reload, :sent?
   end
 
+  test "one is not given back for a reason of spaces" do
+    post gestio_expense_refusal_path(expenses(:cups)), params: {seen: 0, reason: "  "}
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Escriu el motiu/
+    assert_predicate expenses(:cups).reload, :sent?
+  end
+
   test "two people with the same expense open: the second sees what the first saved, and what they typed stays" do
     patch gestio_expense_path(expenses(:cups)), params: {seen: 0, expense: typed(supplier: "Forn de prova", issued_on: "2026-11-03")}
     assert_redirected_to edit_gestio_expense_path(expenses(:cups))
@@ -278,6 +285,9 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     get gestio_expense_totals_path(subvencio: 2025)
     assert_select "h1", "Despeses de l'any 2025-26 de la subvenció"
     assert_select "#whole", "300 ¥"
+    sent total: 40, issued_on: Date.new(2026, 3, 31)
+    get gestio_expense_totals_path(casal: 2025)
+    assert_select "#waiting", /40 ¥/
     get gestio_expense_totals_path(subvencio: 1999)
     assert_response :not_found
     get gestio_expense_totals_path(casal: 1999)

@@ -13,10 +13,11 @@ export default class extends Controller {
   }
 
   answerTargetConnected ({ dataset }) {
-    const fields = Object.entries(JSON.parse(dataset.fields))
+    const fields = Object.entries(JSON.parse(dataset.fields)).map(([name, value]) => [this.#input(name), value])
     if (fields.length === 0) return
 
-    fields.forEach(([name, value]) => this.#fill(this.inputTargets.find(input => input.name === `expense[${name}]`), value))
+    // Before the first is filled in, because the currency depends on its total.
+    fields.filter(([input]) => input && this.#empty(input)).forEach(([input, value]) => this.#fill(input, value))
     this.suggest()
   }
 
@@ -56,18 +57,23 @@ export default class extends Controller {
   }
 
   #fill (input, value) {
-    if (!input) return
     if (input.type === 'checkbox') {
       input.checked = value
-    } else if (input.value === this.#unknown(input)) {
+    } else {
       input.value = value
       input.dataset.read = true
     }
   }
 
-  // The currency always has a value, which says nothing until somebody changes it.
-  #unknown (input) {
-    return input.name === 'expense[currency]' ? input.defaultValue : ''
+  // The currency always has a value, which says nothing until somebody changes it or writes its total.
+  #empty (input) {
+    if (input.type === 'checkbox') return true
+    if (input.name === 'expense[currency]') return input.value === input.defaultValue && !this.#input('foreign_total').value
+    return input.value === ''
+  }
+
+  #input (name) {
+    return this.inputTargets.find(input => input.name === `expense[${name}]`)
   }
 
   get #chosen () {

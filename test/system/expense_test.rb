@@ -46,6 +46,21 @@ class ExpenseTest < ApplicationSystemTestCase
     assert_checked_field "Classes d'adults"
   end
 
+  test "another photo leaves the currency of the total that is there, and brings that of one that is not" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "USD", total: 12.5)
+    {12 => ["EUR", "12.0"], nil => ["USD", "12.5"]}.each do |foreign_total, shown|
+      expense = sent
+      expense.correct(by: members(:anna), seen: expense.version, foreign_total:, currency: "EUR")
+      expense.replace_receipt Expense::Arrival.new(receipt(60, 40)), by: members(:anna), seen: expense.version
+      visit edit_gestio_expense_path(expense)
+      assert_text "S'està llegint el rebut"
+      perform_enqueued_jobs
+
+      assert_field "Número del rebut", with: "R-0042", wait: 8
+      assert_equal shown, [find_field("Moneda del rebut").value, find_field("Total en la moneda del rebut").value]
+    end
+  end
+
   test "of two dates in a row, the activities are those of the last" do
     activity_on(Date.new(2026, 7, 4), "Berenar")
     visit edit_gestio_expense_path(draft)

@@ -243,7 +243,7 @@ class Expense < ApplicationRecord
 
   # What follows from the activity, the date and the category, as long as nobody has said something else.
   def settle_grant
-    return if issued_on.nil? || issued_on.future? || issued_on <= OLDEST.ago.to_date
+    return if issued_on.nil? || (issued_on_changed? && !issued_on.between?(OLDEST.ago.to_date.tomorrow, Date.current))
 
     settle_grant_year
     self.grant_line = GrantLine.of(activity) if activity_id_changed? && grant_line == GrantLine.of(Activity.find_by(id: activity_id_was))

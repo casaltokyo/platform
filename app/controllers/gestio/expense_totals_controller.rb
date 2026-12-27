@@ -2,7 +2,7 @@
 class Gestio::ExpenseTotalsController < Gestio::BaseController
   def show
     @grant_years = GrantYear.newest_first.to_a
-    first = CasalYear.of(Expense.approved.minimum(:issued_on) || Date.current).year
+    first = CasalYear.of(Expense.where(state: %w[sent approved]).minimum(:issued_on) || Date.current).year
     @casal_years = CasalYear.of(Date.current).year.downto(first).map { CasalYear.new(it) }
     @year = chosen_year || not_found
     @totals = Expense::Totals.new(@year.expenses)
