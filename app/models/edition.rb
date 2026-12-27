@@ -146,11 +146,14 @@ class Edition < ApplicationRecord
 
   def publishable_so_far? = [self, *blocks].none? { it.errors.any? }
 
-  # Brings back an earlier one. The draft, if there is one, stays as it is.
+  # Brings back an earlier one, unless what it shows has changed so that it could not be published today.
+  # The draft, if there is one, stays as it is.
   def publish_again(by:)
     raise ArgumentError, "It was never published" unless archived?
+    return false unless ready_to_publish?
 
     go_live(published_by: by)
+    true
   end
 
   # Also when the text that it came from is gone.

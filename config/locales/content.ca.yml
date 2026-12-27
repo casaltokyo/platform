@@ -182,6 +182,7 @@ ca:
       returns:
         create:
           done: S'ha tornat a publicar aquella versió. Si hi havia un esborrany, continua igual.
+          refused: Aquella versió ja no es pot publicar, i no ha canviat res.
       destroy:
         done: S'ha descartat l'esborrany.
     blocks:

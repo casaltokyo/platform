@@ -96,6 +96,18 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     assert_equal "Butlletí de tardor", @issue.reload.live_edition("ca").title
   end
 
+  test "an earlier version whose activity was cancelled meanwhile is not approved again, and the one that counts stays" do
+    earlier = @issue.live_edition("ca")
+    @issue.save_draft("ca", seen: earlier.mark, by: members(:anna), title: "Nou", blocks: []).publish(by: members(:anna))
+    activities(:chestnuts).update_columns cancelled_at: 1.day.ago
+
+    post gestio_newsletter_issue_text_edition_return_path(@issue, "ca", earlier)
+    follow_redirect!
+    assert_select "[role=alert]", "Aquella versió ja no es pot aprovar, i no ha canviat res. L'activitat s'ha anul·lat."
+    assert_equal "Nou", @issue.reload.live_edition("ca").title
+    assert_predicate earlier.reload, :archived?
+  end
+
   test "to approve says that nothing was sent" do
     draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: members(:anna), title: "Nou", blocks: [])
     assert_no_enqueued_emails do

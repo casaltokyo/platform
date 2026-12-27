@@ -2,6 +2,8 @@
 # understands little of it, so each tag carries its own style.
 module NewsletterHelper
   FONT = "font-family:Helvetica,Arial,'Hiragino Sans','Yu Gothic',Meiryo,sans-serif"
+  # What begins and ends a line.
+  PIECES = "blockquote, div, figure, h2, h3, h4, li, ol, p, tr, ul"
   TAG_STYLES = {
     "a" => "color:#002e5d;text-decoration:underline",
     "blockquote" => "margin:0 0 16px;padding:0 0 0 16px;border-left:4px solid #f8b62d",
@@ -19,8 +21,11 @@ module NewsletterHelper
     "ul" => "margin:0 0 16px;padding:0 0 0 24px"
   }
 
+  # Whole: a mail has no address of its own from which to complete one.
   def mail_address_of(link)
     link = Address.link_in(I18n.locale, link)
+    return "https:#{link}" if link.start_with?("//")
+
     Address.of_site?(link) ? "#{root_url(locale: nil).chomp "/"}#{link}" : link
   end
 
@@ -37,13 +42,13 @@ module NewsletterHelper
   def mail_plain(html)
     fragment = mail_fragment(html)
     fragment.css("a[href]").each { it.content = "#{it.text} (#{it["href"].delete_prefix "mailto:"})" unless it.text.squish == it["href"].delete_prefix("mailto:") }
+    fragment.css(PIECES).each do |piece|
+      piece.add_previous_sibling mail_gap(piece) if piece.at_xpath("preceding-sibling::node()[normalize-space()]")
+      piece.add_child mail_gap(piece)
+    end
     fragment.css("li").each { it.prepend_child "- " unless it.at_xpath("node()[normalize-space()][1][self::ul or self::ol]") }
-    fragment.css("li > ul, li > ol").each { it.add_previous_sibling "\n" }
-    fragment.css("td br, th br").each { it.replace " " }
-    fragment.css("td p, th p").each { it.replace "#{it.inner_html} " }
-    fragment.css("br").each { it.replace "\n" }
+    fragment.css("br").each { it.replace mail_gap(it) }
     fragment.css("th, td").each { it.add_child " " }
-    fragment.css("blockquote, h2, h3, h4, li, p, tr").each { it.add_child "\n" }
     fragment.text.lines.map(&:squish).reject(&:empty?).join("\n")
   end
 
@@ -52,6 +57,9 @@ module NewsletterHelper
   end
 
   private
+
+  # A row of a table stays in one line.
+  def mail_gap(node) = node.ancestors("td, th").any? ? " " : "\n"
 
   def mail_fragment(html)
     Nokogiri::HTML5.fragment(html).tap { |fragment| fragment.css("a[href]").each { it["href"] = mail_address_of(it["href"]) } }

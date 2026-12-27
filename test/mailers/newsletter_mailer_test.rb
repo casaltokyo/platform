@@ -82,6 +82,16 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     assert_equal %w[#000000 #f8b62d #e21c21], page.css("td.strong-button, td.red-button").map { it["style"][/background-color:(#\h+)/, 1] }
   end
 
+  test "a link that leaves out its protocol gets it" do
+    draft [{kind: "text", body: "<p><a href='//example.org/festa'>Festa</a></p>"}, {kind: "button", label: "Vine", link: "//example.org/mapa", colour: "yellow"}], "ca"
+    mail = mail("ca")
+
+    %w[https://example.org/festa https://example.org/mapa].each do |address|
+      assert_includes page(mail).css("a").pluck("href"), address
+      assert_includes plain(mail), address
+    end
+  end
+
   test "each tag of a text carries its own style, and nothing that is hidden or unsafe is in the mail" do
     draft [{kind: "text", body: "<h2>Un</h2><p>Dos</p><ul><li>Tres</li></ul><table><tbody><tr><td><p>Quatre</p></td></tr></tbody></table><script>x</script>"}, {kind: "text", body: "<p>Amagat</p>", hidden: true}], "ca"
     page = page(mail("ca"))
@@ -101,6 +111,12 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     HTML
 
     assert_includes plain(mail("ca")), "Qui Preu\nAdults i joves (soci) 5.000 ¥\n- Matí\n- Foc\n- Dinar\n- Jocs\n"
+  end
+
+  test "the plain text begins a line where the page does" do
+    draft [{kind: "text", body: "<div>Primera</div><div>Segona<div>Dins</div></div><b>Solta</b><p>Tercera</p><ul><li><div>Foc</div></li></ul><table><tbody><tr><td><div>Un</div><div>Dos</div></td><td>Tres</td></tr></tbody></table>"}], "ca"
+
+    assert_includes plain(mail("ca")), "Primera\nSegona\nDins\nSolta\nTercera\n- Foc\nUn Dos Tres\n"
   end
 
   test "what a list of mails shows below the subject is what the mail is about" do
