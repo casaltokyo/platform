@@ -1,8 +1,11 @@
 require "test_helper"
+require "support/at_once"
 require "support/passkey_device"
 
 # With real transactions, on two connections.
 class PasskeyRaceTest < ActiveSupport::TestCase
+  include AtOnce
+
   self.use_transactional_tests = false
 
   teardown { [Session, Passkey, PasskeyChallenge].each(&:delete_all) }
@@ -19,20 +22,5 @@ class PasskeyRaceTest < ActiveSupport::TestCase
 
       assert_equal 1, at_once { Passkey.authenticate(answer, request.challenge_token) }.compact.size
     end
-  end
-
-  private
-
-  def at_once
-    barrier = Concurrent::CyclicBarrier.new(2)
-    threads = Array.new(2) do
-      Thread.new do
-        Rails.application.executor.wrap do
-          barrier.wait
-          yield
-        end
-      end
-    end
-    threads.map(&:value)
   end
 end

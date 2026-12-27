@@ -1,0 +1,53 @@
+# What a booking does when the activity is full. A place that becomes free is offered to the first in the list
+# for whom it is enough, for a day at most, and never after the sign-up closes.
+module Booking::WaitingList
+  extend ActiveSupport::Concern
+
+  OFFERED_FOR = 24.hours
+
+  included do
+    scope :in_line, -> { waiting.order(:waiting_since, :id) }
+  end
+
+  # Offered at once when there is place for it after all.
+  def wait
+    answered_change do
+      keep_contact
+      update! state: "waiting", waiting_since: Time.current
+    end
+  end
+
+  # Called with the activity locked, by Activity#follow_bookings.
+  def offer
+    update! offer_ends_at: OFFERED_FOR.from_now
+    offer_until_its_end
+  end
+
+  # The person has the time of the last screen, and never more than what is left of the offer. The same click
+  # twice is not refused.
+  def accept
+    change do
+      next true if held? && offer_ends_at && !hold.over?
+      next refuse(:offer_ended) unless state.in?(self.class::UNCONFIRMED) && offer_open?
+      next refuse(:not_on_offer) unless on_offer?
+
+      charge
+      update! state: "held"
+      keep_places_until [self.class::HELD_FOR.from_now, offer_end].min
+    end
+  end
+
+  def offer_open? = offer_ends_at.present? && offer_end.future? && activity.sign_up_state == :open
+
+  def offer_end = [offer_ends_at, activity.sign_up_ends_at].min
+
+  # The board moved the closing of the sign-up. Whoever has accepted gets no more time than before.
+  def move_end_of_offer
+    offered? ? offer_until_its_end : keep_places_until([hold.ends_at, offer_end].min)
+  end
+
+  def offer_until_its_end
+    update! state: "offered"
+    keep_places_until offer_end
+  end
+end

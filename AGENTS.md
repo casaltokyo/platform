@@ -113,6 +113,16 @@ The private list of names is a file outside the repository, one name per line. I
 - A picture is kept as it came, in `receipt`, and as a JPEG that every browser shows, in `picture`.
 - The parameters `expense`, `receipt` and `reason` never reach the log: give a form about money the same names.
 
+**Sign-ups.** A `Booking` is one person's places in an activity, with an `Attendee` for each of the people and a `Booking::Product` for each unit of what is sold with it. Its state says everything: `held`, `waiting`, `offered`, `confirmed`, `lapsed` or `cancelled`.
+- Change it only with `take_places`, `wait`, `accept`, `confirm(way_to_pay:)`, `take_out(*pieces, by:)` and `cancel(by:)`. Each is false when it could not be done. `take_places` and `wait` begin a new booking, and first check what was typed, with errors on those fields; every other refusal is a sentence for the visitor in `errors[:base]`. When `take_places` is refused with `full`, offer `wait`.
+- Each is one write transaction, and SQLite lets in one at a time. Places are given only by what is counted inside it: `Activity::Capacity.of(activity)` counts the rows, and no column holds how many are left. A new state that takes places goes in `Booking::TAKES_PLACES`.
+- `activity.follow_bookings` runs after each change and each save of the activity. It offers what is free to the list, in order, and passes over whoever needs more than there is. After `update_all` on activities or bookings, call it in a transaction.
+- `Booking::Hold` gives the places back when their time ends. That time is `ends_at`, never `due_at`, which moves when a try fails. A place that is offered is kept for 24 hours, never after the sign-up closes, and accepting it does not make that longer.
+- A public page shows only `activity.availability` (`places`, `few`, `none`), which purges the page when it changes. The numbers are for the form.
+- What the form asks is in `activity.asks`, and `bands_on_offer`, `most_of(band)` and `bands_without_place` say who can come and who counts. `pay_later` lists the ways to pay without a card: what costs money cannot be confirmed without one of them.
+- The amount of each person and product is what it cost when the booking was held, by `take_places` or `accept`. It stays, also after it is taken out. Give back money by those amounts, never by `Rate`.
+- Somebody who still has to come cannot be deleted from the contacts, and an activity with bookings cannot be deleted at all.
+
 **Languages.** Catalan is at `/...` and Japanese at `/ja/...`, and only the address decides. `LanguageOfAddress` is the one place of this rule: `Public::BaseController`, `Open::BaseController` and `ApplicationMailer` take it from there. The routes of visitors sit in `scope "(:locale)", locale: /ja/`, and links stay in the language of the page. A mail is in the language of the page that asked for it. The workspace has no language: from a page or a mail for visitors, give its addresses `locale: nil`. `this_page_in(:ja)` gives the address of the same page.
 
 **Outside services.** `class StripeGateway < ApplicationGateway` lists its `keys`, which are names in the encrypted credentials. `StripeGateway.current(part: :card_payments)` gives the object to call. `part: nil` is for what belongs to no part, such as the mail for signing in.

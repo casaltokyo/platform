@@ -22,6 +22,8 @@ module Activity::Duplication
           public_send(name).each { it.copy_to copy, days: days_until(moved_to) }
           copy.association(name).reset
         end
+        # Its rates say what there is to book.
+        copy.follow_bookings
       end
     end
   end
@@ -34,6 +36,7 @@ module Activity::Duplication
     ends_at = moved_to + (self.ends_at - starts_at)
     sign_up_opens_at, sign_up_closes_at = sign_up_to_duplicate(moved_to)
     super().merge(kind_name:, series_id:, venue_id:, needs_sign_up:, places:, starts_at: moved_to, ends_at:,
+      bands_without_place:, most_adults:, most_minors:, most_infants:, asks:, pay_later:,
       responsible: still_here(responsible), second_responsible: still_here(second_responsible),
       sign_up_opens_at:, sign_up_closes_at:)
   end

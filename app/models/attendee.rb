@@ -1,0 +1,30 @@
+# Somebody who comes with a booking. The activity decides what is asked of each one.
+class Attendee < ApplicationRecord
+  include Sensitive
+  include Booking::Piece
+
+  AGES = {"adult" => 18..120, "minor" => 6..17, "infant" => 0..5}
+
+  belongs_to :booking, inverse_of: :attendees
+
+  sensitive :name, :allergies
+
+  normalizes :name, with: Contact::TIDY
+  normalizes :allergies, with: -> { it.strip.presence }
+
+  validates :category, inclusion: AGES.keys
+  validates :name, length: {maximum: 100}
+  validates :allergies, length: {maximum: 1000}
+  validates :age, numericality: {only_integer: true}, allow_nil: true
+  validates :age, inclusion: {in: ->(attendee) { AGES.fetch(attendee.category) }}, allow_nil: true, if: -> { AGES.key? category }
+  validates :name, presence: true, on: :answers, if: -> { activity.asks?(:photos) || (child? && activity.asks?(:children)) }
+  validates :age, presence: true, on: :answers, if: -> { child? && activity.asks?(:children) }
+
+  delegate :activity, to: :booking
+
+  def child? = category != "adult"
+  def price = activity.price_of(category)
+
+  # For a child, no answer is a no.
+  def photos_answer = child? ? !!photos_allowed : photos_allowed
+end

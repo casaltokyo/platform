@@ -1,0 +1,191 @@
+# The places that somebody asks for in an activity, for one or several people, and the products that go with
+# them. A booking is
+#
+#   held       while the person reads the last screen or pays
+#   waiting    in the list of an activity that is full
+#   offered    when a place for it became free, until the person answers
+#   confirmed  when the places are theirs
+#   lapsed     when nobody answered or finished in time
+#   cancelled  when the person or the board gave it up, or the activity was cancelled before it was confirmed
+#
+# Every change is one write transaction. SQLite lets in one at a time, so the places are counted there, from
+# what is read again inside it, and no counter is kept. A change that cannot be done is false, with an error.
+class Booking < ApplicationRecord
+  include Sensitive
+  include WaitingList
+
+  HELD_FOR = 30.minutes
+  UNCONFIRMED = %w[held offered]
+  TAKES_PLACES = [*UNCONFIRMED, "confirmed"]
+  OVER = %w[lapsed cancelled]
+
+  belongs_to :activity
+  belongs_to :contact, optional: true
+  belongs_to :cancelled_by, class_name: "Member", optional: true
+  has_many :attendees, dependent: :destroy, inverse_of: :booking
+  has_many :products, class_name: "Booking::Product", dependent: :destroy, inverse_of: :booking
+  has_one :hold, class_name: "Booking::Hold", dependent: :destroy, inverse_of: :booking
+
+  accepts_nested_attributes_for :attendees, :products
+
+  enum :state, [*TAKES_PLACES, "waiting", *OVER].index_by(&:itself)
+
+  encrypts :name, :phone
+
+  normalizes :name, :phone, with: Contact::TIDY
+  normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it).presence }
+
+  validates :language, inclusion: Edition::LANGUAGES
+  validates :way_to_pay, inclusion: Activity::Places::WAYS_TO_PAY_LATER, allow_nil: true
+  # What the person writes, asked only when it is written: the activity can ask for something else later.
+  with_options on: :answers do
+    validates :name, presence: true, length: {maximum: 100}
+    validates :email_address, presence: true, format: {with: URI::MailTo::EMAIL_REGEXP, allow_nil: true}, length: {maximum: Identity::LONGEST_ADDRESS}
+    validates :phone, presence: true, if: -> { activity.asks? :phone }
+    validates :phone, format: Contact::PHONE, allow_nil: true
+  end
+  validate -> { errors.add :base, :nobody if attendees.none? && (products.none? || activity.bands_on_offer.any?) }, on: :answers
+
+  before_validation -> { self.test_data = activity.test_data }, on: :create
+
+  scope :taking_places, -> { where(state: TAKES_PLACES) }
+  scope :unconfirmed, -> { where(state: UNCONFIRMED) }
+  scope :pending, -> { where.not(state: OVER).joins(:activity).merge(Activity.where.not(ends_at: ..Time.current)) }
+
+  # False with the error full when there is no place for all of them. The person can then wait.
+  def take_places
+    answered_change do
+      # Nothing runs when a sign-up opens, and those who wait already come first.
+      activity.follow_bookings
+      next refuse(:full) unless Activity::Capacity.of(activity).fits?(self)
+
+      keep_contact
+      charge
+      update! state: "held"
+      keep_places_until HELD_FOR.from_now
+    end
+  end
+
+  # way_to_pay is for what is paid later. The same click twice is not refused.
+  def confirm(way_to_pay: nil)
+    change do
+      next true if confirmed?
+      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:way_to_pay) unless free? || activity.pay_later.include?(way_to_pay)
+
+      update! state: "confirmed", confirmed_at: Time.current, way_to_pay: (way_to_pay unless free?)
+      hold.destroy!
+      keep_photo_refusals
+      true
+    end
+  end
+
+  def cancel(by: nil)
+    change { over? ? refuse(:changed_meanwhile) : give_up(pieces, by:) }
+  end
+
+  # Some of the people or the products. Without any left, the booking is cancelled. Products do not stay when the
+  # last person goes.
+  def take_out(*gone, by: nil)
+    change do
+      now = pieces.select { it.in? gone }
+      next refuse(:changed_meanwhile) if over? || now.size < gone.size
+
+      left = pieces - now
+      next refuse(:nobody_left) if left.any? && now.any?(Attendee) && left.none?(Attendee)
+
+      give_up now, by:
+    end
+  end
+
+  def end_with_activity = give_up(pieces, by: activity.cancelled_by)
+
+  # What the hold calls when its time has passed.
+  def time_is_up
+    change { offer_open? ? offer_until_its_end : update!(state: "lapsed") }
+  end
+
+  def over? = state.in?(OVER)
+
+  # The people and the products that were not taken out.
+  def pieces = [*attendees, *products].reject(&:cancelled_at)
+  def total = pieces.sum(&:amount)
+  def free? = total.zero?
+
+  # The person was deleted. How many came and what they paid stays, and nobody waits any more: the activity
+  # can get another date.
+  def forget_person
+    give_up pieces, by: nil unless confirmed? || over?
+    update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
+    attendees.update_all name: nil, allergies: nil
+  end
+
+  private
+
+  def change
+    transaction do
+      persisted? ? lock! : activity.lock!
+      errors.clear
+      next false unless yield
+
+      activity.follow_bookings
+      # A place that became free meanwhile can have been offered to this very booking.
+      reload
+      true
+    end
+  end
+
+  def answered_change
+    change do
+      next refuse(:changed_meanwhile) unless new_record?
+      next false unless valid?(:answers)
+      next refuse(:closed) unless activity.sign_up_state == :open
+      next refuse(:not_on_offer) unless on_offer?
+      next refuse(:too_many) unless Activity::Capacity.whole(activity).fits?(self)
+
+      # The board can ask something else before the person confirms.
+      attendees.each { it.photos_allowed = (it.photos_answer if activity.asks? :photos) }
+      yield
+    end
+  end
+
+  def keep_contact = self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
+
+  def on_offer?
+    products, people = pieces.partition { it.is_a? Product }
+    people.all? { it.category.in? activity.bands_on_offer } && products.all? { it.rate.in? activity.rates.select(&:product?) }
+  end
+
+  # What each one costs today is what it costs for good.
+  def charge
+    pieces.each do |piece|
+      piece.amount = piece.price
+      piece.save! if piece.persisted?
+    end
+  end
+
+  def keep_places_until(time)
+    hold&.destroy!
+    create_hold! ends_at: time, due_at: time
+  end
+
+  def give_up(gone, by:)
+    gone.each { it.update! cancelled_at: Time.current }
+    return true if pieces.any?
+
+    hold&.destroy!
+    update! state: "cancelled", cancelled_at: Time.current, cancelled_by: by
+  end
+
+  def keep_photo_refusals
+    attendees.select { !it.cancelled_at && it.photos_allowed == false }.each do
+      refusal = PhotoRefusal.new(contact:, email_address:, name: it.name, source: "sign_up", test_data:)
+      refusal.save! unless refusal.repeated?
+    end
+  end
+
+  def refuse(reason)
+    errors.add :base, reason
+    false
+  end
+end

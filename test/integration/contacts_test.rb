@@ -1,8 +1,10 @@
 require "test_helper"
 require "support/query_count"
+require "support/sample_bookings"
 
 class ContactsTest < ActionDispatch::IntegrationTest
   include QueryCount
+  include SampleBookings
 
   setup do
     sign_in members(:anna)
@@ -24,6 +26,15 @@ class ContactsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[role=status]", "El contacte s'ha esborrat."
     assert_not Contact.exists?(pere.id)
+  end
+
+  test "a contact who still has to come to an activity is not deleted, and the page says why" do
+    booking = held
+    delete gestio_contact_path(booking.contact)
+    assert_redirected_to gestio_contact_path(booking.contact)
+    follow_redirect!
+    assert_select "[role=alert]", /té una inscripció/
+    assert Contact.exists?(booking.contact_id)
   end
 
   test "an address of somebody else is refused, and what was typed stays" do
