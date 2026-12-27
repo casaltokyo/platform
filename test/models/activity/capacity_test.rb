@@ -206,7 +206,7 @@ class Activity::CapacityTest < ActiveSupport::TestCase
     @activity.update_columns availability: "places"
     # The server writes these after the migrations.
     LegalText.where(purpose: %w[contact_phone bank_account]).delete_all
-    require Rails.root.join("db/migrate/20261228180400_note_availability_of_activities")
+    require Rails.root.join("db/migrate/20261228200300_note_availability_of_activities")
     NoteAvailabilityOfActivities.new.up
 
     assert_equal ["none", "places"], [@activity.reload.availability, activities(:dinner).availability]
