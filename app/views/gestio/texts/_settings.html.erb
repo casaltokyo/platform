@@ -3,6 +3,10 @@
   <h2 class="mb-4 text-xl font-bold"><%= t ".title.#{@record.model_name.param_key}" %></h2>
   <% if turbo_frame_request? && notice %>
     <p role="status" class="mb-4 bg-green-100 px-4 py-3 text-green-900"><%= notice %></p>
+    <% if flash[:reopen] %>
+      <%# The buttons outside this frame are for a record with a page, or without one. The editor saves its texts before it leaves. %>
+      <p class="mb-4"><%= t ".other_buttons" %> <%= link_to t(".reopen"), editor_path, class: "underline", data: { turbo_frame: "_top" } %></p>
+    <% end %>
   <% end %>
   <% if (state = record_state(@record)) %>
     <p class="mb-4"><%= state %></p>

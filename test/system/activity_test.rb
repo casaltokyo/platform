@@ -192,6 +192,23 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal ["Adult", "Infant", "Davantal", "Tassa"], activity.reload.rates.map { it.name || I18n.t(it.category, scope: "public.activities.rates")[/\w+/] }
   end
 
+  test "an internal activity that becomes public says where its new buttons are, and keeps what was written" do
+    meeting = activities(:board_meeting)
+    visit gestio_activity_text_path(meeting, "ca")
+    fill_in "Títol", with: "Festa major", match: :first
+    within "#settings" do
+      click_on "Desa"
+      assert_text "Desat"
+      assert_no_link "Torna a obrir aquesta pàgina per veure'ls"
+      select "Pública i gratuïta", from: "Tipus"
+      click_on "Desa"
+      click_on "Torna a obrir aquesta pàgina per veure'ls"
+    end
+
+    assert_button "Anuncia la data"
+    assert_field "Títol", with: "Festa major", match: :first
+  end
+
   test "a visitor copies the address of the venue" do
     page.driver.browser.execute_cdp("Browser.grantPermissions", permissions: %w[clipboardReadWrite clipboardSanitizedWrite])
     visit "/ja/activitats/castanyada-2126"
