@@ -7,8 +7,8 @@ class EdgeRequest < ApplicationRecord
   A_MINUTE = 4
   CLOCK_EVERY = 1.minute
   MOST_TAGS = 100
-  # The gateway waits no longer than this for an answer.
-  ANSWERED_WITHIN = 70.seconds
+  # Longer than the gateway waits to connect and for an answer.
+  ANSWERED_WITHIN = 2.minutes
   KEPT_FOR = 1.day
 
   scope :sent_since, ->(time) { where("claimed_at > ?", time) }
@@ -50,8 +50,17 @@ class EdgeRequest < ApplicationRecord
     transaction { self.class.turn_free?(by_clock:) && super }
   end
 
+  # Cloudflare works again, so one purge of the site does the work of all the requests that failed.
+  def finish!(**)
+    super
+    EdgePurge.ask_for_everything if self.class.failed.delete_all.positive?
+  end
+
   private
 
   # Without a part: the site is purged when it goes off, too.
   def work = CloudflareGateway.current(part: nil).purge(tags)
+
+  # What stops one request stops them all, so the board gets one incident.
+  def incident_key = model_name.name
 end

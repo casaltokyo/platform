@@ -41,15 +41,10 @@ class EdgePurgeTest < ActiveJob::TestCase
 
   test "a piece that moves purges its old owner too" do
     owners = %w[a b].map { SamplePost.named it }
-    piece = Class.new(ApplicationRecord) do
-      self.table_name = "board_notices"
-      include PubliclyShown
-
-      def edge_tags = [SamplePost.edge_tag(subject_id.last(12))]
-      def self.name = "Piece"
-    end
-    moved = piece.create! kind: "b", subject_type: "Part", subject_id: owners.first.id
+    moved = SamplePiece.create! kind: "b", subject_type: "Part", subject_id: owners.first.id
     EdgePurge.delete_all
+    moved.save!
+    assert_empty waiting
     moved.update! subject_id: owners.last.id
 
     assert_equal owners.map { tag it }.sort, waiting
@@ -283,7 +278,7 @@ class EdgePurgeTest < ActiveJob::TestCase
   test "while Cloudflare does not answer, one request waits for it and no other leaves" do
     hanging = EdgeRequest.create! tags: ["po-1"]
     assert hanging.claim
-    travel 30.seconds
+    travel 80.seconds
     EdgePurge.ask ["po-2"]
     EdgePurge.send_due
     assert_equal [hanging], EdgeRequest.all.to_a
@@ -338,6 +333,25 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_predicate EdgeRequest.sole, :failed?
     assert_equal "edge_request", Incident.sole.kind
     %w[edge_request edge_purge_job].each { assert I18n.exists?("gestio.incidents.what.#{it}", :ca), it }
+  end
+
+  test "requests that are refused share one incident, and the first that works purges the site for all" do
+    Fake::CloudflareGateway.fail_with ApplicationGateway::Refused.new("api.cloudflare.com: 403")
+    %w[po-1 po-2].each do |tag|
+      EdgePurge.ask [tag]
+      let_pass 20.seconds
+    end
+    assert_operator EdgeRequest.failed.count, :>, 1
+    assert_equal EdgeRequest.failed.count, Incident.sole.times
+
+    Fake::CloudflareGateway.fail_with nil
+    EdgePurge.delete_all
+    Incident.sole.try_again
+    let_pass 1.minute
+
+    assert_predicate Incident.sole.closed_at, :present?
+    assert_empty EdgeRequest.failed
+    assert_includes purges, ["site"]
   end
 
   test "requests that were sent are forgotten after a day" do
