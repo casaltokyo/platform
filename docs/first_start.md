@@ -129,7 +129,7 @@ Everything can be run again. A step that was done is not done twice, and an exis
 
 ## The keys of the outside services
 
-They are in `config/credentials.yml.enc`, and only `config/master.key` opens it. When you have copied a key from the page of its service:
+They are in `config/credentials.yml.enc`, and only `config/master.key` opens it. The keys that encrypt the names of people and the data of children are there too: if both are lost, no copy of the database gives that data back. When you have copied a key from the page of its service:
 
 ```sh
 bin/service_key                                                 # lists the names, and which are missing

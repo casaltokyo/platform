@@ -12,6 +12,7 @@ Rails.application.configure do
   config.x.passkeys.domain = "casal.localhost"
   # A browser test adds the port of its server.
   config.x.passkeys.origins = %w[http://nou.casal.localhost http://www.casal.localhost]
+  config.active_record.encryption.encrypt_fixtures = true
   config.active_support.deprecation = :stderr
   # The same for everybody, whatever the shell says.
   config.x.mail_allow_list = ["@example.com"]
