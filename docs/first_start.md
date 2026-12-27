@@ -144,7 +144,7 @@ Then commit `config/credentials.yml.enc` on a branch and open a pull request, on
 ### The newsletter, at Postmark
 
 1. Ask Postmark's support to allow "Custom" unsubscribe handling for the account: people leave the newsletter on our own page. Without it Postmark refuses the next step.
-2. With `postmark_api_token` and `postmark_webhook_password` on the server, and the site answering at its address:
+2. Before the part "Butlletí" is switched on, with `postmark_api_token` and `postmark_webhook_password` on the server and the site answering at its address:
 
 ```sh
 bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails newsletter:prepare_postmark"

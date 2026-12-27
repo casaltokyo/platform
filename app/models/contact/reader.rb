@@ -2,7 +2,11 @@
 module Contact::Reader
   extend ActiveSupport::Concern
 
-  included { has_many :subscriptions, dependent: :destroy }
+  included do
+    has_many :subscriptions, dependent: :destroy
+    # Postmark may have stopped writing to the new address when it was of somebody who left.
+    after_update -> { subjects.each { SuppressionUpdate.ask identity, it } }, if: :saved_change_to_identity_id?
+  end
 
   def subjects = subscriptions.current.pluck(:subject).uniq
 

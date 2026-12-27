@@ -34,6 +34,13 @@ class SuppressionUpdateTest < ActiveSupport::TestCase
     assert_equal [:allow], told.map(&:first).uniq
   end
 
+  test "another main address can be written to, in the subjects of the person" do
+    @merce.update! email_address: "merce@work.example.com"
+    SuppressionUpdate.find_each(&:carry_out)
+
+    assert_equal %w[newsletter-activities newsletter-patufets].map { [:allow, "merce@work.example.com", it] }, told.sort_by(&:last)
+  end
+
   test "whoever has no address any more has nothing to tell" do
     contacts(:jordi).then do |jordi|
       read jordi, "general"
