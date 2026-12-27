@@ -15,6 +15,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   CONTACT, FAMILY = %i[merce patufet].map { ActiveRecord::FixtureSet.identify(it, :string) }
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
+    "edit_gestio_expense" => {id: ActiveRecord::FixtureSet.identify(:cups, :string)},
     "edit_gestio_glossary_entry" => {id: "none"},
     "edit_gestio_series" => {id: ActiveRecord::FixtureSet.identify(:chestnut_party, :string)},
     "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
@@ -27,6 +28,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_family" => {id: FAMILY},
     "new_gestio_contact_merge" => {contact_id: CONTACT},
     "new_gestio_family_child" => {family_id: FAMILY},
+    "gestio_expense_reading" => {expense_id: ActiveRecord::FixtureSet.identify(:cups, :string)},
     "gestio_photo_choice" => {id: ALBUM},
     "private_file" => {id: "none"},
     "public_file" => {key: "none"},

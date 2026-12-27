@@ -1,0 +1,242 @@
+require "test_helper"
+require "support/sample_expenses"
+require "support/query_count"
+
+class ExpensesTest < ActionDispatch::IntegrationTest
+  include QueryCount
+  include SampleExpenses
+
+  setup { sign_in members(:anna) }
+
+  test "a photo leads to the form with the photo beside it, and sending it takes one more page" do
+    post gestio_expenses_path, params: {receipt: photo}
+    expense = Expense.last
+    assert_redirected_to edit_gestio_expense_path(expense)
+
+    follow_redirect!
+    assert_select "img[src='#{private_file_path(expense.picture.attachment)}']"
+    assert_select "a[href='#{private_file_path(expense.receipt.attachment)}']"
+    assert_select "form[action='#{gestio_expense_submission_path(expense)}']" do
+      assert_select "[name='expense[total]']"
+      assert_select "[name='expense[tax_id]'], [name='expense[grant_line]']", 0
+    end
+
+    patch gestio_expense_submission_path(expense), params: {seen: 0, expense: typed}
+    assert_redirected_to gestio_expenses_path
+    follow_redirect!
+    assert_select "[role=status]", /Despesa de 1.100 ¥ enviada/
+    assert_select "##{ActionView::RecordIdentifier.dom_id expense}", /Gots i plats de paper · Funcionament/
+  end
+
+  test "a file that is no receipt is refused with a reason" do
+    assert_no_difference -> { Expense.count } do
+      post gestio_expenses_path, params: {receipt: Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg")}
+    end
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /no és una foto/
+  end
+
+  test "the form shows what was read, marked, and the page that waited gets it too" do
+    post gestio_expenses_path, params: {receipt: photo}
+    expense = Expense.last
+    get edit_gestio_expense_path(expense)
+    assert_select "[data-controller=wait][data-wait-url-value='#{gestio_expense_reading_path(expense)}']"
+    get gestio_expense_reading_path(expense), as: :turbo_stream
+    assert_response :no_content
+
+    perform_enqueued_jobs
+    get gestio_expense_reading_path(expense), as: :turbo_stream
+    fields = JSON.parse(css_select("turbo-stream template [data-fields]").sole["data-fields"])
+    assert_equal ["Botiga de prova", 1_100, "2026-10-02"], fields.values_at("supplier", "total", "issued_on")
+
+    get edit_gestio_expense_path(expense)
+    assert_select "input[name='expense[supplier]'][value='Botiga de prova'][data-read]"
+    assert_select "input[name='expense[issued_on]'][value='2026-10-02'][data-read]"
+    assert_select "[data-fields='{}']", /Comprova el que hi ha marcat/
+  end
+
+  test "when the reading fails, the form opens empty with the photo beside it" do
+    Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.new("No")
+    perform_enqueued_jobs { post gestio_expenses_path, params: {receipt: photo} }
+    get edit_gestio_expense_path(Expense.last)
+
+    assert_select "#reading", /No s'ha pogut llegir el rebut/
+    assert_select "input[name='expense[supplier]']:not([value])"
+    assert_select "img[src^='/fitxers']"
+  end
+
+  test "without the key the form opens empty, with no word about a reading" do
+    expense = draft(receipt(60, 40))
+    expense.proposals.destroy_all
+
+    on_the_server { get edit_gestio_expense_path(expense) }
+    assert_response :success
+    assert_select "#reading *", 0
+    assert_select "input[name='expense[supplier]']:not([value])"
+  end
+
+  test "the two activities nearest in date are the first to choose from, and none is chosen" do
+    near = activity_on(Date.new(2026, 11, 22), "Passejada")
+    other = activity_on(Date.new(2026, 11, 10), "Sopar de tardor")
+    activity_on(Date.new(2026, 9, 1), "Berenar")
+    expense = draft
+
+    post gestio_expense_suggestions_path(expense), params: {expense: {issued_on: "2026-11-20", description: "Gots"}}, as: :turbo_stream
+    assert_equal [near.id, other.id, "running", "adult_classes", "other"], css_select("template input[type=radio]").pluck("value")
+    assert_select "template input[checked]", 0
+    assert_select "template option", /Berenar/
+    assert_nil expense.reload.issued_on
+  end
+
+  test "an activity from the list is the one that is saved" do
+    activity = activity_on(Date.new(2026, 11, 22), "Passejada")
+    expense = draft
+    patch gestio_expense_submission_path(expense), params: {seen: 0, expense: typed(activity_choice: "other", other_activity: activity.id)}
+
+    assert_equal activity, expense.reload.activity
+  end
+
+  test "what is missing is said next to its field, and what was typed stays" do
+    expense = draft
+    patch gestio_expense_submission_path(expense), params: {seen: 0, expense: typed(total: "", supplier: "Forn de prova").except(:activity_choice)}
+
+    assert_response :unprocessable_content
+    assert_select "#total-errors [role=alert]"
+    assert_select "#activity_choice-errors [role=alert]", "Tria una activitat."
+    assert_select "input[name='expense[supplier]'][value='Forn de prova']"
+    assert_predicate expense.reload, :draft?
+  end
+
+  test "the treasurer sees the warnings, completes the rest and approves in one step" do
+    get edit_gestio_expense_path(expenses(:cups))
+    assert_select "#warnings [data-warning=no_receipt]"
+    assert_select "label", "Anna Prova, de la seva butxaca"
+    assert_select "button[formaction='#{gestio_expense_approval_path(expenses(:cups))}']", "Desa i aprova"
+
+    patch gestio_expense_approval_path(expenses(:cups)), params: {seen: 0, expense: typed(category: "material", number: "R-1", tax: 100, issued_on: "2026-11-03")}
+    assert_redirected_to gestio_expenses_path
+    assert_equal ["approved", members(:anna).id, "SUBMINISTRAMENT", "R-1", 100], expenses(:cups).reload.values_at(:state, :decided_by_id, :official_type, :number, :tax)
+  end
+
+  test "one that was given back says why, and can be sent again" do
+    post gestio_expense_refusal_path(expenses(:cups)), params: {seen: 0, reason: "Falta el rebut"}
+    assert_redirected_to gestio_expenses_path
+    follow_redirect!
+    assert_select "li", /Falta el rebut/
+
+    get edit_gestio_expense_path(expenses(:cups))
+    assert_select "main p", /Anna Prova l'ha tornada: Falta el rebut/
+    patch gestio_expense_submission_path(expenses(:cups)), params: {seen: 1, expense: typed}
+    assert_predicate expenses(:cups).reload, :sent?
+  end
+
+  test "two people with the same expense open: the second sees what the first saved, and what they typed stays" do
+    patch gestio_expense_path(expenses(:cups)), params: {seen: 0, expense: typed(supplier: "Forn de prova", issued_on: "2026-11-03")}
+    assert_redirected_to edit_gestio_expense_path(expenses(:cups))
+
+    patch gestio_expense_approval_path(expenses(:cups)), params: {seen: 0, expense: typed(supplier: "Una altra", issued_on: "2026-11-03")}
+    assert_response :conflict
+    assert_select "[role=alert] li", /Botiga o proveïdor: Forn de prova/
+    assert_select "input[name='expense[supplier]'][value='Una altra']"
+    assert_select "input[name=seen][value='1']"
+    assert_equal ["sent", "Forn de prova"], expenses(:cups).reload.values_at(:state, :supplier)
+  end
+
+  test "a change in an approved expense says that it has to be approved again" do
+    patch gestio_expense_path(expenses(:rent)), params: {seen: 0, expense: {total: 9_000}}
+    follow_redirect!
+    assert_select "[role=status]", /s'ha de tornar a aprovar/
+    assert_predicate expenses(:rent).reload, :sent?
+  end
+
+  test "another receipt takes the place of the first" do
+    expense = sent(receipt(60, 40))
+    patch gestio_expense_receipt_path(expense), params: {seen: expense.version, receipt: photo(50)}
+
+    assert_redirected_to edit_gestio_expense_path(expense)
+    assert_equal [50, 40], Vips::Image.new_from_buffer(expense.reload.receipt.download, "").size
+  end
+
+  test "a draft is deleted with its receipt, and one that was sent is not" do
+    expense = draft(receipt(60, 40))
+    assert_difference -> { ActiveStorage::Attachment.count }, -2 do
+      delete gestio_expense_path(expense)
+    end
+    delete gestio_expense_path(expenses(:cups))
+    assert Expense.exists?(expenses(:cups).id)
+    assert_not Expense.exists?(expense.id)
+  end
+
+  test "the totals of a year of the grant and of the Casal, with the warnings of each expense" do
+    get gestio_expense_totals_path
+    assert_select "h1", "Despeses de l'any 2026-27 de la subvenció"
+    assert_select "#whole", "8.000 ¥"
+    assert_select "#waiting", /1.100 ¥/
+    assert_select "#by-line tr", /L3 · Català\s+8.000 ¥\s+8.000 ¥/
+    assert_select "##{ActionView::RecordIdentifier.dom_id expenses(:rent)}", /Falta el rebut/
+
+    get gestio_expense_totals_path(casal: 2026)
+    assert_select "h1", "Despeses de l'any 2026-27 del Casal"
+    assert_select "#by-activity"
+    assert_select "#by-line", 0
+    get gestio_expense_totals_path(casal: 1999)
+    assert_response :not_found
+  end
+
+  test "the lists ask the database as often for ten as for two" do
+    counts = [2, 8].map do |more|
+      more.times { approved receipt(60 + it, 40 + more), total: 100 + it }
+      more.times { sent total: 300 + it }
+      [gestio_expenses_path, gestio_expense_totals_path].map { |path| queries { get path } }
+    end
+    assert_equal counts.first, counts.last
+  end
+
+  test "nothing of an expense reaches the log, and nobody stores its page" do
+    logged = everything_logged do
+      expense = draft
+      patch gestio_expense_submission_path(expense), params: {seen: 0, expense: typed(supplier: "Botiga secreta")}
+      post gestio_expense_suggestions_path(expense), params: {expense: {issued_on: "2026-11-20", description: "Gots secrets"}}, as: :turbo_stream
+      post gestio_expense_refusal_path(expense), params: {seen: 1, reason: "Motiu secret"}
+      post gestio_expenses_path, params: {receipt: photo(name: "secret.jpg")}
+    end
+    assert_includes logged, "Parameters"
+    assert_no_match(/secret/i, logged.gsub("secret_", ""))
+    get edit_gestio_expense_path(Expense.last)
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "only the board has expenses" do
+    sign_in identities(:carla)
+    [gestio_expenses_path, edit_gestio_expense_path(expenses(:cups)), gestio_expense_totals_path].each do |path|
+      get path
+      assert_response :not_found
+    end
+  end
+
+  test "the rate of a grant year is kept with its option" do
+    patch gestio_grant_year_path(grant_years(:year_2026)), params: {grant_year: {rate: "182.831843", rate_option: "b) Mitjana del període"}}
+    assert_equal [BigDecimal("182.831843"), "b) Mitjana del període"], grant_years(:year_2026).reload.values_at(:rate, :rate_option)
+
+    patch gestio_grant_year_path(grant_years(:year_2026)), params: {grant_year: {rate: "0"}}
+    follow_redirect!
+    assert_select "[role=alert]", /més gran que zero/
+  end
+
+  private
+
+  def typed(**) = filled(**).tap { it[:issued_on] = it[:issued_on].to_s }
+
+  def photo(width = 60, name: "rebut.jpg") = Rack::Test::UploadedFile.new(draw(width, 40), "image/jpeg", original_filename: name)
+
+  def everything_logged
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output, level: :info)
+    before = [ActionController::Base.logger, Rails.logger]
+    ActionController::Base.logger = Rails.logger = logger
+    yield
+    output.string
+  ensure
+    ActionController::Base.logger, Rails.logger = before
+  end
+end

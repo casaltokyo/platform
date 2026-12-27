@@ -1,0 +1,110 @@
+require "application_system_test_case"
+require "support/sample_expenses"
+
+class ExpenseTest < ApplicationSystemTestCase
+  include SampleExpenses
+
+  setup do
+    @walk = activity_on(Date.new(2026, 10, 4), "Passejada")
+    page.current_window.resize_to 390, 844
+    sign_in members(:anna)
+  end
+
+  teardown { page.current_window.resize_to 1280, 900 }
+
+  test "from the photo to sent, with what the assistant read" do
+    take_photo
+    assert_text "S'està llegint el rebut"
+    choose "El Casal, amb la targeta o per transferència"
+    fill_in "Botiga o proveïdor", with: "Forn de prova"
+    perform_enqueued_jobs
+
+    assert_text "Comprova el que hi ha marcat", wait: 8
+    assert_field "Total (¥)", with: "1100"
+    assert_field "Data del rebut", with: "2026-10-02"
+    assert_field "Botiga o proveïdor", with: "Forn de prova"
+    assert_selector "fieldset label", text: "Passejada (4/10/2026)"
+    assert_no_checked_field "Passejada (4/10/2026)"
+    assert_text "Llegit del rebut. Comprova-ho.", count: 3
+
+    fill_in "Total (¥)", with: "1200"
+    assert_text "Llegit del rebut. Comprova-ho.", count: 2
+    choose "Passejada (4/10/2026)"
+    click_on "Envia"
+    assert_text "Despesa de 1.200 ¥ enviada"
+    assert_equal ["sent", 1_200, @walk.id, "casal", "Forn de prova"], Expense.last.values_at(:state, :total, :activity_id, :payment_method, :supplier)
+  end
+
+  test "when the assistant fails, the form is empty and a person fills it" do
+    Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.new("No")
+    take_photo
+    assert_text "S'està llegint el rebut"
+    perform_enqueued_jobs
+    assert_text "No s'ha pogut llegir el rebut", wait: 8
+
+    fill_in "Total (¥)", with: "500"
+    click_on "Avui"
+    assert_field "Data del rebut", with: "2026-12-01"
+    fill_in "Data del rebut", with: Date.new(2026, 10, 5)
+    fill_in "Botiga o proveïdor", with: "Forn de prova"
+    fill_in "Què s'ha comprat?", with: "Coques"
+    choose "Jo, de la meva butxaca"
+    choose "Funcionament del Casal"
+    click_on "Envia"
+    assert_text "Despesa de 500 ¥ enviada"
+  end
+
+  test "another activity is chosen from the list, which shows only then" do
+    visit edit_gestio_expense_path(draft)
+    assert_field "Total (¥)"
+    assert_no_select "Una altra activitat"
+    choose "Una altra activitat"
+    assert_select "Una altra activitat", with_options: ["Passejada (4/10/2026)"]
+  end
+
+  test "a form that does not leave says so and keeps what was typed" do
+    visit edit_gestio_expense_path(draft)
+    fill_in "Botiga o proveïdor", with: "Forn de prova"
+    fill_in "Total (¥)", with: "500"
+    fill_in "Data del rebut", with: Date.new(2026, 11, 5)
+    fill_in "Què s'ha comprat?", with: "Coques"
+    choose "Jo, de la meva butxaca"
+    choose "Funcionament del Casal"
+    without_connection { click_on "Envia" and assert_text "No s'ha enviat. Comprova la connexió" }
+
+    assert_field "Botiga o proveïdor", with: "Forn de prova"
+    click_on "Envia"
+    assert_text "Despesa de 500 ¥ enviada"
+  end
+
+  test "the treasurer approves with the photo at the side" do
+    expense = sent(receipt(600, 400), issued_on: Date.new(2026, 10, 4), activity_choice: @walk.id)
+    page.current_window.resize_to 1280, 900
+    visit gestio_expenses_path
+    within("##{dom_id expense}") { click_on "Botiga de prova" }
+    assert_text "No hi ha el número del rebut ni el número fiscal"
+    fill_in "Número del rebut", with: "R-9"
+    select "Material", from: "Tipus de despesa"
+    click_on "Desa i aprova"
+
+    assert_text "Despesa de 1.100 ¥ aprovada"
+    assert_equal ["approved", "R-9", "SUBMINISTRAMENT"], expense.reload.values_at(:state, :number, :official_type)
+  end
+
+  private
+
+  def dom_id(...) = ActionView::RecordIdentifier.dom_id(...)
+
+  def take_photo
+    visit gestio_expenses_path
+    attach_file "Fes una foto del rebut", draw(600, 400), make_visible: true
+  end
+
+  def without_connection
+    browser = page.driver.browser
+    browser.network_conditions = {offline: true, latency: 0, throughput: 0}
+    yield
+  ensure
+    browser.delete_network_conditions
+  end
+end
