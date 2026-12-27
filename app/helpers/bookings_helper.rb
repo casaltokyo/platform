@@ -39,7 +39,7 @@ module BookingsHelper
     rows = {what: what_is_booked(booking, price), when: [activity_times(booking.activity), *booking.activity.venue&.then { [it.name, it.address] }]}
     if price&.positive?
       rows[:total] = [yen(price)]
-      rows[:payment] = payment_in_words(booking)
+      rows[:payment] = booking_payment_in_words(booking)
     end
     rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
     rows[:cancelling] = [cancelling_rule(booking.activity, price)]
@@ -68,7 +68,7 @@ module BookingsHelper
   # For a mail without HTML: strip_tags would run the lines of a bank account together.
   def on_lines(html) = html && ActionText::Fragment.wrap(html).to_plain_text
 
-  def payment_in_words(booking)
+  def booking_payment_in_words(booking)
     ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.ways_on_offer
     [ways.map { way_to_pay_in_words it }.join(" / ").presence, t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
       (t("bookings.details.account_comes") if !booking.confirmed? && ways.include?("transfer"))].compact

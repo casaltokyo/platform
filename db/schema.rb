@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -105,6 +105,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.json "asks", default: [], null: false
     t.json "pay_later", default: [], null: false
     t.string "availability", default: "places", null: false
+    t.datetime "pay_until"
+    t.datetime "refund_until"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -199,6 +201,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["state", "due_at"], name: "index_booking_holds_on_state_and_due_at"
   end
 
+  create_table "booking_messages", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.string "kind", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["booking_id"], name: "index_booking_messages_on_booking_id"
+    t.index ["state", "due_at"], name: "index_booking_messages_on_state_and_due_at"
+  end
+
   create_table "booking_products", id: :string, force: :cascade do |t|
     t.string "booking_id", null: false
     t.string "rate_id", null: false
@@ -228,6 +243,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "browser"
+    t.boolean "agreed_to_mail", default: false, null: false
     t.index ["activity_id", "state", "waiting_since"], name: "index_bookings_on_activity_id_and_state_and_waiting_since"
     t.index ["cancelled_by_id"], name: "index_bookings_on_cancelled_by_id"
     t.index ["contact_id"], name: "index_bookings_on_contact_id"
@@ -827,6 +844,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "attendees", "bookings"
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"
+  add_foreign_key "booking_messages", "bookings"
   add_foreign_key "booking_products", "bookings"
   add_foreign_key "booking_products", "rates"
   add_foreign_key "bookings", "activities"
