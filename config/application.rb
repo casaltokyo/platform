@@ -16,7 +16,7 @@ Bundler.require(*Rails.groups)
 module Casal
   class Application < Rails::Application
     config.load_defaults 8.1
-    config.autoload_lib ignore: %w[assets tasks]
+    config.autoload_lib ignore: %w[assets request_metrics.rb tasks]
 
     config.i18n.available_locales = %i[ca ja]
     config.i18n.default_locale = :ca

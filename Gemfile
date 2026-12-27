@@ -21,6 +21,8 @@ gem "ruby-vips"
 # Server and deploy.
 gem "bootsnap", require: false
 gem "kamal", require: false
+# Only the parts that a deployed server uses are loaded, in config/initializers/metrics.rb.
+gem "prometheus_exporter", require: false
 gem "puma"
 gem "thruster", require: false
 

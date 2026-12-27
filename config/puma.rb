@@ -12,3 +12,13 @@ if ENV["SOLID_QUEUE_IN_PUMA"]
 end
 
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+if ENV["PROMETHEUS_EXPORTER_HOST"]
+  after_booted do
+    require "prometheus_exporter"
+    require "prometheus_exporter/instrumentation"
+
+    PrometheusExporter::Instrumentation::Puma.start
+    PrometheusExporter::Instrumentation::Process.start type: "web"
+  end
+end
