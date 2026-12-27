@@ -31,10 +31,9 @@ class Open::PaymentsController < Open::BaseController
   def new
     return redirect_to(payment_door_url(secret: @booking.generate_token_for(:paying), host: StripeGateway.host), status: :see_other, allow_other_host: true) unless right_host?
 
-    show_booking unless @booking.held? && !@booking.hold.over? && @booking.ways_on_offer.include?(Activity::Places::ONLINE) && !@booking.mail_question
+    show_booking unless @booking.ready_to_pay?
   end
 
-  # The answer is for the script of the page.
   def create
     payment = @booking.begin_payment(params[:way]) or return try_again(@booking.errors.full_messages.first)
 
@@ -50,8 +49,12 @@ class Open::PaymentsController < Open::BaseController
 
   # Only the message of Stripe to the server confirms a booking, some seconds after the person has paid.
   def show
-    show_booking if @booking.payments.none?(&:under_way?)
+    @waiting = @booking.paying?
+    redirect_to_link if !@waiting && opened_by_link?
   end
+
+  # The way back has an address of its own, because the script of Stripe can read what the page to pay links to.
+  def leave = show_booking
 
   private
 
@@ -60,7 +63,13 @@ class Open::PaymentsController < Open::BaseController
     redirect_to booking_path, status: :see_other if @booking.nil? || @booking.activity.finished?
   end
 
-  def show_booking = redirect_to(booking_path(secret: @booking.secret), status: :see_other)
+  # The address of the door reaches Stripe, so whoever came in through it does not get the link of the booking, which
+  # can cancel it: they see how it is, and no more.
+  def opened_by_link? = session[:paying_by_link] == @booking.id
+  helper_method :opened_by_link?
+
+  def show_booking = opened_by_link? ? redirect_to_link : redirect_to(payment_check_path, status: :see_other)
+  def redirect_to_link = redirect_to(booking_path(secret: @booking.secret), status: :see_other)
   def right_host? = [nil, request.host].include?(StripeGateway.host)
 
   def try_again(problem) = render(json: {problem:}, status: :unprocessable_content)

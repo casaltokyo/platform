@@ -58,5 +58,7 @@
     <p data-payment-target="busy" role="status" hidden><%= t ".busy" %></p>
   <% end %>
 
-  <p><%= link_to t(".back"), booking_path(secret: @booking.secret), class: "underline" %></p>
+  <% if opened_by_link? %>
+    <p><%= link_to t(".back"), leave_payment_path, class: "underline" %></p>
+  <% end %>
 </div>

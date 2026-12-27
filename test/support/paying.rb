@@ -4,7 +4,6 @@ module Paying
 
   private
 
-  # As far as the page to pay.
   def ready_to_pay(...)
     held(...).tap { |booking| assert booking.go_to_pay(seen: booking.total, consent: Consent.read_in([booking.mail_question].compact)), booking.errors.full_messages.to_s }
   end

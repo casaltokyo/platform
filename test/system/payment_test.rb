@@ -3,7 +3,6 @@ require "support/paying"
 require "support/sample_bookings"
 require "support/signing_up"
 
-# The stand-in for the script of Stripe answers in the browser, as app/assets/stand_ins/stripe.js says.
 class PaymentOnAPhoneTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
   include Paying

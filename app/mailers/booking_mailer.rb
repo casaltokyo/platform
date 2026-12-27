@@ -17,9 +17,12 @@ class BookingMailer < ApplicationMailer
 
   # The places were gone, or nobody expected the money any more. It goes back without anybody asking.
   def payment_returned
-    @payment = @booking.payments.select { it.refunds.any? }.max_by(&:received_at)
+    @payment = @booking.returned_payments.max_by(&:received_at)
     @refund = @payment.refunds.first
-    @gaps = [t(".ways.#{@payment.way}"), what_was_paid, @payment.amount.to_fs(:delimited), l(@payment.received_at.to_date, format: :long)]
+    @way = t(".ways.#{@payment.way}")
+    @what = what_was_paid
+    @received = l(@payment.received_at.to_date, format: :long)
+    @gaps = [@way, @what, @payment.amount.to_fs(:delimited), @received]
     write template_name: action_name
   end
 

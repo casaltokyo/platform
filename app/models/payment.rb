@@ -18,6 +18,7 @@ class Payment < ApplicationRecord
     "card" => {part: :card_payments, ways: ["card", *WALLETS], amounts: 50..99_999_999},
     "paypay" => {part: :paypay, ways: %w[paypay], amounts: 50..1_000_000}
   }
+  UNDER_WAY = %w[starting open]
   WAYS = KINDS.values.flat_map { it[:ways] }
   # Whoever tries cards that are not theirs needs many tries.
   MOST_REFUSED_CARDS = 5
@@ -32,17 +33,16 @@ class Payment < ApplicationRecord
   validates :amount, numericality: {only_integer: true, greater_than: 0}
   validates :way, inclusion: WAYS, allow_nil: true
 
-  scope :under_way, -> { where(status: %w[starting open]) }
+  scope :under_way, -> { where(status: UNDER_WAY) }
 
   after_update_commit :carry_out_later, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
 
   class << self
-    # The kinds that are switched on and take this amount.
     def kinds_for(amount) = kinds_on.select { KINDS[it][:amounts].cover? amount }
     def kinds_on = KINDS.keys.select { Part.on? KINDS[it][:part] }
   end
 
-  def under_way? = status.in?(%w[starting open])
+  def under_way? = status.in?(UNDER_WAY)
   # Stripe is being asked to end it, or was asked and did not answer.
   def ending? = !pending? || !due_at.future?
   def ways = accepts.flat_map { KINDS[it][:ways] }

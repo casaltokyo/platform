@@ -32,7 +32,7 @@ export default class extends Controller {
         this.#showCard()
         this.#showWallets()
       }
-      this.#rest()
+      this.#enableButtons()
       this.dispatch('ready')
     } catch {
       this.#say(this.textsValue.general)
@@ -53,9 +53,9 @@ export default class extends Controller {
 
     const walletEvent = this.#walletEvent
     this.#walletEvent = undefined
-    // Read before the buttons rest: one that is disabled is not sent.
+    // Before the buttons are disabled: the one that was pressed would be missing.
     const form = new FormData(this.element, event.submitter)
-    this.#work()
+    this.#disableButtons()
     let problem
     try {
       problem = await this.#try(way, form)
@@ -66,7 +66,7 @@ export default class extends Controller {
 
     walletEvent?.paymentFailed({ reason: 'fail' })
     this.#say(problem)
-    this.#rest()
+    this.#enableButtons()
   }
 
   // What went wrong, in the words of the page, or nothing.
@@ -133,13 +133,13 @@ export default class extends Controller {
     this.problemTarget.scrollIntoView({ block: 'center' })
   }
 
-  #work () {
+  #disableButtons () {
     this.problemTarget.hidden = true
     this.busyTarget.hidden = false
     this.buttonTargets.forEach(button => { button.disabled = true })
   }
 
-  #rest () {
+  #enableButtons () {
     this.busyTarget.hidden = true
     this.buttonTargets.forEach(button => { button.disabled = false })
   }

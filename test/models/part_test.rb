@@ -98,12 +98,11 @@ class PartTest < ActiveSupport::TestCase
 
   test "the site does not open while people pay with test keys, and nothing else is held back" do
     at_hosts(%w[prova.example.com]) do
-      on_the_server(**TEST_KEYS, postmark_api_token: "x", cloudflare_api_token: "x", cloudflare_zone_id: "x") do
+      on_the_server(**TEST_KEYS, postmark_api_token: "x", cloudflare_api_token: "x", cloudflare_zone_id: "x", turnstile_site_key: "x", turnstile_secret_key: "x") do
         Part.update_all switched_on_at: nil
         assert Part[:paypay].switch_on
         assert Part[:mail_to_everybody].switch_on
         opening = Part[:public_site]
-        opening.define_singleton_method(:missing_keys) { [] }
         assert_not opening.switch_on
         assert_equal [I18n.t("gestio.parts.test_keys_when_open", locale: :ca)], opening.errors[:base]
         Part[:paypay].switch_off

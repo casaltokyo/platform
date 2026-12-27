@@ -19,7 +19,7 @@ class Part < ApplicationRecord
     discord: %i[discord_application_id discord_bot_token discord_public_key],
     mail_to_everybody: []
   }
-  PAID_ONLINE = %w[card_payments paypay]
+  PAID_ONLINE = Payment::KINDS.values.map { it[:part].to_s }
   # With both on, anybody can come.
   OPEN_THE_SITE = %w[public_site mail_to_everybody]
 

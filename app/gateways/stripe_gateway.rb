@@ -2,7 +2,8 @@
 # who comes to an activity.
 #
 # Every request that moves money carries a key made of the row, so that the same request sent again gets the first
-# answer. Stripe forgets a key after a day: what can be asked for later than that is looked for first.
+# answer. Stripe may forget a key after a day, so a refund is looked for before it is made. A payment that is begun a
+# second time then is no harm: the browser never got what it needs to pay the first one.
 class StripeGateway < ApplicationGateway
   self.keys = %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret]
 

@@ -58,12 +58,15 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_match %r{script-src 'self' https://js.stripe.com https://\*.js.stripe.com https://challenges.cloudflare.com 'nonce-}, policy
     assert_no_match(/script-src[^;]*unsafe-inline/, policy)
     number = policy[/'nonce-([^']+)'/, 1]
+    assert_select "script[type=importmap]"
     css_select("script:not([src]), script[type=importmap]").each { assert_equal number, it["nonce"] }
     assert_select "body[data-turbo=false]"
     assert_select "meta[name=turbo-visit-control][content=reload]"
 
+    start_payment
     ["/", "/activitats/castanyada-2126", booking_path(secret: Booking.sole.secret), payment_check_path].each do |path|
       get path
+      assert_response :success, path
       assert_no_match(/stripe/i, response.headers["Content-Security-Policy"], path)
       assert_match(/script-src 'self' 'unsafe-inline' https:\/\/challenges.cloudflare.com/, response.headers["Content-Security-Policy"], path)
       assert_select "body[data-turbo=false]", 0 unless path == payment_check_path
@@ -122,13 +125,37 @@ class PaymentsTest < ActionDispatch::IntegrationTest
 
     stripe_says "payment_intent.succeeded", Payment.sole
     get payment_check_path
-    follow_redirect!
     assert_select "h1", "Inscripció confirmada"
-    assert_select "dd", /Pagat: 3\.000 ¥/
+    assert_select "meta[http-equiv=refresh]", 0
 
     reset!
     get "#{door}&redirect_status=failed"
     follow_redirect!
+    assert_redirected_to payment_check_path
+  end
+
+  test "whoever has only the address that Stripe gets never reaches the link of the booking" do
+    booking = ready_to_pay
+    get payment_door_path(secret: booking.generate_token_for(:paying))
+    [new_payment_path, payment_check_path, leave_payment_path].each do |path|
+      get path
+      assert_not_includes response.body + response.location.to_s, "secret=", path
+    end
+
+    travel 31.minutes
+    look_for_unfinished_work
+    get new_payment_path
+    assert_redirected_to payment_check_path
+    follow_redirect!
+    assert_select "h1", I18n.t("open.bookings.show.titles.lapsed", locale: :ca)
+  end
+
+  test "the page to pay does not hold the link of the booking, and its way back leads there" do
+    send_answers
+    choose_online
+    assert_not_includes response.body, "secret="
+
+    get css_select("a[href='#{leave_payment_path}']").sole["href"]
     assert_redirected_to booking_path(secret: Booking.sole.secret)
   end
 
@@ -181,7 +208,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_equal 1, Payment.count
   end
 
-  test "with several ways, whoever pays later is confirmed at once and whoever pays online goes to pay" do
+  test "with several ways, the person chooses, and whoever pays later is confirmed at once" do
     @activity.update! pay_later: %w[cash]
     send_answers
     follow_redirect!

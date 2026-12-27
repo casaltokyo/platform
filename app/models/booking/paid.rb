@@ -13,12 +13,16 @@ module Booking::Paid
 
   def ways_on_offer = activity.ways_on_offer - [*(Activity::Places::ONLINE if Payment.kinds_for(price_now.to_i).none?)]
 
+  def online? = ways_on_offer.include?(Activity::Places::ONLINE)
+  def ready_to_pay? = holding? && online? && !mail_question
+  def paying? = payments.any?(&:under_way?)
+
   # The last step, for whoever pays online: what comes next is the page to pay.
   def go_to_pay(seen:, consent: nil)
     change do
-      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:too_late) unless holding?
       next refuse(:other_total) unless seen.to_i == total
-      next refuse(:way_to_pay) unless ways_on_offer.include?(Activity::Places::ONLINE)
+      next refuse(:way_to_pay) unless online?
 
       agree_to_mail(consent) || refuse(:mail_not_accepted)
     end
@@ -29,7 +33,7 @@ module Booking::Paid
   def begin_payment(way)
     payment = nil
     change do
-      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:too_late) unless holding?
       next refuse(:mail_not_accepted) if mail_question
       next refuse(:too_many_cards) if payments.any?(&:too_many_cards?)
 
@@ -59,7 +63,8 @@ module Booking::Paid
   # The places go to the new booking, so nobody else is offered them first.
   def make_way = payments.any? ? give_up(pieces, by: nil) : destroy!
 
-  def last_payment = payments.money_succeeded.max_by(&:received_at)
+  def returned_payments = payments.select { it.refunds.any? }
+  def last_payment = (payments.select(&:money_succeeded?) - returned_payments).max_by(&:received_at)
 
   private
 

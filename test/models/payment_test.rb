@@ -34,7 +34,7 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal %w[done], WebhookEvent.distinct.pluck(:state)
   end
 
-  test "Stripe gets the amount and the number of our row, and nothing about the people" do
+  test "Stripe gets the amount and the number of our row, and each payment asks once" do
     payment = paying(adults: 1, minors: 1, people: [{category: "adult"}, {category: "minor", name: "Pau Inventat", age: 9, allergies: "Cacauets"}])
 
     assert_equal [{call: :start, payment: payment.id, amount: payment.amount, accepts: %w[card paypay]}], STRIPE.sent
@@ -196,6 +196,17 @@ class PaymentTest < ActiveSupport::TestCase
     stripe_says "payment_intent.succeeded", payment
 
     assert_equal [payment.amount], payment.refunds.map(&:amount)
+  end
+
+  test "money for a booking that is worth something else by now goes back, and does not count as paid" do
+    booking = paying(adults: 2).payable
+    @activity.reload.update! pay_later: %w[cash]
+    assert booking.reload.confirm(way_to_pay: "cash")
+    assert booking.take_out(booking.attendees.first)
+    stripe_says "payment_intent.succeeded", Payment.sole
+
+    assert_equal ["confirmed", "cash", nil], [*booking.reload.values_at(:state, :way_to_pay), booking.last_payment]
+    assert_equal 6000, Payment.sole.refunded
   end
 
   test "five cards that are refused end the payment, and no sixth is asked" do

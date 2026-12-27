@@ -82,7 +82,7 @@ class Booking < ApplicationRecord
   def confirm(way_to_pay: nil, seen: total, consent: nil)
     change do
       next true if confirmed?
-      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:too_late) unless holding?
       next refuse(:other_total) unless seen.to_i == total
       next refuse(:way_to_pay) unless free? || activity.ways_to_pay_later.include?(way_to_pay)
       next refuse(obstacle) if obstacle
@@ -127,6 +127,7 @@ class Booking < ApplicationRecord
   end
 
   def over? = state.in?(OVER)
+  def holding? = held? && !hold.over?
 
   # The people and the products that were not taken out.
   def pieces = [*attendees, *products].reject(&:cancelled_at)

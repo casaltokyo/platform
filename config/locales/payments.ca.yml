@@ -94,6 +94,7 @@ ca:
         unsupported: Aquí no es pot pagar amb aquesta targeta. Fes-ne servir una altra.
       show:
         title: S'està comprovant el pagament
+        to_the_link: Per veure la inscripció o canviar-la, obre l'enllaç de l'últim correu que t'hem enviat.
         mail: Quan estigui confirmat, també t'escriurem a %{email}. Pots tancar aquesta pàgina.
         not_paid: No he acabat de pagar
         wait: Normalment tarda uns segons. Aquesta pàgina canviarà sola.

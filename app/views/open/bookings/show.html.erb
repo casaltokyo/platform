@@ -2,7 +2,7 @@
   <% if @booking %>
     <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>
     <% last_step = @booking.held? || @booking.offered? %>
-    <% paying = @booking.held? && @booking.payments.any?(&:under_way?) %>
+    <% paying = @booking.held? && @booking.paying? %>
     <% last_step &&= !(paying && @booking.hold.over?) %>
     <p class="wrap-anywhere">
       <% obstacle = @booking.obstacle if last_step %>
@@ -19,7 +19,7 @@
       <% end %>
     </p>
     <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
-    <% if @booking.payments.any? { it.refunds.any? } %>
+    <% if @booking.returned_payments.any? %>
       <p><%= t ".paid_too_late" %></p>
     <% elsif paying && last_step %>
       <p role="status"><%= t ".paying" %></p>

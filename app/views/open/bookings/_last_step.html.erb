@@ -1,11 +1,10 @@
 <%# locals: (booking:) -%>
 <% price = booking.price_now %>
-<% ways = nil %>
+<% ways = booking.ways_on_offer if price&.positive? %>
 <%= form_with url: booking_confirmation_path, class: "space-y-4" do |form| %>
   <%= hidden_field_tag :secret, params[:secret], id: nil %>
   <%= hidden_field_tag :seen, price, id: nil %>
   <% if price&.positive? %>
-    <% ways = booking.ways_on_offer %>
     <% if ways.many? %>
       <fieldset>
         <legend class="mb-2 font-bold"><%= t "open.bookings.show.ways_to_pay" %></legend>

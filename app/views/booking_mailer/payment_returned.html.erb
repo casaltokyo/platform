@@ -2,10 +2,10 @@
   <% if @refund.because_places_full? && (words = LegalText.words_of("places_full", gaps: @gaps)) %>
     <%= words %>
   <% else %>
-    <p style="margin:0 0 16px"><%= t ".intro", way: @gaps.first %></p>
-    <p style="margin:0 0 12px"><%= t ".what" %>: <%= @gaps[1] %></p>
+    <p style="margin:0 0 16px"><%= t ".intro", way: @way %></p>
+    <p style="margin:0 0 12px"><%= t ".what" %>: <%= @what %></p>
     <p style="margin:0 0 12px"><%= t ".amount" %>: <%= yen @payment.amount %></p>
-    <p style="margin:0 0 12px"><%= t ".received" %>: <%= @gaps.last %></p>
+    <p style="margin:0 0 12px"><%= t ".received" %>: <%= @received %></p>
     <%= LegalText.words_of("contact_phone") %>
   <% end %>
 </div>

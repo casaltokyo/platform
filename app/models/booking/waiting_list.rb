@@ -39,7 +39,7 @@ module Booking::WaitingList
   # twice is not refused.
   def accept
     change do
-      next true if confirmed? || (held? && offer_ends_at && !hold.over?)
+      next true if confirmed? || (holding? && offer_ends_at)
       next refuse(:offer_ended) unless state.in?(self.class::UNCONFIRMED) && offer_open?
       next refuse(obstacle) if obstacle
 
