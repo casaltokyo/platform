@@ -1,0 +1,37 @@
+# A record that the AI can be asked about. No other record has a way to it.
+#
+#   class Expense < ApplicationRecord
+#     include HasProposals
+#     has_one_attached :receipt
+#
+#     def given_for(purpose) = {receipt:}
+#   end
+#
+# given_for(purpose) gives the task what it needs, read from the record each time: a proposal is outdated
+# when it gives something else than before.
+module HasProposals
+  extend ActiveSupport::Concern
+
+  included do
+    has_many :proposals, as: :record, dependent: :destroy
+
+    # One that was asked for meanwhile must not stay behind.
+    before_destroy -> { proposals.reset }, prepend: true
+  end
+
+  # The one that is already on its way answers, unless the record changed after it left.
+  def propose(purpose)
+    task_for purpose
+    proposals.where(purpose:, state: %w[pending in_progress]).find { !it.outdated? } || proposals.create!(purpose:)
+  end
+
+  def task_for(purpose)
+    raise ArgumentError, "A #{self.class.name} never goes to the assistant" if Assistant.off_limits? self.class
+
+    task = Assistant.task(purpose)
+    given = given_for(purpose.to_sym)
+    # The files of another record would stay when this one is deleted.
+    given.slice(*task.files).each_value { raise ArgumentError, "The file is not of this record" unless it.record == self }
+    task.new given
+  end
+end

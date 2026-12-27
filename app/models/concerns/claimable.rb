@@ -88,7 +88,7 @@ module Claimable
     if error.is_a?(ApplicationGateway::Refused) || attempts >= ATTEMPTS || !repeatable
       transaction do
         settle state: "failed"
-        Incident.leave error, key: incident_key, kind: model_name.singular, record: self
+        Incident.leave error, key: incident_key, kind: incident_kind, record: self
       end
     else
       settle state: "pending", due_at: (attempts**2).minutes.from_now
@@ -121,4 +121,7 @@ module Claimable
   end
 
   def incident_key = "#{model_name.name}/#{id}"
+
+  # Its name for the board is in gestio.incidents.what.
+  def incident_kind = model_name.singular
 end
