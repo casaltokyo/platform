@@ -126,6 +126,12 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     assert_equal "Hola a tothom.", page(mail("ca")).at_css("body > div").text.strip
   end
 
+  test "a button of the text stands where the member chose" do
+    draft Block::Button::PLACES.map { {kind: "button", label: it, link: "/contacte", colour: "black", place: it} }, "ca"
+
+    assert_equal [["left", nil], ["center", "center"]], page(mail("ca")).css("td.strong-button").first(2).map { [it.text.strip, it.ancestors("table").first["align"]] }
+  end
+
   private
 
   def draft(blocks, language) = @issue.save_draft(language, seen: @issue.newest_edition(language).mark, by: @anna, title: "Butlletí", blocks:)
