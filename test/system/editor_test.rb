@@ -155,9 +155,12 @@ class EditorTest < ApplicationSystemTestCase
     fill_in "Títol", with: "Una i dues"
     click_on "Desa l'esborrany"
     fill_in "Títol", with: "Una i tres"
-    accept_confirm(wait: 15) { click_on "Descarta l'esborrany" }
+    accept_confirm do
+      click_on "Descarta l'esborrany"
+      network
+    end
 
-    assert_field "Títol", with: "Calçotada", wait: 15
+    assert_field "Títol", with: "Calçotada"
     assert_nil draft
   end
 
@@ -229,8 +232,9 @@ class EditorTest < ApplicationSystemTestCase
     click_on "Publica"
     click_on "Retira de la web"
     click_on "Duplica"
+    network
 
-    assert_text "Publicat. A la web es veurà d'aquí a uns segons.", wait: 20
+    assert_text "Publicat. A la web es veurà d'aquí a uns segons."
     assert_equal "Calçotada nova", @post.reload.live_edition("ca").title
     assert_current_path gestio_post_text_path(@post, "ca")
   end
@@ -260,9 +264,9 @@ class EditorTest < ApplicationSystemTestCase
     fill_in "Títol", with: "Calçotada nova"
     click_on "Duplica"
     assert_selector "form[inert] button", text: "Duplica"
+    network
 
-    # Four requests, one after the other, and the files of the page.
-    assert_no_current_path gestio_post_text_path(@post, "ca"), wait: 20
+    assert_no_current_path gestio_post_text_path(@post, "ca")
     assert_field "Títol", with: "Calçotada nova"
   end
 
@@ -337,9 +341,9 @@ class EditorTest < ApplicationSystemTestCase
     assert_text "S'està desant"
     fill_in "Títol", with: "Una i dues"
     click_on "Publica"
+    network
 
-    # Six requests, one after the other.
-    assert_text "Publicat. A la web es veurà d'aquí a uns segons.", wait: 20
+    assert_text "Publicat. A la web es veurà d'aquí a uns segons."
     assert_equal "Una i dues", @post.reload.live_edition("ca").title
   end
 
@@ -350,8 +354,9 @@ class EditorTest < ApplicationSystemTestCase
     click_on "Notícies", match: :first
     assert_text "S'està desant"
     fill_in "Títol", with: "Una i dues"
+    network
 
-    assert_current_path gestio_posts_path, wait: 10
+    assert_current_path gestio_posts_path
     assert_equal "Una i dues", draft.title
   end
 

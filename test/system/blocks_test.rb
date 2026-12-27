@@ -92,6 +92,7 @@ class BlocksTest < ApplicationSystemTestCase
       fill_in "Títol", with: "料理教室"
       assert_text "Esborrany desat"
     end
+    within_language("Català") { assert_button "Descarta l'esborrany" }
     assert_equal saved.draft_edition("ca"), saved.draft_edition("ja").source
     assert_not saved.draft_edition("ja").outdated?
   end
