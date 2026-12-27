@@ -154,12 +154,12 @@ The private list of names is a file outside the repository, one name per line. I
 - The keys are in the credentials, under `active_record_encryption`. Without `config/master.key` nobody can read that data again, not even from a good copy of the database.
 
 **The newsletter.** A `Subscription` is one subject of `Subscription::SUBJECTS` that a contact receives, from when they said so until they left. Coming back is a new row.
-- Send to `contact.subjects`, or to `Subscription.current.where(subject:)` without repeating a contact: after two are joined, one can have the same subject twice. The mail goes to `contact.email_address`.
+- Send to `contact.subjects`, or to `Subscription.current.where(subject:)` without repeating a contact: after two are joined, one can have the same subject twice. The mail goes to `contact.email_address`, and confirming an address makes it that one.
 - Only the person adds a subject: in the box, which writes a `SubscriptionRequest` that counts when its link is confirmed, or in the page of the subjects. Nothing else calls `subscribe`: buying or attending adds nobody.
-- Every mail of the newsletter carries `preferences_url(secret: contact.identity.newsletter_secret)`. This link has no end, and works while the part is off.
+- Every issue of the newsletter carries `preferences_url(secret: contact.identity.newsletter_secret)`. This link has no end, and works while the part is off.
 - `contact.leave_newsletter(because:)` stops all the subjects or those in `subjects:`. `PostmarkWebhook` calls it for a complaint, and when the main address does not exist.
 
-**Forms that anybody can send.** The controller includes `SpamGuarded`, says `guarded_against_spam only: :create` and defines `asked`, the record with what was typed, and the view uses `guarded_form_with`. The form must come from a page of ours and pass Turnstile, and one place can send 20 in a minute.
+**Forms that anybody can send.** The controller includes `SpamGuarded`, says `guarded_against_spam only: :create` and defines `asked`, the record with what was typed, has a route and a view for `new`, where a refusal shows the form again, and the view uses `guarded_form_with`. The form must come from a page of ours and pass Turnstile, and one place can send 20 in a minute.
 - A form in a stored page has no token, so its controller also skips the check of the token. It must then not depend on who is signed in.
 - A test sends it with `post_guarded` of `test/support/guarded_forms.rb`. Outside the server nothing of Cloudflare is loaded.
 

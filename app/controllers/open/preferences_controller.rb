@@ -10,9 +10,9 @@ class Open::PreferencesController < Open::BaseController
   def update
     return redirect_to(preferences_path, status: :see_other) unless @contact
 
-    chosen = Subscription::SUBJECTS & Array(params[:subjects])
-    if @contact.choose_subjects(chosen, read: params[:read])
-      flash.notice = chosen.any? ? t(".saved") : t(".left")
+    chosen, shown = params.values_at(:subjects, :shown).map { Subscription::SUBJECTS & Array(it) }
+    if @contact.choose_subjects(chosen, shown:, read: params[:read])
+      flash.notice = @contact.subjects.any? ? t(".saved") : t(".left")
     else
       flash.alert = t(".text_changed")
     end

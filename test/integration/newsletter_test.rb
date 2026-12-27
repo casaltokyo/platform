@@ -151,6 +151,17 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_empty Incident.unsolved
   end
 
+  test "whoever confirms a second address gets the newsletter there" do
+    contacts(:merce).add_address "merce.nova@example.com"
+    contacts(:merce).leave_newsletter because: :dead_address
+    perform_enqueued_jobs { subscribe "merce.nova@example.com" }
+    get last_link
+    press_confirmation
+
+    assert_equal ["merce.nova@example.com", %w[general]], contacts(:merce).reload.then { [it.email_address, it.subjects] }
+    assert_equal contacts(:merce), identities(:merce).reload.contact
+  end
+
   test "the link ends after a week" do
     perform_enqueued_jobs { subscribe "nova@example.com" }
     link = last_link
@@ -232,6 +243,16 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_equal %w[asked], contacts(:merce).subscriptions.distinct.pluck(:left_because)
   end
 
+  test "an old page of the subjects does not bring back what the person has left since" do
+    secret = reader %w[general activities]
+    get preferences_path(secret:)
+    contacts(:merce).leave_newsletter because: :complaint
+
+    choose secret, %w[general]
+    assert_empty contacts(:merce).subjects
+    assert_select "[role=status]", "Fet. No rebràs cap més butlletí del Casal."
+  end
+
   test "while the text is not published a person can still leave" do
     secret = reader %w[general]
     editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }
@@ -244,7 +265,7 @@ class NewsletterTest < ActionDispatch::IntegrationTest
 
   test "whoever adds a subject after the text has changed reads it first" do
     secret = reader %w[general]
-    patch preferences_path, params: {secret:, subjects: %w[classes], read: "old"}
+    patch preferences_path, params: {secret:, subjects: %w[classes], shown: %w[general], read: "old"}
     follow_redirect!
 
     assert_select "[role=alert]", /torna a triar/
@@ -364,13 +385,13 @@ class NewsletterTest < ActionDispatch::IntegrationTest
   end
 
   def choose(secret, subjects)
-    patch preferences_path, params: {secret:, subjects:, read: css_select("input[name=read]").sole["value"]}
+    patch preferences_path, params: {secret:, subjects:, shown: css_select("main form").first.css("input[name='shown[]']").pluck("value"), read: css_select("input[name=read]").sole["value"]}
     follow_redirect!
   end
 
   def leave_all
     form = css_select("main form").last
-    patch form["action"], params: form.css("input[name]").to_h { [it["name"], it["value"]] }.except("_method")
+    patch form["action"], params: URI.encode_www_form(form.css("input[name]").map { [it["name"], it["value"]] })
     follow_redirect!
   end
 

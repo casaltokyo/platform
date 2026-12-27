@@ -73,6 +73,19 @@ class ContactTest < ActiveSupport::TestCase
     jordi.update! email_address: "jordi.prova@example.com"
 
     assert_equal "jordi@example.com", AccessRecord.sole.who
+
+    families(:patufet).update! contacts: [contacts(:merce)]
+    Contact::Merge.new(contacts(:roger), jordi.reload).call
+    contacts(:roger).reload.destroy!
+    assert_nil AccessRecord.sole.who, "a contact that is deleted leaves no address"
+  end
+
+  test "who opened a child with a personal link stays when an address is corrected" do
+    link = PersonalLink.create!(task: "children_list", subject: families(:patufet), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
+    AccessRecord.keep [children(:pau)], member: nil, identity: identities(:jordi), personal_link: link, exported: false
+    contacts(:jordi).update! email_address: "jordi.prova@example.com"
+
+    assert_equal "Dolors", AccessRecord.sole.who
   end
 
   test "nobody takes the address of somebody else" do

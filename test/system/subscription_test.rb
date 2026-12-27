@@ -17,6 +17,7 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
           options.callback(token)
         }
         window.beginInteraction = () => options['before-interactive-callback']()
+        window.endInteraction = () => options['after-interactive-callback']()
         window.failCheck = () => options['error-callback']('300030')
         return 'widget-1'
       },
@@ -103,10 +104,15 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
       assert_selector "form[data-controller=turnstile]"
       execute_script "document.querySelector('form[data-controller=turnstile]').dataset.turnstilePatienceValue = 300"
       fill_in "Correu electrònic", with: "nova@example.com"
-      # In one go, so that the time cannot run out between the two.
-      execute_script "document.querySelector('form[data-controller=turnstile]').requestSubmit(); window.beginInteraction()"
+      execute_script "window.beginInteraction()"
+      click_on "Enviar"
       sleep 0.6
       assert_equal 1, evaluate_script("window.asked")
+      assert_no_selector "form [role=alert]"
+
+      execute_script "window.endInteraction()"
+      assert_selector "form [role=alert]"
+      execute_script "window.beginInteraction()"
       assert_no_selector "form [role=alert]"
     end
   end

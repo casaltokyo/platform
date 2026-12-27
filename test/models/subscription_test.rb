@@ -34,10 +34,10 @@ class SubscriptionTest < ActiveSupport::TestCase
   test "somebody who chooses leaves the rest, also when the text has changed since" do
     subscribe %w[general activities]
 
-    assert_not @merce.choose_subjects(%w[general classes], read: "another text")
+    assert_not @merce.choose_subjects(%w[general classes], shown: %w[general activities], read: "another text")
     assert_equal %w[general], @merce.subjects
 
-    assert @merce.choose_subjects(%w[classes], read: Consent.question(:newsletter).read)
+    assert @merce.choose_subjects(%w[classes], shown: %w[general], read: Consent.question(:newsletter).read)
     assert_equal %w[classes], @merce.subjects
     assert_equal "preferences", @merce.subscriptions.current.sole.source
   end
@@ -46,8 +46,8 @@ class SubscriptionTest < ActiveSupport::TestCase
     subscribe %w[general activities]
     editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }
 
-    assert_not @merce.choose_subjects(%w[general classes], read: @read.read)
-    assert @merce.choose_subjects([], read: nil)
+    assert_not @merce.choose_subjects(%w[general classes], shown: %w[general activities], read: @read.read)
+    assert @merce.choose_subjects([], shown: %w[general], read: nil)
     assert_empty @merce.subjects
   end
 

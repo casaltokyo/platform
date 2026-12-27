@@ -31,6 +31,7 @@ export default class extends Controller {
   #asked = false
   #failed = false
   #held
+  #interacting = false
   #timer
   #widget
 
@@ -60,8 +61,7 @@ export default class extends Controller {
     this.#held = event.submitter
     this.ask()
     this.failureTarget.hidden = !this.#failed
-    this.#stopWaiting()
-    this.#timer = setTimeout(() => this.#fail(), this.patienceValue)
+    this.#wait()
   }
 
   remove () {
@@ -69,7 +69,7 @@ export default class extends Controller {
     if (this.#widget) window.turnstile.remove(this.#widget)
     this.#widget = undefined
     this.#held = undefined
-    this.#asked = this.#answered = this.#failed = false
+    this.#asked = this.#answered = this.#failed = this.#interacting = false
     this.failureTarget.hidden = true
   }
 
@@ -80,7 +80,8 @@ export default class extends Controller {
       size: 'flexible',
       theme: 'light',
       callback: () => this.#answer(),
-      'before-interactive-callback': () => this.#stopWaiting(),
+      'before-interactive-callback': () => this.#interact(),
+      'after-interactive-callback': () => this.#endInteraction(),
       'error-callback': () => this.#fail(),
       'expired-callback': () => { this.#answered = false },
       'unsupported-callback': () => this.#fail()
@@ -97,7 +98,25 @@ export default class extends Controller {
     if (held) this.element.requestSubmit(held)
   }
 
+  // A person can need longer than that to solve what Cloudflare shows.
+  #interact () {
+    this.#interacting = true
+    this.#failed = false
+    this.failureTarget.hidden = true
+    this.#stopWaiting()
+  }
+
+  #endInteraction () {
+    this.#interacting = false
+    if (this.#held) this.#wait()
+  }
+
   // Where Cloudflare is blocked, a request can hang for minutes without an error.
+  #wait () {
+    this.#stopWaiting()
+    if (!this.#interacting) this.#timer = setTimeout(() => this.#fail(), this.patienceValue)
+  }
+
   #stopWaiting () {
     clearTimeout(this.#timer)
   }

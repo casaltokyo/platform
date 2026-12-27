@@ -20,17 +20,19 @@ module Contact::Reader
     with_lock { subscriptions.current.where(subject: subjects).find_each { it.leave because } }
   end
 
-  # False when the new ones were not added, because the text is not the one that was read. Those that are not
-  # chosen are left all the same.
-  def choose_subjects(chosen, read:)
-    leave_newsletter because: :asked, subjects: Subscription::SUBJECTS - chosen
-    return true if (chosen - subjects).empty?
+  # `shown` are those that the person had when the page was opened: what was ticked then and still is asks for
+  # nothing, because they can have left since. False when the new ones were not added, because the text is not
+  # the one that was read. Those that are no longer chosen are left all the same.
+  def choose_subjects(chosen, shown:, read:)
+    leave_newsletter because: :asked, subjects: shown - chosen
+    added = chosen - shown
+    return true if (added - subjects).empty?
     return false unless Consent.published?(:newsletter)
 
     question = Consent.question(:newsletter)
     return false unless question.read == read
 
-    subscribe chosen, source: :preferences, **question.to_consent
+    subscribe added, source: :preferences, **question.to_consent
     true
   end
 

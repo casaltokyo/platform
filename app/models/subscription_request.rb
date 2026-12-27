@@ -36,7 +36,8 @@ class SubscriptionRequest < ApplicationRecord
 
   def subscribe_reader
     contact = Contact.for(email_address, language:)
-    contact.update! language: contact.language || language
+    # The page promises mail at this address, and the main one can be dead.
+    contact.update! email_address:, language: contact.language || language
     contact.subscribe(%w[general], source: :site, sentence: edition.owner, edition:, policy_edition:)
     update! confirmed_at: Time.current
   end

@@ -16,6 +16,7 @@ class Contact < ApplicationRecord
   has_many :identities, inverse_of: :contact
   has_many :consents, dependent: :destroy
   has_many :photo_refusals
+  has_many :access_records
 
   encrypts :name, :phone
 
@@ -110,7 +111,7 @@ class Contact < ApplicationRecord
       of_the_address.each { it.copy contact: self } if ours.empty?
       standing.first&.copy contact: nil, email_address: identity.email_address if of_the_address.empty?
       # The records of who opened a child's data keep the address that signed in, which can be of somebody else.
-      AccessRecord.where(identity:, person: nil).update_all person: identity.email_address
+      AccessRecord.where(identity:, person: nil).update_all person: identity.email_address, contact_id: id
       identity.leave_contact
     end
   end
@@ -125,6 +126,7 @@ class Contact < ApplicationRecord
 
   def leave_behind
     @_addresses = identities.to_a
+    access_records.update_all person: nil
     standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)
     # The person can come back with any of the addresses.
     (@_addresses.map(&:email_address) - standing.map(&:email_address)).each { standing.first&.copy email_address: it }
