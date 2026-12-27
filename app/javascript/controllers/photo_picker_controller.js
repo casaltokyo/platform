@@ -10,6 +10,14 @@ export default class extends Controller {
   open () {
     this.choicesTarget.src ??= this.choicesUrlValue
     this.windowTarget.showModal()
+    this.refresh()
+  }
+
+  // The albums may have changed in another tab. The photos of an album stay as they are, because
+  // some could be on their way.
+  refresh () {
+    const albums = new URL(this.choicesUrlValue, document.baseURI).href
+    if (!document.hidden && this.windowTarget.open && this.choicesTarget.src === albums) this.choicesTarget.reload()
   }
 
   close () {

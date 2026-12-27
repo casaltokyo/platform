@@ -119,6 +119,15 @@ class PhotosTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=replace][targets=\"[data-photo='#{ready.id}']\"] img[src='#{ready.address(:thumbnail)}']"
   end
 
+  test "a photo that failed says so and stops being asked for" do
+    failed = new_photo
+    failed.update! state: "failed"
+
+    get gestio_photo_thumbnails_path(ids: [failed.id]), headers: STREAM
+    assert_select "turbo-stream", text: /No s'ha pogut preparar/, count: 1
+    assert_select "[data-photo-progress-target=waiting]", 0
+  end
+
   test "the picker offers no photo that is held back, and does not count it" do
     offered = ready_photo
     held = new_photo(held_at: Time.current)

@@ -45,6 +45,22 @@ class PublicFileTest < ActiveSupport::TestCase
 
     assert_not on_disk(key)
     assert_empty r2
+    carry_out_second_removal
+    assert_not PublicFile.exists?(key:)
+  end
+
+  test "a copy that arrives after the deletion, and whose worker died, is removed too" do
+    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
+    key = sample.poster.key
+    perform_enqueued_jobs { sample.destroy! }
+    assert_empty r2
+
+    Fake::R2Gateway.files = {key => {content: "late"}}
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    assert_equal [key], r2.keys, "Too early: another copy could still be on its way"
+    carry_out_second_removal
+
+    assert_empty r2
     assert_not PublicFile.exists?(key:)
   end
 
@@ -83,6 +99,7 @@ class PublicFileTest < ActiveSupport::TestCase
     file.carry_out
 
     assert_empty r2
+    carry_out_second_removal
     assert_not PublicFile.exists?(key:)
   end
 
@@ -104,9 +121,13 @@ class PublicFileTest < ActiveSupport::TestCase
   test "a file written after its deletion goes too" do
     key = "deletedbefore.pdf"
 
-    perform_enqueued_jobs { public_disk.upload key, StringIO.new("late") }
+    2.times do
+      perform_enqueued_jobs { public_disk.upload key, StringIO.new("late") }
 
-    assert_not on_disk(key)
+      assert_not on_disk(key)
+      assert PublicFile.exists?(key:), "Each time a second removal has to follow"
+    end
+    carry_out_second_removal
     assert_not PublicFile.exists?(key:)
   end
 
@@ -132,6 +153,24 @@ class PublicFileTest < ActiveSupport::TestCase
     assert_empty Incident.unsolved
   end
 
+  test "a missing or damaged file is one incident that the success of others does not open again" do
+    missing, cut = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }.map { it.poster.key }
+    File.delete public_disk.path_for(missing)
+    File.write public_disk.path_for(cut), "%PDF"
+    Fake::R2Gateway.files = {}
+    perform_enqueued_jobs { [missing, cut].each { PublicFile.look_at it } }
+
+    3.times { perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") } }
+
+    assert_equal [missing, cut].sort, PublicFile.failed.pluck(:key).sort
+    assert_empty r2.keys & [missing, cut]
+    assert_equal [1, 1], Incident.where(kind: "public_file").map(&:times)
+    assert_match(/malmès/, Incident.first.reason)
+
+    perform_enqueued_jobs { Sample.find_each(&:destroy!) }
+    assert_empty Incident.unsolved
+  end
+
   # Stands for the class of the edge cache while it is not here.
   class Cache
     class_attribute :sent, default: []
@@ -153,6 +192,11 @@ class PublicFileTest < ActiveSupport::TestCase
   end
 
   private
+
+  def carry_out_second_removal
+    travel Claimable::ABANDONED_AFTER + 1.second
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+  end
 
   def r2 = Fake::R2Gateway.files
   def attachable(filename) = {io: StringIO.new("%PDF-1.4"), filename:}

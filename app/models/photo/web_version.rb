@@ -54,4 +54,7 @@ class Photo::WebVersion < ApplicationRecord
   end
 
   def address = file.url
+
+  # PublicFile calls this when the copy is in R2.
+  def public_file_arrived = photo.become_ready
 end

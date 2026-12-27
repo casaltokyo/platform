@@ -6,6 +6,7 @@ class CreatePublicFiles < ActiveRecord::Migration[8.1]
       t.integer :attempts, null: false, default: 0
       t.datetime :due_at, null: false
       t.datetime :claimed_at
+      t.datetime :removed_at
 
       t.timestamps
 

@@ -6,11 +6,13 @@ class PublicFile < ApplicationRecord
   STORE = "public"
   BROWSERS_KEEP_FOR = 1.day
 
+  Damaged = Class.new(ApplicationGateway::Refused)
+
   after_update_commit -> { carry_out_later }, if: -> { due_at <= Time.current }
 
   # Also takes the row from a worker that has it now, whose work may already be out of date.
   def self.look_at(key, at: Time.current)
-    transaction { find_or_initialize_by(key:).update!(state: "pending", attempts: 0, claimed_at: nil, due_at: at) }
+    transaction { find_or_initialize_by(key:).update!(state: "pending", attempts: 0, claimed_at: nil, removed_at: nil, due_at: at) }
   end
 
   def self.store = ActiveStorage::Blob.services.fetch(STORE)
@@ -22,13 +24,20 @@ class PublicFile < ApplicationRecord
     {"Cache-Control" => "public, max-age=#{BROWSERS_KEEP_FOR.to_i}", "Content-Disposition" => disposition, "Content-Type" => metadata[:content_type]}
   end
 
-  # The row goes with the file. The other rows failed because a service did, and now it works.
   def finish!(**)
     transaction do
       super
-      self.class.failed.start_again
-      destroy! unless blob
+      # Its own incident, if this file was damaged. The one of a service is closed by now.
+      incidents.unsolved.find_each(&:close)
+      # The others failed because a service did, and now it works. A damaged file stays failed.
+      self.class.failed.where.not(id: Incident.unsolved.where(record_type: model_name.name).select(:record_id)).start_again
+      blob ? tell_owners : settle_removal
     end
+  end
+
+  def give_back(error)
+    @damaged = error.is_a?(Damaged)
+    super
   end
 
   private
@@ -44,13 +53,27 @@ class PublicFile < ApplicationRecord
   end
 
   def copy
-    blob&.then { |blob| File.open(self.class.store.path_for(key), "rb") { r2.store key, it, checksum: blob.checksum, headers: self.class.headers_of(blob) } }
+    return unless (file = blob)
+
+    path = self.class.store.path_for(key)
+    raise Damaged.because(:damaged_file) unless File.exist?(path) && OpenSSL::Digest::MD5.file(path).base64digest == file.checksum
+    File.open(path, "rb") { r2.store key, it, checksum: file.checksum, headers: self.class.headers_of(file) }
   end
 
   def remove
     self.class.store.delete key
     r2.delete key
   end
+
+  # A copy that was on its way can still arrive after the removal, and its worker may have died. So the
+  # row stays until a second removal, when no copy can be left.
+  def settle_removal
+    return destroy! if removed_at
+
+    update! state: "pending", attempts: 0, claimed_at: nil, removed_at: Time.current, due_at: ABANDONED_AFTER.from_now
+  end
+
+  def tell_owners = blob.attachments.map(&:record).each { it.try(:public_file_arrived) }
 
   # After a copy too, because Cloudflare also stores that there was no such file.
   def purge_address
@@ -61,6 +84,6 @@ class PublicFile < ApplicationRecord
 
   def r2 = R2Gateway.current(part: nil)
 
-  # What stops one file stops them all, so the board gets one incident.
-  def incident_key = model_name.name
+  # A service that fails stops them all, so the board gets one incident. A damaged file has its own.
+  def incident_key = @damaged ? super : model_name.name
 end

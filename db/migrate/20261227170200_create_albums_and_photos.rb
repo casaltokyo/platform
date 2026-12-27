@@ -14,6 +14,7 @@ class CreateAlbumsAndPhotos < ActiveRecord::Migration[8.1]
       t.integer :width, null: false
       t.integer :height, null: false
       t.datetime :held_at
+      t.datetime :ready_at
       t.string :state, null: false, default: "pending"
       t.integer :attempts, null: false, default: 0
       t.datetime :due_at, null: false

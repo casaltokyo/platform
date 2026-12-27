@@ -22,6 +22,9 @@ class Photo < ApplicationRecord
   scope :held, -> { where.not(held_at: nil) }
   scope :due, -> { pending.where(due_at: ..Time.current, held_at: nil) }
 
+  # Nothing more will happen by itself.
+  scope :settled, -> { where.not(ready_at: nil).or(failed) }
+
   scope :in_order, -> { order(:id) }
   scope :with_web_versions, -> { includes(web_versions: {file_attachment: :blob}) }
   # In the workspace a photo without a description is named by its file.
@@ -58,22 +61,44 @@ class Photo < ApplicationRecord
     carry_out_later
   end
 
-  def waiting? = pending? || in_progress?
+  # Every web version can be opened by visitors. The work is done a little before, when the copies are
+  # still on their way to R2.
+  def ready? = ready_at.present?
 
-  # From narrow to wide, without the one for social networks.
-  def page_versions = web_versions.reject(&:social?).sort_by(&:width)
+  def waiting? = !ready? && !failed?
+
+  def finish!(**)
+    transaction do
+      super
+      become_ready
+    end
+  end
+
+  # Called when the work ends and when each copy arrives, because either can be the last. It is a
+  # saved change, so that a page kept without the photo can follow.
+  def become_ready
+    return if ready? || !done?
+
+    keys = web_versions.reset.map { it.file.key }
+    update! ready_at: Time.current if PublicFile.done.where(key: keys).count == keys.size
+  end
+
+  # From narrow to wide, without the one for social networks. None until the photo is ready.
+  def page_versions = versions_to_show.reject(&:social?).sort_by(&:width)
 
   def description(locale = I18n.locale) = {ca: description_ca, ja: description_ja}[locale]
 
   # The address of one size: thumbnail, medium, large, full or social. A small original has only the
-  # sizes up to its own, and then the largest of those answers. Nil until the sizes are made.
+  # sizes up to its own, and then the largest of those answers. Nil until the photo is ready.
   def address(size)
-    version = web_versions.find { it.name == size.to_s }
+    version = versions_to_show.find { it.name == size.to_s }
     version ||= page_versions.last unless size.to_sym == :social
     version&.address
   end
 
   private
+
+  def versions_to_show = ready? ? web_versions : []
 
   # Anew each time: an earlier try may have stopped halfway.
   def work

@@ -76,6 +76,8 @@ ca:
         label: Puja fotos
         progress: "S'està pujant la foto %1 de %2. No tanquis aquesta pàgina."
         submit: Puja-les
+    refusals:
+      damaged_file: Un fitxer públic falta al disc o està malmès, i no s'ha copiat. Si és una foto, esborra-la i torna-la a pujar.
     photo_choices:
       chosen:
         earlier: "Mou abans: %{name}"

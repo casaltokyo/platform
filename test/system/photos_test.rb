@@ -34,6 +34,50 @@ class PhotosSystemTest < ApplicationSystemTestCase
     page.driver.browser.delete_network_conditions
   end
 
+  test "the pictures that were not sent yet still arrive when the page is left" do
+    visit gestio_album_path(albums(:castanyada))
+    page.driver.browser.network_conditions = {offline: false, latency: 400, throughput: 10_000_000}
+    attach_file "Puja fotos", Array.new(4) { named("foto-#{it}.jpg") }
+    click_on "Puja-les"
+    assert_selector "#photos > li", count: 1
+    assert closing_warns?
+    click_on "Fotos", match: :first
+    assert_selector "h1", text: "Fotos", exact_text: true
+
+    page.document.synchronize(10) { Photo.count == 4 || raise(Capybara::ElementNotFound) }
+    page.go_back
+    assert_field "Puja fotos", disabled: false
+    assert_not closing_warns?
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
+
+  test "a picture sent after the session ended is named" do
+    visit gestio_album_path(albums(:castanyada))
+    attach_file "Puja fotos", [named("panellets.jpg")]
+    Session.destroy_all
+    click_on "Puja-les"
+
+    assert_selector "[role=alert] li", text: "panellets.jpg no ha arribat"
+  end
+
+  test "an album made in another tab appears in the picker" do
+    Album.destroy_all
+    visit "/gestio/peces"
+    within_picker "Fotos" do
+      click_on "Tria fotos"
+      assert_text "Encara no hi ha cap àlbum"
+      Album.create! name: "Calçotada"
+      execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+      assert_link "Calçotada"
+      click_on "Fet"
+
+      Album.create! name: "Sant Jordi"
+      click_on "Tria fotos"
+      assert_link "Sant Jordi"
+    end
+  end
+
   test "photos are chosen from the albums, put in order, taken away and sent" do
     %w[Primera Segona Tercera].each { ready_photo description_ca: it }
     visit "/gestio/peces"
@@ -152,6 +196,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
     click_on "Castanyada de prova"
   end
 
+  def closing_warns? = evaluate_script("(event => { window.dispatchEvent(event); return event.defaultPrevented })(new Event('beforeunload', { cancelable: true }))")
   def chosen = all("ol > li img", minimum: 1).pluck(:alt)
   def focused = evaluate_script("document.activeElement.getAttribute('aria-label')")
   def sent = JSON.parse(find("#sent").text)

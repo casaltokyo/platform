@@ -197,6 +197,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
     t.integer "width", null: false
     t.integer "height", null: false
     t.datetime "held_at"
+    t.datetime "ready_at"
     t.string "state", default: "pending", null: false
     t.integer "attempts", default: 0, null: false
     t.datetime "due_at", null: false
@@ -214,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
     t.integer "attempts", default: 0, null: false
     t.datetime "due_at", null: false
     t.datetime "claimed_at"
+    t.datetime "removed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_public_files_on_key", unique: true

@@ -39,6 +39,58 @@ class PhotoTest < ActiveSupport::TestCase
     assert_colour :green, wide.getpoint(5, 300)
   end
 
+  test "what is transparent in a poster is white for social networks" do
+    path = in_file("clear.png") { Vips::Image.black(1000, 1400, bands: 4).copy(interpretation: :srgb).write_to_file it }
+
+    assert_operator picture_of(ready_photo(path).web_versions.find(&:social?)).getpoint(600, 300).min, :>, 250
+  end
+
+  test "a WebP picture is taken" do
+    photo = ready_photo(draw(600, 400, ending: ".webp"))
+
+    assert_equal ["image/webp", 600], [photo.original.content_type, photo.address(:medium) && photo.page_versions.last.width]
+  end
+
+  test "a photo is shown only when all its sizes are in R2" do
+    photo = new_photo
+    clear_enqueued_jobs
+    photo.carry_out
+    first, last = PublicFile.where(key: keys_of(photo)).to_a
+    assert photo.done?
+
+    first.carry_out
+    photo.reload
+    assert_equal [true, [], nil, nil], [photo.waiting?, photo.page_versions, photo.address(:thumbnail), photo.address(:social)]
+    assert_empty Photo.settled
+
+    last.carry_out
+    photo.reload
+    assert_equal [false, 1], [photo.waiting?, photo.page_versions.size]
+    assert photo.address(:social)
+    assert_equal [photo], Photo.settled
+  end
+
+  test "a photo is shown when the copies arrive before its work ends" do
+    photo = new_photo
+    clear_enqueued_jobs
+    photo.claim
+    photo.send :work
+    PublicFile.where(key: keys_of(photo)).find_each(&:carry_out)
+    assert_not photo.reload.ready?
+
+    photo.finish
+
+    assert photo.reload.ready?
+  end
+
+  test "a photo that failed is not offered" do
+    photo = new_photo
+    assert_equal [photo], Photo.chosen([photo.id])
+    photo.update! state: "failed"
+
+    assert_empty Photo.chosen([photo.id])
+  end
+
   test "a photo with a position has none in any size, and keeps its colour profile" do
     path = draw(1000, 700, position: true, profile: "p3")
     assert_includes Vips::Image.new_from_file(path).get_fields, "exif-ifd3-GPSLatitude"
@@ -128,7 +180,7 @@ class PhotoTest < ActiveSupport::TestCase
     assert_not Photo.exists?(photo.id)
     assert_empty Photo::WebVersion.all
     assert_empty Fake::R2Gateway.files
-    assert_empty PublicFile.all
+    assert_empty PublicFile.where(removed_at: nil)
     assert_equal 2, @made.size
     assert_empty @made.select { on_disk it }
   end
@@ -188,6 +240,14 @@ class PhotoTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs { Photo.carry_out_unfinished }
     Photo.first.finish
     assert_enqueued_jobs(1, only: PhotoProcessingJob) { Photo.carry_out_unfinished }
+
+    # The worker of the second one dies.
+    Photo.pending.first.claim
+    new_photo
+    clear_enqueued_jobs
+    assert_no_enqueued_jobs { Photo.carry_out_unfinished }
+    travel Claimable::ABANDONED_AFTER + 1.second
+    assert_enqueued_jobs(2, only: PhotoProcessingJob) { Photo.carry_out_unfinished }
   end
 
   test "a photo held back has nothing public and is not offered until it is released" do
