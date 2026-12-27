@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_223200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_223300) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -458,6 +458,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223200) do
     t.decimal "rate", precision: 12, scale: 6
     t.string "rate_option"
     t.index ["starts_on"], name: "index_grant_years_on_starts_on", unique: true
+  end
+
+  create_table "holiday_lists", id: :string, force: :cascade do |t|
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "identities", id: :string, force: :cascade do |t|

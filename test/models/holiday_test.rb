@@ -23,4 +23,50 @@ class HolidayTest < ActiveSupport::TestCase
     assert_equal Holiday::FILE.read, Holiday.tidy(published.encode("Windows-31J").b)
     assert_raises(ArgumentError) { Holiday.tidy("<html>") }
   end
+
+  test "the job brings a new year, and asks for the calendars to be written again" do
+    travel_to Time.zone.parse("2027-02-08 05:00")
+    HolidayRenewalJob.perform_now
+    assert_empty [*HolidayList.all, *GoogleCalendar.all]
+
+    Fake::HolidaysGateway.days = known + ["2028-01-01,元日", "2028-01-10,成人の日"]
+    HolidayRenewalJob.perform_now
+    assert_equal ["成人の日", nil], [Date.new(2028, 1, 10), Date.new(2028, 1, 11)].map { Holiday.on(it)&.name }
+    assert_equal GoogleCalendar::NAMES, GoogleCalendar.order(name: :desc).pluck(:name)
+    assert_equal 1, HolidayList.count
+  end
+
+  test "a list that cannot be read, or ends before ours, changes nothing" do
+    travel_to Time.zone.parse("2027-02-08 05:00")
+    [known.first(5), known.first(1020)].each do |days|
+      Fake::HolidaysGateway.days = days
+      HolidayRenewalJob.perform_now
+    end
+    assert_empty HolidayList.all
+    assert_empty Incident.all
+  end
+
+  test "the board knows of a year that is missing only in December, until it comes" do
+    Fake::HolidaysGateway.fail_with ApplicationGateway::Unavailable.new("503")
+    travel_to(Time.zone.parse("2027-11-29 05:00")) { HolidayRenewalJob.perform_now }
+    assert_empty Incident.all
+
+    travel_to Time.zone.parse("2027-12-06 05:00")
+    HolidayRenewalJob.perform_now
+    assert_match "2028", Incident.unsolved.sole.reason
+
+    Fake::HolidaysGateway.fail_with nil
+    Fake::HolidaysGateway.days = known + ["2028-01-01,元日"]
+    HolidayRenewalJob.perform_now
+    assert_empty Incident.unsolved
+  end
+
+  test "the list comes from the address where the government publishes it" do
+    stub_request(:get, Holiday::SOURCE).to_return(body: "text")
+    on_the_server { assert_equal "text", HolidaysGateway.current(part: nil).published }
+  end
+
+  private
+
+  def known = Holiday::FILE.readlines(chomp: true).drop(1)
 end
