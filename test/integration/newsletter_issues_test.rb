@@ -51,8 +51,8 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     [{text_language: "ja"}, {both: "1"}].each do |asked|
       get gestio_newsletter_issue_preview_path(@issue, asked)
       assert_equal ["Butlletí de tardor"], Nokogiri::HTML5(css_select("iframe").sole["srcdoc"]).css("h1").map { it.text.strip }
+      assert_select "nav[aria-label='Idioma del correu'] [aria-current=page]", {count: 1, text: "Català"}
     end
-    assert_select "nav[aria-label='Idioma del correu'] [aria-current=page]", "Català"
   end
 
   test "without a text there is nothing to see, and the editor has no link to it" do

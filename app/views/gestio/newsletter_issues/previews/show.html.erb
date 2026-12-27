@@ -4,7 +4,7 @@
 
 <nav aria-label="<%= t ".versions" %>" class="mb-4">
   <ul class="flex flex-wrap gap-2">
-    <% [*Edition::LANGUAGES.map { [language_name(it), { text_language: it }, !@both && it == language] }, [t(".both"), { text_language: language, both: "1" }, @both]].each do |label, address, current| %>
+    <% [*Edition::LANGUAGES.map { [language_name(it), { text_language: it }, it == @shown] }, [t(".both"), { text_language: language, both: "1" }, @both]].each do |label, address, current| %>
       <li><%= link_to label, gestio_newsletter_issue_preview_path(@record, address), aria: { current: ("page" if current) }, class: "block border border-line px-4 py-2 font-bold aria-[current=page]:bg-black aria-[current=page]:text-white" %></li>
     <% end %>
   </ul>
