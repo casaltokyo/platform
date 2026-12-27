@@ -1,12 +1,81 @@
 # What a new site begins with. It is written once, when the home page does not exist yet, and from then
 # on the board changes it in the workspace. A page that does not exist yet has its place in the menu.
 home:
-  ca: |
-    La comunitat catalana
-    a Tòquio
-  ja: |
-    カザル
-    東京カタルーニャ会
+  title:
+    ca: "La comunitat catalana\na Tòquio"
+    ja: "カザル\n東京カタルーニャ会"
+  # The sections in order. What is hidden waits for its page, and a picture without a photo for its photo.
+  blocks:
+    - { kind: list, source: posts, count: 8 }
+    - kind: band
+      title: { ca: Trobades i diades, ja: 集まりと祝日 }
+      colour: grey
+      columns:
+        - - { kind: text, body: { ca: "<p>Celebrem les festes de l'any a la catalana, amb qui hi vulgui venir.</p>", ja: "<p>カタルーニャの年中行事を、どなたでも歓迎してお祝いします。</p>" } }
+          - kind: columns
+            count: 3
+            columns:
+              - - { kind: picture, caption: { ca: Sant Jordi, ja: サン・ジョルディ } }
+                - { kind: picture, caption: { ca: Diada Nacional, ja: カタルーニャの日 } }
+              - - { kind: picture, caption: { ca: Calçotada, ja: カルソッツ } }
+                - { kind: picture, caption: { ca: Castanyada, ja: カスタニャーダ } }
+              - - { kind: picture, caption: { ca: Sant Joan, ja: サン・ジュアン } }
+                - { kind: picture, caption: { ca: Caga tió, ja: カガ・ティオ } }
+    - kind: band
+      title: { ca: Properes activitats, ja: これからのイベント }
+      colour: grey
+      columns:
+        - - { kind: text, body: { ca: "<p>Mira què tenim preparat i apunta-t'hi.</p>", ja: "<p>予定をご覧になり、ぜひお申し込みください。</p>" } }
+          - { kind: list, source: activities, count: 4 }
+          - { kind: button, label: { ca: Totes les activitats, ja: イベント一覧 }, link: /activitats, hidden: true }
+    - kind: band
+      title: { ca: Classes de català, ja: カタルーニャ語コース }
+      columns:
+        - - { kind: text, body: { ca: "<p>Aprèn català des de zero o torna a parlar-lo, en grups petits.</p>", ja: "<p>初めての方も、学び直したい方も、少人数で学べます。</p>" } }
+          - { kind: button, label: { ca: Mira els cursos, ja: コースを見る }, link: /classes-de-catala, hidden: true }
+    - kind: band
+      title: { ca: Casal Patufet, ja: 子供のカザル }
+      colour: grey
+      columns:
+        - - { kind: text, body: { ca: "<p>Jocs, contes i cançons en català per als més petits i les seves famílies.</p>", ja: "<p>子供と家族のための、カタルーニャ語の遊びとお話と歌の時間です。</p>" } }
+          - kind: columns
+            count: 3
+            columns:
+              - - { kind: button, colour: yellow, label: { ca: Qui som, ja: 私たちについて }, link: /patufets, hidden: true }
+              - - { kind: button, colour: yellow, label: { ca: Programació, ja: プログラム }, link: /patufets/programacio, hidden: true }
+              - - { kind: button, colour: yellow, label: { ca: Fotos, ja: 写真 }, link: /patufets/arxiu, hidden: true }
+    - kind: band
+      title: { ca: Històries megalopolitanes, ja: 大都会の物語 }
+      colour: dark
+      columns:
+        - - { kind: text, body: { ca: "<p>Els catalans de Tòquio expliquen com hi van arribar i com hi viuen.</p>", ja: "<p>東京のカタルーニャ人が、ここに来た理由と暮らしを語ります。</p>" } }
+    - kind: band
+      title: { ca: Voluntaris, ja: ボランティア }
+      colour: burgundy
+      columns:
+        - - { kind: text, body: { ca: "<p>El Casal el fem entre tots. Si tens una estona, ens aniràs molt bé.</p>", ja: "<p>カザルはみんなで作っています。少しの時間でも大歓迎です。</p>" } }
+          - { kind: button, colour: yellow, label: { ca: M'interessa, ja: 参加したい }, link: /contacte, hidden: true }
+    - kind: band
+      title: { ca: Tòquio en dades, ja: 数字で見る東京 }
+      colour: yellow
+      columns:
+        - - kind: columns
+            count: 4
+            columns:
+              - - { kind: text, body: { ca: "<h3>14 milions</h3><p>d'habitants</p>", ja: "<h3>1,400万人</h3><p>が暮らす</p>" } }
+              - - { kind: text, body: { ca: "<h3>23</h3><p>districtes especials</p>", ja: "<h3>23</h3><p>の特別区</p>" } }
+              - - { kind: text, body: { ca: "<h3>10.400 km</h3><p>fins a Barcelona</p>", ja: "<h3>10,400 km</h3><p>バルセロナまで</p>" } }
+              - - { kind: text, body: { ca: "<h3>8 hores</h3><p>de diferència a l'hivern</p>", ja: "<h3>8時間</h3><p>冬の時差</p>" } }
+    - kind: band
+      title: { ca: Nouvinguts, ja: 東京に来たばかりの方へ }
+      colour: dark
+      columns:
+        - - { kind: text, body: { ca: "<p>Acabes d'arribar? T'ajudem amb els primers passos.</p>", ja: "<p>到着したばかりですか？最初の一歩をお手伝いします。</p>" } }
+    - kind: band
+      title: { ca: Contacta amb el Casal, ja: お問い合わせ }
+      columns:
+        - - { kind: text, body: { ca: "<p>Tens una pregunta o una idea? Escriu-nos.</p>", ja: "<p>ご質問やご提案をお待ちしています。</p>" } }
+          - { kind: button, label: { ca: Contacte, ja: 連絡先 }, link: /contacte, hidden: true }
 
 menu:
   - { link: /, ca: Inici, ja: ホーム }

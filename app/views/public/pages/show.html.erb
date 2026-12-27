@@ -14,5 +14,5 @@
     <h1 class="heading mb-8 text-balance wrap-anywhere"><%= @edition.title %></h1>
   <% end %>
 
-  <div class="<%= class_names "max-w-185", "mt-10": @record.home? %>"><%= render "public/editions/edition", edition: @edition %></div>
+  <div class="<%= "mt-10" if @record.home? %>"><%= render "public/editions/edition", edition: @edition %></div>
 </article>

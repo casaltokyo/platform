@@ -1,0 +1,12 @@
+# Ready for visitors, without the files: a page needs only the rows.
+<% {poster: "Un cartell groc", hill: "Un turó verd", sun: nil}.each do |name, description| %>
+<%= name %>:
+  album: dibuixos
+  description_ca: <%= description %>
+  width: 2400
+  height: 1600
+  state: done
+  due_at: 2025-01-01 12:00
+  ready_at: 2025-01-01 12:00
+  test_data: true
+<% end %>

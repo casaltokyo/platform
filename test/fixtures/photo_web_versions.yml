@@ -1,0 +1,12 @@
+_fixture:
+  model_class: Photo::WebVersion
+<% %w[poster hill sun].each do |photo| %>
+<% {thumbnail: [400, 267], medium: [800, 533], large: [1480, 987], full: [2280, 1520], social: [1200, 630]}.each do |name, (width, height)| %>
+<%= photo %>_<%= name %>:
+  photo: <%= photo %>
+  name: <%= name %>
+  key: <%= photo %>-<%= name %>.<%= (name == :social) ? "jpg" : "webp" %>
+  width: <%= width %>
+  height: <%= height %>
+<% end %>
+<% end %>

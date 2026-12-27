@@ -23,6 +23,12 @@ module SamplePhotos
     in_file("picture#{ending}") { drawn.write_to_file(it, **options) }
   end
 
+  # For a test that looks at every photo there is.
+  def without_other_photos
+    Post.update_all poster_id: nil
+    [Photo::WebVersion, Photo].each(&:delete_all)
+  end
+
   def in_file(name)
     @_folder ||= Dir.mktmpdir
     File.join(@_folder, "#{SecureRandom.hex 4}-#{name}").tap { yield it }

@@ -7,6 +7,7 @@ class PhotosTest < ActionDispatch::IntegrationTest
   STREAM = {"Accept" => "text/vnd.turbo-stream.html"}
 
   setup do
+    without_other_photos
     sign_in members(:anna)
     @album = albums(:castanyada)
   end

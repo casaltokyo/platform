@@ -245,6 +245,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "a page with photos is purged when one changes, and reads nothing that does not purge" do
+    without_other_photos
     photo, other = [ready_photo, ready_photo]
 
     with_sample_pages do
@@ -262,6 +263,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "a photo that becomes ready purges the pages that left it out" do
+    without_other_photos
     photo = new_photo
 
     with_sample_pages do

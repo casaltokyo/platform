@@ -4,3 +4,29 @@
   type: Block::Text
   position: 0
 <% end %>
+# The page "Qui som?" has one of every kind. "in" names the one that holds it.
+<% id = ->(name) { ActiveRecord::FixtureSet.identify(name, :string) } %>
+<% {
+  picture: {settings: {photo_id: id[:hill], caption: "El turó"}},
+  gallery: {settings: {photo_ids: [id[:sun], id[:hill]]}},
+  film: {type: "Video", settings: {site_file_id: id[:film], caption: "El castell"}},
+  video: {settings: {link: "https://youtu.be/abcdefghijk"}},
+  file: {settings: {site_file_id: id[:programme]}},
+  button: {settings: {label: "Escriu-nos", link: "/contacte", colour: "yellow"}},
+  posts: {type: "List", settings: {source: "posts", count: "4"}},
+  activities: {type: "List", settings: {source: "activities"}},
+  band: {settings: {title: "Voluntaris", colour: "burgundy", photo_id: id[:sun]}},
+  columns: {settings: {count: "2"}, in: :band},
+  tile: {type: "Picture", settings: {photo_id: id[:poster], caption: "Sant Jordi", link: "/blog"}, in: :columns, column: 0},
+  offer: {type: "Button", settings: {label: "M'interessa", link: "https://example.com"}, in: :columns, column: 1}
+}.each.with_index(1) do |(name, block), position| %>
+about_<%= name %>:
+  edition: about_ca
+  type: Block::<%= block[:type] || name.to_s.camelize %>
+  position: <%= position %>
+  settings: <%= block[:settings].to_json %>
+<% if block[:in] %>
+  parent_id: <%= ActiveRecord::FixtureSet.identify("about_#{block[:in]}", :string) %>
+  column: <%= block[:column] || 0 %>
+<% end %>
+<% end %>

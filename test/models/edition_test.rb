@@ -30,6 +30,25 @@ class EditionTest < ActiveSupport::TestCase
     assert_equal "archived", editions(:about_ca).reload.state
   end
 
+  test "publishing what is live already leaves it, and its translation up to date" do
+    blocks = [{kind: "text", body: "<p>Nou</p>"}, {kind: "columns", count: "2", columns: [[{kind: "text", body: "<p>Dins</p>"}], []]}]
+    write("Calçotada nova", blocks:).publish(by: @anna)
+    live = post.live_edition("ca")
+    post.confirm_translation("ja", seen: post.newest_edition("ja").mark, source: live.reading)
+    EdgePurge.delete_all
+
+    again = write("Calçotada nova", blocks:)
+    assert_equal live, again
+    assert again.publish(by: @anna)
+    assert_equal [live.mark, live.published_at], post.live_edition("ca").then { [it.mark, it.published_at] }
+    assert_not post.live_edition("ja").outdated?
+    assert_empty EdgePurge.all
+
+    # The same words in the other column.
+    blocks.last[:columns].reverse!
+    assert_predicate write("Calçotada nova", blocks:), :draft?
+  end
+
   test "an earlier edition comes back as it was, and the draft stays" do
     write("Calçotada nova").publish(by: @anna)
     draft = write("A mig escriure")

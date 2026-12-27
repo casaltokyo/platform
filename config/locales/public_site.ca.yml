@@ -1,5 +1,10 @@
 ca:
   public:
+    blocks:
+      from: "Es carrega de %{host} quan el prems."
+      photo: Obre la foto
+      play: Mira el vídeo
+      video: Vídeo
     only_in_other_language: Aquest text encara no existeix en català. El pots llegir en japonès.
     name: Casal Català Tokyo
     footer:

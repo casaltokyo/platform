@@ -5,6 +5,8 @@ ca:
       pages: Pàgines
       posts: Notícies
     refusals:
+      link: "Aquest enllaç no funciona. Fes servir una adreça com https://example.com, o d'aquesta web, com /contacte."
+      video: "Aquest enllaç no és d'un vídeo de YouTube ni de Vimeo."
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
       needed: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
       address:
@@ -57,6 +59,7 @@ ca:
         none_live: Sense publicar
         outdated: Endarrerit
       status:
+        incomplete: "No s'ha publicat: hi falta alguna cosa. Mira els avisos en vermell."
         draft: "Esborrany desat el %{time}. A la web encara no es veu."
         live: "Publicat el %{time}."
       refused:
@@ -64,11 +67,10 @@ ca:
         conflict: "No s'ha desat: %{name} ha canviat o publicat aquest text mentre l'escrivies. El que has escrit continua en aquesta pantalla. Obre la versió nova en una altra pestanya i copia-hi el que hi falti."
         open: Obre la versió nova
         sign_in: Entra
-        signed_out: "No s'ha desat: la sessió s'ha tancat. Deixa aquesta pestanya oberta, entra en una altra, i torna aquí."
+        signed_out: "No s'ha pogut fer: la sessió s'ha tancat. El text continua en aquesta pantalla. Entra en una altra pestanya, i torna aquí."
         somebody: algú
       show:
-        add:
-          text: Afegeix un text
+        copy_again: Torna'l a copiar
         failed: "No s'ha pogut desar. Ho tornarem a provar d'aquí a uns segons. No tanquis aquesta pestanya. Si continua passant, copia el text en un document."
         leave_anyway: Hi ha canvis que no s'han desat i es perdran. Vols sortir igualment?
         outdated: "El text en %{language} ha canviat des que es va fer aquest. Compara'ls i posa'l al dia."
@@ -77,7 +79,7 @@ ca:
         save: Desa l'esborrany
         saving: S'està desant…
         title: Títol
-        to_translate: "Encara no hi ha text en aquest idioma. Aquí hi ha una còpia del text en %{language}: tradueix-la al damunt."
+        to_translate: "Encara no hi ha text en aquest idioma. Aquí hi ha una còpia del text en %{language}: tradueix-la al damunt. Si l'has canviat després d'obrir aquesta pàgina, torna'l a copiar abans de començar."
         undone: No s'ha pogut fer. El text està desat. Torna-ho a provar.
         up_to_date: Ja està al dia
       actions:
@@ -98,6 +100,7 @@ ca:
         home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
         new_short_address: Una adreça curta nova
         path: Adreça
+        poster: Cartell o foto per a les llistes
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
         published_at: Data de publicació
         published_at_help: Amb una data futura, la notícia no es veu fins llavors, encara que la publiquis avui. Hora de Tòquio.
@@ -138,14 +141,76 @@ ca:
       destroy:
         done: S'ha descartat l'esborrany.
     blocks:
+      add: "Afegeix:"
+      add_kind:
+        band: Afegeix una secció
+        button: Afegeix un botó
+        columns: Afegeix columnes
+        file: Afegeix un fitxer
+        gallery: Afegeix una galeria
+        list: Afegeix una llista
+        picture: Afegeix una foto
+        text: Afegeix un text
+        video: Afegeix un vídeo
+      band:
+        colour:
+          burgundy: Granat
+          dark: Gris fosc
+          grey: Gris clar
+          navy: Blau marí
+          white: Blanc
+          yellow: Groc
+        photo: "Foto de fons (no cal)"
+      button:
+        colour:
+          black: Negre
+          yellow: Groc
+        link_help: "Una adreça sencera, com https://example.com, un correu, o una pàgina d'aquesta web, com /contacte."
+      columns:
+        column: "Columna %{number}"
+        count:
+          "2": Dues
+          "3": Tres
+          "4": Quatre
+        left_out: "A la web aquesta columna no es veu. Tria més columnes, o mou el que hi ha a dins."
       delete: Esborra
       deleted: S'ha esborrat aquest bloc.
       down: Baixa el bloc
+      drag: Arrossega'l per moure'l
+      fields:
+        caption: "Peu (no cal)"
+        colour: Color
+        count: Quants
+        label: Text
+        link: Enllaç
+        photo: Foto
+        photos: Fotos
+        site_file: Fitxer
+        source: Què s'hi veu
+        title: Títol de la secció
       hidden: Amagat
       undo: Desfés
       up: Puja el bloc
       kinds:
+        band: Secció
+        button: Botó
+        columns: Columnes
+        file: Fitxer
+        gallery: Galeria
+        list: Llista
+        picture: Foto
         text: Text
+        video: Vídeo
+      list:
+        count:
+          "4": Les 4 més noves
+          "8": Les 8 més noves
+          "12": Les 12 més noves
+        source:
+          activities: Activitats
+          posts: Notícies
+      picture:
+        link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella."
       table_tools:
         column: columna
         columns: columnes
@@ -180,6 +245,8 @@ ca:
         underline: Subratllat
         undo: Desfés
         unordered_list: "• Llista"
+      video:
+        link_help: "Si el vídeo és a YouTube o a Vimeo, enganxa aquí la seva adreça i deixa el fitxer buit."
     menu_entries:
       saved: "«%{name}» s'ha desat."
       areas:

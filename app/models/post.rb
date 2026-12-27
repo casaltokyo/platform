@@ -7,6 +7,10 @@ class Post < ApplicationRecord
   shown_by "public/posts#show", under: "/blog"
   self.untitled_address = "noticia"
 
+  # The picture in the lists and in what social networks show. The page itself does not have it.
+  belongs_to :poster, class_name: "Photo", optional: true
+
+  normalizes :poster_id, with: -> { it.presence }
   normalizes :author, with: -> { it.squish.presence }
 
   # Without one it would disappear.
@@ -15,7 +19,7 @@ class Post < ApplicationRecord
 
   scope :latest, -> { order(published_at: :desc, id: :desc) }
   scope :shown_in, ->(language) { where(hidden_at: nil, published_at: ..Time.current).with_live_edition(language) }
-  scope :for_list, -> { includes(:live_editions, :current_address) }
+  scope :for_list, -> { includes(:live_editions, :current_address, poster: :web_versions) }
 
   # It appears by itself.
   after_save -> { EdgePurge.ask_at published_at, purge_tags }, if: -> { saved_change_to_published_at? && published_at&.future? }
@@ -27,5 +31,5 @@ class Post < ApplicationRecord
 
   def shown_since = published_at
 
-  def attributes_to_duplicate = super.merge(author:)
+  def attributes_to_duplicate = super.merge(author:, poster_id:)
 end

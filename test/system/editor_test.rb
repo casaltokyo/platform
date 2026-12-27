@@ -9,12 +9,15 @@ class EditorTest < ApplicationSystemTestCase
     # A change is saved after two seconds.
     Capybara.default_max_wait_time = 6
     sign_in members(:anna)
+    # One language at a time. The tests about both make it wider.
+    resize 1000
   end
 
   teardown do
     Capybara.default_max_wait_time = 2
     network
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    resize 1280
   end
 
   test "a member writes a post, publishes it in both languages, and finds it on the site" do
@@ -145,7 +148,7 @@ class EditorTest < ApplicationSystemTestCase
     slow_down
     fill_in "Títol", with: "Una"
     assert_text "S'està desant"
-    execute_script "document.getElementById('text').dataset.autosaveDelayValue = 60000"
+    execute_script "document.getElementById('text-ca').dataset.autosaveDelayValue = 60000"
     network
     assert_button "Descarta l'esborrany"
     slow_down
@@ -189,22 +192,22 @@ class EditorTest < ApplicationSystemTestCase
 
   test "a change that is taken back after a failure is saved too, because the first may have arrived" do
     open_editor
-    execute_script "document.getElementById('text').dataset.autosaveRetryDelayValue = 500"
+    execute_script "document.getElementById('text-ca').dataset.autosaveRetryDelayValue = 500"
     network offline: true
     fill_in "Títol", with: "Una"
     assert_text "No s'ha pogut desar"
     fill_in "Títol", with: "Calçotada"
     network
 
-    assert_text "Esborrany desat"
     assert_no_text "No s'ha pogut desar"
-    assert_equal "Calçotada", draft.title
+    assert_text "Publicat el"
+    assert_not closing_warns?
   end
 
   test "an answer that breaks off in the middle is asked for again" do
     open_editor
     execute_script <<~JS
-      document.getElementById('text').dataset.autosaveRetryDelayValue = 500
+      document.getElementById('text-ca').dataset.autosaveRetryDelayValue = 500
       const real = window.fetch
       window.fetch = async (...request) => {
         const response = await real(...request)
@@ -235,7 +238,7 @@ class EditorTest < ApplicationSystemTestCase
   test "a save that fails after its page is gone is not tried again" do
     open_editor
     execute_script <<~JS
-      document.getElementById('text').dataset.autosaveRetryDelayValue = 100
+      document.getElementById('text-ca').dataset.autosaveRetryDelayValue = 100
       window.tries = 0
       window.fetch = async () => {
         window.tries++
@@ -245,7 +248,7 @@ class EditorTest < ApplicationSystemTestCase
     JS
     fill_in "Títol", with: "Calçotada nova"
     assert_text "S'està desant"
-    execute_script "document.getElementById('text').remove()"
+    execute_script "document.getElementById('text-ca').remove()"
     sleep 1.5
 
     assert_equal 1, evaluate_script("window.tries")
@@ -258,7 +261,8 @@ class EditorTest < ApplicationSystemTestCase
     click_on "Duplica"
     assert_selector "form[inert] button", text: "Duplica"
 
-    assert_no_current_path gestio_post_text_path(@post, "ca")
+    # Four requests, one after the other, and the files of the page.
+    assert_no_current_path gestio_post_text_path(@post, "ca"), wait: 20
     assert_field "Títol", with: "Calçotada nova"
   end
 
@@ -277,7 +281,7 @@ class EditorTest < ApplicationSystemTestCase
   test "whoever signed in again in another tab saves and publishes from this one" do
     protect_from_forgery do
       open_editor
-      stale = -> { execute_script "document.querySelector('meta[name=csrf-token]').content = 'old'; document.querySelector('#text [name=authenticity_token]').value = 'old'" }
+      stale = -> { execute_script "document.querySelector('meta[name=csrf-token]').content = 'old'; document.querySelector('#text-ca [name=authenticity_token]').value = 'old'" }
       stale.call
       fill_in "Títol", with: "Calçotada nova"
       assert_text "Esborrany desat"
@@ -290,20 +294,34 @@ class EditorTest < ApplicationSystemTestCase
 
   test "whoever signed out is told once, and what was written is saved on coming back" do
     open_editor
-    execute_script "document.getElementById('text').dataset.autosaveRetryDelayValue = 200"
+    execute_script "document.getElementById('text-ca').dataset.autosaveRetryDelayValue = 200"
     sessions = Session.all.map(&:attributes)
     Session.delete_all
     fill_in "Títol", with: "Calçotada nova"
     assert_text "la sessió s'ha tancat"
     assert_no_text "No s'ha pogut desar"
     sleep 1
-    assert_equal 1, evaluate_script("performance.getEntriesByType('resource').filter(({ name }) => name === document.getElementById('text').action).length")
+    assert_equal 1, evaluate_script("performance.getEntriesByType('resource').filter(({ name }) => name === document.getElementById('text-ca').action).length")
     assert closing_warns?
 
     Session.insert_all sessions
     execute_script "document.dispatchEvent(new Event('visibilitychange'))"
     assert_text "Esborrany desat"
     assert_equal "Calçotada nova", draft.title
+  end
+
+  test "whoever presses Publica signed out, without a change, is told so, and not any more on coming back" do
+    open_editor
+    sessions = Session.all.map(&:attributes)
+    Session.delete_all
+    click_on "Publica"
+    assert_text "No s'ha pogut fer: la sessió s'ha tancat"
+
+    Session.insert_all sessions
+    execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+    assert_text "Publicat el"
+    assert_no_text "la sessió s'ha tancat"
+    assert_nil draft
   end
 
   test "Publica waits for the save that is running, and nothing written before is lost" do
@@ -355,7 +373,7 @@ class EditorTest < ApplicationSystemTestCase
 
   test "without a connection the text stays, the tab warns, and it is saved once there is one" do
     open_editor
-    execute_script "document.getElementById('text').dataset.autosaveRetryDelayValue = 500"
+    execute_script "document.getElementById('text-ca').dataset.autosaveRetryDelayValue = 500"
     network offline: true
     fill_in "Títol", with: "Sense línia"
     assert_text "No s'ha pogut desar"
@@ -370,7 +388,7 @@ class EditorTest < ApplicationSystemTestCase
 
   test "an answer that is a page of an error does not take the place of the text" do
     open_editor
-    execute_script "document.getElementById('text').querySelector('[formaction]').setAttribute('formaction', '/404.html')"
+    execute_script "document.getElementById('text-ca').querySelector('[formaction]').setAttribute('formaction', '/404.html')"
     click_on "Publica"
 
     assert_text "No s'ha pogut fer. El text està desat."
@@ -459,7 +477,7 @@ class EditorTest < ApplicationSystemTestCase
     write " Més."
     click_on "Publica"
 
-    assert_selector "#title-errors", text: "no pot estar en blanc"
+    assert_selector "#title-errors-ca", text: "no pot estar en blanc"
     assert_editor "Porta un davantal. Més."
     assert_equal ["Porta un davantal. Més."], draft_texts
   end
@@ -471,6 +489,8 @@ class EditorTest < ApplicationSystemTestCase
     assert_editor "Porta un davantal."
   end
 
+  def resize(width) = page.current_window.resize_to(width, 900)
+
   def network(offline: false, latency: 0)
     page.driver.browser.network_conditions = {offline:, latency:, throughput: -1}
   end
@@ -479,7 +499,7 @@ class EditorTest < ApplicationSystemTestCase
 
   def slow_down = network(latency: 1500)
 
-  def blocks = all("#blocks > section", minimum: 1)
+  def blocks = all("#blocks-ca > section", minimum: 1)
   def assert_editor(text, place = 0) = assert_equal(text, all("lexxy-editor .lexxy-editor__content[contenteditable=true]", minimum: place + 1)[place].text)
 
   def write(text, in_block: 0)

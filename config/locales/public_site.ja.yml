@@ -1,5 +1,10 @@
 ja:
   public:
+    blocks:
+      from: "再生すると%{host}から読み込みます。"
+      photo: 写真を開く
+      play: 動画を再生
+      video: 動画
     only_in_other_language: このページの日本語版はまだありません。カタルーニャ語で表示しています。
     name: カザル・東京カタルーニャ会
     footer:

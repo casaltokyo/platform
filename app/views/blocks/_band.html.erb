@@ -1,0 +1,11 @@
+<%# locals: (band:) -%>
+<% photo = band.photos.find(&:ready?) %>
+<section class="band band-<%= band.colour %>">
+  <% if photo %>
+    <%= photo_tag photo, class: "band-picture", alt: "" %>
+  <% end %>
+  <% if band.title %>
+    <h2 class="heading mb-6 text-balance uppercase wrap-anywhere <%= (band.colour == "yellow") ? "before:bg-black" : "before:bg-yellow" %>"><%= band.title %></h2>
+  <% end %>
+  <%= render "blocks/stack", blocks: band.shown_inside %>
+</section>

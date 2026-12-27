@@ -6,7 +6,7 @@ import { Turbo } from '@hotwired/turbo-rails'
 //
 // It sends its own requests: Turbo stops the one that is running when anything else is asked for.
 export default class extends Controller {
-  static targets = ['answer', 'failed', 'saving', 'seen', 'undone']
+  static targets = ['answer', 'context', 'failed', 'saving', 'seen', 'undone']
   static values = {
     confirm: String,
     delay: { type: Number, default: 2000 },
@@ -47,9 +47,9 @@ export default class extends Controller {
     if (this.#changed) this.#saveIn(this.delayValue)
   }
 
-  // Whoever had to sign in in another tab comes back to this one.
+  // Whoever had to sign in in another tab comes back to this one, and is told that all is well again.
   saveWhenSeenOrHidden () {
-    if ((document.hidden || this.stateValue === 'signedOut') && this.#changed) this.#save()
+    if (document.hidden ? this.#changed : this.stateValue === 'signedOut') this.#save()
   }
 
   // The button that saves needs no more than this. Any other waits until all is saved, and nothing can
@@ -71,7 +71,7 @@ export default class extends Controller {
     const saved = await this.#saveAll()
     this.element.inert = false
     // An answer brings the buttons below the text again.
-    if (saved) this.element.requestSubmit(button.isConnected ? button : document.getElementById(button.id))
+    if (saved) this.element.requestSubmit(this.#current(button))
   }
 
   // Not before: a question that is answered with no ends the submission without any event.
@@ -91,9 +91,11 @@ export default class extends Controller {
     this.#answered(response, 'undone')
   }
 
-  // Another form of the page, such as the one that makes a copy, works with what is saved.
+  // Another form of the page, such as the one that makes a copy or the text in the other language, works
+  // with what is saved. One that is inside sends photos, and leaves the text alone.
   async saveBeforeOthers (event) {
     const { target: form, submitter } = event
+    if (event.defaultPrevented || (form !== this.element && this.element.contains(form))) return
     if (form !== this.element && this.element.inert) return event.preventDefault()
     if (form === this.element || this.#stuck || (!this.#running && !this.#changed)) return
 
@@ -101,7 +103,7 @@ export default class extends Controller {
     form.inert = true
     const saved = await this.#saveAll()
     form.inert = false
-    if (saved) form.requestSubmit(submitter)
+    if (saved) form.requestSubmit(this.#current(submitter))
   }
 
   // Any other answer is a whole page, such as an error, and would take the place of the text.
@@ -124,6 +126,10 @@ export default class extends Controller {
     event.preventDefault()
     const { url } = event.detail
     if (await this.#save()) Turbo.visit(url)
+  }
+
+  #current (button) {
+    return !button || button.isConnected ? button : document.getElementById(button.id)
   }
 
   // False when something could not be saved.
@@ -165,7 +171,8 @@ export default class extends Controller {
 
   // Nothing when the connection fails, also in the middle of the answer.
   async #request (content, again = true) {
-    const body = `${content}&${new URLSearchParams({ seen: this.seenTarget.value })}`
+    const context = new URLSearchParams(this.contextTargets.map(field => [field.name, field.value]))
+    const body = `${content}&${context}`
     const response = await fetch(this.element.action, {
       body,
       headers: { Accept: 'text/vnd.turbo-stream.html', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': this.#token?.content },
@@ -180,7 +187,13 @@ export default class extends Controller {
 
     const stream = await response.text().catch(() => null)
     if (stream) Turbo.renderStreamMessage(stream)
+    await this.#painted()
     return stream && response
+  }
+
+  // Turbo puts what a stream brings in the page with the next frame, which a tab in the background has not.
+  #painted () {
+    return new Promise(resolve => document.hidden ? setTimeout(resolve) : requestAnimationFrame(() => setTimeout(resolve)))
   }
 
   // Refused with a sentence of its own, such as a title that is missing, the text was saved all the same.
@@ -204,10 +217,10 @@ export default class extends Controller {
     return token
   }
 
-  // Without what each save changes.
+  // Without what a save changes.
   get #content () {
     const fields = new FormData(this.element)
-    fields.delete('seen')
+    this.contextTargets.forEach(field => fields.delete(field.name))
     fields.delete('authenticity_token')
     return new URLSearchParams(fields).toString()
   }

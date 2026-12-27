@@ -1,0 +1,9 @@
+<%# locals: (list:) -%>
+<% posts = list.posts.load %>
+<% if posts.any? %>
+  <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <%= render partial: "public/posts/card", collection: posts, as: :post %>
+  </ul>
+<% else %>
+  <p><%= t "public.posts.index.none" %></p>
+<% end %>

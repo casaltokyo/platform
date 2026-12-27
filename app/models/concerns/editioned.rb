@@ -34,12 +34,16 @@ module Editioned
   # by now means that somebody else has saved or published, and raises Edition::Conflict.
   #
   # attempt is the same when a save is repeated because its answer was lost, which is no conflict.
+  # Content that is live already is not written again: its translation would be behind for nothing.
+  #
   # translated_from is the reading of the text that a first text in this language was made from.
   def save_draft(language, seen:, by:, attempt: nil, translated_from: nil, **content)
     transaction do
       current_editions.reset
       newest = newest_edition(language)
       raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+
+      next newest if newest&.live? && newest.says?(**content)
 
       draft = newest&.draft? ? newest : editions.build(language:, **source_for(newest, language, translated_from))
       draft.write(by:, save_attempt: attempt, **content)

@@ -1,0 +1,6 @@
+<%# locals: (block:, form:, language:) -%>
+<%= render "gestio/blocks/upload", form:, files: SiteFile.documents, accept: SiteFile::CONTENT_TYPES - SiteFile::VIDEOS %>
+<div>
+  <%= form.label :label, t("gestio.blocks.fields.label"), class: "mb-1 block font-bold" %>
+  <%= form.text_field :label, lang: language, maxlength: 300, autocomplete: "off", class: "field" %>
+</div>

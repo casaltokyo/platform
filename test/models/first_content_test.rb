@@ -9,9 +9,20 @@ class FirstContentTest < ActiveSupport::TestCase
 
     home = Page.home.sole
     assert_equal ["/", "La comunitat catalana\na Tòquio", "カザル\n東京カタルーニャ会"], [home.path, *%w[ca ja].map { home.live_edition(it).title }]
+    assert_equal 10, home.live_edition("ca").blocks_in.size
+    assert_equal home.live_edition("ca").blocks.map { [it.kind, it.hidden, it.column] }, home.live_edition("ja").blocks.map { [it.kind, it.hidden, it.column] }
     assert_equal @before, MenuEntry.all.map { [it.area, it.position, it.name_ca, it.name_ja, it.link] }.sort_by(&:to_s)
     assert_equal ["Patufets"], MenuEntry.where.not(parent_id: nil).map { it.parent.name_ca }.uniq
     assert MenuEntry.find_by!(link: "/").leads_somewhere?
+  end
+
+  test "the home page of a new site leads nowhere that does not exist" do
+    empty
+    FirstContent.create
+
+    links = Page.home.sole.live_editions.flat_map(&:blocks).select { it.is_a?(Block::Button) && it.shown? }.map(&:link)
+    assert_empty links
+    assert_equal 14, Block::Button.count
   end
 
   test "what the board changed or took out stays so" do

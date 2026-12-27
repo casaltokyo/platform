@@ -2,9 +2,13 @@
 <% edition = post.live_edition(I18n.locale) %>
 <li>
   <%= link_to page_of(post), class: "group flex h-full flex-col border-[6px] border-burgundy" do %>
-    <span class="flex aspect-square items-center justify-center overflow-hidden bg-yellow p-6" aria-hidden="true">
-      <%= image_tag "logo-mark.svg", alt: "", width: 120, height: 120, loading: "lazy" %>
-    </span>
+    <% if post.poster&.ready? %>
+      <%= photo_tag post.poster, sizes: "(min-width: 74rem) 370px, (min-width: 40rem) 50vw, 100vw", class: "aspect-square w-full object-cover" %>
+    <% else %>
+      <span class="flex aspect-square items-center justify-center overflow-hidden bg-yellow p-6" aria-hidden="true">
+        <%= image_tag "logo-mark.svg", alt: "", width: 120, height: 120, loading: "lazy" %>
+      </span>
+    <% end %>
     <span class="block p-5">
       <span class="block font-bold wrap-anywhere group-hover:underline"><%= edition.title %></span>
       <%= tag.time l(post.published_at.to_date, format: :long), datetime: post.published_at.to_date.iso8601, class: "mt-1 block text-sm text-quiet" %>

@@ -18,6 +18,81 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select "main article[lang=ja]"
   end
 
+  test "a page shows every kind of block, those inside others too" do
+    get "/qui-som"
+
+    assert_select "article figure img[alt='Un turó verd'][srcset*='hill-medium.webp 800w']"
+    assert_equal %w[sun-full.webp hill-full.webp], css_select("article ul a[href*='-full.webp']").map { it["href"][/[^\/]+\z/] }
+    assert_select "article video[src$='film.mp4'][preload=metadata][controls]"
+    assert_select "article p:has(a[href$='programme.pdf'])", /programa\.pdf\s+\(PDF, 117 KB\)/
+    assert_select "article a[href$='programme.pdf']"
+    assert_select "article a[href='/contacte']", "Escriu-nos"
+    assert_equal ["Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10"], css_select("article ul li a span.font-bold").map(&:text)
+    assert_select ".band-burgundy" do
+      assert_select "h2", "Voluntaris"
+      assert_select "img[src*='sun'][alt='']"
+      assert_select "a[href='/blog']", /Sant Jordi/
+      assert_select "a[href='https://example.com']", "M'interessa"
+    end
+  end
+
+  test "a page loads nothing from the site of a video until it is asked for" do
+    get "/qui-som"
+
+    assert_select "template iframe[src='https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=1']"
+    outside = Nokogiri::HTML5(response.body).tap { it.css("template").remove }.css("[src], link[href]").map { it["src"] || it["href"] }
+    assert_not_empty outside
+    assert_empty outside.grep(/youtube|vimeo|ytimg/)
+  end
+
+  test "a link inside a block stays in the language of the page" do
+    get "/ja/qui-som"
+    assert_select ".band a[href='/ja/blog']"
+  end
+
+  test "what is hidden, empty or not ready is left out" do
+    blocks(:about_columns).update_columns hidden: true
+    blocks(:about_band).update_columns settings: {colour: "navy"}
+    photos(:hill).update_columns ready_at: nil
+    site_files(:programme).update_columns ready_at: nil
+    get "/qui-som"
+
+    assert_response :success
+    assert_select "article video"
+    assert_select "article .band", count: 0
+    assert_select "article img[src*=hill]", count: 0
+    assert_select "article a[href$='programme.pdf']", count: 0
+  end
+
+  test "a page is purged when a photo, a file or a post of its lists changes" do
+    get "/qui-som"
+    tags = response.headers["cache-tag"].split(",")
+    [-> { photos(:hill).web_versions.first.update! width: 1 }, -> { site_files(:programme).destroy! }, -> { posts(:only_catalan).update! author: "Bernat Prova" }].each do |change|
+      EdgePurge.delete_all
+      change.call
+      assert tags.intersect?(EdgePurge.pluck(:tag).map { "t-#{it}" })
+    end
+  end
+
+  test "a page asks the database the same number of times for one block of a kind and for ten" do
+    get "/qui-som"
+    one = queries { get "/qui-som" }
+    10.times do |number|
+      %i[about_picture about_gallery about_file about_film].each { |name| Block.insert! blocks(name).attributes.merge("id" => Block.new_id, "position" => 20 + number) } if number
+    end
+    many = queries { get "/qui-som" }
+
+    assert_select "article figure img[src*=hill]", 11
+    assert_equal one, many
+  end
+
+  test "a post shows its poster in the lists, and the logo without one" do
+    get "/blog"
+
+    assert_select "main li a[href='/blog/calcotada'] img[src*=poster][alt='Un cartell groc']"
+    assert_select "main li a[href='/blog/taller-de-cuina'] img[src*=logo]"
+  end
+
   test "a text that is missing in one language shows the other at the same address, says so and is not listed" do
     {"/ja/blog/taller-de-cuina" => ["Taller de cuina", "ca", "このページの日本語版はまだありません。カタルーニャ語で表示しています。"],
      "/blog/cinema" => ["映画の夕べ", "ja", "Aquest text encara no existeix en català. El pots llegir en japonès."]}.each do |path, (title, language, line)|

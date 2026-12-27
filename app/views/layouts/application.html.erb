@@ -10,7 +10,7 @@
     <%= render "layouts/assets" %>
   </head>
 
-  <body class="flex min-h-dvh flex-col bg-white text-black">
+  <body class="flex min-h-dvh flex-col overflow-x-clip bg-white text-black">
     <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3"><%= t "public.header.skip" %></a>
     <%= render "shared/header" %>
     <main id="content" class="mx-auto w-full max-w-site grow px-5 py-8 wide:px-3">

@@ -58,7 +58,7 @@ class AddressTest < ActiveSupport::TestCase
 
   test "an address that the application uses is refused, also while its part is off" do
     parts(:public_site).update! switched_on_at: nil
-    %w[/gestio /gestio/res /entra /ja/entra /compte /activitats /activitats/nadal /blog /blog/nadal /blog/pagina/2 /ja /up /ca/x /assets/x].each do |path|
+    %w[/gestio /gestio/res /entra /ja/entra /compte /activitats /activitats/nadal /blog /blog/nadal /blog/pagina/1 /blog/pagina/2 /blog/a/b /ja /up /ca/x /assets/x].each do |path|
       assert_not @page.move_to(path), path
       assert_equal 1, @page.errors[:path].size, path
       assert_not @page.add_short_address(path), path
@@ -73,6 +73,7 @@ class AddressTest < ActiveSupport::TestCase
     assert_not post.move_to("/calcotada-2026")
     assert_not post.move_to("/blog/a/b")
     assert_not post.move_to("/blog")
+    assert_not post.move_to("/ja/blog/calcotada-2026")
     assert post.move_to("/blog/calcotada-2026")
   end
 
@@ -84,6 +85,26 @@ class AddressTest < ActiveSupport::TestCase
     end
     assert @page.move_to("Nosaltres/")
     assert_equal "/nosaltres", @page.path
+  end
+
+  test "a page that moved in another tab moves again from where it is" do
+    stale = Page.find(@page.id)
+    stale.path
+    MenuEntry.create! area: "footer", link: "/nosaltres", name_ca: "Nosaltres", name_ja: "Nosaltres"
+    @page.move_to "/nosaltres"
+    assert stale.move_to("/el-casal")
+
+    assert_empty MenuEntry.where(link: %w[/qui-som /nosaltres])
+    assert_equal "/el-casal", Page.find(@page.id).path
+  end
+
+  test "an entry of the menu that waited for an address leads to the page that takes it as a short one" do
+    entry = menu_entries(:contacte)
+    assert_not entry.leads_somewhere?
+    assert @page.add_short_address("/contacte")
+
+    assert_equal @page.path, entry.reload.link
+    assert entry.leads_somewhere?
   end
 
   test "the home page stays at the start" do
@@ -120,7 +141,7 @@ class AddressTest < ActiveSupport::TestCase
   end
 
   test "a post cannot take a place of the application as a short address" do
-    %w[/ja/exemple /activitats /assets/x /cdn-cgi/x /blog/altra].each { assert_not posts(:calcotada).add_short_address(it), it }
+    %w[/ja/exemple /activitats /assets/x /cdn-cgi/x /blog/altra /blog/a/b].each { assert_not posts(:calcotada).add_short_address(it), it }
     assert posts(:calcotada).add_short_address("/calcots")
   end
 end

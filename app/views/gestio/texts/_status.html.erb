@@ -1,5 +1,8 @@
-<%# locals: (edition:) -%>
-<div id="status">
+<%# locals: (edition:, language:) -%>
+<div id="status-<%= language %>">
+  <% if edition && !edition.publishable_so_far? %>
+    <p role="alert" class="text-red-900"><%= t "gestio.texts.status.incomplete" %></p>
+  <% end %>
   <% if edition&.draft? %>
     <p class="text-quiet"><%= t "gestio.texts.status.draft", time: l(edition.updated_at, format: :short) %></p>
   <% elsif edition %>

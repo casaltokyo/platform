@@ -8,12 +8,25 @@ class FirstContent
 
   def self.texts = YAML.load_file(FILE)
 
+  # The title and the blocks of the home page, as Edition#write takes them.
+  def self.home(language) = in_language(texts["home"], language).deep_symbolize_keys
+
+  # Takes the words in one language wherever there is one text for each.
+  def self.in_language(content, language)
+    case content
+    when Array then content.map { in_language it, language }
+    when Hash then (content.keys.sort == Edition::LANGUAGES.sort) ? content[language] : content.transform_values { in_language it, language }
+    else content
+    end
+  end
+  private_class_method :in_language
+
   def create
     texts = self.class.texts
     home = Page.create!(purpose: "home")
     home.move_to("/") or raise ActiveRecord::RecordInvalid, home
-    texts["home"].each do |language, title|
-      edition = home.save_draft(language, seen: nil, by: nil, title:, blocks: [])
+    Edition::LANGUAGES.each do |language|
+      edition = home.save_draft(language, seen: nil, by: nil, **self.class.home(language))
       edition.publish(by: nil) or raise ActiveRecord::RecordInvalid, edition
     end
     texts.slice(*MenuEntry.areas.keys).each { |area, entries| create_entries entries, area: }

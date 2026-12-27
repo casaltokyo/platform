@@ -1,0 +1,7 @@
+<%# locals: (block:, form:, language:) -%>
+<%= photo_picker form, :photo_id, label: t("gestio.blocks.fields.photo"), multiple: false %>
+<div>
+  <%= form.label :caption, t("gestio.blocks.fields.caption"), class: "mb-1 block font-bold" %>
+  <%= form.text_field :caption, lang: language, maxlength: 300, autocomplete: "off", class: "field" %>
+</div>
+<%= render "gestio/blocks/link", form:, block:, help: t("gestio.blocks.picture.link_help") %>

@@ -1,0 +1,210 @@
+require "application_system_test_case"
+require "support/sample_photos"
+
+class BlocksTest < ApplicationSystemTestCase
+  include SamplePhotos
+
+  setup do
+    @post = posts(:calcotada)
+    # A change is saved after two seconds.
+    Capybara.default_max_wait_time = 6
+    page.current_window.resize_to 1400, 900
+    sign_in members(:anna)
+  end
+
+  teardown do
+    Capybara.default_max_wait_time = 2
+    page.current_window.resize_to 1280, 900
+  end
+
+  test "a post with a gallery is written in both languages, side by side, and found on the site" do
+    visit gestio_posts_path
+    fill_in "Títol d'una notícia nova", with: "Festa de tardor"
+    click_on "Crea la notícia"
+    within_language("Català") do
+      click_on "Afegeix una galeria"
+      choose_photos "Un cartell groc", "Un turó verd"
+      click_on "Publica"
+    end
+    assert_text "Publicat. A la web es veurà d'aquí a uns segons."
+
+    within_language("Japonès") do
+      assert_selector "[data-photo-picker-target=item]", count: 2
+      fill_in "Títol", with: "秋祭り"
+      click_on "Publica"
+      assert_text "Publicat el"
+    end
+
+    {"/blog/festa-de-tardor" => "Festa de tardor", "/ja/blog/festa-de-tardor" => "秋祭り"}.each do |path, title|
+      visit path
+      assert_selector "h1", text: title
+      assert_selector "article ul img", count: 2
+    end
+  end
+
+  test "changing one language marks the other as behind at once, and publishing one keeps what was written in the other" do
+    visit gestio_post_text_path(@post, "ca")
+    within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
+    within_language("Japonès") do
+      assert_text "El text en Català ha canviat"
+      assert_text "Endarrerit"
+      fill_in "Títol", with: "新しい"
+    end
+    within_language("Català") do
+      fill_in "Títol", with: "Calçotada novíssima"
+      click_on "Publica"
+    end
+    assert_text "Publicat. A la web es veurà d'aquí a uns segons."
+    assert_equal ["Calçotada novíssima", "新しい"], [saved.live_edition("ca").title, saved.draft_edition("ja").title]
+
+    within_language("Català") { fill_in "Títol", with: "Una altra vegada" }
+    within_language("Japonès") { click_on "Ja està al dia" }
+    assert_text "Marcat com a posat al dia."
+    assert_not saved.newest_edition("ja").outdated?
+    assert_equal "Una altra vegada", saved.newest_edition("ca").title
+  end
+
+  test "a translation written next to a new text is not behind" do
+    @post = posts(:only_catalan)
+    visit gestio_post_text_path(@post, "ca")
+    within_language("Català") do
+      fill_in "Títol", with: "Taller nou"
+      assert_text "Esborrany desat"
+    end
+    within_language("Japonès") do
+      fill_in "Títol", with: "料理教室"
+      assert_text "Esborrany desat"
+    end
+    assert_not saved.draft_edition("ja").outdated?
+    assert_equal [1, 1], saved.newest_editions.map { it.blocks.size }
+  end
+
+  test "a block goes into a column and out of it with the keyboard" do
+    open_with [{kind: "columns", count: "2", columns: [[button("Dins")], []]}, button("Fora")]
+    within(block("Dins")) { find_button("Baixa el bloc").send_keys :enter }
+    wait_until { places == [["columns", [[], ["Dins"], [], []]], "Fora"] }
+    # Past the two columns that are not shown.
+    3.times { within(block("Dins")) { find_button("Baixa el bloc").send_keys :enter } }
+    wait_until { places == [["columns", [[], [], [], []]], "Dins", "Fora"] }
+    assert_equal "Baixa el bloc", page.active_element["aria-label"]
+  end
+
+  test "a block is dragged with the mouse to another place, and only where it fits" do
+    # High enough for all of them.
+    page.current_window.resize_to 1400, 2600
+    open_with [{kind: "band", title: "Secció", columns: [[button("Dins")]]}, button("Fora"), {kind: "band", title: "Altra", columns: [[]]}]
+    drag handle(block("Fora")), to: block("Dins"), pointer: :mouse
+    wait_until { places == [["band", [["Fora", "Dins"]]], ["band", [[]]]] }
+
+    # A section does not go into another. It stays next to it.
+    drag handle(find("section[data-kind=band]", match: :first)), to: all("section[data-kind=band]").last, pointer: :mouse, below: true
+    wait_until { places == [["band", [[]]], ["band", [["Fora", "Dins"]]]] }
+  end
+
+  test "a block is dragged with a finger" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    open_with [button("Un"), button("Dos")]
+    drag handle(block("Dos")), to: block("Un"), pointer: :touch
+    wait_until { places == %w[Dos Un] }
+    assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "a column with something in it is not lost when there are fewer" do
+    open_with [{kind: "columns", count: "3", columns: [[], [], [button("Tercera")]]}]
+    assert_no_text "A la web aquesta columna no es veu"
+    assert_no_selector "legend", text: "Columna 4"
+    select "Dues", from: "Quants"
+
+    assert_text "A la web aquesta columna no es veu", count: 1
+    assert_field "Text", with: "Tercera"
+  end
+
+  test "a file is sent from the block and chosen, and a refused one says why" do
+    open_with []
+    within_language("Català") do
+      click_on "Afegeix un fitxer"
+      attach_file "O puja'n un de nou:", with_ending(".zip", "PK")
+      assert_selector "[role=alert]", text: "no es pot fer servir"
+      attach_file "O puja'n un de nou:", with_ending(".pdf", "%PDF-1.4 prova")
+      wait_until { saved.draft_edition("ca")&.blocks&.last&.site_file_id == SiteFile.latest.first.id }
+      assert_no_selector "[role=alert]"
+    end
+  end
+
+  test "a photo that is uploaded from the text leaves the text to be written" do
+    open_with [button("Un")]
+    within_language("Català") do
+      click_on "Afegeix una foto"
+      click_on "Tria una foto"
+      click_on "Castanyada de prova"
+      attach_file "Puja fotos", draw(60, 40)
+      click_on "Puja-les"
+      assert_selector "[data-photo-picker-target=item]", visible: :all
+      click_on "Fet"
+      fill_in "Text", with: "Un i mig"
+    end
+    wait_until { saved.draft_edition("ca")&.blocks&.map(&:kind) == %w[button picture] && saved.draft_edition("ca").blocks.first.label == "Un i mig" }
+    assert_equal [albums(:castanyada).photos.sole.id], saved.draft_edition("ca").blocks.last.photo_ids
+  end
+
+  test "a video starts in its place when it is asked for" do
+    visit "/qui-som"
+    assert_no_selector "iframe"
+    page.driver.browser.execute_cdp "Network.enable"
+    page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: ["*youtube*"]
+    click_on "Mira el vídeo"
+
+    assert_selector "iframe[src^='https://www.youtube-nocookie.com/embed/abcdefghijk']"
+    assert_current_path "/qui-som"
+  ensure
+    page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: []
+  end
+
+  private
+
+  def button(label) = {kind: "button", label:, link: "/contacte"}
+  def saved = Post.find(@post.id)
+  def within_language(name, &) = within("section[aria-label='#{name}']", &)
+
+  def open_with(blocks)
+    @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada", blocks:)
+    visit gestio_post_text_path(@post, "ca")
+    # The editor of the other language has started.
+    assert_selector "section[aria-label='Japonès'] [contenteditable=true]", visible: :all
+  end
+
+  def block(label) = all("#text-ca section[data-kind=button]").find { it.has_field? "Text", with: label, wait: 0 }
+  def handle(block) = block.find("[data-action*=grab]", match: :first)
+
+  def choose_photos(*names)
+    click_on "Tria fotos"
+    click_on "Dibuixos de prova"
+    names.each { check it }
+    click_on "Fet"
+  end
+
+  def drag(handle, to:, pointer:, below: false)
+    execute_script "arguments[0].scrollIntoView({ block: 'center' })", to
+    device = Selenium::WebDriver::Interactions.pointer(pointer, name: "hand")
+    height = to.native.rect.height
+    page.driver.browser.action(devices: [device]).move_to(handle.native).pointer_down(:left).move_to(to.native, 0, (below ? 1 : -1) * (height / 2 - 6).to_i).pointer_up(:left).perform
+  end
+
+  # As they are saved: a button by its words, and what holds others with a list for each place.
+  def places(edition = saved.draft_edition("ca"), blocks = edition.blocks_in)
+    blocks.map { |block|
+      if block.kind == "button"
+        block.label
+      else
+        [block.kind, Array.new((block.kind == "band") ? 1 : 4) { places edition, block.inside(it) }]
+      end
+    }
+  end
+
+  def wait_until(seconds = 6)
+    (seconds * 5).times { yield ? (return assert(true)) : sleep(0.2) }
+    flunk "It did not happen: #{places.inspect}"
+  end
+end
