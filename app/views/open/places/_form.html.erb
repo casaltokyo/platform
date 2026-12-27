@@ -6,6 +6,6 @@
   <% elsif capacity.left_to_book && activity.bands_on_offer.any? %>
     <p><%= t ".left", count: capacity.left_to_book %><% if capacity.left_to_book < [Booking::MOST_OF_ONE, Activity::Capacity.whole(activity).left_to_book].min %> <%= t ".more_can_wait" %><% end %></p>
   <% end %>
-  <%= render "open/places/numbers", activity:, stock: (full ? Booking.new(activity:).stock_on_offer : capacity), numbers: %>
+  <%= render "open/places/numbers", activity:, stock: Booking.new(activity:).stock_on_offer, numbers: %>
   <%= form.submit t(full ? ".next_to_wait" : ".next"), name: nil, class: "button w-full" %>
 <% end %>

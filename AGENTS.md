@@ -147,7 +147,7 @@ The private list of names is a file outside the repository, one name per line. I
 - The amount of each person and product is what it cost when the booking was held, by `take_places` or `accept`. It stays, also after it is taken out. Give back money by those amounts, never by `Rate`.
 - Somebody who still has to come cannot be deleted from the contacts, and an activity with bookings cannot be deleted at all.
 - `booking.obstacle` says why a place that is held or offered cannot be confirmed now, or nil.
-- Nobody waits for a place because a product is sold out: the form leaves it out and says so. Only where products alone are sold do people wait for them (`stock_on_offer`).
+- Nobody waits for a place because a product is sold out: the form leaves it out and says so. Only where products alone are sold do people wait for them, when none is left (`stock_on_offer`). Whoever waits for a place gets it also when the product has gone meanwhile, without it.
 - What people wrote about allergies is deleted 30 days after the activity, as the privacy policy promises.
 - `Booking.open_for?(activity)` says whether the form can be shown and finished: the sign-up is open, what costs money can be paid, and the sentences of the box are published. While it is false the page of the activity gives an email address.
 - The page of the activity shows the first step in a lazy frame. The places are taken when the second one is sent, so the last one, `/la-meva-inscripcio`, always shows a booking that is `held`. A browser holds one booking for each activity: whoever goes back finds the answers, and sending them again puts the new booking in the place of the old one.

@@ -55,9 +55,12 @@ module Booking::Form
   def capacity = Activity::Capacity.of(activity, without: begun_before)
   def fits? = capacity.fits?(self)
 
-  # Nobody waits for a place only to get a product. Where the activity sells products alone, that is what people
-  # wait for.
-  def stock_on_offer = activity.bands_on_offer.any? ? capacity : Activity::Capacity.whole(activity)
+  # Nobody waits for a place only to get a product. Where the activity sells products alone, people wait when all of
+  # them are sold out.
+  def stock_on_offer
+    left = capacity
+    (activity.bands_on_offer.none? && left.left_to_book == 0) ? Activity::Capacity.whole(activity) : left
+  end
 
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)

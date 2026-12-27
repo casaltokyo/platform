@@ -45,10 +45,12 @@ module BookingsHelper
   def kind_of_piece(piece) = piece.is_a?(Booking::Product) ? piece.rate.name : t(piece.category, scope: "public.activities.rates")
 
   def what_is_booked(booking, price)
-    pieces_by_kind(booking).map do |label, alike|
+    booked = pieces_by_kind(booking).map do |label, alike|
       cost = alike.sum { booking.cost_of it } if price
       "#{label} × #{alike.size}#{": #{yen cost}" if price&.positive?}"
     end
+    gone = booking.confirmed? ? [] : booking.products.select(&:cancelled_at)
+    booked + gone.group_by { kind_of_piece it }.map { |label, alike| "#{label} × #{alike.size}: #{t("open.places.form.sold_out")}" }
   end
 
   def payment_in_words(booking)

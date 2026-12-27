@@ -23,12 +23,12 @@ class Activity::Capacity
     @products = products
   end
 
-  def fits?(booking)
+  def fits?(booking, without_products: false)
     booking.numbers => {places: people, products:}
 
     people.all? { |band, number| @activity.bands_on_offer.include?(band) && enough?(left_of(band), number) } &&
       enough?(places_left, people.slice(*bands_with_place).values.sum) &&
-      products.all? { |id, number| enough?(stock_left(id), number) }
+      (without_products || products.all? { |id, number| enough?(stock_left(id), number) })
   end
 
   # Nil without a limit.
