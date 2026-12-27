@@ -20,7 +20,7 @@ class Open::PasskeysController < Open::BaseController
     if Passkey.add(Current.session, JSON.parse(params.expect(:answer)), params.expect(:challenge_token), user_agent: request.user_agent)
       redirect_to return_to, status: :see_other, notice: t(".added")
     else
-      redirect_to new_passkey_path(return_to:), status: :see_other, alert: t(".refused")
+      redirect_to passkey_offer_path(return_to), status: :see_other, alert: t(".refused")
     end
   end
 

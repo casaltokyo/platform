@@ -1,9 +1,11 @@
 require "test_helper"
+require "support/forgery_protection"
 require "support/passkey_device"
 require "support/rate_limits"
 
 class AccessTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include ForgeryProtection
   include RateLimits
 
   # Stands for the page of a participant.
@@ -38,7 +40,7 @@ class AccessTest < ActionDispatch::IntegrationTest
   end
 
   test "somebody who is not signed in changes nothing in the workspace, whatever the form says" do
-    with_forgery_protection { patch gestio_part_path("newsletter"), params: {on: "0"} }
+    protect_from_forgery { patch gestio_part_path("newsletter"), params: {on: "0"} }
 
     assert_redirected_to sign_in_path
     assert Part.on?(:newsletter)
@@ -70,7 +72,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_operator addresses.size, :>=, 8
     addresses.each do |route|
       path = route.format(route.required_parts.index_with("1"))
-      with_forgery_protection { assert_equal 404, process(route.verb.downcase.to_sym, path), "#{route.verb} #{path}" }
+      protect_from_forgery { assert_equal 404, process(route.verb.downcase.to_sym, path), "#{route.verb} #{path}" }
     end
   end
 
@@ -237,9 +239,11 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path
 
     enter "carla@example.com", passkeys: "1"
-    assert_redirected_to new_passkey_path(return_to: account_path)
+    assert_redirected_to new_passkey_path
     follow_redirect!
     assert_select "a[href='#{account_path}']", "Ara no"
+    get css_select("header a[hreflang=ja]").first["href"]
+    assert_select "main a[href='/ja/compte']"
 
     enter "carla@example.com", passkeys: "1"
     assert_redirected_to account_path
@@ -350,7 +354,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     request = Passkey.request_for(identities(:anna))
     post passkeys_path, params: {answer: PasskeyDevice.new.make(request, user_verified: false).to_json, challenge_token: request.challenge_token}
 
-    assert_redirected_to new_passkey_path(return_to: account_path)
+    assert_redirected_to new_passkey_path
     assert_predicate flash[:alert], :present?
     assert_empty Passkey.all
   end
@@ -588,13 +592,6 @@ class AccessTest < ActionDispatch::IntegrationTest
       end
       yield
     end
-  end
-
-  def with_forgery_protection
-    ActionController::Base.allow_forgery_protection = true
-    yield
-  ensure
-    ActionController::Base.allow_forgery_protection = false
   end
 
   def log_of
