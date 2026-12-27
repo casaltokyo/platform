@@ -19,7 +19,7 @@ class Assistant::Translation < Assistant::Task
   ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]*|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}i
 
   # With letters of any language. Only Catalan, which puts a space after it, says where such an address ends.
-  WHOLE_ADDRESS = %r{(?:https?://|www\.)(?:(?!https?://)[[:word:]\-.~:/?#@!$&'()*+,;=%])*}i
+  WHOLE_ADDRESS = %r{(?:https?://|www\.)(?:(?!https?://)[[:word:]·\-.~:/?#@!$&'()*+,;=%])*}i
 
   Reading = Data.define(:words, :links)
 
@@ -72,7 +72,7 @@ class Assistant::Translation < Assistant::Task
     catalan, japanese = (@fields[:into] == "ja") ? [source, translation] : [translation, source]
     whole = addresses(catalan, WHOLE_ADDRESS)
     addresses(source) == addresses(translation) && whole.all? { japanese.words.include? it } &&
-      addresses(japanese, WHOLE_ADDRESS).all? { it.match? %r{\A#{Regexp.union(whole)}(?![\w/?#%=&~+-])} }
+      addresses(japanese, WHOLE_ADDRESS).all? { it.match? %r{\A#{Regexp.union(whole)}(?![.:@]?[\w/?#%=&~+-])} }
   end
 
   def addresses(reading, pattern = ADDRESS) = reading.words.scan(pattern).map { it.sub(/[.,:;!?()']+\z/, "") }.uniq.sort

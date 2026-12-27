@@ -217,6 +217,16 @@ class TranslationRequestTest < ActiveSupport::TestCase
     end
   end
 
+  test "an address of Catalan words does not go on to another place, nor end in another word" do
+    write_catalan "Títol", [{kind: "text", body: "<p>Mira https://calçotada.example. I https://example.com/col·lectiu també.</p>"}]
+    good = "<p>https://calçotada.exampleをご覧ください。（https://example.com/col·lectiu）も。</p>"
+    {good.sub("da.example", "da.example.org") => "failed", good.sub("da.example", "da.example:8080") => "failed", good.sub("da.example", "da.example@example.org") => "failed",
+     good.sub("lectiu", "lecció") => "failed", good => "done"}.each do |body, state|
+      answers { |text| (text["name"] == "title") ? "訳" : body }
+      assert_equal state, answered(ask).state, body
+    end
+  end
+
   test "a text that only says how addresses begin can be translated, and hides no address" do
     write_catalan "Títol", [{kind: "text", body: "<p>Una adreça que comença per https:// és segura. Mira https://example.com/東京 avui.</p>"}]
     good = "<p>https://で始まるアドレスは安全です。https://example.com/東京をご覧ください。</p>"
