@@ -18,7 +18,7 @@ class Wix::Links
     url = url.to_s.strip
     return url if url.match?(/\A(mailto|tel):\S+\z/i)
 
-    return first(url) if @first_address && url.match?(%r{\Ahttps?://#{Regexp.escape @first_address}}i)
+    return first(url) if @first_address && url.match?(%r{\Ahttps?://#{Regexp.escape @first_address}(?=[/?#]|\z)}i)
 
     host, path = url.match(%r{\Ahttps?://([^/?#\s:]+\.[^/?#\s:]+)(?::\d+)?([^?#\s]*)\S*\z}i)&.captures
     case host

@@ -380,6 +380,19 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_equal [photos(:sun), photos(:hill)], draft.blocks.last.photos
   end
 
+  test "the editor shows the layout and the size that a block has, and keeps them" do
+    gallery, picture = Block.new_id, Block.new_id
+    patch gestio_post_text_path(@post, "ca"), params: {seen: seen_in_editor, title: "Calçotada", blocks: {
+      gallery => {kind: "gallery", layout: "whole", photo_ids: [photos(:sun).id]}, picture => {kind: "picture", photo_id: photos(:sun).id, caption: "", link: "", size: "medium"}
+    }}
+    assert_response :success
+
+    get gestio_post_text_path(@post, "ca")
+    assert_select "[name='blocks[#{gallery}][layout]'] option[selected][value=whole]", 1
+    assert_select "[name='blocks[#{picture}][size]'] option[selected][value=medium]", 1
+    assert_equal ["whole", "medium"], [@post.reload.draft_edition("ca").blocks.first.layout, @post.draft_edition("ca").blocks.last.size]
+  end
+
   test "Publica says next to a block what it misses" do
     button = Block.new_id
     patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Calçotada", blocks: {button => {kind: "button", label: "", link: "contacte", colour: "black"}}}

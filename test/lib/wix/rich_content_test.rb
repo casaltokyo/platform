@@ -117,6 +117,17 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     assert_equal [[:alignment, "Al mig"], [:anchor, "aquí"], [:link_dropped, "mapa: 地図：http:"]], reasons(content)
   end
 
+  test "the words of a picture that no block can hold are told" do
+    image = {image: {src: {id: "sun.jpg"}}, altText: "Un sol"}
+    content = content(node("IMAGE", imageData: image), node("GALLERY", galleryData: {items: [{image: {media: {src: {id: "hill.jpg"}}}, title: "El turó", altText: ""}]}))
+
+    assert_equal [[:words_of_picture, "Un sol"], [:words_of_picture, "El turó"]], reasons(content)
+  end
+
+  test "a link cannot leave its address" do
+    assert_equal [text(%(<p><a href="https://example.com/&quot;onclick=&quot;x">aquí</a></p>))], blocks(paragraph(words("aquí", link('https://example.com/"onclick="x'))))
+  end
+
   test "a whole old text is published and looks like one" do
     post = Post.create!(published_at: 1.day.ago)
     post.move_to "/blog/sant-joan-2024"

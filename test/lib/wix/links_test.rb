@@ -18,7 +18,7 @@ class Wix::LinksTest < ActiveSupport::TestCase
     assert_equal "/nova", @links.lead("https://www.casal.tokyo/nova")
     assert_equal "https://shoutout.wix.com/so/abc", @links.lead("https://shoutout.wix.com/so/abc")
     # The second is the site of somebody else.
-    %w[https://example.wixsite.com/casal/res https://other.wixsite.com/casal/qui-som https://example.wixsite.com/casal-2/qui-som].each { assert_equal it, @links.lead(it) }
+    %w[https://example.wixsite.com/casal/res https://other.wixsite.com/casal/qui-som https://example.wixsite.com/casalqui-som].each { assert_equal it, @links.lead(it) }
     ["", nil, "http:", "地図：http:", "javascript:alert(1)", "https://sense punt"].each { assert_nil @links.lead(it, words: "mapa"), it.inspect }
 
     assert_equal [:unknown_address] + [:ends_with_wix] * 4 + [:link_dropped] * 6, @links.notes.map(&:reason)

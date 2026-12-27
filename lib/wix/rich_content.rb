@@ -68,15 +68,20 @@ class Wix::RichContent
 
   def picture(node)
     data = node["imageData"]
+    note_words_of data
     {kind: "picture", photo_id: photo(data["image"]), caption: caption(node) || data["caption"], link: address(data["link"]), size: size(data["containerData"])}
   end
 
   def gallery(node)
     nothing_inside node
     data = node["galleryData"]
+    data["items"].each { note_words_of it }
     pictures = data["items"].map { photo(it.dig("image", "media") || refuse("a gallery with something that is not a picture")) }
     {kind: "gallery", photo_ids: pictures, layout: data.dig("options", "layout", "type").in?(UNCROPPED) ? "whole" : "squares"}
   end
+
+  # A description belongs to the photo, and a gallery shows no titles.
+  def note_words_of(picture) = picture.values_at("altText", "title").compact_blank.each { @text.note :words_of_picture, it }
 
   def video(node)
     source = node.dig("videoData", "video", "src")
