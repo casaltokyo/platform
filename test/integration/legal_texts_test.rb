@@ -65,10 +65,8 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   end
 
   test "a sentence is published without a page" do
-    legal_texts(:places_full).destroy!
-    LegalText.write_missing
-    text = LegalText.places_full.sole
-    draft = text.newest_edition("ca")
+    text = legal_texts(:places_full)
+    draft = text.newest_edition("ca").tap { it.update_columns state: "draft", published_at: nil }
     get gestio_legal_text_text_path(text, "ca")
     assert_select "a[href*=esborrany]", 0
     assert_select "[data-holds=text]"
