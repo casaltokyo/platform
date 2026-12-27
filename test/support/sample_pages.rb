@@ -24,6 +24,8 @@ class SamplePagesController < Public::BaseController
   def early = render(plain: @seen.inspect)
   def index = render(plain: SamplePost.listed.map(&:kind).join(","))
   def kinds = render(plain: SamplePost.pluck(:kind).join(","))
+  def counted = render(plain: SamplePost.listed.count.to_s)
+  def counted_and_listed = render(plain: [SamplePost.listed.count, *SamplePost.listed.map(&:kind)].join(","))
   def unlisted = render(plain: SamplePost.all.map(&:kind).join(","))
   def some = render(plain: SamplePost.where(subject_type: "Part").limit(3).map(&:kind).join(","))
   def nobody = render(plain: SamplePost.find_by(kind: "nobody").inspect)
@@ -65,7 +67,7 @@ module SamplePages
           get "address", to: "sample_pages#address"
         end
         get "chosen/:id", to: "sample_pages#chosen"
-        %w[kinds some newest incidents by_hand in_a_condition joined nobody by_kind unlisted cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
+        %w[kinds some newest incidents by_hand in_a_condition joined nobody by_kind unlisted counted counted_and_listed cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
       end
       yield
     end

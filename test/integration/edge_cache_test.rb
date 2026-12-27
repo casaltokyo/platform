@@ -201,7 +201,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     public_addresses.each do |address|
       reads = reads_of { get address.path }
       assert_empty without_purge(reads), address.path
-      assert_empty reads.reject { |_, queries| queries.any?(&:rows?) }.keys, "#{address.path} needs fixtures: what it does with each record was not seen"
+      assert_empty without_records(reads), "#{address.path} needs fixtures: what it does with each record was not seen"
     end
   end
 
@@ -243,9 +243,10 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   test "a page that read an empty table is noticed" do
     with_sample_pages do
-      assert_not reads_of([SamplePost]) { get "/posts" }.fetch(SamplePost).any?(&:rows?)
+      pages = %w[/posts /counted /counted_and_listed]
+      pages.each { |path| assert_equal [SamplePost], without_records(reads_of([SamplePost]) { get path }), path }
       SamplePost.named "a"
-      assert reads_of([SamplePost]) { get "/posts" }.fetch(SamplePost).any?(&:rows?)
+      pages.each { |path| assert_empty without_records(reads_of([SamplePost]) { get path }), path }
     end
   end
 
@@ -276,7 +277,15 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   def stranger = open_session.tap { it.cookies["_other"] = "1" }
 
   Query = Data.define(:sql, :rows) do
-    def rows? = rows.positive?
+    def rows? = rows.positive? && !figure?
+
+    # A count of an empty table is a row too.
+    def figure? = sql.match?(/\ASELECT (COUNT|SUM|MAX|MIN|AVG)\(/)
+  end
+
+  # The models of which the page saw no record.
+  def without_records(reads)
+    reads.reject { |model, queries| queries.any?(&:rows?) || (queries.all?(&:figure?) && model.unscoped.exists?) }.keys
   end
 
   # The models that the page just visited read, and whose changes would leave its copy as it is.
