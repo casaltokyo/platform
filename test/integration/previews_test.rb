@@ -62,6 +62,8 @@ class PreviewsTest < ActionDispatch::IntegrationTest
     travel 14.days
     get preview_path(secret: link.secret)
     assert_response :success
+    assert_select "h1", "Calçotada"
+    assert_select "main a[href*=blog]", count: 0
 
     travel 1.day
     get preview_path(secret: link.secret)

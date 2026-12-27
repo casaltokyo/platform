@@ -8,6 +8,7 @@
   <button hidden></button>
   <%= hidden_field_tag :seen, newest&.mark, id: nil, autocomplete: "off", data: { autosave_target: "seen context" } %>
   <%= hidden_field_tag :opened, SecureRandom.uuid, id: nil, autocomplete: "off" %>
+  <%= render "gestio/texts/beside", language: %>
   <%= render "gestio/texts/note", language: %>
 
   <div class="mb-6">

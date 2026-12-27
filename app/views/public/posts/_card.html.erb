@@ -1,7 +1,7 @@
 <%# locals: (post:) -%>
 <% edition = post.live_edition(I18n.locale) %>
 <li>
-  <%= link_to page_of(post), class: "group flex h-full flex-col border-[6px] border-burgundy" do %>
+  <%= tag.a href: (page_of(post) if part_on?(:public_site)), class: "group flex h-full flex-col border-[6px] border-burgundy" do %>
     <% if post.poster&.ready? %>
       <%= photo_tag post.poster, sizes: "(min-width: 74rem) 370px, (min-width: 40rem) 50vw, 100vw", class: "aspect-square w-full object-cover" %>
     <% else %>

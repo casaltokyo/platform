@@ -74,8 +74,11 @@ class BlocksTest < ApplicationSystemTestCase
     within_language("Japonès") do
       fill_in "Títol", with: "料理教室"
       assert_text "Esborrany desat"
+      assert_text "El text en Català ha canviat"
+      click_on "Ja està al dia"
     end
-    assert_predicate saved.draft_edition("ja"), :outdated?
+    assert_text "Marcat com a posat al dia."
+    assert_not saved.draft_edition("ja").outdated?
   end
 
   test "a translation written next to a new text is not behind" do

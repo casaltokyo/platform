@@ -146,10 +146,12 @@ class TextsTest < ActionDispatch::IntegrationTest
     get gestio_post_text_path(@post, "ja")
     read = css_select("input[name=translated_from]").first["value"]
     save "Taller nou", seen: editions(:only_catalan_ca).mark
-    patch gestio_post_text_path(@post, "ja"), params: {seen: "", translated_from: read, title: "料理教室"}
+    patch gestio_post_text_path(@post, "ja"), params: {seen: "", translated_from: read, beside: read, title: "料理教室"}
 
     assert_response :success
     assert_predicate @post.reload.draft_edition("ja"), :outdated?
+    # What this screen shows next to it, and not what somebody else has saved.
+    assert_select "turbo-stream[target=note-ja] button[value='#{read}']", "Ja està al dia"
   end
 
   test "a save repeated by the same screen because its answer was lost is no conflict" do
@@ -392,6 +394,8 @@ class TextsTest < ActionDispatch::IntegrationTest
 
     assert_select "turbo-stream[target=note-ja] button[value='#{@post.reload.draft_edition("ca").reading}']", "Ja està al dia"
     assert_select "turbo-stream[target=states-ja]", /Endarrerit/
+    assert_select "turbo-stream[target=tab-states-ja]", /Endarrerit/
+    assert_select "turbo-stream[target=beside-ja] input[value='#{@post.draft_edition("ca").reading}']"
     assert_select "turbo-stream[target=note-ca]", count: 0
   end
 

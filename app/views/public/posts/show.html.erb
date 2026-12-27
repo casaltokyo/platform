@@ -15,5 +15,7 @@
     <%= render "public/editions/edition", edition: @edition %>
   </article>
 
-  <p class="mt-12 border-t border-line pt-6"><%= link_to t(".all"), posts_path, class: "text-burgundy underline" %></p>
+  <% if part_on?(:public_site) %>
+    <p class="mt-12 border-t border-line pt-6"><%= link_to t(".all"), posts_path, class: "text-burgundy underline" %></p>
+  <% end %>
 </div>

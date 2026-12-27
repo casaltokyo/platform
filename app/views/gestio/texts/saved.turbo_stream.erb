@@ -6,8 +6,15 @@
 <% end %>
 <% Edition::LANGUAGES.each do |other| %>
   <%= turbo_stream.replace "states-#{other}", partial: "gestio/texts/states", locals: { language: other } %>
-  <%# A form without a text of its own keeps saying what its copy was made from. %>
-  <% if other != language && @record.newest_edition(other) %>
-    <%= turbo_stream.replace "note-#{other}", partial: "gestio/texts/note", locals: { language: other } %>
+  <%= turbo_stream.update "tab-states-#{other}", text_states(@record, other) %>
+  <% unless other == language %>
+    <%= turbo_stream.replace "beside-#{other}", partial: "gestio/texts/beside", locals: { language: other } %>
+    <%# A form without a text of its own keeps saying what its copy was made from. %>
+    <% if @record.newest_edition(other) %>
+      <%= turbo_stream.replace "note-#{other}", partial: "gestio/texts/note", locals: { language: other } %>
+    <% end %>
   <% end %>
+<% end %>
+<% if params[:seen].blank? %>
+  <%= turbo_stream.replace "note-#{language}", partial: "gestio/texts/note", locals: { language:, beside: params[:beside].presence } %>
 <% end %>

@@ -15,7 +15,7 @@
       <li>
         <%= link_to editor_path(language: other), aria: { current: ("page" if other == language) }, class: "block h-full border border-line px-4 py-2 aria-[current=page]:border-black aria-[current=page]:bg-black aria-[current=page]:text-white" do %>
           <span class="block font-bold"><%= language_name other %></span>
-          <span class="block text-sm"><%= text_states @record, other %></span>
+          <span id="tab-states-<%= other %>" class="block text-sm"><%= text_states @record, other %></span>
         <% end %>
       </li>
     <% end %>
