@@ -157,8 +157,8 @@ class AccessTest < ActionDispatch::IntegrationTest
   end
 
   test "a personal link opens its page, and a cancelled one or another task's does not" do
-    link = PersonalLink.create!(task: "teacher_sheet", subject: parts(:activities), person: "Dolors", added_by: members(:anna))
-    other = PersonalLink.create!(task: "photo_uploads", subject: parts(:activities), person: "Dolors", added_by: members(:anna))
+    link = PersonalLink.create!(task: "teacher_sheet", subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
+    other = PersonalLink.create!(task: "photo_uploads", subject: parts(:activities), person: "Dolors", expires_at: 1.day.from_now, added_by: members(:anna))
 
     with_family_page do
       get "/full", params: {secret: link.secret}
@@ -242,6 +242,51 @@ class AccessTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/gestio"
     assert_not_equal before, session.id.public_id
+  end
+
+  test "somebody who has a passkey is not offered one" do
+    sign_in identities(:carla)
+    add_passkey PasskeyDevice.new, identities(:carla)
+
+    enter "carla@example.com", passkeys: "1"
+    assert_redirected_to account_path
+  end
+
+  test "signing in again closes the session of before, also for whoever copied its cookie" do
+    sign_in members(:anna)
+    copy = cookies[Authentication::COOKIE]
+    enter "anna@example.com"
+    cookie = Array(response.headers["set-cookie"]).flat_map(&:lines).find { it.start_with? "casal_access=" }
+    assert_match(/expires=.*httponly.*samesite=lax/i, cookie)
+    assert_equal 200, get(gestio_root_path)
+
+    cookies[Authentication::COOKIE] = copy
+    get gestio_root_path
+    assert_redirected_to sign_in_path
+  end
+
+  test "a new challenge for the page that adds a passkey works, while the session is a new one" do
+    sign_in identities(:anna)
+    get new_passkey_path(format: :json)
+    challenge = response.parsed_body
+    assert_equal identities(:anna).id, WebAuthn.standard_encoder.decode(challenge.dig("options", "user", "id"))
+    assert PasskeyChallenge.spend(challenge["challenge_token"], purpose: "add to #{identities(:anna).id}")
+
+    travel 15.minutes + 1.second
+    get new_passkey_path(format: :json)
+    assert_response :forbidden
+  end
+
+  test "the language comes only from the path" do
+    %w[ja fr].each do |locale|
+      get sign_in_path, params: {locale:}
+      assert_select "h1", "Entra"
+    end
+  end
+
+  test "an address that is too long for the cookie gets the same page as any other" do
+    ask_for_code "a" * 5000 + "@example.com"
+    assert_redirected_to access_code_path
   end
 
   test "a passkey is added only from a session opened by email in the last 15 minutes" do
@@ -363,6 +408,19 @@ class AccessTest < ActionDispatch::IntegrationTest
       ask_from "198.51.100.20", " Anna@example.com "
       assert_refused
       assert_equal 10, AccessCode.count
+    end
+  end
+
+  test "one place gets 5 codes in an hour for one person, who still gets one somewhere else" do
+    with_rate_limits do
+      5.times { ask_from "198.51.100.7", "anna@example.com" }
+      assert_redirected_to access_code_path
+      10.times { ask_from "198.51.100.7", " Anna@example.com " }
+      assert_refused
+
+      ask_from "198.51.100.8", "anna@example.com"
+      assert_redirected_to access_code_path
+      assert_equal 6, AccessCode.count
     end
   end
 

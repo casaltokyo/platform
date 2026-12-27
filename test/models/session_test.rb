@@ -27,6 +27,13 @@ class SessionTest < ActiveSupport::TestCase
     assert_equal [open], Session.all
   end
 
+  test "a session that is used every day is deleted after 90 days" do
+    @session.update! created_at: 91.days.ago
+    RetentionJob.perform_now
+
+    assert_empty Session.all
+  end
+
   test "only a session opened by email is fresh, and for 15 minutes" do
     assert_predicate @session, :fresh_from_email?
     assert_not_predicate identities(:anna).sessions.create!(opened_by: :passkey), :fresh_from_email?

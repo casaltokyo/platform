@@ -18,7 +18,7 @@ class Open::BaseController < ApplicationController
 
   private
 
-  def speak_the_language_of_the_address(&) = I18n.with_locale(params[:locale] || I18n.default_locale, &)
+  def speak_the_language_of_the_address(&) = I18n.with_locale(request.path_parameters[:locale] || I18n.default_locale, &)
 
   # The first time, by way of the offer of a passkey, unless the browser has none.
   def enter_by_email(identity)

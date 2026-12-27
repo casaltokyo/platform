@@ -1,8 +1,10 @@
 class Open::AccessCodesController < Open::BaseController
   # Many families can share one address of the network, at school or at an event.
   rate_limit to: 30, within: 15.minutes, only: :create, name: "asking", with: :too_many_tries
-  # So that nobody fills somebody's mail, nor gets many codes of one person to guess.
-  rate_limit to: 10, within: 1.hour, only: :create, name: "asking for one", by: -> { Digest::SHA256.hexdigest Identity.normalize_value_for(:email_address, typed_address) }, with: :too_many_tries
+  # So that nobody fills somebody's mail, nor gets many codes of one person to guess. The lower limit
+  # comes first, so that one place cannot use up the codes of a person who is somewhere else.
+  rate_limit to: 5, within: 1.hour, only: :create, name: "asking for one from one place", by: -> { [request.remote_ip, address_digest].join(" ") }, with: :too_many_tries
+  rate_limit to: 10, within: 1.hour, only: :create, name: "asking for one", by: -> { address_digest }, with: :too_many_tries
   rate_limit to: 30, within: 15.minutes, only: :update, name: "typing", with: :too_many_tries
 
   before_action(only: %i[show update]) { redirect_to sign_in_path unless asked }
@@ -30,7 +32,9 @@ class Open::AccessCodesController < Open::BaseController
 
   private
 
-  def typed_address = params.expect(:email)
+  # No address is longer, and the cookie that keeps it has little room.
+  def typed_address = params.expect(:email).first(254)
+  def address_digest = Digest::SHA256.hexdigest(Identity.normalize_value_for(:email_address, typed_address))
   def asked = session[:access]
   helper_method :asked
 end

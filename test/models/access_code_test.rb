@@ -96,6 +96,18 @@ class AccessCodeTest < ActiveSupport::TestCase
     assert_not_includes queued, @access_code.secret
   end
 
+  test "a mail that would arrive after its code is over does not leave" do
+    clear_enqueued_jobs
+    AccessCode.ask "anna@example.com"
+    travel 15.minutes + 1.second
+    perform_enqueued_jobs
+    assert_empty Fake::PostmarkGateway.sent
+
+    AccessCode.ask "anna@example.com"
+    perform_enqueued_jobs
+    assert_equal 1, Fake::PostmarkGateway.sent.size
+  end
+
   test "old requests are deleted" do
     travel 25.hours
     recent = AccessCode.ask("anna@example.com")

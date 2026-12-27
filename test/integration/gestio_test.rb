@@ -8,6 +8,7 @@ class GestioTest < ActionDispatch::IntegrationTest
   test "every page of the workspace has the menu, with an entry of each part's own" do
     get gestio_root_path
 
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
     [gestio_parts_path, gestio_incidents_path, gestio_members_path].each { assert_select "nav a[href='#{it}']" }
   end
 
