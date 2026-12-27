@@ -43,6 +43,7 @@ class Activity < ApplicationRecord
   validates :grant_year, :purpose, absence: true, if: :dated?
   validates :purpose, inclusion: PURPOSES, allow_nil: true
   validate :no_price_for_what_is_free
+  validate -> { errors.add :rates, :deleted_meanwhile, message: self.class.refusal(:deleted_meanwhile) }, if: -> { @rates_gone }
   validate :price_stays_known, if: -> { details? && kind.price_needed? }
   validate :page_stays_public, on: :update
 
@@ -67,9 +68,12 @@ class Activity < ApplicationRecord
 
   def name = purpose ? I18n.t(purpose, scope: "gestio.activities.purposes", locale: :ca) : super
 
-  # Those that the form left empty go away.
+  # Those that the form left empty go away. One that somebody else has deleted since is not written again.
   def rates_attributes=(attributes)
-    super(attributes.to_h.values.map { it.merge("_destroy" => it.values_at("price", "name_ca", "name_ja").all?(&:blank?)) })
+    sent = attributes.to_h.values.map { it.merge("_destroy" => it.values_at("price", "name_ca", "name_ja").all?(&:blank?)) }
+    gone, known = sent.partition { it["id"].present? && rates.map(&:id).exclude?(it["id"]) }
+    @rates_gone = gone.any? { !it["_destroy"] }
+    super(known)
   end
 
   private

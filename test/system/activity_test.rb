@@ -66,6 +66,11 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal "save_the_date", activity.reload.phase
 
     accept_confirm { click_on "Publica els detalls" }
+    assert_text "algú ha canviat el text mentrestant"
+    assert_field "title-ca", with: "Del Bernat"
+    assert_equal "save_the_date", activity.reload.phase
+
+    click_on "Publica els detalls"
     assert_text "S'han publicat els detalls"
     assert_equal ["details", "Del Bernat"], [activity.reload.phase, activity.live_edition("ca").title]
   end
@@ -82,7 +87,7 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_no_selector "#phase form[inert]"
     page.driver.browser.delete_network_conditions
     accept_confirm { click_on "Publica els detalls" }
-    assert_text "S'han publicat els detalls"
+    assert_text "algú ha canviat el text mentrestant"
   ensure
     page.driver.browser.delete_network_conditions
   end
@@ -98,9 +103,20 @@ class ActivitySystemTest < ApplicationSystemTestCase
     execute_script "document.getElementById('text-ja').dataset.autosaveDelayValue = 60000"
     fill_in "title-ja", with: "忘年会"
 
+    page.driver.browser.network_conditions = {offline: true, latency: 0, throughput: -1}
     accept_confirm { click_on "Publica els detalls" }
-    assert_text "S'han publicat els detalls"
+    assert_text "No s'ha pogut desar"
+    assert_no_selector "#phase form[inert]"
+    page.driver.browser.delete_network_conditions
+    fill_in "title-ja", with: "忘年会2126"
+    assert_selector "#text-ja [data-autosave-target=answer]", text: "Esborrany desat"
+
+    fill_in "title-ja", with: "忘年会"
+    accept_confirm { click_on "Publica els detalls" }
+    assert_text "algú ha canviat el text mentrestant"
     assert_equal "忘年会", activity.reload.newest_edition("ja").title
+  ensure
+    page.driver.browser.delete_network_conditions
   end
 
   test "a phase asks once when neither of the two texts could be saved" do
@@ -113,8 +129,8 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_text "Bernat Prova ha canviat o publicat aquest text", count: 2
 
     accept_confirm { click_on "Publica els detalls" }
-    assert_text "S'han publicat els detalls"
-    assert_equal "details", activity.reload.phase
+    assert_text "algú ha canviat el text mentrestant"
+    assert_field "title-ca", with: "Del Bernat"
   end
 
   test "the settings of an activity are saved next to its text, with a product and without a price" do

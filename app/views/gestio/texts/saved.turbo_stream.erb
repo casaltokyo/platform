@@ -27,3 +27,6 @@
   <% end %>
 <% end %>
 <%= turbo_stream.replace "note-#{language}", partial: "gestio/texts/note", locals: { language:, beside: params[:beside].presence } %>
+<% if (own = own_view(:saved)) %>
+  <%= render own %>
+<% end %>

@@ -52,16 +52,41 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     secret = activities(:secret)
     get gestio_activity_text_path(secret, "ca")
     assert_equal ["Anuncia la data", "Publica els detalls", "Anul·la l'activitat"], css_select("#phase button").map(&:text)
-    patch gestio_activity_phase_path(secret), params: {phase: "save_the_date", text_language: "ca"}
+    patch gestio_activity_phase_path(secret), params: {phase: "save_the_date", text_language: "ca", seen: secret.first_text_mark}
     follow_redirect!
     assert_select "[role=status]", /S'ha anunciat la data/
     assert_equal ["Publica els detalls", "Anul·la l'activitat"], css_select("#phase button").map(&:text)
 
     secret.rates.destroy_all
-    patch gestio_activity_phase_path(secret), params: {phase: "details", text_language: "ca"}
+    patch gestio_activity_phase_path(secret), params: {phase: "details", text_language: "ca", seen: secret.reload.first_text_mark}
     follow_redirect!
     assert_select "[role=alert]", /Falta el preu/
     assert_equal "save_the_date", secret.reload.phase
+  end
+
+  test "a phase does not publish a text that somebody else has changed since" do
+    secret = activities(:secret)
+    get gestio_activity_text_path(secret, "ca")
+    seen = css_select("#phase input[name=seen]").pluck("value").uniq.sole
+    secret.save_draft("ca", seen:, by: members(:bernat), title: "A mig escriure", blocks: [])
+
+    patch gestio_activity_phase_path(secret), params: {phase: "save_the_date", text_language: "ca", seen:}
+    follow_redirect!
+    assert_select "[role=alert]", /algú ha canviat el text mentrestant/
+    assert_equal ["tentative", "Una sorpresa"], [secret.reload.phase, secret.live_edition("ca").title]
+  end
+
+  test "a save gives the buttons of the phases what was saved, when it is the text that they publish" do
+    secret = activities(:secret)
+    save_title = ->(language, title) { patch gestio_activity_text_path(secret, language), params: {seen: secret.reload.newest_edition(language)&.mark, title:}, as: :turbo_stream }
+    buttons = "turbo-stream[targets='#phase input[name=seen]']"
+
+    save_title.call("ca", "Sorpresa!")
+    assert_select "#{buttons} input[value='#{secret.reload.first_text_mark}']"
+    save_title.call("ja", "お楽しみ")
+    assert_response :success
+    assert_select "turbo-stream"
+    assert_select buttons, count: 0
   end
 
   test "an activity is cancelled and taken up again" do
@@ -115,6 +140,21 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "#settings [role=alert]", /algú hi ha posat preu/
     assert_equal 3000, rates(:chestnuts_adult).reload.price
+  end
+
+  test "a price that somebody else deleted meanwhile is said, and what was typed next to it stays" do
+    adult, minor = rates(:chestnuts_adult, :chestnuts_minor)
+    prices = {"0" => {id: adult.id, category: "adult", price: "3500"}, "1" => {id: minor.id, category: "minor", price: "1700"}}
+    minor.destroy
+    save_settings rates_attributes: prices
+    assert_response :unprocessable_content
+    assert_select "#rates-errors [role=alert]", /Algú ha esborrat mentrestant/
+    assert_select "input[name$='[price]'][value='3500']"
+    assert_equal 3000, adult.reload.price
+
+    prices["1"][:price] = ""
+    save_settings rates_attributes: prices
+    assert_equal [3500, false], [adult.reload.price, Rate.exists?(minor.id)]
   end
 
   test "prices that the new kind cannot have stay in sight, to be emptied" do

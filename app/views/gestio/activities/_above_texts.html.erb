@@ -6,7 +6,7 @@
   <% if @record.next_phases.any? || @record.can_be_cancelled? || @record.cancelled? %>
     <div class="mt-4 flex flex-wrap gap-2">
       <% @record.next_phases.each do |phase| %>
-        <%= button_to t(phase, scope: "gestio.activities.phases.enter"), gestio_activity_phase_path(@record), method: :patch, params: { phase:, text_language: language }, class: "button", form: { data: { publishes: true } } %>
+        <%= button_to t(phase, scope: "gestio.activities.phases.enter"), gestio_activity_phase_path(@record), method: :patch, params: { phase:, text_language: language, seen: @record.first_text_mark }, class: "button", form: { data: { publishes: true } } %>
       <% end %>
       <% if @record.can_be_cancelled? %>
         <%= gestio_button_to t(".cancel"), gestio_activity_cancellation_path(@record, text_language: language),

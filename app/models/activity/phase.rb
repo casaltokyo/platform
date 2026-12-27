@@ -18,20 +18,26 @@ module Activity::Phase
   end
 
   # Publishes the first text of the activity with it. A translation stays a draft until somebody has read
-  # it. False, with an error, when something is missing.
-  def enter(phase, by:)
+  # it. seen is the mark of the first text that the member had read: another one by now would go out unread.
+  # False, with an error, when something is missing.
+  def enter(phase, by:, seen: first_text_mark)
     transaction do
       lock!
       next true if self.phase == phase
       next refuse_phase(:not_next) unless phase.in?(next_phases)
+      current_editions.reset
+      next refuse_phase(:text_changed) unless first_text_mark == seen
       next refuse_phase(:no_price) if phase == "details" && kind.price_needed? && rates.none?
-      next refuse_phase(:text_unfinished) unless first_text&.publish(by:)
+      next refuse_phase(:text_unfinished) unless newest_editions.first&.publish(by:)
 
       current_editions.reset
       live_editions.reset
       update!(phase:, announced_at: announced_at || Time.current)
     end
   end
+
+  # The text that goes out with a phase is the Catalan one, unless there is only a Japanese one.
+  def first_text_mark = newest_editions.first&.mark.to_s
 
   def finished? = dated? && ends_at <= Time.current
   def cancelled? = cancelled_at.present?
@@ -48,12 +54,6 @@ module Activity::Phase
   def take_up_again = update!(cancelled_at: nil, cancelled_by: nil)
 
   private
-
-  # The text that goes out with a phase: the Catalan one, unless there is only a Japanese one.
-  def first_text
-    current_editions.reset
-    newest_editions.first
-  end
 
   def refuse_phase(reason)
     errors.add :phase, reason, message: self.class.refusal(reason)
