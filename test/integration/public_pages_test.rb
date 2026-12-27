@@ -55,7 +55,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     pages(:about).save_draft("ja", seen: nil, by: nil, title: "私たち", blocks: [{kind: "gallery", photo_ids: [photos(:sun).id, photos(:hill).id]}]).publish(by: nil)
     get "/ja/qui-som"
 
-    assert_equal [nil, "写真を開く"], css_select("article li > a").map { it["aria-label"] }
+    assert_equal [nil, "写真を開く"], css_select("article li > a").pluck("aria-label")
     assert_select "article li img[alt='El sol'][lang=ca]"
   end
 
