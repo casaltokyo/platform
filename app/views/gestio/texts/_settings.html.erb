@@ -12,7 +12,7 @@
     <%= hidden_field_tag :text_language, language, id: nil %>
     <% if @record.home? %>
       <p class="text-quiet"><%= t ".home" %></p>
-    <% else %>
+    <% elsif @record.has_page? %>
       <div>
         <%= form.label :path, t(".path"), class: "mb-1 block font-bold" %>
         <div class="flex items-center gap-1">
@@ -26,43 +26,50 @@
         <p id="path-help" class="mt-1 text-sm text-quiet"><%= t ".path_help" %></p>
       </div>
     <% end %>
-    <%= render "gestio/#{@record.model_name.plural}/settings_fields", form: %>
+    <%= render "gestio/#{@record.model_name.plural}/settings_fields" %>
     <% unless @record.home? %>
       <%= form.submit t(".save"), class: "button-quiet self-start" %>
     <% end %>
   <% end %>
 
-  <h3 class="mt-8 mb-2 font-bold"><%= t ".short_addresses" %></h3>
-  <p class="mb-3 text-sm text-quiet"><%= t ".short_addresses_help" %></p>
-  <% short = @record.addresses.short.order(:path).to_a %>
-  <% if short.any? %>
-    <ul class="mb-3 divide-y divide-line border border-line sm:max-w-xl">
-      <% short.each do |address| %>
-        <li class="flex items-center justify-between gap-4 px-4 py-2">
-          <span class="wrap-anywhere"><%= address.path %></span>
-          <%= gestio_button_to t(".remove"), polymorphic_path([:gestio, @record, :short_address], id: address, text_language: language), method: :delete,
-                form: { data: { turbo_confirm: t(".confirm_removal", path: address.path) } } %>
-        </li>
-      <% end %>
-    </ul>
-  <% end %>
-  <%= form_with url: polymorphic_path([:gestio, @record, :short_addresses], text_language: language), class: "flex flex-wrap items-end gap-2" do |form| %>
-    <div>
-      <%= form.label :short_path, t(".new_short_address"), class: "mb-1 block font-bold" %>
-      <%= form.text_field :short_path, value: @short_path, required: true, placeholder: "/calcotada", autocomplete: "off", autocapitalize: "off", spellcheck: false, class: "field", aria: { describedby: "short-path-errors" } %>
-      <%= render "gestio/texts/errors", id: "short-path-errors", messages: @short_path ? @record.errors[:path] : [] %>
-    </div>
-    <%= form.submit t(".add"), class: "button-quiet" %>
+  <% if @record.has_page? %>
+    <h3 class="mt-8 mb-2 font-bold"><%= t ".short_addresses" %></h3>
+    <p class="mb-3 text-sm text-quiet"><%= t ".short_addresses_help" %></p>
+    <% short = @record.addresses.short.order(:path).to_a %>
+    <% if short.any? %>
+      <ul class="mb-3 divide-y divide-line border border-line sm:max-w-xl">
+        <% short.each do |address| %>
+          <li class="flex items-center justify-between gap-4 px-4 py-2">
+            <span class="wrap-anywhere"><%= address.path %></span>
+            <%= gestio_button_to t(".remove"), polymorphic_path([:gestio, @record, :short_address], id: address, text_language: language), method: :delete,
+                  form: { data: { turbo_confirm: t(".confirm_removal", path: address.path) } } %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= form_with url: polymorphic_path([:gestio, @record, :short_addresses], text_language: language), class: "flex flex-wrap items-end gap-2" do |form| %>
+      <div>
+        <%= form.label :short_path, t(".new_short_address"), class: "mb-1 block font-bold" %>
+        <%= form.text_field :short_path, value: @short_path, required: true, placeholder: "/calcotada", autocomplete: "off", autocapitalize: "off", spellcheck: false, class: "field", aria: { describedby: "short-path-errors" } %>
+        <%= render "gestio/texts/errors", id: "short-path-errors", messages: @short_path ? @record.errors[:path] : [] %>
+      </div>
+      <%= form.submit t(".add"), class: "button-quiet" %>
+    <% end %>
+
+    <%= render "gestio/texts/preview_links", preview_link: @preview_link %>
   <% end %>
 
-  <%= render "gestio/texts/preview_links", preview_link: @preview_link %>
+  <% own_duplicate = own_view(:duplicate) %>
+  <%= render own_duplicate if own_duplicate %>
 
   <div class="mt-8 flex flex-wrap gap-2">
-    <%= gestio_button_to t(".duplicate"), polymorphic_path([:gestio, @record, :duplicate]), form: { data: { turbo_frame: "_top" } } %>
+    <% unless own_duplicate %>
+      <%= gestio_button_to t(".duplicate"), polymorphic_path([:gestio, @record, :duplicate]), form: { data: { turbo_frame: "_top" } } %>
+    <% end %>
     <% unless @record.home? %>
       <% if @record.hidden_at %>
         <%= gestio_button_to t(".show"), polymorphic_path([:gestio, @record, :visibility], text_language: language), form: { data: { turbo_frame: "_top" } } %>
-      <% else %>
+      <% elsif @record.has_page? %>
         <%= gestio_button_to t(".hide"), polymorphic_path([:gestio, @record, :visibility], text_language: language), method: :delete, form: { data: { turbo_frame: "_top" } } %>
       <% end %>
       <%= gestio_button_to t(".delete"), url_for([:gestio, @record]), method: :delete, form: { data: { turbo_frame: "_top", turbo_confirm: t(".confirm_deletion", name: record_name(@record)) } } %>

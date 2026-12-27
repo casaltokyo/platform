@@ -1,0 +1,6 @@
+<% %w[chestnuts_ca chestnuts_ja].each do |edition| %>
+<%= edition %>:
+  edition: <%= edition %>
+  type: Block::Text
+  position: 0
+<% end %>

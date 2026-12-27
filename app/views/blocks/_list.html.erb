@@ -1,9 +1,10 @@
 <%# locals: (list:) -%>
-<% posts = list.posts.load %>
-<% if posts.any? %>
+<% kind = list.source %>
+<% records = list.public_send(kind).load %>
+<% if records.any? %>
   <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-    <%= render partial: "public/posts/card", collection: posts, as: :post %>
+    <%= render partial: "public/#{kind}/card", collection: records, as: kind.singularize.to_sym %>
   </ul>
 <% else %>
-  <p><%= t "public.posts.index.none" %></p>
+  <p><%= t "public.#{kind}.index.none" %></p>
 <% end %>

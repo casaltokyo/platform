@@ -21,6 +21,18 @@ class PreviewsTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Calçotada"
   end
 
+  test "the link to an activity that becomes internal shows nothing any more" do
+    activity = activities(:secret)
+    link = give(activity)
+    get preview_path(secret: link.secret)
+    assert_select "h1", "Una sorpresa"
+
+    activity.rates.destroy_all
+    activity.reload.update! kind_name: "internal"
+    get preview_path(secret: link.secret)
+    assert_response :not_found
+  end
+
   test "a preview is never stored, never listed, and gives no address to search engines" do
     get preview_path(secret: @link.secret)
 

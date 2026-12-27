@@ -1,0 +1,92 @@
+require "application_system_test_case"
+require "support/forgery_protection"
+
+class ActivitySystemTest < ApplicationSystemTestCase
+  include ForgeryProtection
+
+  setup do
+    Capybara.default_max_wait_time = 6
+    sign_in members(:anna)
+    page.current_window.resize_to 1000, 900
+  end
+
+  teardown do
+    Capybara.default_max_wait_time = 2
+    page.current_window.resize_to 1280, 900
+  end
+
+  test "an activity goes from tentative to recap with one click for each phase" do
+    protect_from_forgery do
+      visit gestio_activities_path
+      fill_in "Títol d'una activitat nova", with: "Taller de panellets"
+      moment "record_starts_at", 1.month.from_now.change(hour: 15)
+      moment "record_ends_at", 1.month.from_now.change(hour: 17)
+      select "Pública i gratuïta", from: "Tipus"
+      click_on "Crea l'activitat"
+      assert_selector "#phase h2", text: "Provisional"
+      activity = Activity.last
+
+      write "Amb ametlla i pinyons."
+      click_on "Anuncia la data"
+      assert_text "S'ha anunciat la data"
+      visit activity.path
+      assert_text "Reserva't el dia!"
+      # What was on the screen went out with the click, without waiting for the save.
+      assert_text "Amb ametlla i pinyons."
+
+      visit gestio_activity_text_path(activity, "ca")
+      click_on "Publica els detalls"
+      assert_text "S'han publicat els detalls"
+      visit activity.path
+      assert_selector "#inscripcio", text: "La data d'inscripció encara no està decidida."
+
+      # The clock of the server moves, and that of the browser does not matter.
+      activity.reload.update! starts_at: 3.hours.ago, ends_at: 1.hour.ago
+      visit gestio_activity_text_path(activity, "ca")
+      assert_selector "#phase h2", text: "Acabada"
+      write " Van sortir rodons."
+      click_on "Publica el resum"
+      assert_text "S'ha publicat el resum"
+      visit activity.path
+      assert_text "Aquesta activitat ja s'ha acabat."
+      assert_text "Van sortir rodons."
+      assert_equal "recap", activity.reload.phase
+    end
+  end
+
+  test "the settings of an activity are saved next to its text, with a product and without a price" do
+    activity = activities(:chestnuts)
+    visit gestio_activity_text_path(activity, "ca")
+    within "#settings" do
+      fill_in "Menor (6-17)", with: ""
+      all("input[name$='[name_ca]']").last.set "Tassa"
+      all("input[name$='[name_ja]']").last.set "カップ"
+      all("div:has(> input[name$='[name_ca]']) ~ div input[name$='[price]']").last.set "800"
+      click_on "Desa", exact: true
+      assert_selector "[role=status]", text: "Desat."
+      assert_selector "input[value='Tassa']"
+    end
+
+    assert_equal ["Adult", "Infant", "Davantal", "Tassa"], activity.reload.rates.map { it.name || I18n.t(it.category, scope: "public.activities.rates")[/\w+/] }
+  end
+
+  test "a visitor copies the address of the venue" do
+    page.driver.browser.execute_cdp("Browser.grantPermissions", permissions: %w[clipboardReadWrite clipboardSanitizedWrite])
+    visit "/ja/activitats/castanyada-2126"
+    click_on "住所をコピー"
+
+    assert_text "コピーしました"
+    assert_equal venues(:hall).address, evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")
+  end
+
+  private
+
+  # The field of a browser takes its parts in the order of its own language.
+  def moment(field, time)
+    execute_script "document.querySelector('[id$=#{field}]').value = arguments[0]", time.strftime("%Y-%m-%dT%H:%M")
+  end
+
+  def write(words)
+    find("#text-ca lexxy-editor [contenteditable]").send_keys %i[control end], words
+  end
+end

@@ -36,6 +36,7 @@ namespace :gestio do
   with_options only: %i[index create update destroy], concerns: :with_texts do
     resources :pages, path: "pagines"
     resources :posts, path: "noticies"
+    resources :activities, path: "activitats"
   end
 
   resources :menu_entries, path: "menu", path_names: {new: "nova", edit: "canvis"}, except: :show do

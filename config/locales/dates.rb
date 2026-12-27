@@ -11,13 +11,15 @@ in_catalan = ->(format) { ->(date, **) { format.sub("DE ", date.month.in?([4, 8,
       formats: {
         default: "%-d/%-m/%Y",
         long: in_catalan["%-d DE %B de %Y"],
-        short: in_catalan["%-d DE %b"]
+        short: in_catalan["%-d DE %b"],
+        weekday: in_catalan["%a, %-d DE %b"]
       },
       month_names: [nil, "gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"]
     },
     time: {
       formats: {
         default: in_catalan["%A, %-d DE %B de %Y, %H:%M"],
+        hour: "%H:%M",
         long: in_catalan["%-d DE %B de %Y, %H:%M"],
         short: in_catalan["%-d DE %b, %H:%M"]
       }
@@ -27,12 +29,14 @@ in_catalan = ->(format) { ->(date, **) { format.sub("DE ", date.month.in?([4, 8,
     date: {
       formats: {
         long: "%Y年%-m月%-d日(%a)",
-        short: "%-m月%-d日"
+        short: "%-m月%-d日",
+        weekday: "%-m月%-d日(%a)"
       }
     },
     time: {
       formats: {
         default: "%Y年%-m月%-d日(%a) %H:%M",
+        hour: "%H:%M",
         long: "%Y年%-m月%-d日 %H:%M",
         short: "%-m月%-d日 %H:%M"
       }

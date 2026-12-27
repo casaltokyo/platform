@@ -1,0 +1,23 @@
+chestnuts_adult:
+  activity: chestnuts
+  category: adult
+  price: 3000
+chestnuts_minor:
+  activity: chestnuts
+  category: minor
+  price: 1500
+chestnuts_infant:
+  activity: chestnuts
+  category: infant
+  price: 0
+chestnuts_apron:
+  activity: chestnuts
+  category: product
+  name_ca: Davantal
+  name_ja: エプロン
+  price: 1200
+  stock: 10
+secret_adult:
+  activity: secret
+  category: adult
+  price: 500

@@ -29,6 +29,9 @@ module Addressed
       self.shown_at = action
       self.folder = under
     end
+
+    # Whether visitors can open the pages of this kind at all.
+    def on_site? = Part.on?(:public_site)
   end
 
   # The Catalan path. LanguageHelper#address_in gives it in another language.
@@ -39,15 +42,19 @@ module Addressed
 
   def home? = false
 
+  # A kind of record can have some without a page. They have no address either.
+  def has_page? = true
+
   # The photo that stands for it in a list or in a social network, if somebody chose one.
   def picture = nil
 
   def visible? = visible_from.present? && !visible_from.future?
 
   def suggested_path
-    word = name.to_s.tr("_", " ").parameterize.presence || untitled_address
-    Address.numbered("#{folder}/#{word}").find(-> { raise "No free address like #{word}" }) { Address.new(path: it, kind: "current", owner: self).valid? }
+    Address.numbered("#{folder}/#{address_word}").find(-> { raise "No free address like #{address_word}" }) { Address.new(path: it, kind: "current", owner: self).valid? }
   end
+
+  def give_address = has_page? && move_to(suggested_path)
 
   # The old address leads here from now on. False, with an error, when the new one is not free. One
   # that only leads to another record is free with take: true, and then no longer leads there.
@@ -73,6 +80,8 @@ module Addressed
   def follow_in_menu = (MenuEntry.refresh(path) if path)
 
   private
+
+  def address_word = name.to_s.tr("_", " ").parameterize.presence || untitled_address
 
   def claim(address, take:)
     transaction(requires_new: true) do

@@ -31,7 +31,7 @@ class LanguageTest < ActionDispatch::IntegrationTest
       assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path
     end
     assert_equal %w[/ /blog /compte /compte/claus/nova /entra /entra/enllac], pages.reject { it.start_with? "/ja" }.sort
-    assert_equal %w[/ja /ja/blog /ja/compte /ja/compte/claus/nova /ja/entra /ja/entra/enllac], pages.select { it.start_with? "/ja" }.sort
+    assert_equal %w[/ja /ja/activitats /ja/blog /ja/compte /ja/compte/claus/nova /ja/entra /ja/entra/enllac], pages.select { it.start_with? "/ja" }.sort
   end
 
   test "a page for signing in names itself and the Casal once in its title" do

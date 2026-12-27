@@ -225,12 +225,12 @@ ca:
         video: Vídeo
       list:
         count:
-          "4": Les 4 més noves
-          "8": Les 8 més noves
-          "12": Les 12 més noves
+          "4": Quatre
+          "8": Vuit
+          "12": Dotze
         source:
-          activities: Activitats
-          posts: Notícies
+          activities: Les properes activitats
+          posts: Les notícies més noves
       picture:
         link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella."
       table_tools:

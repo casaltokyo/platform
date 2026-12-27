@@ -1,0 +1,9 @@
+hall:
+  name_ca: Sala del Parc
+  name_ja: 公園ホール
+  address: 〒000-0000 東京都見本区例町1-2-3
+  station_ca: Reimachi
+  station_ja: 例町駅
+  meeting_point_ca: A la sortida nord.
+  meeting_point_ja: 北口の改札前。
+  test_data: true

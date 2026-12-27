@@ -1,0 +1,6 @@
+<% {chestnuts: "castanyada-2126", dinner: "sopar-2126", secret: "sorpresa-2126", walk: "passejada-2026", **12.times.to_h { |number| [:"walk_#{number}", "passejada-#{number}"] }}.each do |activity, word| %>
+<%= activity %>:
+  owner: <%= activity %> (Activity)
+  path: /activitats/<%= word %>
+  kind: current
+<% end %>

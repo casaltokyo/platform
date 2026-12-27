@@ -1,0 +1,218 @@
+require "test_helper"
+require "support/query_count"
+
+class GestioActivitiesTest < ActionDispatch::IntegrationTest
+  include QueryCount
+
+  setup do
+    @activity = activities(:chestnuts)
+    sign_in members(:anna)
+  end
+
+  test "a new activity is tentative, with its dates, an address and a draft" do
+    create title: "Sant Jordi"
+    created = Activity.last
+
+    assert_redirected_to gestio_activity_text_path(created, "ca")
+    assert_equal ["tentative", "paid", Time.zone.local(2028, 4, 23, 11), "/activitats/sant-jordi-2028"], [created.phase, created.kind_name, created.starts_at, created.path]
+    follow_redirect!
+    assert_select "#phase h2", "Provisional"
+    get created.path
+    assert_response :not_found
+  end
+
+  test "a new activity without a title, or that ends before it begins, is refused next to the field" do
+    assert_no_difference -> { Activity.count } do
+      create title: " "
+      assert_response :unprocessable_content
+      assert_select "#title-errors [role=alert]", "no pot estar en blanc"
+      create title: "Sant Jordi", ends_at: "2028-04-22T11:00"
+      assert_response :unprocessable_content
+      assert_select "#ends_at-errors [role=alert]", "ha de ser després que comenci"
+      assert_select "input[name='edition[title]'][value='Sant Jordi']"
+    end
+  end
+
+  test "an internal activity has no address, no button to publish and nothing for visitors" do
+    create title: "Reunió", kind_name: "internal"
+    follow_redirect!
+
+    assert_nil Activity.last.path
+    assert_select "#phase", /Només la veu la junta/
+    assert_select "input[name=title][value='Reunió']"
+    assert_select "input[name=path], input[name=short_path], input[value=Publica], a[href*=esborrany], #phase form[action*=fase]", count: 0
+    assert_select "#settings [name='record[starts_at]']"
+    assert_select "#settings p", {text: "No es veu", count: 0}
+    assert_select "#settings" do
+      assert_select "[name='record[places]'], [name*=rates_attributes], [name='record[poster_id]']", count: 0
+    end
+  end
+
+  test "each phase is one click, and says what is missing" do
+    secret = activities(:secret)
+    get gestio_activity_text_path(secret, "ca")
+    assert_equal ["Anuncia la data", "Publica els detalls", "Anul·la l'activitat"], css_select("#phase button").map(&:text)
+    patch gestio_activity_phase_path(secret), params: {phase: "save_the_date", text_language: "ca"}
+    follow_redirect!
+    assert_select "[role=status]", /S'ha anunciat la data/
+    assert_equal ["Publica els detalls", "Anul·la l'activitat"], css_select("#phase button").map(&:text)
+
+    secret.rates.destroy_all
+    patch gestio_activity_phase_path(secret), params: {phase: "details", text_language: "ca"}
+    follow_redirect!
+    assert_select "[role=alert]", /Falta el preu/
+    assert_equal "save_the_date", secret.reload.phase
+  end
+
+  test "an activity is cancelled and taken up again" do
+    post gestio_activity_cancellation_path(@activity, text_language: "ja")
+    assert_redirected_to gestio_activity_text_path(@activity, "ja")
+    follow_redirect!
+    assert_equal ["Anul·lada", ["Recupera-la"]], [css_select("#phase h2").text, css_select("#phase button").map(&:text)]
+    assert_equal members(:anna), @activity.reload.cancelled_by
+
+    delete gestio_activity_cancellation_path(@activity)
+    assert_not_predicate @activity.reload, :cancelled?
+    post gestio_activity_cancellation_path(activities(:walk))
+    follow_redirect!
+    assert_select "[role=alert]", /ja s'ha acabat/
+  end
+
+  test "the settings show what there is, and save it" do
+    get gestio_activity_text_path(@activity, "ca")
+    assert_select "#settings" do
+      assert_select "input[name='record[starts_at]'][value='2126-11-01T16:00']"
+      assert_equal %w[3000 1500 0 1200], css_select("input[name$='[price]']").filter_map { it["value"] }
+      assert_select "select[name='record[venue_id]'] option[selected]", "Sala del Parc"
+    end
+
+    save_settings venue_id: "", places: "30", second_responsible_id: "", rates_attributes: {"0" => {id: rates(:chestnuts_adult).id, category: "adult", price: "3200"}, "1" => {category: "product", name_ca: "Tassa", name_ja: "カップ", price: "800", stock: "5"}}
+    assert_redirected_to gestio_activity_text_path(@activity, "ca")
+    @activity.reload
+    assert_equal [nil, 30, nil, 3200], [@activity.venue, @activity.places, @activity.second_responsible, @activity.rates.first.price]
+    assert_equal ["Davantal", "Tassa"], @activity.rates.select(&:product?).map(&:name_ca)
+  end
+
+  test "what is wrong in the settings is said next to it, and nothing is saved" do
+    save_settings sign_up_closes_at: "2127-01-01T10:00", places: "0", rates_attributes: {"0" => {category: "product", name_ca: "Tassa", name_ja: "", price: "1"}}
+    assert_response :unprocessable_content
+    assert_select "#sign_up_closes_at-errors [role=alert]", "ha de ser abans que acabi l'activitat"
+    assert_select "#places-errors [role=alert]"
+    assert_select "input[name$='[name_ca]'][value=Tassa]"
+    assert_select "div[id$='name_ja_errors'] [role=alert]", "no pot estar en blanc"
+    assert_equal 25, @activity.reload.places
+  end
+
+  test "prices that the new kind cannot have stay in sight, to be emptied" do
+    prices = rates(:chestnuts_adult, :chestnuts_minor, :chestnuts_infant, :chestnuts_apron).each_with_index.to_h { |rate, index| [index.to_s, {id: rate.id, category: rate.category, name_ca: rate.name_ca, name_ja: rate.name_ja, price: rate.price}] }
+    save_settings kind_name: "free", rates_attributes: prices
+    assert_response :unprocessable_content
+    assert_select "#rates-errors [role=alert]"
+    assert_select "input[name$='[price]'][value='3000']"
+
+    save_settings kind_name: "free", rates_attributes: prices.transform_values { it.merge(price: "", name_ca: "", name_ja: "") }
+    assert_equal ["free", 0], [@activity.reload.kind_name, @activity.rates.count]
+  end
+
+  test "an activity that turns internal in its settings loses its address, and gets one when it turns back" do
+    secret = activities(:secret)
+    secret.rates.destroy_all
+    patch gestio_activity_path(secret), params: {path: "sorpresa-2126", text_language: "ca", record: {kind_name: "internal"}}
+    assert_redirected_to gestio_activity_text_path(secret, "ca")
+    assert_nil secret.reload.path
+    patch gestio_activity_path(secret), params: {text_language: "ca", record: {kind_name: "free"}}
+    assert_equal "/activitats/una-sorpresa-2126", secret.reload.path
+  end
+
+  test "the settings name a holiday, and say when nobody knows yet" do
+    {"2027-05-03T10:00" => /El 3 de maig de 2027 és festiu al Japó \(憲法記念日\)/, "2027-05-06T10:00" => nil, "2099-05-03T10:00" => /Encara no se sap quins dies del 2099/}.each do |time, words|
+      activities(:secret).update! starts_at: time, ends_at: Time.zone.parse(time) + 1.hour
+      get gestio_activity_text_path(activities(:secret), "ca")
+      words ? assert_select("#settings p", words) : assert_select("#settings p", {text: /festiu/, count: 0})
+    end
+  end
+
+  test "an activity is duplicated on another day" do
+    post gestio_activity_duplicate_path(@activity), params: {starts_at: "2127-10-31T16:00"}
+    copy = Activity.last
+
+    assert_redirected_to gestio_activity_text_path(copy, "ca")
+    assert_equal [Time.zone.local(2127, 10, 31, 16), "tentative"], [copy.starts_at, copy.phase]
+    post gestio_activity_duplicate_path(@activity), params: {starts_at: ""}
+    assert_response :bad_request
+  end
+
+  test "the list has the next ones, then the past ones on their own page, and never the standing ones" do
+    get gestio_activities_path
+    assert_equal ["Una sorpresa", "Reunió de la junta", "Castanyada", "Sopar de germanor"], css_select("main li h2").map(&:text)
+    assert_select "main li", /Provisional/
+    get gestio_activities_path(quan: "passades")
+    assert_equal 13, css_select("main li h2").size
+    assert_equal "Passejada d'hivern", css_select("main li h2").first.text
+  end
+
+  test "the list asks the database the same for few activities and for many" do
+    get gestio_activities_path(quan: "passades")
+    many = queries { get gestio_activities_path(quan: "passades") }
+    Activity.past.where.not(id: activities(:walk).id).destroy_all
+    assert_equal queries { get gestio_activities_path(quan: "passades") }, many
+  end
+
+  test "venues are added, changed, and deleted when nothing happens there" do
+    post gestio_venues_path, params: {venue: {name_ca: "Parc", name_ja: "公園", address: "東京都見本区例町4", station_ca: "", station_ja: "", meeting_point_ca: "Al banc", meeting_point_ja: ""}}
+    assert_response :unprocessable_content
+    assert_select "#meeting_point_ja-errors [role=alert]"
+    post gestio_venues_path, params: {venue: {name_ca: "Parc", name_ja: "公園", address: "東京都見本区例町4"}}
+    venue = Venue.last
+    patch gestio_venue_path(venue), params: {venue: {name_ca: "Parc nou"}}
+    assert_equal "Parc nou", venue.reload.name_ca
+    delete gestio_venue_path(venue)
+    assert_not Venue.exists?(venue.id)
+
+    delete gestio_venue_path(venues(:hall))
+    follow_redirect!
+    assert_select "[role=alert]", /hi ha activitats/
+  end
+
+  test "a series lists its activities, and they stay when it is deleted" do
+    get gestio_series_index_path
+    assert_select "main li a[href='#{gestio_activity_text_path(@activity, "ca")}']", "Castanyada"
+    post gestio_series_index_path, params: {series: {name: "Castanyada"}}
+    assert_response :unprocessable_content
+    post gestio_series_index_path, params: {series: {name: "Calçotada"}}
+    patch gestio_series_path(Series.last), params: {series: {name: "Gran calçotada"}}
+    assert_equal "Gran calçotada", Series.last.name
+
+    delete gestio_series_path(series(:chestnut_party))
+    assert_nil @activity.reload.series
+  end
+
+  test "a grant year is created with one click, and a second one changes nothing" do
+    get gestio_grant_years_path
+    assert_select "main button", "Crea el 2027-28"
+    assert_select "main li", /2026-27.*Funcionament · Classes d'adults/m
+    2.times { post gestio_grant_years_path, params: {year: 2027} }
+    assert_equal 2, GrantYear.count
+    assert_equal 4, Activity.where(kind_name: "standing").count
+  end
+
+  test "a participant finds nothing here" do
+    reset!
+    sign_in identities(:carla)
+    [-> { get gestio_activities_path }, -> { patch gestio_activity_phase_path(activities(:secret)), params: {phase: "details"} }, -> { post gestio_grant_years_path, params: {year: 2027} }, -> { get gestio_venues_path }].each do |request|
+      request.call
+      assert_response :not_found
+    end
+    assert_equal "tentative", activities(:secret).reload.phase
+  end
+
+  private
+
+  def create(title:, kind_name: "paid", ends_at: "2028-04-23T13:00")
+    post gestio_activities_path, params: {edition: {title:, language: "ca"}, record: {kind_name:, starts_at: "2028-04-23T11:00", ends_at:}}
+  end
+
+  def save_settings(**record)
+    patch gestio_activity_path(@activity), params: {path: "castanyada-2126", text_language: "ca", record:}
+  end
+end

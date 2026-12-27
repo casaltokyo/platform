@@ -1,0 +1,62 @@
+# How far an activity is. A member moves it on with one click. Whether it has finished is asked of the
+# clock and never stored.
+module Activity::Phase
+  extend ActiveSupport::Concern
+
+  NEXT = {"tentative" => %w[save_the_date details], "save_the_date" => %w[details], "details" => %w[recap], "recap" => []}
+
+  included do
+    belongs_to :cancelled_by, class_name: "Member", optional: true
+
+    enum :phase, NEXT.keys.index_by(&:itself), default: "tentative", validate: true
+  end
+
+  def next_phases
+    return [] if cancelled? || !has_page?
+
+    NEXT.fetch(phase).select { it != "recap" || finished? }
+  end
+
+  # Publishes the first text of the activity with it. A translation stays a draft until somebody has read
+  # it. False, with an error, when something is missing.
+  def enter(phase, by:)
+    transaction do
+      lock!
+      next true if self.phase == phase
+      next refuse_phase(:not_next) unless phase.in?(next_phases)
+      next refuse_phase(:no_price) if phase == "details" && kind.price_needed? && rates.none?
+      next refuse_phase(:text_unfinished) unless first_text&.publish(by:)
+
+      current_editions.reset
+      live_editions.reset
+      update!(phase:, announced_at: announced_at || Time.current)
+    end
+  end
+
+  def finished? = dated? && ends_at <= Time.current
+  def cancelled? = cancelled_at.present?
+
+  def can_be_cancelled? = dated? && !cancelled? && !finished?
+
+  def cancel(by:)
+    transaction do
+      lock!
+      can_be_cancelled? && update!(cancelled_at: Time.current, cancelled_by: by)
+    end
+  end
+
+  def take_up_again = update!(cancelled_at: nil, cancelled_by: nil)
+
+  private
+
+  # The text that goes out with a phase: the Catalan one, unless there is only a Japanese one.
+  def first_text
+    current_editions.reset
+    newest_editions.first
+  end
+
+  def refuse_phase(reason)
+    errors.add :phase, reason, message: self.class.refusal(reason)
+    false
+  end
+end

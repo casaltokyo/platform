@@ -23,7 +23,6 @@ home:
               - - { kind: picture, caption: Sant Joan, link: /fotos-sant-joan }
                 - { kind: picture, caption: Altres activitats, link: /fotos-altres }
     - kind: band
-      hidden: true
       title: { ca: Properes activitats, ja: 開催カレンダー }
       colour: grey
       columns:

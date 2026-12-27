@@ -30,6 +30,9 @@ module Editioned
   def source_in_other_language(language) = newest_editions.find { ![it.language, it.source&.language].include?(language.to_s) }
 
   # Those that still open the draft, for every member: whoever made one can have left.
+  # That of its first text, or the one a new text begins with.
+  def language_written = newest_editions.first&.language || Edition::LANGUAGES.first
+
   def preview_links = personal_links.usable.where(task: "preview").order(:expires_at)
 
   def published_editions(language) = editions.published.where(language:)
@@ -116,17 +119,18 @@ module Editioned
   def edition_published
   end
 
-  def duplicate(by:)
+  # A kind of record can take changes for the copy.
+  def duplicate(by:, **changes)
     originals = newest_editions.sort_by { it.source_id ? 1 : 0 }
     transaction do
-      copy = self.class.create!(attributes_to_duplicate)
+      copy = self.class.create!(attributes_to_duplicate(**changes))
       originals.each_with_object({}) do |original, copies|
         # A translation that is behind stays behind.
         source = original.source && copies[original.source.language]&.then { {source: it, source_version: original.outdated? ? 0 : 1} }
-        copies[original.language] = original.copy(owner: copy, title: original.name, source: nil, source_version: nil, version: 1, saved_by: by, **source.to_h).tap(&:save!)
+        copies[original.language] = original.copy(owner: copy, title: title_to_duplicate(original.name, **changes), source: nil, source_version: nil, version: 1, saved_by: by, **source.to_h).tap(&:save!)
         copies[original.language].blocks.each(&:save!)
       end
-      copy.reload.tap { it.move_to it.suggested_path if is_a? Addressed }
+      copy.reload.tap { it.give_address if is_a? Addressed }
     end
   end
 
@@ -141,6 +145,7 @@ module Editioned
   end
 
   def attributes_to_duplicate = {test_data:}
+  def title_to_duplicate(title) = title
 
   def source_for(newest, language, translated_from)
     return newest.slice(:source, :source_version) if newest

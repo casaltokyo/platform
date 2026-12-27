@@ -26,7 +26,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select "article video[src$='film.mp4'][preload=metadata][controls]"
     assert_select "article p:has(a[href$='programme.pdf'])", /programa\.pdf\s+\(PDF, 117 KB\)/
     assert_select "article a[href='/contacte']", "Escriu-nos"
-    assert_equal ["Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10"], css_select("article ul li a span.font-bold").map(&:text)
+    assert_equal ["Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10", "Castanyada", "Sopar de germanor"], css_select("article ul li a span.font-bold").map(&:text)
     assert_select ".band-burgundy" do
       assert_select "h2", "Voluntaris"
       assert_select "img[src*='sun'][alt='']"
