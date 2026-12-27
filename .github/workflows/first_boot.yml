@@ -1,0 +1,155 @@
+name: First boot
+
+# Creates the database on a new server and starts the application there. If the server has a
+# database already, it only deploys. If it has none but copies exist, it stops: they have to be
+# restored, and an empty database would take their place.
+on:
+  workflow_dispatch:
+    inputs:
+      new_database:
+        description: This application has never had a database. Create it.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  first_boot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      APP_HOSTS: ${{ secrets.APP_HOSTS }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+      DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+      LITESTREAM_METRICS_PORT: ${{ secrets.LITESTREAM_METRICS_PORT }}
+      LITESTREAM_REPLICA_ROOT: ${{ secrets.LITESTREAM_REPLICA_ROOT }}
+      LITESTREAM_SFTP_HOST: ${{ secrets.LITESTREAM_SFTP_HOST }}
+      LITESTREAM_SFTP_HOST_KEY: ${{ secrets.LITESTREAM_SFTP_HOST_KEY }}
+      LITESTREAM_SFTP_USER: ${{ secrets.LITESTREAM_SFTP_USER }}
+      LITESTREAM_SSH_KEY_HOST_PATH: ${{ secrets.LITESTREAM_SSH_KEY_HOST_PATH }}
+      METRICS_BIND_IP: ${{ secrets.METRICS_BIND_IP }}
+      METRICS_PORT: ${{ secrets.METRICS_PORT }}
+      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+      REGISTRY_PORT: ${{ secrets.REGISTRY_PORT }}
+
+    steps:
+      - name: Check that no secret is missing
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in APP_HOSTS DEPLOY_HOST DEPLOY_HOST_KEY DEPLOY_SSH_PORT LITESTREAM_METRICS_PORT \
+            LITESTREAM_REPLICA_ROOT LITESTREAM_SFTP_HOST LITESTREAM_SFTP_HOST_KEY LITESTREAM_SFTP_USER \
+            LITESTREAM_SSH_KEY_HOST_PATH METRICS_BIND_IP METRICS_PORT RAILS_MASTER_KEY REGISTRY_PORT \
+            SSH_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is missing"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Let Docker use the cache of GitHub Actions
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+      - name: Load the key of the server
+        uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      # Asking the server for its key, with ssh-keyscan, would trust whatever machine answers.
+      - name: Tell SSH which server to trust
+        run: |
+          install -d -m 700 ~/.ssh
+          # SSH looks for the name alone when the port is 22.
+          printf '%s %s\n' \
+            "$DEPLOY_HOST" "$DEPLOY_HOST_KEY" \
+            "[$DEPLOY_HOST]:$DEPLOY_SSH_PORT" "$DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts
+          printf '%s\n' \
+            "Host server" \
+            "  HostName $DEPLOY_HOST" \
+            "  Port $DEPLOY_SSH_PORT" \
+            "  User deploy" \
+            "  StrictHostKeyChecking yes" \
+            "  ServerAliveInterval 15" >> ~/.ssh/config
+
+      - name: Build the image and send it to the server
+        run: bundle exec kamal build deliver
+
+      - name: Create the database, unless it exists or has copies
+        env:
+          NEW_DATABASE: ${{ inputs.new_database }}
+        run: |
+          image="localhost:$REGISTRY_PORT/casal:$GITHUB_SHA"
+          database=/rails/storage/production.sqlite3
+
+          # The same question as in bin/docker-entrypoint.
+          tables=$(ssh server docker run --rm --volume casal_storage:/rails/storage "$image" \
+            "bash -c '[ ! -e $database ] && echo 0 || sqlite3 -readonly $database \"select count(*) from sqlite_schema\"'")
+          if [ "$tables" != "0" ]; then
+            echo "The database exists."
+            exit 0
+          fi
+
+          # Litestream prints one line of titles, and one line for each file of the copies.
+          litestream=$(grep --only-matching 'litestream/litestream@sha256:[0-9a-f]*' config/deploy.yml)
+          copies=$(ruby -pe '$_.gsub!(/\$\{(\w+)\}/) { ENV.fetch($1) }' config/litestream.yml |
+            ssh server docker run --rm --interactive --user 0:0 \
+              --volume "$LITESTREAM_SSH_KEY_HOST_PATH:/etc/litestream/sftp_key:ro" \
+              "$litestream" ltx -level all -config - "$database")
+          if [[ "$copies" != level* || "$copies" == *$'\n'* ]]; then
+            echo "::error::There is no database, but there may be copies of one. Restore them first."
+            echo "$copies"
+            exit 1
+          fi
+
+          # The list is also empty when the folder of the copies is missing or its disk is away.
+          if [ "$NEW_DATABASE" != "true" ]; then
+            echo "::error::There is no database. Restore it, or tick the box if there never was one."
+            exit 1
+          fi
+
+          printf 'APP_HOSTS=%s\nRAILS_MASTER_KEY=%s\n' "$APP_HOSTS" "$RAILS_MASTER_KEY" |
+            ssh server docker run --rm --interactive --env-file /dev/stdin \
+              --volume casal_storage:/rails/storage "$image" ./bin/rails db:prepare
+
+      - name: Start the copies
+        run: bundle exec kamal accessory reboot litestream
+
+      - name: Start the application
+        run: bundle exec kamal deploy --skip-push
+
+      - name: Check that the database is being copied
+        run: |
+          for _ in $(seq 12); do
+            if copies=$(ssh server docker exec casal-litestream \
+              litestream ltx -level all /rails/storage/production.sqlite3) &&
+              [ "$(wc --lines <<< "$copies")" -gt 1 ]; then
+              echo "The database has a copy."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::After two minutes there is no copy of the database."
+          exit 1

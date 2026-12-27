@@ -1,0 +1,4 @@
+picture_of_welcome:
+  name: embeds
+  record: welcome (ActionText::RichText)
+  blob: picture

@@ -1,0 +1,26 @@
+# Where the copies go comes from the environment. The paths here are the container's own.
+addr: ":9093"
+
+host: ${LITESTREAM_SFTP_HOST}
+user: ${LITESTREAM_SFTP_USER}
+key-path: /etc/litestream/sftp_key
+sync-interval: 10s
+
+# Retention only counts here. Litestream ignores it under a replica, without an error.
+snapshot:
+  interval: 24h
+  retention: 72h
+
+# Without host-key Litestream sends the copies to whatever machine answers.
+dbs:
+  - path: /rails/storage/production.sqlite3
+    replicas:
+      - type: sftp
+        path: ${LITESTREAM_REPLICA_ROOT}/production.sqlite3
+        host-key: ${LITESTREAM_SFTP_HOST_KEY}
+
+  - path: /rails/storage/production_queue.sqlite3
+    replicas:
+      - type: sftp
+        path: ${LITESTREAM_REPLICA_ROOT}/production_queue.sqlite3
+        host-key: ${LITESTREAM_SFTP_HOST_KEY}

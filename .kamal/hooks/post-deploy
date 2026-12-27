@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+
+# A deploy leaves accessories alone, and this one runs the application's image. Left on an old
+# version, it would keep that image in use, and the deploy that prunes it would fail.
+# Not `accessory reboot`, which pulls from a registry that is gone by now.
+kamal accessory stop prometheus-exporter
+kamal accessory remove_container prometheus-exporter
+kamal accessory boot prometheus-exporter

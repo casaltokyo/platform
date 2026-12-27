@@ -1,0 +1,91 @@
+name: CI
+
+# A branch is tested through its pull request, so a push to it does not start a second run.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Each push to main has a group of its own: a cancelled run would leave its message unchecked.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # One job on purpose: each job is billed by the started minute and installs everything again.
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the code with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The program and not its action, which asks organisations for a licence.
+      - name: Look for secrets in the whole history
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $archive" | sha256sum --check
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner
+
+      # A pull request from a fork gets no secrets. bin/privacy_check then says that the names
+      # were not checked, and a maintainer runs it before merging.
+      - name: Put the private list of names where bin/privacy_check finds it
+        env:
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+        run: |
+          if [ -n "$PRIVATE_NAMES" ]; then
+            printf '%s\n' "$PRIVATE_NAMES" > "$RUNNER_TEMP/private_names.txt"
+            echo "CASAL_PRIVATE_NAMES=$RUNNER_TEMP/private_names.txt" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install libvips
+        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libvips
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
+      # bin/ci reads the files as they are now. The history keeps every message and every version.
+      - name: Check the commits and the text of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BODY: ${{ github.event.pull_request.body }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          bin/privacy_check --commits "$BASE..$HEAD"
+          printf '%s\n\n%s\n' "$TITLE" "$BODY" | bin/privacy_check --text
+
+      # The message of a merge is written in GitHub, where no hook runs.
+      - name: Check the commits that reached main
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: bin/privacy_check --commits "$BEFORE..$GITHUB_SHA"
+
+      - name: Run every check and test
+        run: bin/ci
+
+      - name: Keep the screenshots of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: tmp/screenshots
+          if-no-files-found: ignore
+          retention-days: 7

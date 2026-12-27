@@ -1,0 +1,45 @@
+source "https://rubygems.org"
+
+gem "rails"
+
+# Database, cache and jobs, each in a SQLite file of its own.
+gem "solid_cache"
+gem "solid_queue"
+gem "sqlite3"
+
+# Browser side. There is no Node build.
+gem "importmap-rails"
+gem "propshaft"
+gem "stimulus-rails"
+gem "tailwindcss-rails"
+gem "turbo-rails"
+
+# Picture sizes. image_processing does not bring its libvips binding along.
+gem "image_processing"
+gem "ruby-vips"
+
+# Server and deploy.
+gem "bootsnap", require: false
+gem "kamal", require: false
+# Only the parts that a deployed server uses are loaded, in config/initializers/metrics.rb.
+gem "prometheus_exporter", require: false
+gem "puma"
+gem "thruster", require: false
+
+group :development, :test do
+  gem "brakeman", require: false
+  gem "bundler-audit", require: false
+  gem "debug", require: "debug/prelude"
+  gem "herb", require: false
+  gem "standard", require: false
+  gem "standard-rails", require: false
+end
+
+group :development do
+  gem "web-console"
+end
+
+group :test do
+  gem "capybara"
+  gem "selenium-webdriver"
+end

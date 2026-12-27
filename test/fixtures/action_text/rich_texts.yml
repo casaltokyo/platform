@@ -1,0 +1,4 @@
+welcome:
+  record: picture (ActiveStorage::Blob)
+  name: description
+  body: <p>Benvinguts!</p>
