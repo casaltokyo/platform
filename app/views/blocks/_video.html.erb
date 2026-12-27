@@ -1,6 +1,6 @@
 <%# locals: (video:) -%>
 <figure class="w-full max-w-185">
-  <% if video.site_file&.ready? %>
+  <% if video.site_file %>
     <%= tag.video src: video.site_file.address, controls: true, playsinline: true, preload: "metadata", class: "max-h-[80vh] w-full bg-black", aria: { label: video.caption || t("public.blocks.video") } %>
   <% else %>
     <div class="aspect-video w-full bg-black" data-controller="embed">

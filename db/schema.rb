@@ -294,7 +294,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
     t.integer "width", null: false
     t.integer "height", null: false
     t.datetime "held_at"
-    t.datetime "ready_at"
     t.string "state", default: "pending", null: false
     t.integer "attempts", default: 0, null: false
     t.datetime "due_at", null: false
@@ -342,20 +341,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
     t.index ["state", "due_at"], name: "index_proposals_on_state_and_due_at"
   end
 
-  create_table "public_files", id: :string, force: :cascade do |t|
-    t.string "key", null: false
-    t.string "state", default: "pending", null: false
-    t.integer "attempts", default: 0, null: false
-    t.datetime "due_at", null: false
-    t.datetime "claimed_at"
-    t.datetime "removed_at"
-    t.string "failed_for"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["key"], name: "index_public_files_on_key", unique: true
-    t.index ["state", "due_at"], name: "index_public_files_on_state_and_due_at"
-  end
-
   create_table "sessions", id: :string, force: :cascade do |t|
     t.string "identity_id", null: false
     t.string "opened_by", null: false
@@ -370,10 +355,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
     t.string "name", null: false
     t.string "content_type", null: false
     t.integer "byte_size", null: false
-    t.datetime "ready_at"
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "stored_files", id: :string, force: :cascade do |t|
+    t.string "key", null: false
+    t.string "store", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "removed_at"
+    t.string "failed_for"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_stored_files_on_key", unique: true
+    t.index ["state", "due_at"], name: "index_stored_files_on_state_and_due_at"
   end
 
   create_table "webhook_events", id: :string, force: :cascade do |t|

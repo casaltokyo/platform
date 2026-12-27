@@ -270,11 +270,11 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     with_sample_pages do
       tags = tags_of("/photos")
       assert_select "img", 0
-      # The sizes are made first, and then copied.
-      2.times do
-        EdgePurge.delete_all
-        perform_enqueued_jobs
-      end
+      photo.claim
+      photo.send :work
+      # The sizes purge too, but a page that is stored after them still leaves the photo out.
+      EdgePurge.delete_all
+      photo.finish
 
       assert photo.reload.ready?
       assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags

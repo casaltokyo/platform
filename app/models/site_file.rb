@@ -14,7 +14,7 @@ class SiteFile < ApplicationRecord
 
   shown_as "sf"
 
-  has_one_attached :file, service: PublicFile::STORE
+  has_one_attached :file, service: StoredFile::PUBLIC
 
   # What the block that it is sent from can show. Set it before the upload.
   attr_accessor :wanted
@@ -46,9 +46,5 @@ class SiteFile < ApplicationRecord
   end
   private :type_of
 
-  def address = PublicFile.store.url(key)
-  def ready? = ready_at.present?
-
-  # PublicFile calls this when the copy is where visitors get it.
-  def public_file_arrived = ready? || update!(ready_at: Time.current)
+  def address = StoredFile.address_of(key)
 end

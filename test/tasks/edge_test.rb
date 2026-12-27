@@ -138,11 +138,58 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
   test "verify fails with what it found, and says so when all is well" do
     SiteAddresses.list.each { |address| answer address.path, address.public? ? hit : private_page }
-    assert_equal "Cloudflare stores the public pages and nothing else.\n", run_task("edge:verify")
+    answer_for_files
+    assert_equal "Cloudflare stores the public pages and files, and a deleted file is gone. Private files were not looked at: this check has no session.\n", run_task("edge:verify")
+    assert_requested :get, %r{\Ahttps://#{HOST}/fitxers-publics/}o, at_least_times: 1
 
     answer "/gestio", hit
     output = capture_io { assert_raises(SystemExit) { Rake::Task["edge:verify"].execute } }
     assert_equal ["", "#{HOST}/gestio: is stored\n"], output
+  end
+
+  test "verify looks at a file of its own on every host, and leaves nothing behind" do
+    hosts = [HOST, "www.example.com"]
+    answer_for_files
+    assert_empty EdgeCheck.problems_with_files(hosts, pause: 0)
+
+    hosts.each { assert_requested :get, %r{\Ahttps://#{it}/fitxers-publics/\w+\.bin\z}, at_least_times: 3 }
+    assert_not ActiveStorage::Blob.exists?(service_name: StoredFile::PUBLIC)
+  end
+
+  test "verify names what is wrong with a stored file, and says that the deletion was not checked" do
+    {
+      {"CF-Cache-Status" => "MISS"} => "is not stored",
+      {"Cache-Control" => "public, max-age=2592000"} => "browsers may keep it for another time",
+      {"Set-Cookie" => "a=1"} => "sets a cookie"
+    }.each do |headers, problem|
+      answer_for_files(headers:)
+      wrong, unchecked = EdgeCheck.problems_with_files([HOST], pause: 0)
+
+      assert_match(/\A#{HOST}\/.*: #{problem}/, wrong)
+      assert_match(/\ANot checked: whether a deleted file/, unchecked)
+    end
+
+    answer_for_files(body: "another")
+    assert_match(/: is another file\z/, EdgeCheck.problems_with_files([HOST], pause: 0).first)
+
+    answer_for_files(parts: false)
+    assert_match(/a part of it answers 200/, EdgeCheck.problems_with_files([HOST], pause: 0).first)
+    assert_not ActiveStorage::Blob.exists?(service_name: StoredFile::PUBLIC)
+  end
+
+  test "verify notices a deleted file that Cloudflare still has" do
+    answer_for_files(forgets: false)
+
+    stub_const EdgeCheck, :DELETED_WITHIN, 0.seconds do
+      assert_match(/was deleted and still answers 200\z/, EdgeCheck.problems_with_files([HOST], pause: 0).sole)
+    end
+  end
+
+  test "verify says plainly that a host does not answer" do
+    stub_request(:get, /#{HOST}/o).to_timeout
+    output = capture_io { assert_raises(SystemExit) { Rake::Task["edge:verify"].execute } }
+
+    assert_match(/\ANot checked, because a host does not answer. #{HOST}: /o, output.last)
   end
 
   test "verify without a host is not a success" do
@@ -162,7 +209,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
   test "verify has nothing to look at while the public site is off" do
     Part[:public_site].switch_off
 
-    assert_equal "The public site is off, so nothing is stored.\n", run_task("edge:verify")
+    assert_equal "Nothing was checked: the public site is off.\n", run_task("edge:verify")
   end
 
   private
@@ -191,6 +238,19 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
   def answer_frame(path, headers)
     stub_request(:get, "https://#{HOST}#{path}").with(headers: {"Turbo-Frame" => "check"}).to_return(headers:)
+  end
+
+  def answer_for_files(headers: {}, parts: true, forgets: true, body: nil)
+    stored = {}
+    stub_request(:get, %r{/fitxers-publics/}).to_return do |request|
+      key = File.basename(request.uri.path)
+      blob = ActiveStorage::Blob.find_by(key:)
+      stored[key] = blob.download if blob
+      next {status: 404} unless blob || !forgets
+
+      part = parts && request.headers["Range"]
+      {status: part ? 206 : 200, body: body || (part ? stored[key][1..3] : stored[key]), headers: {"Cache-Control" => "max-age=86400, public, s-maxage=2592000", "CF-Cache-Status" => "HIT", **headers}}
+    end
   end
 
   def hit = {"Cache-Control" => "max-age=0, public, s-maxage=86400", "CF-Cache-Status" => "HIT"}

@@ -9,7 +9,6 @@ ca:
         delete: Esborra
         intro: "Són els documents i els vídeos que es poden baixar o mirar a la web. Es pugen des de l'editor, dins d'un bloc de fitxer o de vídeo."
         none: Encara no hi ha cap fitxer.
-        not_ready: encara es prepara
       destroy:
         deleted: "«%{name}» s'ha esborrat."
       refusals:

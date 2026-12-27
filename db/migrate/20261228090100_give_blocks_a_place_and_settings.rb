@@ -13,7 +13,6 @@ class GiveBlocksAPlaceAndSettings < ActiveRecord::Migration[8.1]
       t.string :name, null: false
       t.string :content_type, null: false
       t.integer :byte_size, null: false
-      t.datetime :ready_at
       t.boolean :test_data, null: false, default: false
 
       t.timestamps

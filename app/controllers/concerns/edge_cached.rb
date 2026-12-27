@@ -1,15 +1,20 @@
-# Pages that Cloudflare stores: the same for everybody, without a session, and with the tags of what
-# they show. Anything but a complete page is not stored.
+# Pages and files that Cloudflare stores: the same for everybody, without a session, and with the tags of
+# what they show. An error or a piece of a page is not stored.
 module EdgeCached
   extend ActiveSupport::Concern
 
-  # A purge can get lost, and then this ends the old copy.
-  KEPT_FOR = 1.day
   # Cloudflare ignores the rest, and a purge of an ignored tag would not find the page.
   # It has no smaller limit for this header: only all headers together may not pass 128 KB.
   MOST_TAGS = 1000
 
-  included { after_action :store_at_edge, if: :storable? }
+  included do
+    class_attribute :browsers_keep_for, default: 0.seconds
+    # A purge can get lost, and then this ends the old copy.
+    class_attribute :edge_keeps_for, default: 1.day
+    class_attribute :tag_of_all, default: EdgeTags::SITE
+
+    after_action :store_at_edge, if: :storable?
+  end
 
   private
 
@@ -17,7 +22,7 @@ module EdgeCached
   def process_action(*)
     let_only_the_address_decide_the_format
     close_session_and_cookies
-    EdgeTags.start
+    EdgeTags.start tag_of_all
     super
   end
 
@@ -37,11 +42,11 @@ module EdgeCached
   # A frame arrives without the layout, and Cloudflare would give it to whoever opens the address.
   # The body of a GET also changes the parameters, and is not in the key of the copy.
   def storable?
-    response.status == 200 && !turbo_frame_request? && request.request_parameters.empty? && EdgeTags.shown.size <= MOST_TAGS
+    response.status.in?(NoStoreByDefault::STORABLE) && !turbo_frame_request? && request.request_parameters.empty? && EdgeTags.shown.size <= MOST_TAGS
   end
 
   def store_at_edge
-    expires_in 0, public: true, "s-maxage": KEPT_FOR.to_i
+    expires_in browsers_keep_for, public: true, "s-maxage": edge_keeps_for.to_i
     response.headers["cache-tag"] = EdgeTags.shown.map { CloudflareGateway.name_of it }.join(",")
   end
 end

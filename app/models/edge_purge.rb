@@ -1,7 +1,7 @@
 # A tag that waits to be purged at Cloudflare. It is written in the transaction of the change that
 # asks for it, and EdgeRequest takes it along when a request may leave.
 class EdgePurge < ApplicationRecord
-  # More tags than this become one purge of the whole site.
+  # More tags than this become one purge of all the pages, or of all the files.
   MOST_TAGS = 400
 
   # A page that was rendering during the save may reach Cloudflare after the first purge.
@@ -22,7 +22,7 @@ class EdgePurge < ApplicationRecord
     def ask_at(time, tags) = wait_for(tags, at: time, reason: "clock")
 
     # Also while the public site is off, for the moment it goes off.
-    def ask_for_everything = wait_for([EdgeTags::SITE], at: Time.current, reason: "change")
+    def ask_for_everything = wait_for([EdgeTags::SITE, EdgeTags::FILES], at: Time.current, reason: "change")
 
     # For an import, which would otherwise ask once for each record. What the clock changes later is
     # still written down.
@@ -43,12 +43,11 @@ class EdgePurge < ApplicationRecord
         next if by_clock && !(rows.first.clock? && EdgeRequest.room_for_another?(by_clock: true))
 
         tags = tags_to_send(rows)
-        everything = tags.include? EdgeTags::SITE
-        sent = everything ? rows : rows.select { it.tag.in? tags }
+        sent = rows.select { sent_as it.tag, tags }
         where(id: sent.map(&:id)).delete_all
 
-        asked = sent.reject(&:closing?).map(&:tag).uniq
-        close everything ? tags : asked if asked.any?
+        asked = sent.reject(&:closing?).map { sent_as it.tag, tags }.uniq
+        close asked if asked.any?
         EdgeRequest.create! tags:, by_clock:
       end
     end
@@ -57,12 +56,16 @@ class EdgePurge < ApplicationRecord
 
     def tags_to_send(rows)
       tags = rows.map(&:tag).uniq
-      (tags.size > MOST_TAGS || tags.include?(EdgeTags::SITE)) ? [EdgeTags::SITE] : tags.first(EdgeRequest::MOST_TAGS)
+      whole = tags.group_by { EdgeTags.all_like it }.select { |all, some| some.size > MOST_TAGS || some.include?(all) }.keys
+      tags.map { sent_as(EdgeTags.all_like(it), whole) || it }.uniq.first(EdgeRequest::MOST_TAGS)
     end
+
+    # The tag among these that purges what this one does, or nil.
+    def sent_as(tag, tags) = [EdgeTags.all_like(tag), tag].find { it.in? tags }
 
     # A later closing purge does the work of an earlier one.
     def close(tags)
-      (tags.include?(EdgeTags::SITE) ? closing : closing.where(tag: tags)).delete_all
+      where(id: closing.select { sent_as it.tag, tags }.map(&:id)).delete_all
       wait_for tags, at: CLOSING_AFTER.from_now, reason: "closing"
     end
 

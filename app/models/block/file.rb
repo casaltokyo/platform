@@ -3,5 +3,5 @@ class Block::File < Block
 
   setting :site_file_id, :label
 
-  def nothing_to_show? = !site_file&.ready?
+  def nothing_to_show? = site_file.nil?
 end

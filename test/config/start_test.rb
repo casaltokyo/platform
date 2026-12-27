@@ -25,10 +25,11 @@ class StartTest < ActiveSupport::TestCase
   end
 
   test "production loads without a database" do
-    output, status = production "puts Rails.application.routes.url_helpers.gestio_parts_path, Rails.configuration.x.mail_allow_list.inspect", "MAIL_ALLOW_LIST" => "Anna@example.com, @example.org"
+    output, status = production "puts Rails.application.routes.url_helpers.gestio_parts_path, Rails.configuration.x.mail_allow_list.inspect, Rails.configuration.action_dispatch.x_sendfile_header", "MAIL_ALLOW_LIST" => "Anna@example.com, @example.org"
 
     assert_predicate status, :success?, output
     assert_includes output, "/gestio/parts"
+    assert_includes output, "X-Sendfile"
     assert_includes output, '["anna@example.com", "@example.org"]'
   end
 

@@ -21,5 +21,5 @@ class Block::Video < Block
   def host = link[YOUTUBE] ? "YouTube" : "Vimeo"
 
   # The one place that says whether visitors get a video. A rule about who appears in it goes here.
-  def nothing_to_show? = !site_file&.ready? && !player
+  def nothing_to_show? = site_file.nil? && !player
 end

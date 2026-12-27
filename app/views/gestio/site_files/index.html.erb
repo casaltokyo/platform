@@ -9,8 +9,8 @@
     <% @files.each do |file| %>
       <li id="<%= dom_id file %>" class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
-          <%= tag.a file.name, href: (file.address if file.ready?), class: "font-bold wrap-anywhere [&[href]]:underline" %>
-          <p class="text-sm text-quiet"><%= file_size file %> · <%= l file.created_at, format: :short %><%= " · #{t ".not_ready"}" unless file.ready? %></p>
+          <%= link_to file.name, file.address, class: "font-bold wrap-anywhere underline" %>
+          <p class="text-sm text-quiet"><%= file_size file %> · <%= l file.created_at, format: :short %></p>
         </div>
         <%= gestio_button_to t(".delete"), gestio_site_file_path(file), method: :delete, form: { data: { turbo_confirm: t(".confirm_deletion", name: file.name) } } %>
       </li>

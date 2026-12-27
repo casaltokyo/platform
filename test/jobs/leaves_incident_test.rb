@@ -112,6 +112,38 @@ class LeavesIncidentTest < ActiveJob::TestCase
     Part.define_singleton_method :find, find
   end
 
+  test "a retry of a job whose limit depends on its record can be put in the queue" do
+    file = StoredFile.look_at("a", store: "test").then { StoredFile.sole }
+    StoredFileJob.new(file).leave_incident ActiveRecord::StatementTimeout.new
+    keys = []
+    enqueue = StoredFileJob.queue_adapter.method(:enqueue)
+    # Solid Queue asks for the key here.
+    StoredFileJob.queue_adapter.define_singleton_method(:enqueue) { |job| keys << job.concurrency_key && enqueue.call(job) }
+
+    assert_enqueued_with(job: StoredFileJob, args: [file]) { assert Incident.sole.try_again }
+    assert_equal ["StoredFileJob/removal"], keys
+  end
+
+  test "a retry of a job whose record was deleted closes the incident" do
+    part = Part[:newsletter]
+    CalendarJob.new(part).leave_incident ActiveRecord::StatementTimeout.new
+    part.destroy!
+
+    assert_no_enqueued_jobs(only: CalendarJob) { assert Incident.sole.try_again }
+    assert_predicate Incident.sole.closed_at, :present?
+  end
+
+  test "a retry whose record cannot be read for another reason can be asked for again" do
+    CalendarJob.new(Part[:newsletter]).leave_incident ActiveRecord::StatementTimeout.new
+    find = Part.method(:find)
+    Part.define_singleton_method(:find) { |*| raise ActiveRecord::StatementTimeout }
+
+    assert_raises(ActiveJob::DeserializationError) { Incident.sole.try_again }
+    assert_predicate Incident.sole, :retryable?
+  ensure
+    Part.define_singleton_method :find, find
+  end
+
   test "an error that the code goes on from is in the log, without its message" do
     log = StringIO.new
     before, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
@@ -153,8 +185,9 @@ class LeavesIncidentTest < ActiveJob::TestCase
   test "a retry whose record was deleted meanwhile closes the incident" do
     part = Part[:newsletter]
     perform_enqueued_jobs { CalendarJob.perform_later part }
+    assert Incident.sole.try_again
     part.destroy!
-    perform_enqueued_jobs { Incident.sole.try_again }
+    perform_enqueued_jobs
 
     assert_predicate Incident.sole.closed_at, :present?
   end

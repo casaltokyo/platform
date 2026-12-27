@@ -4,13 +4,10 @@ require "support/sample_photos"
 class SiteFileTest < ActiveSupport::TestCase
   include SamplePhotos
 
-  test "a file is ready when its copy is where visitors get it, and goes from there when it is deleted" do
+  test "a file is where visitors get it, and goes from there when it is deleted" do
     file = SiteFile.create!(upload: upload(with_ending(".pdf", "%PDF-1.4 prova"), name: "Programa d'estiu.pdf"))
-    assert_not file.ready?
     assert_equal ["Programa d'estiu.pdf", "application/pdf", ".pdf"], [file.name, file.content_type, File.extname(file.key)]
 
-    perform_enqueued_jobs
-    assert file.reload.ready?
     assert on_disk(file.key)
     assert_equal file.address, file.file.url
 

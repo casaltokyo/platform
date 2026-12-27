@@ -125,9 +125,9 @@ class PhotosSystemTest < ApplicationSystemTestCase
     late = new_photo path, description_ca: "Tard"
     visit gestio_album_path(albums(:castanyada))
     assert_selector "[data-photo-progress-target=waiting]", count: 51
-    make_ready late
+    late.carry_out
     assert_selector "img[alt=Tard]", wait: 12
-    make_ready first
+    first.carry_out
     assert_selector "img[alt=\"D'hora\"]", wait: 12
   end
 
@@ -276,11 +276,6 @@ class PhotosSystemTest < ApplicationSystemTestCase
   end
 
   def slow_down = page.driver.browser.network_conditions = {offline: false, latency: 400, throughput: 10_000_000}
-
-  def make_ready(photo)
-    photo.carry_out
-    PublicFile.where(key: keys_of(photo)).find_each(&:carry_out)
-  end
 
   def closing_warns? = evaluate_script("(event => { window.dispatchEvent(event); return event.defaultPrevented })(new Event('beforeunload', { cancelable: true }))")
   def chosen = all("ol > li img", minimum: 1).pluck(:alt)

@@ -3,12 +3,10 @@ programme:
   name: programa.pdf
   content_type: application/pdf
   byte_size: 120000
-  ready_at: 2025-01-01 12:00
   test_data: true
 film:
   key: film.mp4
   name: castell.mp4
   content_type: video/mp4
   byte_size: 9000000
-  ready_at: 2025-01-01 12:00
   test_data: true

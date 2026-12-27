@@ -52,8 +52,8 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
   test "what is hidden, empty or not ready is left out" do
     blocks(:about_columns).update_columns hidden: true
     blocks(:about_band).update_columns settings: {colour: "navy"}
-    photos(:hill).update_columns ready_at: nil
-    site_files(:programme).update_columns ready_at: nil
+    photos(:hill).update_columns state: "pending"
+    blocks(:about_file).update_columns settings: {}
     get "/qui-som"
 
     assert_response :success

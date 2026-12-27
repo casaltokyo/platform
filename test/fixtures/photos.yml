@@ -7,6 +7,5 @@
   height: 1600
   state: done
   due_at: 2025-01-01 12:00
-  ready_at: 2025-01-01 12:00
   test_data: true
 <% end %>

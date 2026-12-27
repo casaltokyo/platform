@@ -48,7 +48,7 @@ module SamplePhotos
   # The purge of the pages asks for itself again until its turn comes, which here is without end.
   def perform_enqueued_jobs(except: EdgePurgeJob, **) = super
 
-  def public_disk = PublicFile.store
+  def public_disk = ActiveStorage::Blob.services.fetch(StoredFile::PUBLIC)
   def on_disk(key) = File.exist?(public_disk.path_for(key))
   def keys_of(photo) = photo.web_versions.reload.map { it.key }
   def picture_of(version) = Vips::Image.new_from_buffer(version.file.download, "")
