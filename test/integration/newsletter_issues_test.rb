@@ -2,6 +2,7 @@ require "test_helper"
 require "support/forgery_protection"
 
 class NewsletterIssuesTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
   include ForgeryProtection
 
   setup do
@@ -38,21 +39,31 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
   end
 
   test "the mail can be seen in each language and in both" do
-    {{text_language: "ca"} => ["Butlletí de tardor"], {text_language: "ja"} => ["秋のニュースレター"], {both: "1"} => ["Butlletí de tardor", "秋のニュースレター"]}.each do |asked, titles|
+    [[{text_language: "ca"}, "Català", ["Butlletí de tardor"]], [{text_language: "ja"}, "Japonès", ["秋のニュースレター"]], [{both: "1"}, /\ATots dos/, ["Butlletí de tardor", "秋のニュースレター"]]].each do |asked, current, titles|
       get gestio_newsletter_issue_preview_path(@issue, asked)
       assert_equal titles, Nokogiri::HTML5(css_select("iframe").sole["srcdoc"]).css("h1").map { it.text.strip }
-      assert_select "nav [aria-current=page]", 1 + css_select("nav:not([aria-label='Idioma del correu']) [aria-current=page]").size
+      assert_select "nav[aria-label='Idioma del correu'] [aria-current=page]", {count: 1, text: current}
     end
   end
 
   test "to approve says that nothing was sent" do
     draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: members(:anna), title: "Nou", blocks: [])
-    patch gestio_newsletter_issue_text_publication_path(@issue, text_language: "ca"), params: {title: "Nou", seen: draft.mark, block_order: ""}
+    assert_no_enqueued_emails do
+      patch gestio_newsletter_issue_text_publication_path(@issue, text_language: "ca"), params: {title: "Nou", seen: draft.mark, block_order: ""}
+    end
 
     assert_redirected_to gestio_newsletter_issue_text_path(@issue, "ca")
     follow_redirect!
     assert_select "[role=status]", "Aprovat. Encara no s'ha enviat a ningú."
     assert_empty Fake::PostmarkGateway.sent
+  end
+
+  test "an activity that cannot be in the mail any more stays chosen, with the reason" do
+    activities(:chestnuts).update_columns cancelled_at: 1.day.ago
+    get gestio_newsletter_issue_text_path(@issue, "ca")
+
+    assert_select "section[data-kind=activity_card] option[selected]", {count: 2, text: /Castanyada/}
+    assert_select "section[data-kind=activity_card] p", {count: 2, text: "Al correu no hi surt. L'activitat s'ha anul·lat."}
   end
 
   test "the first one keeps its people and its place, and another can be deleted" do

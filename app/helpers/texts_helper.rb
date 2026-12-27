@@ -1,6 +1,4 @@
 module TextsHelper
-  # What the editor says about a text. A kind of record that is not for the site has words of its own, with the
-  # same names under gestio.<records>.texts.
   def text_words(key, record: @record, **)
     t("gestio.#{record.model_name.plural}.texts.#{key}", default: :"gestio.texts.#{key}", **)
   end

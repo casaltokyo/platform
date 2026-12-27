@@ -13,13 +13,13 @@ class Block::ActivityCard < Block
   validates :sentences, length: {maximum: LONGEST}
   validate -> { errors.add :activity_id, refusal_in_words if refusal }, on: :publication, unless: :left_out?
 
-  def self.to_choose = Activity.where(hidden_at: nil, announced_at: ..Time.current).not_cancelled.upcoming
+  def self.to_choose = Activity.announced.not_cancelled.upcoming
 
   def checked? = true
 
-  def activity = (Activity.find_by(id: activity_id) if activity_id)
+  def activity = edition.activities[activity_id]
+  def activity_text = activity.live_edition(edition.language)
 
-  # Why it cannot be in the mail, or nil.
   def refusal
     activity = self.activity
     if activity.nil?
@@ -30,7 +30,7 @@ class Block::ActivityCard < Block
       :cancelled
     elsif activity.finished?
       :finished
-    elsif activity.live_edition(edition.language).nil?
+    elsif activity_text.nil?
       :no_text
     end
   end
@@ -39,6 +39,5 @@ class Block::ActivityCard < Block
 
   def nothing_to_show? = refusal.present?
 
-  # Without sentences of its own, those that its page begins with.
-  def sentences_to_show = sentences || activity.live_edition(edition.language).first_sentences(3)
+  def sentences_to_show = sentences || activity_text.first_sentences(3)
 end

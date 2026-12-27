@@ -1,14 +1,13 @@
 <%# locals: (edition:) -%>
 <div lang="<%= edition.language %>">
-  <%# The text of the first one says itself why the person gets it. %>
   <% if @issue.welcome? %>
     <%= render "newsletter_mailer/button", label: t(".choose"), address: preferences_url(secret: @secret), colour: "black" %>
     <%= render "newsletter_mailer/button", label: t(".leave_all"), address: newsletter_departure_url(secret: @secret), colour: "quiet" %>
   <% else %>
     <p style="margin:0 0 8px"><%= t ".why", subject: @issue.subject_name %></p>
     <p style="margin:0 0 16px">
-      <%= link_to t(".choose"), preferences_url(secret: @secret), class: "link", style: NewsletterHelper::TAG_STYLES["a"] %> ·
-      <%= link_to t(".leave"), newsletter_departure_url(secret: @secret, subject: @issue.subject), class: "link", style: NewsletterHelper::TAG_STYLES["a"] %>
+      <%= link_to t(".choose"), preferences_url(secret: @secret), **mail_link %> ·
+      <%= link_to t(".leave"), newsletter_departure_url(secret: @secret, subject: @issue.subject), **mail_link %>
     </p>
   <% end %>
 </div>

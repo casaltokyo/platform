@@ -21,7 +21,6 @@ class NewsletterIssueSystemTest < ApplicationSystemTestCase
       assert_text "No s'ha aprovat: hi falta alguna cosa."
       assert_text "«Escriu aquí les novetats, o esborra aquest bloc»"
 
-      # Those with what is still to write.
       all("section[data-kind=text]").last(2).each { it.click_on "Esborra" }
       click_on "Mira com queda"
     end

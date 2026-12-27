@@ -4,7 +4,7 @@ class Gestio::NewsletterIssuesController < Gestio::RecordsController
   def model = NewsletterIssue
   def in_order = NewsletterIssue.newest_first
   def fields = %i[subject]
-  def first_fields = params.expect(record: %i[subject])
+  def first_fields = params.expect(record: fields)
   def first_blocks = @record.first_blocks(@edition.language)
 
   def show_list(**)

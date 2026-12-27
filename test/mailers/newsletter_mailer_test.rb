@@ -57,6 +57,7 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     buttons = page(mail).css("td.quiet-button a, td.strong-button a").to_h { [it.text.strip, it["href"]] }
     assert_equal({"Tria què vols rebre" => "http://example.com/butlleti/temes?secret=abc", "No vull rebre res més" => "http://example.com/butlleti/baixa?secret=abc"}, buttons)
     assert_includes plain(mail), "http://example.com/butlleti/baixa?secret=abc\n"
+    [page(mail).text, plain(mail)].each { assert_no_match(/Reps aquest correu perquè/, it) }
   end
 
   test "one that has only a date says so, without hours" do
@@ -69,7 +70,8 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     draft [{kind: "text", body: "<h2>Un</h2><p>Dos</p><ul><li>Tres</li></ul><table><tbody><tr><td><p>Quatre</p></td></tr></tbody></table><script>x</script>"}, {kind: "text", body: "<p>Amagat</p>", hidden: true}], "ca"
     page = page(mail("ca"))
 
-    ["h2", "li", "ul", "td > p"].each { |tag| assert page.css(tag).any? { it["style"].present? }, tag }
+    %w[h2 li ul].each { |tag| assert page.css(tag).any? { it["style"].present? }, tag }
+    assert_equal "margin:0", page.css("td td > p").find { it.text == "Quatre" }["style"]
     assert_empty page.css("script")
     assert_no_match(/Amagat/, page.text)
     assert_no_match(/Amagat/, plain(mail("ca")))

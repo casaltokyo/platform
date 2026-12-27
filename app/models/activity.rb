@@ -64,7 +64,8 @@ class Activity < ApplicationRecord
   scope :upcoming, -> { where.not(ends_at: ..Time.current).order(:starts_at, :id) }
   scope :past, -> { where(ends_at: ..Time.current).order(starts_at: :desc, id: :desc) }
   scope :not_cancelled, -> { where(cancelled_at: nil) }
-  scope :shown_in, ->(language) { where(kind_name: Kind.names(&:page?), hidden_at: nil, announced_at: ..Time.current).with_live_edition(language) }
+  scope :announced, -> { where(hidden_at: nil, announced_at: ..Time.current) }
+  scope :shown_in, ->(language) { announced.where(kind_name: Kind.names(&:page?)).with_live_edition(language) }
   # who is :public or :board. The board sees the public ones too.
   scope :in_calendar, ->(who) { where(kind_name: Kind.names { it.calendar == :public || it.calendar == who }) }
   scope :for_calendar, -> { includes(:live_editions, :current_address, :venue) }

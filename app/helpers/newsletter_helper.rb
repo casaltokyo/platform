@@ -1,5 +1,5 @@
 # An issue of the newsletter as a mail. Gmail drops the style sheet of a mail in some accounts and Outlook
-# understands little of it, so each tag carries its own style. The sheet in the layout only adds the dark colours.
+# understands little of it, so each tag carries its own style.
 module NewsletterHelper
   FONT = "font-family:Helvetica,Arial,'Hiragino Sans','Yu Gothic',Meiryo,sans-serif"
   TAG_STYLES = {
@@ -18,11 +18,12 @@ module NewsletterHelper
     "ul" => "margin:0 0 16px;padding:0 0 0 24px"
   }
 
-  # An address of the site needs its host in a mail, and leads to the page in the language of the text.
   def mail_address_of(link)
     link = Address.link_in(I18n.locale, link)
     Address.of_site?(link) ? "#{root_url(locale: nil).chomp "/"}#{link}" : link
   end
+
+  def mail_link = {class: "link", style: TAG_STYLES["a"]}
 
   def mail_html(html)
     fragment = mail_fragment(html)
@@ -32,7 +33,6 @@ module NewsletterHelper
     fragment.to_html.html_safe
   end
 
-  # For the version without format, one paragraph on each line.
   def mail_plain(html)
     fragment = mail_fragment(html)
     fragment.css("a[href]").each { it.content = "#{it.text} (#{it["href"].delete_prefix "mailto:"})" unless it.text.squish == it["href"].delete_prefix("mailto:") }
@@ -43,28 +43,8 @@ module NewsletterHelper
     fragment.text.lines.map(&:squish).reject(&:empty?).join("\n")
   end
 
-  # The day, the hours and the place, in the order that readers know. One that is only announced has no hours yet.
-  def activity_in_one_line(activity)
-    from, to = activity.starts_at, activity.ends_at
-    several_days = from.to_date != to.to_date
-    day = l(from.to_date, format: :weekday)
-    day = t("public.activities.from_to", from: day, to: l(to.to_date, format: :weekday)) if several_days
-    hours = several_days ? l(from, format: :hour) : t("public.activities.from_to", from: l(from, format: :hour), to: l(to, format: :hour))
-
-    [day, (hours unless activity.save_the_date?), activity.venue&.name].compact.join(" | ")
-  end
-
-  # What a list of mails shows after the subject.
-  def mail_opening(editions)
-    editions.map { |edition| edition.shown_blocks.grep(Block::ActivityCard).map { it.activity.live_edition(edition.language).name }.join(" · ").presence || edition.first_sentences(1) }.compact.join(" / ")
-  end
-
-  def subject_in_words(subject) = Subscription.name_of(subject, locale: :ca)
-
-  # The one that is chosen stays in the list, also when it cannot be in the mail any more.
-  def activities_for_card(chosen)
-    @_activities_to_choose ||= Block::ActivityCard.to_choose.includes(:current_editions, :live_editions).to_a
-    [*@_activities_to_choose, chosen].compact.uniq.map { ["#{l it.starts_at.to_date, format: :short} · #{record_name it}", it.id] }
+  def mail_preheader(editions)
+    editions.map { |edition| edition.shown_blocks.grep(Block::ActivityCard).map { it.activity_text.name }.join(" · ").presence || edition.first_sentences(1) }.compact.join(" / ")
   end
 
   private

@@ -8,12 +8,10 @@ class NewsletterIssue < ApplicationRecord
   WELCOME = Rails.root.join("config/first_newsletter.yml")
 
   enum :subject, Subscription::SUBJECTS.index_by(&:itself), default: "general", validate: true, scopes: false, instance_methods: false
-  # The first one that leaves the platform: it says that the site is new and why the person gets it.
   enum :purpose, {welcome: "welcome"}
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
-  # As drafts, for the board to complete. Each deploy asks for it, and one that is here stays as it is.
   def self.write_welcome
     transaction do
       next if welcome.exists?
@@ -31,8 +29,6 @@ class NewsletterIssue < ApplicationRecord
 
   def subject_name(locale = I18n.locale) = Subscription.name_of(subject, locale:)
 
-  # What a new one begins with, in the order that readers know: the activities, those that only have a date,
-  # and what is not an activity. What is in square brackets has to be written or deleted.
   def first_blocks(language)
     announced, with_details = activities_to_tell(language).partition(&:save_the_date?)
     words = -> { I18n.t(it, scope: "newsletter.issue", locale: language) }

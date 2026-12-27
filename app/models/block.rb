@@ -5,7 +5,6 @@ class Block < ApplicationRecord
   include PubliclyShown
 
   KINDS = %w[text picture gallery video file button list columns band activity_card]
-  # The card of an activity is for the newsletter.
   OF_PAGES = KINDS - %w[activity_card]
   LEAVES = OF_PAGES - %w[columns band]
 
@@ -106,6 +105,7 @@ class Block < ApplicationRecord
   def photos = photo_ids.filter_map { edition.photos[it] }
   def ready_photos = photos.select(&:ready?)
 
+  def activity_id = nil
   def site_file_id = nil
   def site_file = edition.site_files[site_file_id]
 end

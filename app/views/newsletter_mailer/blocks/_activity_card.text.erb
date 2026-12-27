@@ -1,5 +1,5 @@
 <% activity = block.activity -%>
-<%= [activity_in_one_line(activity), activity.live_edition(I18n.locale).name].join(" | ") %>
+<%= [activity_in_one_line(activity), block.activity_text.name].join(" | ") %>
 <% if activity.save_the_date? -%>
 <%= t "newsletter_mailer.blocks.activity_card.save_the_date" %>
 <% end -%>

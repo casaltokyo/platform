@@ -18,7 +18,6 @@ class Edition < ApplicationRecord
   LANGUAGES = I18n.available_locales.map(&:to_s)
   LONGEST_TITLE = 200
   LONGEST_OPENING = 400
-  # A point inside a number or an address does not end one.
   SENTENCE = /.+?(?:[.!?…]+(?=\s|\z)|[。！？]+|\z)/
   GAP = /[\[［]([^\]］]+)[\]］]/
 
@@ -76,7 +75,7 @@ class Edition < ApplicationRecord
       gone.each(&:destroy!)
       written.each(&:save!)
       self.blocks.reset
-      @_photos = @_site_files = nil
+      @_activities = @_photos = @_site_files = nil
     end
   end
 
@@ -100,6 +99,7 @@ class Edition < ApplicationRecord
 
   # Of all the blocks at once, by identifier. A page is purged when one of them changes.
   def photos = @_photos ||= blocks.flat_map(&:photo_ids).uniq.then { it.any? ? Photo.listed.with_web_versions.chosen(it).index_by(&:id) : {} }
+  def activities = @_activities ||= Activity.includes(:current_address, :live_editions, :venue).where(id: blocks.filter_map(&:activity_id).uniq).index_by(&:id)
   def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
 
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
@@ -110,7 +110,6 @@ class Edition < ApplicationRecord
     shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
   end
 
-  # Those that a list of several texts shows of this one.
   def first_sentences(count)
     load_texts
     text = shown_blocks.grep(Block::Text).lazy.filter_map(&:first_paragraph).first
@@ -128,7 +127,6 @@ class Edition < ApplicationRecord
     [title, *blocks.reject(&:left_out?).map(&:words)].compact.join(" ").squish
   end
 
-  # What somebody still has to write, in texts that mark it like [this].
   def in_brackets = words_to_approve.scan(GAP).flatten.map(&:squish).uniq
 
   # Of all the blocks at once.
