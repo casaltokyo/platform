@@ -9,7 +9,10 @@ class Member < ApplicationRecord
 
   delegate :email_address, to: :identity, allow_nil: true
 
-  validates :name, presence: true
+  # Read again inside the transaction: whoever was removed a moment ago lets nobody in.
+  before_validation(on: :create) { self.class.current.find added_by_id if added_by_id }
+
+  validates :name, presence: true, length: {maximum: 100}
   validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: Identity::LONGEST_ADDRESS}
   validate(on: :create) { errors.add :email_address, :taken if self.class.address? email_address }
 

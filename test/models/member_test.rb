@@ -21,7 +21,15 @@ class MemberTest < ActiveSupport::TestCase
       assert_not member.save, email_address
       assert_equal [:email_address], member.errors.attribute_names
     end
-    assert_not Member.new(name: " ", email_address: "dolors@example.com").save
+    [" ", "a" * 101].each { |name| assert_not Member.new(name:, email_address: "dolors@example.com").save }
+  end
+
+  test "a member who was removed a moment ago adds nobody" do
+    bernat = members(:bernat)
+    Member.find(bernat.id).remove by: members(:anna)
+
+    assert_raises(ActiveRecord::RecordNotFound) { Member.create! name: "Dolors Prova", email_address: "dolors@example.com", added_by: bernat }
+    assert_not Member.address?("dolors@example.com")
   end
 
   test "the longest address of a member is one that the sign-in form accepts" do
