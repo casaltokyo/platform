@@ -35,6 +35,33 @@ module PlansHelper
     t "gestio.activities.manuals.pieces.#{kind}", name: [piece.name, detail].compact.join(" · ")
   end
 
+  # Who a member shares a file of Drive with, so that the platform can read it.
+  def google_account = ManualSource.google_account
+
+  def source_name(source) = source.name || t("gestio.manuals.sources.unnamed.#{source.file_kind}")
+
+  # A piece that the assistant proposes, under the title of its kind.
+  def drafted_in_words(piece)
+    detail = case piece
+    when ManualTask, MailText then days_before_in_words(piece.days_before)
+    when BudgetLine then (yens(piece.planned) if piece.planned)
+    when ShoppingItem then amount_to_buy(piece)
+    when Supplier then piece.supplies
+    end
+    [piece.name, detail].compact_blank.join(" · ")
+  end
+
+  def details_in_words(piece)
+    lines = case piece
+    when ManualTask then [piece.role, piece.details]
+    when ShoppingItem then [(t("gestio.manuals.sources.for_people", count: piece.people) if piece.people), piece.note]
+    when Supplier then [piece.phone, piece.email_address, piece.link, piece.note]
+    when MailText then piece.bodies.values
+    else [piece.note]
+    end
+    lines.compact_blank.join("\n")
+  end
+
   private
 
   def side_of(days) = %w[zero positive negative][days <=> 0]

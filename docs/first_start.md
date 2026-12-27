@@ -174,6 +174,15 @@ bin/rails calendars:try
 
 After the deploy, switch on "Calendaris de Google" in the workspace. Within a minute or two every activity from 2026 on is there, and "Calendaris de Google" under "Activitats" says so. On `/calendari`, see that the button of Google opens the public calendar.
 
+### Files of Drive for the manuals
+
+The board can begin a manual from a spreadsheet or a document of Google. It needs `google_service_account`, the same as the calendars, and `openrouter_api_key`.
+
+1. In the project of the service account, enable the Google Sheets API and the Google Docs API.
+2. Share each file with the address of the service account, only to read it. The page of the manual shows that address.
+
+To try it, open a manual in the workspace and give it the link of a file with invented data.
+
 ## Later: the key for Cloudflare's settings
 
 There are two keys, so that a hole in the site cannot change the zone:

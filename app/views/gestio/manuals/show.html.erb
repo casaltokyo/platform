@@ -31,6 +31,7 @@
 </section>
 
 <%= render "gestio/recaps/lessons", series: @manual.series %>
+<%= render "gestio/manuals/sources/start", manual: @manual if ManualSource.ready? %>
 
 <section id="manual_tasks" class="mb-10">
   <h2 class="mb-3 text-xl font-bold"><%= t "gestio.manual_tasks.title" %></h2>

@@ -11,6 +11,15 @@ namespace :gestio do
     resources :activities, path: "activitats", only: :create, module: :manuals
     resources :mail_texts, path: "correus", **changes
     resources :manual_tasks, path: "tasques", **changes
+    resources :sources, path: "fitxers", only: %i[create destroy show], module: :manuals do
+      scope module: :sources do
+        resource :acceptance, path: "acceptacio", only: :create
+        resource :attempt, path: "intent", only: :create
+        resource :question, path: "peticio", only: :create
+        resource :selection, path: "pestanyes", only: :create
+        resource :stage, path: "estat", only: :show
+      end
+    end
   end
 
   resources :activities, path: "activitats", only: [], concerns: :planned do

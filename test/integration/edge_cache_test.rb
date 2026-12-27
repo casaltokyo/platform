@@ -55,6 +55,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "gestio_manual" => {id: MANUAL},
+    "gestio_manual_source" => {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
+    "gestio_manual_source_stage" => {manual_id: MANUAL, source_id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
     **{budget_line: :hall, mail_text: :reminder, manual_task: :cook, shopping_item: :pasta, supplier: :kitchen}.to_h { |kind, name| ["edit_gestio_manual_#{kind}", {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(name, :string)}] },
     "edit_gestio_task" => {id: ActiveRecord::FixtureSet.identify(:buy_chestnuts, :string)},
     "edit_gestio_menu_entry" => {id: ActiveRecord::FixtureSet.identify(:inici, :string)}

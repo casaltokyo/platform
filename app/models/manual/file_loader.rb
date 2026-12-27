@@ -16,13 +16,11 @@
 #
 # It adds what the manual has not. What is there already, which the board may have corrected, stays as it is.
 class Manual::FileLoader
-  LISTS = {"tasks" => :manual_tasks, "budget" => :budget_lines, "shopping" => :shopping_items, "suppliers" => :suppliers, "mails" => :mail_texts}
-
   attr_reader :manual
 
   def initialize(path)
     @content = YAML.safe_load_file(path)
-    unknown = @content.keys - ["series", "notes", *LISTS.keys]
+    unknown = @content.keys - ["series", "notes", *Manual::Contents::LISTS.keys]
     raise ArgumentError, "Unknown lists: #{unknown.join ", "}" if unknown.any?
   end
 
@@ -31,18 +29,7 @@ class Manual::FileLoader
     Manual.transaction do
       @manual = Manual.create_or_find_by!(series: Series.find_or_create_by!(name: @content.fetch("series")))
       @manual.update! notes: @content["notes"] unless @manual.notes
-      LISTS.to_h { |name, list| [name, add(@content.fetch(name, []), @manual.public_send(list))] }
+      Manual::Contents.new(@manual, @content).add_all
     end
-  end
-
-  private
-
-  def add(rows, list)
-    rows.count { |row| list.none? { same?(it, list.klass.new(row)) } && list.create!(row) }
-  end
-
-  # Two tasks can have one name and different days.
-  def same?(one, other)
-    Contact.fold(one.name) == Contact.fold(other.name) && (!one.is_a?(ManualTask) || one.days_before == other.days_before)
   end
 end
