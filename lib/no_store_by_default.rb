@@ -20,6 +20,9 @@ class NoStoreByDefault
   def two_addresses?(env) = env["PATH_INFO"].match?(/%2f/i)
 
   def storable?(status, headers)
+    # It confirms a copy, whose header was decided when it was sent.
+    return true if status == 304 && !headers.key?("cache-control")
+
     STORABLE.include?(status) && headers["cache-control"].to_s.split(/,\s*/).include?("public") && !headers.key?("set-cookie")
   end
 end

@@ -21,7 +21,8 @@ class StoringTest < ActionDispatch::IntegrationTest
     public_header = {"cache-control" => "public, max-age=60"}
 
     assert_equal "public, max-age=60", header_after(200, public_header)
-    [[200, {}], [200, {"cache-control" => "max-age=60, private"}], [200, {**public_header, "set-cookie" => "a=1"}], [301, public_header], [500, public_header]].each do |status, headers|
+    assert_nil header_after(304, {})
+    [[304, {"cache-control" => "private"}], [200, {}], [200, {"cache-control" => "max-age=60, private"}], [200, {**public_header, "set-cookie" => "a=1"}], [301, public_header], [500, public_header]].each do |status, headers|
       assert_equal "no-store", header_after(status, headers), [status, headers].inspect
     end
   end
