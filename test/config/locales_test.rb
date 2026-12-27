@@ -18,6 +18,19 @@ class LocalesTest < ActiveSupport::TestCase
     pages.each { |page| %w[ca ja].each { assert_includes page.read, "lang=\"#{it}\"", page.to_s } }
   end
 
+  test "an error page links to every main page, in both languages" do
+    paths = SiteMenu::MAIN.map { it.path || it.entries.first.path }
+    links = paths + paths.map { "/ja#{it}".chomp("/") }
+
+    Rails.root.glob("public/*.html").each do |page|
+      assert_equal links.sort, page.read.scan(/<li><a href="([^"]+)"/).flatten.sort, page.to_s
+    end
+  end
+
+  test "an error page asks nobody for its look" do
+    Rails.root.glob("public/*.html").each { assert_no_match(/<(?:link|script|img)|url\(|@import/, it.read, it.to_s) }
+  end
+
   private
 
   # The board's workspace is in Catalan only.
