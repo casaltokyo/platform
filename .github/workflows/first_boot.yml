@@ -96,7 +96,7 @@ jobs:
 
           # The same question as in bin/docker-entrypoint.
           tables=$(ssh server docker run --rm --volume casal_storage:/rails/storage "$image" \
-            "bash -c 'sqlite3 -readonly $database \"select count(*) from sqlite_schema\" || echo 0'")
+            "bash -c '[ ! -e $database ] && echo 0 || sqlite3 -readonly $database \"select count(*) from sqlite_schema\"'")
           if [ "$tables" != "0" ]; then
             echo "The database exists."
             exit 0
@@ -118,7 +118,7 @@ jobs:
               --volume casal_storage:/rails/storage "$image" ./bin/rails db:prepare
 
       - name: Start the copies
-        run: bundle exec kamal accessory boot litestream
+        run: bundle exec kamal accessory reboot litestream
 
       - name: Start the application
         run: bundle exec kamal deploy --skip-push

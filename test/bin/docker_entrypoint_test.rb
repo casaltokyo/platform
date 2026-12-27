@@ -40,8 +40,22 @@ class DockerEntrypointTest < ActiveSupport::TestCase
     assert_includes output, REFUSAL
   end
 
+  test "a database that cannot be read stops the server, and is not called missing" do
+    @database.write "not a database, and long enough for SQLite to look at its header" * 20
+    output, status = start(*SERVER)
+
+    assert_not_predicate status, :success?
+    assert_includes output, "file is not a database"
+    assert_not_includes output, REFUSAL
+    assert_not_includes output, "db:prepare"
+  end
+
+  test "the image starts the server with the command the script looks for" do
+    assert_includes Rails.root.join("Dockerfile").read, "CMD #{SERVER}\n"
+  end
+
   test "with a database it migrates and starts" do
-    SQLite3::Database.new(@database.to_s) { it.execute "create table activities (id text)" }
+    SQLite3::Database.new(@database.to_s) { it.execute_batch "pragma journal_mode = wal; create table activities (id text)" }
     output, status = start(*SERVER)
 
     assert_predicate status, :success?
