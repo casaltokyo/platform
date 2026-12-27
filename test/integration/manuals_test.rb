@@ -7,6 +7,7 @@ class ManualsTest < ActionDispatch::IntegrationTest
   include SamplePlans
 
   setup do
+    travel_to Time.zone.local(2027, 1, 10, 12)
     sign_in @anna = members(:anna)
     @manual = manuals(:winter_dinner)
   end
@@ -174,11 +175,25 @@ class ManualsTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 1
     assert_select "tbody tr", /500.*de més/m
     assert_select "#unplaced", 0
+    activity.budget_lines.create! name: "Zero encara"
+    approved budget_line: "Una altra"
     get edit_gestio_expense_path(expense)
-    assert_select "#budget-lines option", "Menjar"
+    assert_equal ["Menjar", "Zero encara", "Una altra"], css_select("#budget-lines option").pluck("value")
 
     patch gestio_expense_budget_line_path(expense), params: {seen: "0", budget_line: "Menjar"}
     assert_response :conflict
+  end
+
+  test "a line of the budget of an activity is changed and deleted from its budget" do
+    activity = activities(:chestnuts)
+    line = budget_lines(:chestnuts)
+    get edit_gestio_activity_budget_line_path(activity, line)
+    patch gestio_activity_budget_line_path(activity, line), params: {settings_read:, budget_line: {name: "Castanyes", price: "950", quantity: "5"}}
+    assert_redirected_to gestio_activity_budget_path(activity)
+    assert_equal 950, line.reload.price
+    delete gestio_activity_budget_line_path(activity, line)
+    assert_redirected_to gestio_activity_budget_path(activity)
+    assert_empty activity.budget_lines.reload
   end
 
   test "a manual that is deleted leaves the tasks of its activities" do

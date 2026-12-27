@@ -17,9 +17,8 @@ class BudgetLine < ApplicationRecord
 
   private
 
-  # With the version, so that a form that is open does not bring the old name back.
   def rename_in_expenses
     ids = owner.expenses.where.not(budget_line: nil).select { self.class.key_of(it.budget_line) == self.class.key_of(name_before_last_save) }.map(&:id)
-    Expense.where(id: ids).update_all ["budget_line = ?, version = version + 1", name]
+    Expense.rename_budget_line ids, to: name
   end
 end

@@ -7,7 +7,7 @@ module Activity::Plan
   include HasTasks
 
   included do
-    after_create -> { take lacking(manual) }, if: -> { manual && starts_at&.future? }
+    after_create -> { take lacking(manual) }, if: :takes_manual?
     after_update -> { tasks.undone.where(kind: nil).find_each(&:follow_activity) }, if: :saved_change_to_starts_at?
   end
 
@@ -20,7 +20,7 @@ module Activity::Plan
   def has?(piece)
     case piece
     when ManualTask then tasks.any? { it.manual_task_id == piece.id || piece.same_work?(it) }
-    when Task then !!manual && (piece.manual_task_id.present? || manual.has?(piece))
+    when Task then takes_manual? && (piece.manual_task_id.present? || manual.has?(piece))
     else super
     end
   end
@@ -33,4 +33,8 @@ module Activity::Plan
     coming = Attendee.taking_places_in(self).count if takes_sign_ups? && (finished? || sign_up_state == :closed)
     coming&.nonzero? || places
   end
+
+  private
+
+  def takes_manual? = !!manual && !!starts_at&.future?
 end

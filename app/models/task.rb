@@ -14,10 +14,12 @@ class Task < ApplicationRecord
   belongs_to :done_by, class_name: "Member", optional: true
 
   validates :due_on, presence: true
+  # A year that is typed wrong.
+  validate -> { errors.add :due_on, :invalid }, if: -> { days_before && days_before.abs > CountedDays::MOST }
 
   before_validation -> { self.test_data = subject.test_data }, on: :create, if: -> { subject&.has_attribute?(:test_data) }
   # The day moves with that of the activity from then on.
-  before_validation -> { self.days_before = (subject.starts_at.to_date - due_on).to_i }, if: -> { due_on && !asked_by_application? && activity&.dated? }
+  before_validation -> { self.days_before = (subject.starts_at.to_date - due_on).to_i }, if: -> { due_on_changed? && due_on && !asked_by_application? && activity&.dated? }
   before_save -> { self.told_at = nil }, if: :due_on_changed?
 
   scope :undone, -> { where(done_at: nil) }
@@ -49,13 +51,16 @@ class Task < ApplicationRecord
     end
   end
 
-  # False when it cannot go back.
+  # False when it cannot go back, also because it was asked for again since.
   def take_back
     with_lock do
       next true unless done?
+      next false if asked_by_application? && subject.tasks.undone.exists?(kind:)
       next false if subject && !subject.task_taken_back(self)
 
       update! done_at: nil, done_by: nil
+      follow_activity if days_before
+      true
     end
   end
 

@@ -68,6 +68,17 @@ class ManualTest < ActiveSupport::TestCase
     assert_equal({"Lloguer de la sala" => 20_000, "Menjar" => 60_000, "Flors" => 500}, copy.budget_lines.to_h { [it.name, it.planned] })
   end
 
+  test "a copy on a day that has passed takes no manual, and keeps the tasks of the original" do
+    original = dinner_on("2027-01-20T18:00")
+    copy = original.reload.duplicate(by: @anna, starts_at: "2026-12-12T18:00")
+    assert_equal ["Donar les gràcies", "Fer el brou", "Reservar la sala"], copy.tasks.map(&:name).sort
+  end
+
+  test "the last activity of a series is the latest one that was not cancelled" do
+    [["2025-12-12T18:00", false], ["2026-12-12T18:00", false], ["2027-12-12T18:00", true]].each { |day, cancelled| dinner_on(day).then { it.cancel(by: @anna) if cancelled } }
+    assert_equal Date.new(2026, 12, 12), series(:winter_dinner).last_activity.starts_at.to_date
+  end
+
   test "a task that has the same name and day in the manual is not doubled in a copy" do
     last = dinner_on("2026-12-12T18:00")
     last.tasks.create! name: "fer el BROU", due_on: "2026-12-11"

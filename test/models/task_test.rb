@@ -78,6 +78,20 @@ class TaskTest < ActiveSupport::TestCase
     assert_equal Date.new(2126, 10, 29), @task.reload.due_on
   end
 
+  test "one that was done stays where it was when the activity moves, and goes to its new day when it is taken back" do
+    @task.finish by: @anna
+    @activity.reload.update! starts_at: "2126-11-08T16:00", ends_at: "2126-11-08T22:00"
+    @task.reload.update! details: "Cinc quilos"
+    assert_equal [Date.new(2126, 10, 30), 2], @task.values_at(:due_on, :days_before)
+    assert @task.take_back
+    assert_equal [Date.new(2126, 11, 6), 2], @task.reload.values_at(:due_on, :days_before)
+  end
+
+  test "a day that is years away from the activity is refused" do
+    assert_not @task.update(due_on: "2116-10-30")
+    assert @task.errors.of_kind?(:due_on, :invalid)
+  end
+
   test "what the application asked for keeps its day, and belongs to that activity alone" do
     asked = ask
     @activity.reload.update! starts_at: "2126-11-08T16:00", ends_at: "2126-11-08T22:00"

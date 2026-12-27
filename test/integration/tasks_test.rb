@@ -104,6 +104,16 @@ class TasksTest < ActionDispatch::IntegrationTest
     assert Task.exists?(task.id)
   end
 
+  test "what was asked for again since cannot be brought back" do
+    task = Task.ask("Treu la foto", kind: "photo", about: @activity)
+    task.finish by: @anna
+    Task.ask("Treu la foto", kind: "photo", about: @activity)
+    delete gestio_task_completion_path(task)
+    follow_redirect!
+    assert_select "[role=alert]", /no es pot desfer/
+    assert_predicate task.reload, :done?
+  end
+
   test "the log does not have what somebody wrote in a task, a manual or a piece of them" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     %w[budget_line mail_text manual manual_task shopping_item supplier task].each do |form|
