@@ -9,6 +9,9 @@ class Block < ApplicationRecord
 
   belongs_to :edition, inverse_of: :blocks
 
+  # The fields that hold words, which a translation changes. All the others stay as they are.
+  class_attribute :worded, default: []
+
   # The editor gives it one before the block is saved.
   validates :id, format: /\A\h{8}(-\h{4}){3}-\h{12}\z/, allow_nil: true
 
@@ -69,6 +72,11 @@ class Block < ApplicationRecord
 
   # What two texts are compared by.
   def content = [kind, hidden, column, self.class.field_names.excluding(:body).to_h { [it, public_send(it)] }.compact_blank, body.body&.to_html.presence]
+
+  def texts = worded.index_with { public_send it }.compact_blank
+
+  # As Edition#write takes it, without what is inside. words are the new ones, by the names of texts.
+  def with_words(words) = {kind:, hidden:, **self.class.field_names.index_with { public_send it }, **words}
 
   # The blocks inside. The columns are counted from 0, and a band has one.
   def inside(column = 0) = edition.blocks_in(id, column)

@@ -3,6 +3,8 @@ class Block::Band < Block
   FIELDS = %i[title colour photo_id]
   COLOURS = %w[white grey yellow burgundy navy dark]
 
+  self.worded = %i[title]
+
   setting :title, :photo_id
   one_of :colour, COLOURS
 

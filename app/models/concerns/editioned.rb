@@ -8,6 +8,7 @@ module Editioned
     has_many :live_editions, -> { live }, as: :owner, class_name: "Edition", inverse_of: :owner
     # Those that were given to somebody to look at its draft, and others about it.
     has_many :personal_links, as: :subject, dependent: :destroy
+    has_many :translation_requests, as: :owner, dependent: :destroy, inverse_of: :owner
     has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
 
     scope :with_live_edition, ->(language = Edition::LANGUAGES) { where(id: Edition.live.where(owner_type: polymorphic_name, language:).select(:owner_id)) }
@@ -24,9 +25,9 @@ module Editioned
 
   def newest_editions = Edition::LANGUAGES.filter_map { newest_edition it }
 
-  # What a first text in this language is translated from. One that is itself a translation of this
+  # What the text in this language is translated from. One that is itself a translation of this
   # language does not count, or each would be behind the other for ever.
-  def source_in_other_language(language) = newest_editions.find { it.source&.language != language.to_s }
+  def source_in_other_language(language) = newest_editions.find { ![it.language, it.source&.language].include?(language.to_s) }
 
   # Those that still open the draft, for every member: whoever made one can have left.
   def preview_links = personal_links.usable.where(task: "preview").order(:expires_at)
@@ -44,9 +45,7 @@ module Editioned
   # translated_from is the reading of the text that a first text in this language was made from.
   def save_draft(language, seen:, by:, attempt: nil, translated_from: nil, **content)
     transaction do
-      current_editions.reset
-      newest = newest_edition(language)
-      raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+      newest = newest_as_seen(language, seen:, attempt:)
 
       next newest if newest&.live? && newest.says?(**content)
 
@@ -54,6 +53,27 @@ module Editioned
       draft.write(by:, save_attempt: attempt, **content)
       current_editions.reset
       draft
+    end
+  end
+
+  # A draft with the whole translation of a text, and up to date with it. When it says what is live already
+  # there is no draft, and somebody still has to confirm that the live one is up to date.
+  def save_translation(language, from:, seen:, by:, **content)
+    transaction do
+      save_draft(language, seen:, by:, **content).tap { it.update! source: from, source_version: from.version if it.draft? }
+    end
+  end
+
+  # Asks the assistant, which writes a draft. seen is as for save_draft. False when there is nothing to translate.
+  def ask_for_translation(language, seen:, by:)
+    # HasProposals looks at the request, which is not the record that the words are of.
+    raise ArgumentError, "A #{self.class.name} never goes to the assistant" if Assistant.off_limits? self.class
+
+    transaction do
+      newest = newest_as_seen(language, seen:)
+      next false if source_in_other_language(language)&.texts.blank?
+
+      translation_requests.create_with(asked_by: by).find_or_create_by!(language:).ask(seen: newest&.mark, by:)
     end
   end
 
@@ -111,6 +131,14 @@ module Editioned
   end
 
   private
+
+  def newest_as_seen(language, seen:, attempt: nil)
+    current_editions.reset
+    newest = newest_edition(language)
+    raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+
+    newest
+  end
 
   def attributes_to_duplicate = {test_data:}
 

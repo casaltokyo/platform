@@ -15,6 +15,7 @@ class Edition < ApplicationRecord
   end
 
   LANGUAGES = I18n.available_locales.map(&:to_s)
+  LONGEST_TITLE = 200
 
   belongs_to :owner, polymorphic: true
   # The one that this was translated from, and the version of it that was read.
@@ -31,7 +32,7 @@ class Edition < ApplicationRecord
   normalizes :title, with: -> { it.lines.map(&:squish).reject(&:empty?).join("\n").presence }
 
   validates :language, inclusion: LANGUAGES
-  validates :title, length: {maximum: 200}
+  validates :title, length: {maximum: LONGEST_TITLE}
   # A draft may be half written.
   validates :title, presence: true, on: :publication
 
@@ -77,6 +78,15 @@ class Edition < ApplicationRecord
     other = Edition.new(language:, title:)
     other.title == self.title && outline(other.arrange(blocks)) == outline(self.blocks)
   end
+
+  # The words that a translation changes, each by a name that says where it is.
+  def texts
+    load_texts
+    {"title" => title, **blocks.flat_map { |block| block.texts.map { |field, text| [text_name(block, field), text] } }.to_h}.compact_blank
+  end
+
+  # What write takes to have this same text with other words. They come by the names that texts gives.
+  def contents_with(words) = {title: words["title"], blocks: blocks_with(words)}
 
   # Those of the page itself, or of one column of another block.
   def blocks_in(parent_id = nil, column = nil) = blocks.select { it.parent_id == parent_id && it.column == column }
@@ -168,6 +178,15 @@ class Edition < ApplicationRecord
   end
 
   private
+
+  def text_name(block, field) = [block.kind, block.position, field].join("_")
+
+  def blocks_with(words, parent_id = nil, column = nil)
+    blocks_in(parent_id, column).map do |block|
+      own = block.texts.to_h { |field, _| [field, words.fetch(text_name(block, field))] }
+      {**block.with_words(own), columns: Array.new(block.class.places) { blocks_with words, block.id, it }}
+    end
+  end
 
   def place(contents, parent: nil, column: nil)
     contents.flat_map do |fields|

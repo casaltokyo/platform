@@ -31,6 +31,10 @@ module HasProposals
     end
   end
 
+  # Called once with each proposal that has its answer, for a record that does something with it by itself.
+  def proposal_answered(proposal)
+  end
+
   def task_for(purpose)
     raise ArgumentError, "A #{self.class.name} never goes to the assistant" if Assistant.off_limits? self.class
 

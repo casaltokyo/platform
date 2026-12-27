@@ -5,6 +5,8 @@ class Block::Video < Block
   YOUTUBE = %r{\Ahttps?://(?:(?:www\.|m\.)?youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})(?![\w-])}
   VIMEO = %r{\Ahttps?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d+)(?:/(\h+)|\?(?:[^#]*&)?h=(\h+))?}
 
+  self.worded = %i[caption]
+
   setting :site_file_id, :caption
   link_setting
 

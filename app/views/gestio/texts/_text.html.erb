@@ -10,10 +10,12 @@
   <%= hidden_field_tag :opened, SecureRandom.uuid, id: nil, autocomplete: "off" %>
   <%= render "gestio/texts/beside", language: %>
   <%= render "gestio/texts/note", language: %>
+  <div id="translation-<%= language %>" aria-live="polite"><%= render "gestio/texts/translation", language: %></div>
+  <div id="translate-<%= language %>"><%= render "gestio/texts/translate", language: %></div>
 
   <div class="mb-6">
     <%= form.label :title, t("gestio.texts.show.title"), for: "title-#{language}", class: "mb-1 block font-bold" %>
-    <% field = { value: edition.title, id: "title-#{language}", maxlength: 200, lang: language, class: "field text-xl font-bold", aria: { describedby: "title-errors-#{language}" } } %>
+    <% field = { value: edition.title, id: "title-#{language}", maxlength: Edition::LONGEST_TITLE, lang: language, class: "field text-xl font-bold", aria: { describedby: "title-errors-#{language}" } } %>
     <% if @record.home? %>
       <%= form.text_area :title, rows: 2, **field %>
     <% else %>

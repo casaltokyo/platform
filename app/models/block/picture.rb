@@ -1,6 +1,8 @@
 class Block::Picture < Block
   FIELDS = %i[photo_id caption link]
 
+  self.worded = %i[caption]
+
   setting :photo_id, :caption
   link_setting
 

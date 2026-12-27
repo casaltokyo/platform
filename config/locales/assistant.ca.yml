@@ -63,7 +63,9 @@ ca:
       ai_no_credit: No queda prou crèdit a OpenRouter, el servei de l'assistent. Cal afegir-n'hi.
       ai_no_file: El fitxer que l'assistent havia de llegir ja no hi és.
       ai_no_service: Ara mateix cap empresa ofereix el model de l'assistent amb les condicions de privacitat que demanem. No s'ha enviat a cap altre lloc.
+      ai_no_text: El text que l'assistent havia de traduir ja no hi és.
       ai_other_file: L'assistent només pot llegir fotos i PDF.
+      ai_other_links: L'assistent ha canviat algun enllaç o alguna adreça del text, i la traducció no s'ha guardat.
       ai_refused: "OpenRouter, el servei de l'assistent, ha rebutjat la petició (%{code})."
       ai_timeout: L'assistent no ha respost a temps.
       ai_unavailable: "L'assistent no estava disponible (%{code})."

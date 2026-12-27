@@ -47,7 +47,8 @@ class Assistant::Task
     answer = OpenRouterGateway.current(part:).ask(kind:, name: self.class.purpose, instructions:, fields: whole_question, documents:, structure:, longest_answer:) do |usage|
       AssistantCall.count_in(self, usage).then { |call| yield call if block_given? }
     end
-    raise ApplicationGateway::Refused.because(:ai_wrong_structure) unless complete?(answer.content)
+    wrong = wrong_with(answer.content)
+    raise ApplicationGateway::Refused.because(wrong) if wrong
 
     answer
   end
@@ -60,8 +61,8 @@ class Assistant::Task
   # Once, so that what is kept is what was sent: somebody can change the glossary in between.
   def whole_question = @_whole_question ||= question
 
-  # For what the structure cannot say.
-  def complete?(answer) = true
+  # For what the structure cannot say: the name of the sentence that says it, in gestio.refusals.
+  def wrong_with(answer) = nil
 
   def checksums = @files.transform_values { it.checksum if it.attached? }
 

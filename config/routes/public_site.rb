@@ -23,6 +23,7 @@ namespace :gestio do
     resources :texts, path: "textos", only: %i[show update destroy], param: :language, language: Regexp.union(Edition::LANGUAGES) do
       scope module: :texts do
         resource :publication, path: "publicacio", only: %i[update destroy]
+        resource :translation, path: "traduccio", only: %i[show create update destroy]
         resource :source_check, path: "revisio", only: :update
         resources :blocks, path: "blocs", path_names: {new: "nou/:kind"}, only: :new, constraints: {kind: Regexp.union(Block::KINDS)}
         resources :editions, path: "versions", only: %i[index show] do

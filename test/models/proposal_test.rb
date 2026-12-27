@@ -169,7 +169,7 @@ class ProposalTest < ActiveSupport::TestCase
     prepare "translation", ->(fields) { depths[:call] << connection.open_transactions and {texts: fields["texts"]} }
     proposal = new_receipt.propose(:translation)
     watch = lambda do |*, payload|
-      depths[:read] << connection.open_transactions if payload[:sql].match?(/SELECT.*sample_receipts/)
+      depths[:read] << connection.open_transactions if depths[:call].empty? && payload[:sql].match?(/SELECT.*sample_receipts/)
       depths[:kept] << connection.open_transactions if payload[:sql].match?(/UPDATE.*"version"/)
     end
     ActiveSupport::Notifications.subscribed(watch, "sql.active_record") { proposal.carry_out }
