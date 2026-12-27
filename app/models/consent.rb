@@ -35,10 +35,9 @@ class Consent < ApplicationRecord
     # For a sentence that stands beside a button, without a box.
     def question(purpose, language: I18n.locale) = question_of(LegalText.of(purpose), language)
 
-    # Whether a form can ask it. Until then the form does not appear.
     def published?(purpose, language: I18n.locale)
       sentence = LegalText.of(purpose)
-      [sentence, (LegalText.of("privacy") if sentence.about_privacy?)].compact.all? { it.edition_for language }
+      [sentence, policy_of(sentence)].compact.all? { it.edition_for language }
     end
 
     # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
@@ -60,9 +59,11 @@ class Consent < ApplicationRecord
     private
 
     def question_of(sentence, language)
-      policy = LegalText.of "privacy" if sentence.about_privacy?
+      policy = policy_of(sentence)
       Question.new(sentence:, edition: edition_of(sentence, language), policy: policy && edition_of(policy, language))
     end
+
+    def policy_of(sentence) = (LegalText.of("privacy") if sentence.about_privacy?)
 
     def edition_of(text, language)
       text.edition_for(language) or raise NotPublished, "#{text.purpose} is not published"

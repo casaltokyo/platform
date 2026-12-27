@@ -1,4 +1,4 @@
-# The forms send STAND_IN here, because they load nothing of Cloudflare without its keys.
+# Outside the server the forms load nothing of Cloudflare, and send STAND_IN.
 class Fake::TurnstileGateway < TurnstileGateway
   include Fake::Recorder
 

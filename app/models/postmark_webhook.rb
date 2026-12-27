@@ -7,7 +7,7 @@ module PostmarkWebhook
   def self.process(event)
     reason = REASONS[event.data["Type"]] or return
 
-    address = Identity.normalize_value_for(:email_address, event.data.fetch("Email"))
+    address = event.data.fetch("Email")
     SubscriptionRequest.where(email_address: address).delete_all
     Identity.find_by(email_address: address)&.contact&.leave_newsletter because: reason
   end

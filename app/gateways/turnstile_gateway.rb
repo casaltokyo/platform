@@ -17,7 +17,6 @@ class TurnstileGateway < ApplicationGateway
 
   private
 
-  # An answer is good once.
   def check(answer, address)
     request = Net::HTTP::Post.new(ADDRESS)
     request.set_form_data secret: ServiceKeys[:turnstile_secret_key], response: answer, remoteip: address

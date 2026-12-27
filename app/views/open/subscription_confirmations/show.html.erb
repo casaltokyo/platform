@@ -1,8 +1,8 @@
 <div class="mx-auto max-w-md">
-  <% if @request %>
+  <% if @subscription_request %>
     <%= render "open/shared/heading", title: t(".title") %>
     <%= form_with url: subscription_confirmation_path, class: "space-y-6" do |form| %>
-      <p class="wrap-anywhere"><%= t ".intro", email: @request.email_address %></p>
+      <p class="wrap-anywhere"><%= t ".intro", email: @subscription_request.email_address %></p>
       <%= form.hidden_field :secret, value: params[:secret] %>
       <%= form.submit t(".submit"), class: "button w-full" %>
     <% end %>

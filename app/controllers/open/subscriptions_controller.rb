@@ -10,10 +10,9 @@ class Open::SubscriptionsController < Open::BaseController
   rate_limit to: 5, within: 1.hour, only: :create, name: "asking for one", by: -> { Digest::SHA256.hexdigest(asked.email_address.to_s) }, with: :too_many_tries
 
   def new
-    @request = SubscriptionRequest.new
+    @subscription_request = SubscriptionRequest.new
   end
 
-  # The answer says nothing about the address.
   def create
     question = Consent.question(:newsletter)
     return try_again(t(".text_changed")) unless params[:read] == question.read
@@ -27,13 +26,7 @@ class Open::SubscriptionsController < Open::BaseController
 
   private
 
-  def asked = @request ||= SubscriptionRequest.new(params.expect(subscription_request: [:email_address]).merge(language: I18n.locale))
-
-  def try_again(reason = nil)
-    asked
-    flash.now[:alert] = reason
-    render :new, status: :unprocessable_content
-  end
+  def asked = @subscription_request ||= SubscriptionRequest.new(params.expect(subscription_request: [:email_address]).merge(language: I18n.locale))
 
   def too_many_tries = redirect_to(new_subscription_path, status: :see_other, alert: t("open.too_many_tries"))
 end

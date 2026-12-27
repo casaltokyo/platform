@@ -159,7 +159,7 @@ The private list of names is a file outside the repository, one name per line. I
 - Every mail of the newsletter carries `preferences_url(secret: contact.identity.newsletter_secret)`. This link has no end, and works while the part is off.
 - `contact.leave_newsletter(because:)` stops all the subjects or those in `subjects:`. `PostmarkWebhook` calls it for a complaint and for an address that does not exist.
 
-**Forms that anybody can send.** The controller includes `SpamGuarded`, says `guarded_against_spam only: :create` and defines `try_again(reason)`, and the view uses `guarded_form_with`. The form must come from a page of ours and pass Turnstile, and one place can send 20 in a minute.
+**Forms that anybody can send.** The controller includes `SpamGuarded`, says `guarded_against_spam only: :create` and defines `asked`, the record with what was typed, and the view uses `guarded_form_with`. The form must come from a page of ours and pass Turnstile, and one place can send 20 in a minute.
 - A form in a stored page has no token, so its controller also skips the check of the token. It must then not depend on who is signed in.
 - A test sends it with `post_guarded` of `test/support/guarded_forms.rb`. Outside the server nothing of Cloudflare is loaded.
 

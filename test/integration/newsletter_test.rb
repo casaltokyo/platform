@@ -92,7 +92,7 @@ class NewsletterTest < ActionDispatch::IntegrationTest
       Fake::PostmarkGateway.sent.last[:mail].subject
     end
 
-    assert_equal 1, mails.uniq.size
+    assert_equal [2, 1], [Fake::PostmarkGateway.sent.size, mails.uniq.size]
   end
 
   test "twenty in a minute from one place are the most, whatever they say" do
@@ -133,6 +133,7 @@ class NewsletterTest < ActionDispatch::IntegrationTest
 
     Fake::TurnstileGateway.fail_with ApplicationGateway::Refused.new("invalid-input-secret")
     2.times { assert_nothing_asked { subscribe "nova@example.com" } }
+    assert_nothing_asked { subscribe "nova@example.com", answer: nil }
     assert_equal ["turnstile", 2], Incident.unsolved.sole.then { [it.kind, it.times] }
     assert_match(/formulari/, Incident.sole.label)
 
@@ -229,13 +230,14 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     {"SpamComplaint" => "complaint", "HardBounce" => "dead_address"}.each do |type, reason|
       secret = reader %w[general activities classes patufets]
       subscribe "merce@example.com"
+      assert_equal 1, SubscriptionRequest.count
       postmark({Type: type, Email: "Merce@example.com", ID: type.hash})
 
       assert_empty contacts(:merce).subjects
       assert_equal 4, contacts(:merce).subscriptions.where(left_because: reason).count
       assert_empty SubscriptionRequest.all, "a link that was sent before does not count either"
       get preferences_path(secret:)
-      assert_response :success
+      assert_select "input[type=checkbox]", 4
     end
   end
 
@@ -283,6 +285,7 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     postmark({Type: "SpamComplaint", Email: "nova@example.com", ID: 1})
 
     assert_includes output.string, "Open::SubscriptionsController#create"
+    assert_includes output.string, "Hooks::PostmarkController#create"
     assert_no_match(/nova@/, output.string)
   ensure
     Rails.logger.stop_broadcasting_to logger

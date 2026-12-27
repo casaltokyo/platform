@@ -1,6 +1,6 @@
 # For a form that anybody can send. It has to come from a page of ours, from a person, and not many times in a
-# minute. The form is guarded_form_with, and the controller defines try_again, which shows it with what was
-# typed and the reason.
+# minute. The view uses guarded_form_with, and the controller defines asked: the record with what was typed, for
+# the form that is shown again.
 module SpamGuarded
   extend ActiveSupport::Concern
 
@@ -15,9 +15,14 @@ module SpamGuarded
 
   private
 
-  # When nobody can tell, nothing is accepted. The board hears of what will not mend itself.
+  def try_again(reason = nil)
+    asked
+    flash.now[:alert] = reason
+    render :new, status: :unprocessable_content
+  end
+
   def sent_by_person?
-    TurnstileGateway.current(part: nil).person?(params["cf-turnstile-response"], address: request.remote_ip).tap { Incident.solve key: "turnstile" }
+    TurnstileGateway.current(part: nil).person?(params["cf-turnstile-response"], address: request.remote_ip).tap { |accepted| Incident.solve key: "turnstile" if accepted }
   rescue ApplicationGateway::Unavailable => error
     Rails.error.report error, handled: true
     false

@@ -14,7 +14,6 @@ class Identity < ApplicationRecord
   normalizes :email_address, with: -> { it.unicode_normalize(:nfkc).strip.downcase }
   validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: LONGEST_ADDRESS}
 
-  # For the links of the newsletter, which have no end.
   generates_token_for :newsletter
 
   def self.for(email_address) = create_or_find_by!(email_address:)

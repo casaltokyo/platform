@@ -41,8 +41,9 @@ class ApplicationGateway
   # memory.
   def exchange(request, &)
     uri = request.uri
+    patience = [10, longest_silence].compact.min
     # Without retries of its own: they would send a file again from where the first try stopped.
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: longest_silence, write_timeout: 10, max_retries: 0) do |http|
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: patience, read_timeout: longest_silence, write_timeout: patience, max_retries: 0) do |http|
       http.request(request) { |answer| yield answer if block_given? && answer.is_a?(Net::HTTPSuccess) }
     end
     return response if response.is_a? Net::HTTPSuccess
