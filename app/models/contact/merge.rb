@@ -15,6 +15,7 @@ class Contact::Merge
       [@kept, @other].sort_by(&:id).each(&:lock!)
       join_families
       reader = @other.identity_id if @other.subjects.any? && @kept.subjects.none?
+      join_reimbursements
       move_what_belongs_to_it
       left = {identity: @other.identity, **@other.slice(*FILLED_IN)}.reject { |name, _| @kept.public_send(name).present? }
       # Two contacts never have the same main address, not even for a moment.
@@ -35,6 +36,11 @@ class Contact::Merge
 
     @kept.family ? @kept.family.take_in(@other.family) : @kept.update!(family: @other.family)
     @other.reload
+  end
+
+  # Nobody has two that are pending.
+  def join_reimbursements
+    @kept.pending_reimbursement.take_in @other.pending_reimbursement if @kept.pending_reimbursement && @other.pending_reimbursement
   end
 
   def move_what_belongs_to_it

@@ -1,0 +1,8 @@
+ja:
+  expenses:
+    refusals:
+      decided_meanwhile: このレシートは、すでに確認されています。
+      heavy_pdf: "PDFの容量が%{megabytes}MBを超えています。容量を小さくするか、写真をお送りください。"
+      in_the_future: 未来の日付は入力できません。
+      no_receipt: レシートの写真またはPDFを選択してください。
+      too_old: 3年以上前の日付です。年をご確認ください。

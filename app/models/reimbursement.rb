@@ -1,0 +1,88 @@
+# What the Casal owes to one person, or has paid back. Everything that is owed to somebody waits in the same
+# one until a member says that the money was sent. See Reimbursable.
+#
+# How the money was sent, on what day and by whom is all it keeps: never the number of an account.
+class Reimbursement < ApplicationRecord
+  include Sensitive
+
+  OWED = %i[expenses]
+
+  PAYMENT_METHODS = %w[transfer cash other]
+
+  # What is owed is no longer what the person who paid had read.
+  Conflict = Class.new(StandardError)
+
+  def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.reimbursements.refusals", locale: :ca) }
+
+  # Without one once the contact is deleted.
+  belongs_to :contact, optional: true
+  belongs_to :paid_by, class_name: "Member", optional: true
+  OWED.each { |name| has_many name, dependent: :restrict_with_exception }
+
+  encrypts :person
+
+  enum :state, %w[pending paid].index_by(&:itself), default: "pending"
+
+  normalizes :payment_method, with: -> { it.presence }
+
+  validates :contact, presence: true, if: :pending?
+  validates :amount, :person, presence: true, if: :paid?
+  validates :paid_by, :paid_on, :payment_method, presence: true, if: :paid?
+  validates :payment_method, inclusion: PAYMENT_METHODS, allow_nil: true
+  validates :paid_on, comparison: {less_than_or_equal_to: -> { Date.current }, message: Expense.refusal(:in_the_future)}, if: -> { paid_on && paid_on_changed? }
+  validates :paid_on, comparison: {greater_than: -> { Expense::OLDEST.ago.to_date }, message: Expense.refusal(:too_old)}, if: -> { paid_on && paid_on_changed? }
+
+  scope :for_list, -> { includes(*OWED, contact: :identity) }
+  scope :last_paid_first, -> { paid.order(paid_on: :desc, id: :desc) }
+
+  class << self
+    def pending_of(contact, test_data:)
+      find_or_create_by!(contact:, state: "pending") { it.test_data = test_data }.tap { it.now_holds test_data: }
+    end
+  end
+
+  # What is real stays when the invented data is deleted, so one that holds both is real.
+  def now_holds(test_data:) = (update!(test_data: false) if self.test_data && !test_data)
+
+  def items = OWED.flat_map { public_send(it).to_a }.sort_by(&:id)
+
+  # What is owed now. For one that is paid it can be another amount than what was sent.
+  def owed = items.sum(&:owed)
+
+  def name = paid? ? person : contact.label
+
+  # What somebody who pays has read.
+  def mark = Digest::SHA256.hexdigest(items.map { [it.id, it.owed] }.to_json)
+
+  # Says whether it was done, so a button that is pressed twice pays once.
+  def pay(seen:, **fields)
+    paid_now = with_lock do
+      next errors.add(:base, :paid_meanwhile, message: self.class.refusal(:paid_meanwhile)) && false unless pending?
+      raise Conflict unless mark == seen
+
+      update(**fields, state: "paid", amount: owed, person: contact.label)
+    end
+    self.state = state_in_database unless paid_now
+    paid_now
+  end
+
+  # For one that was marked by mistake. What is still owed waits again, with what came meanwhile.
+  def undo_payment
+    with_lock do
+      next false unless paid?
+
+      # In memory they would still see this one.
+      items.each { it.update! reimbursement: nil }
+      reload.destroy!
+      true
+    end
+  end
+
+  def take_in(other)
+    other.items.each { it.update_columns reimbursement_id: id }
+    now_holds test_data: other.test_data
+    other.reload.destroy!
+  end
+
+  def leave_if_empty = (destroy! if pending? && items.empty?)
+end

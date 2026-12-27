@@ -1,5 +1,5 @@
 <%# locals: () -%>
-<% if @expense.draft? || @expense.refused? %>
+<% if @expense.unsent? %>
   <%= tag.button t("gestio.expenses.form.send"), class: "button w-full text-xl sm:w-auto" %>
 <% elsif @expense.approved? %>
   <%= tag.button t("gestio.expenses.form.save"), class: "button" %>

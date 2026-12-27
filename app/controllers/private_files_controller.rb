@@ -22,5 +22,13 @@ class PrivateFilesController < ApplicationController
 
   # The one place that says who may open a file. attachment.record is what the file belongs to, such as
   # a Photo. A part whose files somebody else may open too adds its rule here.
-  def may_open?(attachment) = Current.member.present?
+  def may_open?(attachment) = Current.member.present? || sent_with_this_link?(attachment)
+
+  # Whoever sent a receipt with a personal link sees it again with the same one.
+  def sent_with_this_link?(attachment)
+    return false unless attachment.record.is_a?(Expense) && attachment.name.in?(%w[receipt picture])
+
+    link = PersonalLink.open(params[:secret], task: OutsideEntity::LINK_TASK)
+    link.present? && attachment.record.personal_link == link
+  end
 end

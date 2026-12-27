@@ -2,14 +2,18 @@
 # says what it was for and sends it, and a member approves it or gives it back with the reason. Only an
 # approved one counts.
 #
+# One with an outside_entity was paid by another group: it can count for the grant, and is in no sum of the
+# money of the Casal.
+#
 #   expense = Expense.begin_with(photo, by: member)
 #   expense.submit(seen: expense.version, activity_choice: activity.id, total: 1_100, ...)
 #   expense.approve(by: treasurer, seen: expense.version)
 #
-# submit, approve and the others that change it say whether that was done. seen is the version that the person had read: another one by now
-# raises Expense::Conflict.
+# submit, approve and the others that change it say whether that was done. seen is the version that the person
+# had read: another one by now raises Expense::Conflict.
 class Expense < ApplicationRecord
   include HasProposals
+  include Reimbursable
 
   class Conflict < StandardError
     def initialize = super("The expense has changed since it was opened")
@@ -37,12 +41,18 @@ class Expense < ApplicationRecord
   # What the treasurer worked out for one total.
   AMOUNTS = %w[charged_to_activity charged_to_grant charged_to_other_grant tax]
 
+  # Nobody counts on it yet, or it was given back.
+  UNSENT = %w[draft refused]
+
   # What a refused change must not leave in memory.
   STATE_FIELDS = %w[decided_at decided_by_id refusal_reason state submitted_at]
 
-  def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.expenses.refusals", locale: :ca) }
+  # What somebody from outside can read is in both languages, and the rest only in that of the workspace.
+  def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "expenses.refusals", default: nil) || I18n.t(reason, scope: "gestio.expenses.refusals", locale: :ca) }
 
-  belongs_to :submitted_by, class_name: "Member"
+  belongs_to :submitted_by, class_name: "Member", optional: true
+  belongs_to :outside_entity, optional: true
+  belongs_to :personal_link, optional: true
   belongs_to :decided_by, class_name: "Member", optional: true
   belongs_to :activity, optional: true
   belongs_to :grant_year, optional: true
@@ -65,8 +75,14 @@ class Expense < ApplicationRecord
   before_update -> { self.version += 1 }
 
   validates :description, :issued_on, :supplier, :total, presence: true, unless: :draft?
-  validates :activity_choice, presence: {message: refusal(:no_activity)}, unless: :draft?
-  validates :payment_method, presence: {message: refusal(:no_payment_method)}, unless: :draft?
+  validates :submitted_by, presence: true, unless: :outside?
+  validates :personal_link, presence: true, if: :outside?
+  # The board can explain a receipt that was lost. Of a payment of others, it is all there is.
+  validate -> { add_refusal :receipt, :no_receipt }, if: -> { outside? && !receipt.attached? && @refusals.blank? }
+  # Somebody from outside does not know every activity, and then the treasurer chooses it.
+  validates :activity_choice, presence: {message: refusal(:no_activity)}, if: -> { approved? || (!draft? && !outside?) }
+  validates :payment_method, presence: {message: refusal(:no_payment_method)}, unless: -> { draft? || outside? }
+  validates :payment_method, absence: {message: refusal(:paid_outside)}, if: :outside?
   validates :budget_line, :description, :left_out_because, :number, :other_grant, :supplier, length: {maximum: LONGEST_TEXT}
   validates :category, inclusion: CATEGORIES.keys, allow_nil: true
   validates :currency, format: /\A[A-Z]{3}\z/
@@ -89,12 +105,15 @@ class Expense < ApplicationRecord
   validate { @refusals&.each { |file, refusal| errors.add file, refusal } }
 
   scope :latest_first, -> { order(issued_on: :desc, id: :desc) }
-  scope :for_list, -> { includes(:submitted_by, activity: :current_editions) }
+  scope :for_list, -> { includes(:outside_entity, :personal_link, :submitted_by, activity: :current_editions) }
+  # Paid with the money of the Casal, or owed by it.
+  scope :of_the_casal, -> { where(outside_entity_id: nil) }
 
   class << self
-    # A photo or a PDF that somebody uploads, or nil when there is no receipt.
-    def begin_with(upload, by:)
-      new(submitted_by: by).tap do |expense|
+    # A photo or a PDF that somebody uploads, or nil when there is no receipt. By a member, or with the link of
+    # an outside entity.
+    def begin_with(upload, by: nil, personal_link: nil)
+      new(submitted_by: by, personal_link:, outside_entity: personal_link&.subject).tap do |expense|
         expense.receipt_arrival = Arrival.new(upload) if upload
         expense.read_receipt if expense.save
       end
@@ -102,6 +121,13 @@ class Expense < ApplicationRecord
   end
 
   def given_for(_purpose) = {receipt:}
+
+  def outside? = outside_entity_id?
+
+  def sender = outside? ? "#{personal_link.person} (#{outside_entity.name})" : submitted_by.name
+
+  def owed = (approved? && payment_method == "own_pocket") ? cost_to_activity : 0
+  def owed_to = submitted_by.contact
 
   # What was typed, or what is stored: the identifier of an activity, or one of the purposes of the two
   # that have no date. The date of the receipt says of which grant year that one is.
@@ -124,15 +150,19 @@ class Expense < ApplicationRecord
   end
 
   # Whoever sends it is not always who paid, who began it with the photo.
-  def submit(seen:, **fields)
-    change(seen:, from: %w[draft refused]) do
+  def submit(seen:, receipt_arrival: nil, **fields)
+    submitted = change(seen:, from: UNSENT) do
+      self.receipt_arrival = receipt_arrival if receipt_arrival
       assign_attributes(**fields, state: "sent", submitted_at: Time.current, refusal_reason: nil, decided_by: nil, decided_at: nil)
       assign_attributes AMOUNTS.excluding(changed).index_with(nil) if total_changed?
       next false unless save
 
       board_notices.create!(kind: "expense_sent")
+      discard_undecided_proposals(by: nil) if receipt_arrival
       close_incidents_of_failed_proposals
     end
+    read_receipt if submitted && receipt_arrival
+    submitted
   end
 
   # What the treasurer completes. reading is the proposal that was on the screen, and the save confirms it.
@@ -168,7 +198,11 @@ class Expense < ApplicationRecord
   end
 
   def delete_unsent(seen:)
-    change(seen:, from: %w[draft refused]) { destroy! }
+    change(seen:, from: UNSENT) do
+      next add_refusal(:base, :reimbursed) && false if reimbursed?
+
+      destroy!
+    end
   end
 
   # Outside the change that brings the file, which is written to the disk only when that is committed.
@@ -205,8 +239,8 @@ class Expense < ApplicationRecord
     fields.keys
   end
 
-  # Nobody counts on it yet, or it was given back.
-  def can_be_deleted? = draft? || refused?
+  def unsent? = state.in?(UNSENT)
+  def can_be_deleted? = unsent? && !reimbursed?
 
   # What the form of the Generalitat says in its column for notes.
   def note_with_activity = [activity&.name, note].compact_blank.join(": ")

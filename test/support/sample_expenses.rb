@@ -33,6 +33,16 @@ module SampleExpenses
     end
   end
 
+  def outside_link(person: "Dolors", entity: outside_entities(:friends))
+    entity.personal_links.create!(task: OutsideEntity::LINK_TASK, person:, added_by: members(:anna), expires_at: OutsideEntity.links_end_at)
+  end
+
+  def sent_from_outside(file = receipt(60, 40), personal_link: outside_link, **fields)
+    Expense.begin_with(file, personal_link:).tap do |expense|
+      assert expense.submit(seen: expense.version, **filled(activity_choice: "", **fields).except(:payment_method)), expense.errors.full_messages.to_sentence
+    end
+  end
+
   def read_by_assistant
     expense = nil
     perform_enqueued_jobs { expense = yield }

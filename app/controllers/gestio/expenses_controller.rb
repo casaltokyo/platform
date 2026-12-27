@@ -37,7 +37,7 @@ class Gestio::ExpensesController < Gestio::BaseController
 
   def show_list(**)
     expenses = Expense.for_list.latest_first
-    @unfinished = expenses.where(state: %w[draft refused])
+    @unfinished = expenses.where(state: Expense::UNSENT)
     @to_approve = expenses.sent
     render(:index, **)
   end

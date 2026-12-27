@@ -24,14 +24,14 @@ class Expense::Arrival
 
   def refusal_of_pdf
     most = Photo::Arrival::MOST_BYTES
-    I18n.t("gestio.expenses.refusals.heavy_pdf", megabytes: most / 1.megabyte, locale: :ca) if File.size(@path) > most
+    I18n.t("expenses.refusals.heavy_pdf", megabytes: most / 1.megabyte) if File.size(@path) > most
   end
 
   # A file that is cut short passes the first look, which reads only its beginning.
   def picture_for_browsers
     attachable(StringIO.new(jpeg_of(@path)), "rebut.jpg", "image/jpeg")
   rescue Vips::Error
-    @refusal = I18n.t("gestio.photos.refusals.broken", name: @name, locale: :ca)
+    @refusal = I18n.t("photos.refusals.broken", name: @name)
     nil
   end
 

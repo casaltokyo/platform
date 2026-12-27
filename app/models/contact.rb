@@ -20,6 +20,8 @@ class Contact < ApplicationRecord
   has_many :photo_refusals
   has_many :access_records
   has_many :bookings
+  has_many :reimbursements, dependent: :nullify
+  has_one :pending_reimbursement, -> { pending }, class_name: "Reimbursement"
 
   encrypts :name, :phone
 
@@ -38,6 +40,7 @@ class Contact < ApplicationRecord
 
   before_destroy :leave_behind, prepend: true
   before_destroy :stay_with_pending_bookings, prepend: true
+  before_destroy :stay_while_owed_money, prepend: true
   after_destroy :leave_addresses_and_family
   after_save :keep_address
 
@@ -135,9 +138,15 @@ class Contact < ApplicationRecord
 
   # Somebody who still has to come would be on the list without a name or an address.
   def stay_with_pending_bookings
-    return if bookings.pending.none?
+    refuse_to_leave :booked if bookings.pending.any?
+  end
 
-    errors.add :base, :booked, message: I18n.t("gestio.contacts.booked", locale: :ca)
+  def stay_while_owed_money
+    refuse_to_leave :money_owed if reimbursements.pending.any?
+  end
+
+  def refuse_to_leave(reason)
+    errors.add :base, reason, message: I18n.t(reason, scope: "gestio.contacts", locale: :ca)
     throw :abort
   end
 

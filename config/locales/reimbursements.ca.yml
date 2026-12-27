@@ -1,0 +1,116 @@
+ca:
+  gestio:
+    contacts:
+      money_owed: El Casal deu diners a aquesta persona. Paga primer el reemborsament pendent.
+    menu:
+      outside_entities: Altres entitats
+      reimbursements: Reemborsaments
+    outside_entities:
+      destroy:
+        deleted: "«%{name}» s'ha esborrat."
+        in_use: "Ja ha enviat rebuts, i per això no es pot esborrar."
+      fields:
+        name: Nom de l'entitat
+      index:
+        title: Altres entitats
+        add: Afegeix
+        intro: "Entitats que no són el Casal i que ens envien rebuts per a la subvenció. El Casal no els paga ni els compta a la seva comptabilitat."
+      links:
+        create:
+          made: "Ja tens l'enllaç per a %{person}. Copia'l i envia-l'hi."
+          no_person: Escriu per a qui és l'enllaç.
+        destroy:
+          cancelled: "L'enllaç de %{person} ja no funciona."
+      show:
+        back: Totes les entitats
+        confirm_deletion: "Vols esborrar «%{name}» i els seus enllaços?"
+        delete: Esborra l'entitat
+        links: Enllaços per enviar rebuts
+        links_help: "Un per a cada persona. Hi envia rebuts sense tenir compte, i només hi veu els que ha enviat amb el seu enllaç. Els que facis ara funcionen fins al %{day}."
+        make: Fes un enllaç
+        no_receipts: Encara no n'ha enviat cap.
+        person: Per a qui és
+        receipts: Rebuts
+        save: Desa el nom
+      update:
+        saved: S'ha desat.
+    reimbursements:
+      index:
+        title: Reemborsaments
+        intro: "El que el Casal deu a cada persona per les despeses aprovades que va pagar de la seva butxaca."
+        items:
+          one: Una despesa
+          other: "%{count} despeses"
+        none: No es deu res a ningú.
+        paid: Pagats
+        pending: Pendents
+        whole: "Total pendent:"
+      payment: "Pagat el %{day} per %{name} (%{method})."
+      payment_methods:
+        cash: en efectiu
+        other: d'una altra manera
+        transfer: per transferència
+      payments:
+        create:
+          paid: "Reemborsament de %{amount} a %{name} apuntat com a pagat."
+        destroy:
+          undone: "El pagament s'ha desfet. El que encara es deu torna a estar pendent."
+        gone: "Aquest reemborsament ja no hi és: el que hi havia ja no es deu, o s'ha ajuntat amb un altre."
+      refusals:
+        paid_meanwhile: Algú altre ja l'ha apuntat com a pagat.
+      show:
+        title: "Reemborsament pendent: %{name}"
+        title_paid: "Reemborsament pagat a %{name}"
+        back: Tots els reemborsaments
+        changed: "No s'ha apuntat: el que es deu a aquesta persona ha canviat mentre tenies la pàgina oberta. Mira l'import d'ara abans de tornar-hi."
+        confirm_undoing: "Vols desfer el pagament a %{name}?"
+        owed_now: "Des que es va pagar han canviat les despeses. Ara sumen %{amount}. La diferència s'ha d'arreglar amb la persona."
+        paid_by: Qui ho ha pagat
+        paid_on: Quin dia
+        pay: "Apunta %{amount} com a pagats"
+        pay_help: "Paga primer i apunta-ho després. No hi escriguis mai cap número de compte."
+        pay_title: Ja s'ha pagat?
+        payment_method: Com s'ha pagat?
+        undo: Desfés el pagament
+        undo_help: "Si es va apuntar per error, les despeses tornen a quedar pendents."
+  open:
+    outside_expenses:
+      changed: "Aquest rebut ha canviat mentre tenies la pàgina oberta. Mira com està ara."
+      sent: "Hem rebut el teu rebut. Gràcies!"
+      destroy:
+        deleted: S'ha esborrat el rebut.
+      form:
+        activity: Per a quina activitat era?
+        another_activity: Una altra, o no ho sé
+        another_receipt: Un altre fitxer, si vols canviar el rebut
+        description: Què s'ha comprat?
+        description_example: Gots i plats de paper
+        issued_on: Data del rebut
+        lost: "No s'ha enviat. Comprova la connexió i torna-ho a provar: el que has escrit encara és aquí."
+        note: Observacions
+        note_hint: "Opcional. Si l'activitat no és a la llista, escriu aquí per a què era."
+        receipt: Rebut
+        receipt_hint: "Una foto o un PDF. Un rebut cada vegada."
+        send: Envia
+        sending: S'està enviant…
+        supplier: Botiga o proveïdor
+        total: Total (¥)
+      index:
+        title: Envia un rebut
+        correct: Corregeix-lo i envia'l
+        intro: "Envia'ns els rebuts de la teva entitat per a la subvenció. El Casal no els reemborsa."
+        list: Rebuts enviats amb aquest enllaç
+        open_receipt: Obre el rebut
+        reason: "Motiu: %{reason}"
+        states:
+          approved: acceptat
+          draft: encara no s'ha enviat
+          refused: s'ha de corregir
+          sent: pendent de revisar
+        unnamed: Sense nom
+        until: "Aquest enllaç és personal i funciona fins al %{day}."
+      show:
+        title: Corregeix el rebut
+        back: Torna a la llista
+        confirm_deletion: Vols esborrar aquest rebut?
+        delete: Esborra el rebut

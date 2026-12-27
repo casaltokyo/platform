@@ -1,4 +1,5 @@
 <% grant = @year.is_a?(GrantYear) %>
+<% others = @totals.whole.outside.positive? %>
 <% content_for :title, t(grant ? ".title_grant" : ".title_casal", name: @year.name) %>
 
 <% { ".grant" => @grant_years.map { [it, { subvencio: it.starts_on.year }] }, ".casal" => @casal_years.map { [it, { casal: it.year }] } }.each do |label, years| %>
@@ -12,8 +13,11 @@
 
 <p class="mt-8 text-3xl font-bold" id="whole"><%= yens @totals.whole.total %></p>
 <p class="text-quiet"><%= t ".from_to", from: l(@year.starts_on, format: :long), to: l(@year.ends_on, format: :long) %> <%= t ".approved", count: @totals.whole.count %></p>
+<% if others %>
+  <p id="outside"><%= t ".others_paid", amount: yens(@totals.whole.outside) %></p>
+<% end %>
 <% if @totals.waiting.count.positive? %>
-  <p id="waiting"><%= t ".waiting", count: @totals.waiting.count, amount: yens(@totals.waiting.total) %></p>
+  <p id="waiting"><%= t ".waiting", count: @totals.waiting.count, amount: yens(@totals.waiting.spent) %></p>
 <% end %>
 
 <% if @expenses.any? %>
@@ -26,6 +30,7 @@
         <tr class="border-b border-quiet">
           <th scope="col" class="py-2 pr-3"><span class="sr-only"><%= t title %></span></th>
           <th scope="col" class="py-2 pr-3 text-right"><%= t ".spent" %></th>
+          <% if others %><th scope="col" class="py-2 pr-3 text-right"><%= t ".others" %></th><% end %>
           <% if grant %><th scope="col" class="py-2 text-right"><%= t ".to_grant" %></th><% end %>
         </tr>
       </thead>
@@ -34,6 +39,7 @@
           <tr class="border-b border-line">
             <th scope="row" class="py-2 pr-3 font-normal wrap-anywhere"><%= name %></th>
             <td class="py-2 pr-3 text-right whitespace-nowrap"><%= yens sum.total %></td>
+            <% if others %><td class="py-2 pr-3 text-right whitespace-nowrap"><%= yens sum.outside %></td><% end %>
             <% if grant %><td class="py-2 text-right whitespace-nowrap"><%= yens sum.to_grant %></td><% end %>
           </tr>
         <% end %>
