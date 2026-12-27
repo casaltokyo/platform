@@ -28,6 +28,7 @@ module Activity::Phase
       current_editions.reset
       next refuse_phase(:text_changed) unless first_text_mark == seen
       next refuse_phase(:no_price) if phase == "details" && kind.price_needed? && rates.none?
+      next refuse_phase(:only_translation) if first_text&.draft? && first_text.source_id
       next refuse_phase(:text_unfinished) unless first_text&.publish(by:)
 
       current_editions.reset

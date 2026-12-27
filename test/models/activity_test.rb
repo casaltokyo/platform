@@ -68,6 +68,19 @@ class ActivityTest < ActiveSupport::TestCase
     assert activity.draft_edition("ca")
   end
 
+  test "a phase does not publish a translation that is left alone, and goes on once somebody has published it" do
+    activity = activities(:chestnuts)
+    activity.update! starts_at: 2.days.ago, ends_at: 1.day.ago, sign_up_closes_at: 3.days.ago
+    activity.save_draft("ja", seen: activity.newest_edition("ja").mark, by: @anna, title: "焼き栗", blocks: [])
+    activity.withdraw "ca", seen: activity.live_edition("ca").mark
+    assert_not activity.enter("recap", by: @anna)
+    assert_equal %i[only_translation], activity.errors.details[:phase].pluck(:error)
+    assert activity.draft_edition("ja")
+
+    activity.draft_edition("ja").publish by: @anna
+    assert activity.reload.enter("recap", by: @anna)
+  end
+
   test "a phase with an unfinished text, or a paid activity without a price, changes nothing" do
     activity = new_activity(title: "", price: nil)
     assert_not activity.enter("save_the_date", by: @anna)
