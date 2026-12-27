@@ -51,6 +51,13 @@ class AccessCodeTest < ActiveSupport::TestCase
     assert_equal identities(:anna), AccessCode.ask("anna@example.com").then { it.use_with it.code }
   end
 
+  test "one request uses up only its own tries of the day" do
+    51.times { @access_code.use_with wrong_code }
+
+    assert_equal 5, @access_code.wrong_tries
+    assert_equal identities(:anna), AccessCode.ask("anna@example.com").then { it.use_with it.code }
+  end
+
   test "four wrong tries leave the right one, and five do not" do
     4.times { assert_nil @access_code.use_with(wrong_code) }
     assert_predicate @access_code, :usable?

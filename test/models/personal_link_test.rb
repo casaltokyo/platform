@@ -20,6 +20,12 @@ class PersonalLinkTest < ActiveSupport::TestCase
     assert_equal members(:bernat), @link.reload.cancelled_by
   end
 
+  test "a link says which member made it" do
+    Current.session = identities(:bernat).sessions.create!(opened_by: :email)
+
+    assert_equal members(:bernat), PersonalLink.create!(task: "teacher_sheet", subject: members(:anna), person: "Dolors", expires_at: 1.day.from_now).added_by
+  end
+
   test "a link stops at its end" do
     travel 23.hours
     assert_equal @link, PersonalLink.open(@link.secret, task: "teacher_sheet")
