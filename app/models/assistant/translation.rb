@@ -70,7 +70,9 @@ class Assistant::Translation < Assistant::Task
   # Those that a visitor reads. One can be said once where it was said twice.
   def same_addresses?(source, translation)
     catalan, japanese = (@fields[:into] == "ja") ? [source, translation] : [translation, source]
-    addresses(source) == addresses(translation) && addresses(catalan, WHOLE_ADDRESS).all? { japanese.words.include? it }
+    whole = addresses(catalan, WHOLE_ADDRESS)
+    addresses(source) == addresses(translation) && whole.all? { japanese.words.include? it } &&
+      addresses(japanese, WHOLE_ADDRESS).all? { it.start_with?(*whole) }
   end
 
   def addresses(reading, pattern = ADDRESS) = reading.words.scan(pattern).map { it.sub(/[.,:;!?()']+\z/, "") }.uniq.sort

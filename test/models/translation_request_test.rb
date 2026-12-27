@@ -202,7 +202,8 @@ class TranslationRequestTest < ActiveSupport::TestCase
   test "an address with letters of any language is compared to its end, from both languages" do
     write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com/東京 i https://example.com/Calçotada.</p>"}]
     good = "<p>https://example.com/東京をご覧ください。https://example.com/Calçotadaも。</p>"
-    {good.sub("東京", "大阪") => "failed", good.sub("tadaも", "tsも") => "failed", good => "done"}.each do |body, state|
+    {good.sub("東京", "大阪") => "failed", good.sub("tadaも", "tsも") => "failed",
+     good.sub("</p>", "https://example.com/大阪</p>") => "failed", good => "done"}.each do |body, state|
       answers { |text| (text["name"] == "title") ? "訳" : body }
       assert_equal state, answered(ask).state, body
     end
