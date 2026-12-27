@@ -30,7 +30,7 @@ class SiteFileTest < ActiveSupport::TestCase
   test "a document of Word that is only a zip by its content is known by its name" do
     zip = "PK\3\4".b + "\0" * 26 + "altres"
     assert SiteFile.new(upload: upload(with_ending(".docx", zip), name: "acta.docx")).valid?
-    assert_not SiteFile.new(upload: upload(with_ending(".zip", zip), name: "acta.zip")).valid?
+    %w[acta.zip acta.pdf acta.mp4].each { |name| assert_not SiteFile.new(upload: upload(with_ending(".zip", zip), name:)).valid?, name }
   end
 
   test "a file that is too heavy is refused" do

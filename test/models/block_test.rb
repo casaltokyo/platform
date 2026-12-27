@@ -57,6 +57,10 @@ class BlockTest < ActiveSupport::TestCase
 
     draft = write([{kind: "video", link: "https://example.com/film", hidden: true}, {kind: "band", hidden: true, columns: [[{kind: "columns", columns: [[{kind: "button", label: ""}], [{kind: "video", link: "https://example.com/film"}]]}]]}])
     assert draft.publish(by: @anna)
+
+    columns = {kind: "columns", count: "2", columns: [[], [], [{kind: "button", label: ""}]]}
+    assert write([columns]).publish(by: @anna)
+    assert_not write([columns.merge(count: "3")]).publish(by: @anna)
   end
 
   test "a choice that was never made says the same as the first one" do

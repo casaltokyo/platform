@@ -77,8 +77,9 @@ class Block < ApplicationRecord
   def shown? = !hidden && !nothing_to_show?
   def nothing_to_show? = false
 
-  # It is hidden, or what holds it is. Then it may be unfinished.
-  def left_out? = hidden || !!edition&.blocks&.find { it.id == parent_id }&.left_out?
+  # Hidden, or in something that does not show it. Then it may be unfinished.
+  def left_out? = hidden || !!edition&.blocks&.find { it.id == parent_id }&.leaves_out?(self)
+  def leaves_out?(_block) = left_out?
 
   # Those that exist, in order. A page leaves out one that is not ready.
   def photo_ids = []

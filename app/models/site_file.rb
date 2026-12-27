@@ -2,10 +2,11 @@
 # that were published never change, so it goes only when a member deletes it here.
 class SiteFile < ApplicationRecord
   VIDEOS = %w[video/mp4]
-  CONTENT_TYPES = VIDEOS + %w[
-    application/pdf application/vnd.openxmlformats-officedocument.presentationml.presentation
+  OFFICE = %w[
+    application/vnd.openxmlformats-officedocument.presentationml.presentation
     application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.openxmlformats-officedocument.wordprocessingml.document
   ]
+  CONTENT_TYPES = VIDEOS + OFFICE + %w[application/pdf]
   # Cloudflare lets no more through in one request.
   MOST_BYTES = 95.megabytes
 
@@ -35,7 +36,9 @@ class SiteFile < ApplicationRecord
   # The name only says which kind of Office file it is, because inside they are all a zip.
   def type_of(upload)
     inside = ::File.open(upload.path, "rb") { Marcel::MimeType.for it }
-    (inside == "application/zip") ? Marcel::MimeType.for(name: upload.original_filename) : inside
+    return inside unless inside == "application/zip"
+
+    OFFICE.find { it == Marcel::MimeType.for(name: upload.original_filename) } || inside
   end
   private :type_of
 
