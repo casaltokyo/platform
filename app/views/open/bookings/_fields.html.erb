@@ -29,8 +29,9 @@
 <% end %>
 <%= form.fields_for :attendees do |fields| %>
   <% attendee = fields.object %>
-  <% if attendee.asked_name? || activity.asks?(:allergies) %>
+  <% if attendee.asked? %>
     <fieldset class="space-y-3 border border-line p-4">
+      <%= fields.hidden_field :category, id: nil %>
       <legend class="px-1 font-bold"><%= name_of_piece attendee %></legend>
       <% if attendee.asked_name? %>
         <div>

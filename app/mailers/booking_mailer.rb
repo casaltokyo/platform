@@ -1,6 +1,7 @@
 # In the language of the booking. Booking::Message decides which one leaves and tries again when it fails.
 class BookingMailer < ApplicationMailer
-  self.part = :sign_ups
+  # Whoever has a booking can still change it while the part is off, and those who wait get what becomes free.
+  self.part = nil
 
   helper ActivitiesHelper, BookingsHelper, LanguageHelper, ApplicationHelper
   include BookingsHelper

@@ -235,7 +235,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   end
 
   test "the form asks only what the activity needs" do
-    fields = -> { css_select("main form [name^=booking]").map { it["name"][/\w+(?=\]\z)/] }.uniq }
+    fields = -> { css_select("main form [name^=booking]:not([type=hidden])").map { it["name"][/\w+(?=\]\z)/] }.uniq }
     get FORM, params: {places: {adult: 1, minor: 1}}
     assert_equal %w[name email_address], fields.call
 
@@ -362,8 +362,70 @@ class SignUpsTest < ActionDispatch::IntegrationTest
       get path
       assert_response :not_found
     end
+    first_in_line = waiting(adults: 25)
     delete booking_change_path, params: {secret: booking.secret}
     assert_equal "cancelled", booking.reload.state
+
+    deliver_mail
+    assert_includes mails.map(&:subject), "Inscripció cancel·lada: Castanyada"
+    get link_of(mails.find { it.subject == "Hi ha places per a tu: Castanyada" })
+    confirm
+    assert_equal "confirmed", first_in_line.reload.state
+    assert_empty Incident.all
+  end
+
+  test "what a child is allergic to stays with the child, also when only children are asked and when the numbers change" do
+    @activity.update! asks: %w[children]
+    send_answers places: {adult: 1, minor: 1}, people: [{name: "Quim", age: "8"}]
+    assert_equal [["adult", nil, nil], ["minor", "Quim", 8]], who_comes(:name, :age)
+
+    @activity.update! asks: %w[allergies]
+    send_answers places: {adult: 1, minor: 1}, people: [{}, {allergies: "Cacauets"}], then_places: {adult: 2, minor: 1}
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", "Revisa les dades de cada persona abans de continuar."
+    assert_equal [nil, nil, "Cacauets"], css_select("input[name$='[allergies]']").map { it["value"].presence }
+    assert_select "select[name='places[adult]'] option[selected]", "2"
+    assert_equal 1, Booking.count
+  end
+
+  test "a sign-up that is still open after the activity began can be paid until the activity ends" do
+    @activity.update! ends_at: @activity.starts_at + 60.days, sign_up_closes_at: @activity.starts_at + 30.days, places: 2
+    travel_to @activity.starts_at + 1.day
+    sign_up
+    assert_select "dd", "Com a màxim el 31 de desembre de 2126, 16:00."
+    send_answers places: {adult: 2}, wait: 1
+    deliver_mail
+    assert_equal ["Inscripció confirmada: Castanyada", "Llista d'espera: Castanyada"], mails.map(&:subject).sort
+  end
+
+  test "changing the numbers, or forgetting the address, does not use up the tries of the others" do
+    with_rate_limits do
+      11.times { send_answers email_address: "", update_numbers: 1, place: "192.0.2.#{it + 1}" }
+      assert_response :unprocessable_content
+      11.times { send_answers email_address: "", place: "192.0.2.#{it + 1}" }
+      assert_response :unprocessable_content
+      11.times { send_answers update_numbers: 1, place: "192.0.2.#{it + 1}" }
+      assert_response :unprocessable_content
+    end
+  end
+
+  test "whoever waited while it was free agrees to the confirmation by mail before paying" do
+    make_free
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    rates(:chestnuts_adult).update! price: 3000
+    first.cancel
+    get booking_path(secret: booked.secret)
+    assert_select "#consent-text > div", 1
+    assert_select "#consent-text", /confirmació per correu/
+
+    confirm
+    assert_select "[role=alert]", "Marca la casella de la confirmació per correu per continuar."
+    assert_equal ["held", %w[data_abroad]], [booked.state, consents_of("nora@example.com")]
+    confirm consent: css_select("input[name=consent]").sole["value"]
+    assert_equal ["confirmed", %w[confirmation_by_email data_abroad]], [booked.state, consents_of("nora@example.com")]
+    assert_not booked.contact.consents.any?(&:proven)
   end
 
   test "an activity that is not public, or that was renamed, is found or not as its page is" do
@@ -439,6 +501,8 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   def booked = Booking.all.select { it.email_address.match?(/nora|nova|merce/) || it.name == "Nora Prova" }.max_by(&:created_at)
 
   def consents_of(email_address) = Identity.find_by!(email_address:).contact.consents.map { it.sentence.purpose }.sort
+
+  def who_comes(*fields) = booked.attendees.sort_by(&:category).map { |attendee| [attendee.category, *fields.map { attendee[it] }] }
 
   def make_free = @activity.rates.each { it.update! price: 0 }
 

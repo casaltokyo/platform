@@ -22,6 +22,7 @@ ca:
               changed_meanwhile: Aquesta inscripció ha canviat mentrestant. Torna-la a obrir per veure com està.
               closed: Ara mateix la inscripció no està oberta.
               full: Ja no queden prou places.
+              mail_not_accepted: Marca la casella de la confirmació per correu per continuar.
               nobody: Digues quantes persones vindreu.
               nobody_left: No es poden deixar només els productes. Si no ha de venir ningú, cancel·la tota la inscripció.
               not_accepted: Marca la casella de la política de privacitat per continuar.
@@ -130,6 +131,7 @@ ca:
         intro: Marca les persones o els productes que vols treure. Per afegir algú, fes una altra inscripció.
         take_out: Treu el que he marcat
       form:
+        check_people: Revisa les dades de cada persona abans de continuar.
         change_numbers: Canvia
         email_help: Hi enviarem la confirmació.
         next: Continua

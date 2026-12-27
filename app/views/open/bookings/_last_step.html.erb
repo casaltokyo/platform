@@ -16,6 +16,7 @@
       <%= form.hidden_field :way_to_pay, value: ways.first %>
     <% end %>
   <% end %>
+  <%= render "open/consents/fields", questions: [booking.mail_question].compact %>
   <%= form.submit price&.positive? ? t("open.bookings.show.confirm_paid", total: yen(price)) : t("open.bookings.show.confirm_free"), class: "button w-full text-balance whitespace-normal" %>
 <% end %>
 <% if booking.in_the_form? && booking.activity.path %>

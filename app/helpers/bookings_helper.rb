@@ -46,7 +46,7 @@ module BookingsHelper
 
   def what_is_booked(booking, price)
     pieces_by_kind(booking).map do |label, alike|
-      cost = alike.sum { booking.charged? ? it.amount : it.price } if price
+      cost = alike.sum { booking.cost_of it } if price
       "#{label} × #{alike.size}#{": #{yen cost}" if price&.positive?}"
     end
   end
