@@ -64,9 +64,9 @@ class SignUpsTest < ActionDispatch::IntegrationTest
 
   test "whoever accepted the policy for something free is asked for the mail when paying, and only for that when signed in" do
     make_free
+    sign_in Contact.for("nora@example.com", name: "Nora Prova").identity
     sign_up
     @activity.reload.rates.first.update! price: 3000
-    sign_in Identity.find_by!(email_address: "nora@example.com")
 
     get FORM, params: {places: {adult: 1}}
     assert_select "#consent-text > div", 1
@@ -77,6 +77,25 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     get FORM, params: {places: {adult: 1}}
     assert_select "form"
     assert_select "#consent", 0
+  end
+
+  test "what somebody accepts after typing an address does not count for its owner" do
+    sign_up
+    sign_in Identity.find_by!(email_address: "nora@example.com")
+    get FORM, params: {places: {adult: 1}}
+
+    assert_select "#consent-text > div", 2
+  end
+
+  test "too many changes of one booking are refused, because each one sends a mail" do
+    booking = confirmed(adults: 12, activity: @activity)
+    with_rate_limits do
+      booking.attendees.first(11).each { patch booking_change_path, params: {secret: booking.secret, pieces: [it.id]} }
+    end
+
+    follow_redirect!
+    assert_select "[role=alert]", I18n.t("open.too_many_tries", locale: :ca)
+    assert_equal 2, booking.reload.pieces.size
   end
 
   test "with the box empty nothing is stored, and with it ticked the editions are" do
