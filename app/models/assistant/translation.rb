@@ -16,7 +16,7 @@ class Assistant::Translation < Assistant::Task
 
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
 
-  ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}i
+  ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]*|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}i
 
   # With letters of any language. Only Catalan, which puts a space after it, says where such an address ends.
   WHOLE_ADDRESS = %r{(?:https?://|www\.)[[:word:]\-.~:/?#@!$&'()*+,;=%]+}i

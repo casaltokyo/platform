@@ -194,6 +194,11 @@ class TranslationRequestTest < ActiveSupport::TestCase
     assert_equal "failed", answered(ask).state
   end
 
+  test "an address whose name begins with other letters is seen too" do
+    answers { |text| (text["name"] == "title") ? "訳" : "<p>訳 https://日本.example/x</p>" }
+    assert_equal "failed", answered(ask).state
+  end
+
   test "an address with letters of any language is compared to its end, from both languages" do
     write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com/東京 i https://example.com/Calçotada.</p>"}]
     good = "<p>https://example.com/東京をご覧ください。https://example.com/Calçotadaも。</p>"
