@@ -115,6 +115,14 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["cache-control"]
   end
 
+  test "a stored page that is still good stays stored" do
+    get root_path
+    get root_path, headers: {"If-None-Match" => response.headers["etag"]}
+
+    assert_response :not_modified
+    assert storable?
+  end
+
   test "a page asked for with parameters in the body is not stored" do
     get root_path, env: {"rack.input" => StringIO.new("page=2"), "CONTENT_LENGTH" => "6", "CONTENT_TYPE" => "application/x-www-form-urlencoded"}
 
@@ -182,8 +190,18 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     post = SamplePost.named("a")
 
     with_sample_pages do
-      {"/kinds" => [SamplePost], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
+      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/nobody" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
         assert_equal noticed, without_purge(reads_of([SamplePost]) { get path }), path
+      end
+    end
+  end
+
+  test "pieces that are not read through their owner are noticed" do
+    post = SamplePost.named("a")
+
+    with_sample_pages do
+      {"/pieces" => [SamplePiece], "/pieces/#{post.id}" => []}.each do |path, noticed|
+        assert_equal noticed, without_purge(reads_of([SamplePiece]) { get path }), path
       end
     end
   end
@@ -204,25 +222,28 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   def stranger = open_session.tap { it.cookies["_other"] = "1" }
 
-  # The models that the page just visited read, and whose changes would leave its copy as it is. A record
-  # that was looked up brings its own tag. Anything else needs the tag of the list.
+  # The models that the page just visited read, and whose changes would leave its copy as it is.
   def without_purge(reads)
     tags = response.headers["cache-tag"].split(",")
     reads.reject { |model, queries|
-      model.include?(PubliclyShown) &&
-        (model.edge_code.in?([nil, EdgeTags::SITE]) || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up_a_record? it })
+      model.include?(PubliclyShown) && (model.edge_code == EdgeTags::SITE || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up?(model, it, tags) })
     }.keys
   end
 
-  def looks_up_a_record?(query)
-    query.match?(/\ASELECT "\w+"\.\* FROM "\w+" WHERE ("\w+"\."id" (=|IN)|.* LIMIT )/) && query.exclude?("ORDER BY")
+  # A record that was looked up brings its own tag, or was not found and has none. The tags of a piece are
+  # those of its owner.
+  def looks_up?(model, query, tags)
+    return query.match?(/ WHERE .*"(\w+_)?id" (=|IN)/) unless model.edge_code
+
+    query.match?(/\ASELECT "\w+"\.\* FROM "\w+" WHERE ("\w+"\."id" (=|IN)|.* LIMIT 1\z)/) && query.exclude?("ORDER BY") &&
+      tags.any? { it.start_with? "t-#{model.edge_code}-" }
   end
 
   # Each model with its queries.
-  def reads_of(models = ApplicationRecord.descendants - [SamplePost])
+  def reads_of(models = ApplicationRecord.descendants - [SamplePost, SamplePiece])
     models = models.index_by(&:table_name)
     queries = []
-    note = ->(event) { queries << event.payload[:sql] }
+    note = ->(event) { queries << event.payload[:sql].sub("LIMIT ?") { "LIMIT #{event.payload[:binds].last.value}" } }
     ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
     queries.flat_map { |sql| sql.scan(/(?:FROM|JOIN) "(\w+)"/i).flatten.map { [models.fetch(it), sql] } }
       .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }

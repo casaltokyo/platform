@@ -9,10 +9,23 @@ class SamplePost < ApplicationRecord
   def self.named(kind) = create!(kind:, subject_type: "Part", subject_id: "none")
 end
 
+# Stands for a model that is shown only as a piece of another.
+class SamplePiece < ApplicationRecord
+  self.table_name = "board_notices"
+
+  include PubliclyShown
+
+  def edge_tags = ["sp-#{subject_id.last 12}"]
+end
+
 class SamplePagesController < Public::BaseController
   def index = render(plain: SamplePost.listed.map(&:kind).join(","))
   def kinds = render(plain: SamplePost.pluck(:kind).join(","))
   def unlisted = render(plain: SamplePost.all.map(&:kind).join(","))
+  def some = render(plain: SamplePost.where(subject_type: "Part").limit(3).map(&:kind).join(","))
+  def nobody = render(plain: SamplePost.find_by(kind: "nobody").inspect)
+  def by_kind = render(plain: SamplePost.find_by!(kind: "a").kind)
+  def pieces = render(plain: SamplePiece.where(params.permit(:subject_id)).count.to_s)
   def one_and_kinds = render(plain: [SamplePost.find(params[:id]).kind, *SamplePost.pluck(:kind)].join(","))
   def address = render(plain: root_path)
   def show = render(plain: SamplePost.find(params[:id]).kind)
@@ -33,12 +46,13 @@ module SamplePages
       routes.draw do
         get "posts", to: "sample_pages#index"
         get "posts/:id", to: "sample_pages#show"
+        get "pieces(/:subject_id)", to: "sample_pages#pieces"
         get "one_and_kinds/:id", to: "sample_pages#one_and_kinds"
         scope("(:locale)", locale: /ja/) do
           root to: "sample_pages#index"
           get "address", to: "sample_pages#address"
         end
-        %w[kinds unlisted cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
+        %w[kinds some nobody by_kind unlisted cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
       end
       yield
     end

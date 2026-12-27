@@ -1,5 +1,5 @@
 # The one door to an outside service. Call it from a job or a Claimable row, which turn its two
-# errors into another try or an incident.
+# errors into another try or an incident, or from a task of the deploy, which has to fail.
 class ApplicationGateway
   # Trying again would end the same way.
   class Refused < StandardError

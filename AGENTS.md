@@ -65,7 +65,7 @@ The private list of names is a file outside the repository, one name per line. I
 **What a public page shows must purge it.** A model that a public page reads includes `PubliclyShown` and picks two letters: `shown_as "po"`, or `shown_on_every_page`. A test fails when a page reads any other model, or several records without `listed`, also with `pluck` or `count`. It does not see a piece that is read without its owner, nor what comes out of `Rails.cache`: do neither in a public page.
 - Several records, or the first of an order, are read through `Post.listed`, so that an empty list is purged too by its first record.
 - A model shown only as a piece of another overrides `edge_tags` with those of that one, and has no `shown_as`.
-- `update_all`, `insert_all`, `delete_all` and `touch` (also the one of a rich text that changes) purge nothing: follow them with `EdgePurge.ask(tags)`. An import runs in `EdgePurge.once_for_everything { ... }`.
+- `update_all`, `insert_all`, `delete_all` and `touch` (also the one of a rich text or an attached file that changes) purge nothing: follow them with `EdgePurge.ask(tags)`. An import runs in `EdgePurge.once_for_everything { ... }`.
 - What the clock changes asks with `EdgePurge.ask_at(time, tags)`, written before that time.
 - Requests leave at most 4 times a minute, and once more for what the clock changes. An edit normally shows within 15 seconds, and a second purge follows about 30 seconds later.
 - `config/edge.yml` holds the settings and rules of Cloudflare. Each deploy sends them, and `bin/rails edge:verify` checks the live site.

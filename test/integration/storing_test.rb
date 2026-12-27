@@ -32,6 +32,12 @@ class StoringTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the error page is not stored in the place of the home page" do
+    status, headers = Rails.application.call(Rack::MockRequest.env_for("/404.html%2Fx/.."))
+
+    assert_equal [200, "no-store"], [status, headers["cache-control"]]
+  end
+
   private
 
   def header_after(status, headers, path: "/") = NoStoreByDefault.new(->(_) { [status, headers.dup, []] }).call({"PATH_INFO" => path}).second["cache-control"]

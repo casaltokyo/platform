@@ -1,7 +1,10 @@
 require "test_helper"
+require "support/forgery_protection"
 require "support/sample_webhook"
 
 class HooksTest < ActionDispatch::IntegrationTest
+  include ForgeryProtection
+
   class PasswordController < Hooks::BaseController
     private
 
@@ -92,13 +95,12 @@ class HooksTest < ActionDispatch::IntegrationTest
 
   # With the protection of forms on, as on the server.
   def deliver(hook, headers, keys: KEYS, body: BODY, query: "")
-    ActionController::Base.allow_forgery_protection = true
-    with_routing do |routes|
-      routes.draw { post "hook", to: "hooks_test/#{hook}#create" }
-      with_keys(**keys) { post "/hook#{query}", params: body.dup, headers: {"Content-Type" => "application/json", **headers} }
+    protect_from_forgery do
+      with_routing do |routes|
+        routes.draw { post "hook", to: "hooks_test/#{hook}#create" }
+        with_keys(**keys) { post "/hook#{query}", params: body.dup, headers: {"Content-Type" => "application/json", **headers} }
+      end
     end
-  ensure
-    ActionController::Base.allow_forgery_protection = false
   end
 
   def refuses(hook, *attempts, keys: KEYS)
