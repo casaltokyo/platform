@@ -121,6 +121,16 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal [editions(:privacy_ca), nil], booked.contact.consents.map(&:policy_edition).sort_by { it ? 0 : 1 }
   end
 
+  test "the details that are sent after a text was withdrawn are refused" do
+    get FORM, params: {places: {adult: 1}}
+    consent = css_select("input[name=consent]").sole["value"]
+    editions(:contact_phone_ca, :contact_phone_ja).each { it.update_columns state: "archived" }
+    post_guarded FORM, {places: {adult: 1}, consent:, booking: {name: "Nora Prova", email_address: "nora@example.com"}}
+
+    assert_redirected_to "/activitats/castanyada-2126/inscripcio"
+    assert_empty Booking.all
+  end
+
   test "a form that stayed open since Thursday is refused after the sign-up has closed" do
     get FORM, params: {places: {adult: 1}}
     consent = css_select("input[name=consent]").sole["value"]
@@ -602,7 +612,11 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_not booked.confirm(way_to_pay: "transfer")
     @activity.update! pay_later: %w[transfer]
     assert_equal :closed, booked.obstacle
+    get booking_path(secret: booked.secret)
+    assert_select "dt", "Pagament"
+    assert_empty css_select("dd").select { it.text.blank? }
     @activity.update! pay_later: %w[cash transfer]
+    get booking_path(secret: booked.secret)
     confirm
     deliver_mail
 
@@ -653,6 +667,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
         assert_includes body, chosen
         assert_not_includes body, other
         assert_equal chosen == "Transferència bancària", body.include?("Banc Prova")
+        assert_not_includes body, "T'enviem el número de compte"
       end
     end
   end

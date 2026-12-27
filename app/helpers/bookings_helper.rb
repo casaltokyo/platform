@@ -67,7 +67,7 @@ module BookingsHelper
 
   def payment_in_words(booking)
     ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.ways_on_offer
-    [ways.map { way_to_pay_in_words it }.join(" / "), t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
+    [ways.map { way_to_pay_in_words it }.join(" / ").presence, t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
       (t("bookings.details.account_comes") if !booking.confirmed? && ways.include?("transfer"))].compact
   end
 
