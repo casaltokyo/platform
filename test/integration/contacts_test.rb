@@ -151,6 +151,35 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_equal ["Cacauets", false], pau.reload.then { [it.allergies, it.photos_allowed] }
   end
 
+  test "a form opened before two contacts were joined does not take away what the other one brought" do
+    roger = contacts(:roger)
+    get edit_gestio_contact_path(roger)
+    opened = css_select("input[name='contact[lock_version]']").sole["value"]
+    Contact::Merge.new(roger, Contact.for("roger@example.com")).call
+
+    patch gestio_contact_path(roger), params: {contact: {name: "Roger Prova", email_address: "", phone: "03-0000-0000", language: "", roles: ["", "teacher"], lock_version: opened}}
+    assert_redirected_to edit_gestio_contact_path(roger)
+    assert_match(/Algú ha canviat/, flash[:alert])
+    assert_equal ["roger@example.com", nil], roger.reload.then { [it.email_address, it.phone] }
+    assert Identity.exists?(email_address: "roger@example.com")
+  end
+
+  test "an address that became the main one is not said to be removed" do
+    delete gestio_contact_address_path(@merce, identities(:merce))
+    assert_nil flash[:notice]
+    delete gestio_contact_address_path(@merce, identities(:merce_work))
+    assert_equal "Adreça treta.", flash[:notice]
+  end
+
+  test "whoever has only a long address can refuse photos" do
+    address = "#{"a" * 60}@#{"b" * 60}.example.com"
+    contact = Contact.for(address)
+    get gestio_contact_path(contact)
+    form = css_select("#photos form").sole
+    post form["action"], params: Rack::Utils.parse_nested_query(form.css("input[type=hidden]").map { "#{it["name"]}=#{CGI.escape it["value"]}" }.join("&"))
+    assert_predicate contact, :refuses_photos?
+  end
+
   test "a contact that became the last adult is deleted with the family only after a new warning" do
     family = families(:patufet)
     get gestio_contact_path(@merce)

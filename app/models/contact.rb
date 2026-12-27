@@ -112,6 +112,8 @@ class Contact < ApplicationRecord
     identities.reset
     let_go_of left if left && left.contact_id == id
     identities.reset
+    # Whoever has an address can get mail.
+    update! identity: identities.min_by(&:created_at) if identity.nil? && identities.any?
   end
 
   def leave_behind

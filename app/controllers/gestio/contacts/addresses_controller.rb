@@ -10,7 +10,7 @@ class Gestio::Contacts::AddressesController < Gestio::BaseController
   end
 
   def destroy
-    @contact.remove_address params[:id]
-    redirect_to gestio_contact_path(@contact), status: :see_other, notice: t(".removed")
+    removed = @contact.remove_address(params[:id])
+    redirect_to gestio_contact_path(@contact), status: :see_other, notice: (t(".removed") if removed)
   end
 end

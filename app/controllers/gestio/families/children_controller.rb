@@ -18,7 +18,7 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
     @child.assign_attributes child_params
     save_or_show :edit, t(".saved")
   rescue ActiveRecord::StaleObjectError
-    redirect_to edit_gestio_family_child_path(@family, @child), status: :see_other, alert: t(".changed_meanwhile")
+    redirect_to edit_gestio_family_child_path(@family, @child), status: :see_other, alert: t("gestio.contacts.changed_meanwhile")
   end
 
   def destroy

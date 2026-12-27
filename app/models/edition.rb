@@ -110,6 +110,12 @@ class Edition < ApplicationRecord
     [title, *shown_blocks.map(&:words)].compact.join(" ").squish
   end
 
+  # Also those that wait for a part to be switched on: they show later without anybody publishing them again.
+  def words_to_approve
+    load_texts
+    [title, *blocks.reject(&:left_out?).map(&:words)].compact.join(" ").squish
+  end
+
   # Of all the blocks at once.
   def load_texts = ActiveRecord::Associations::Preloader.new(records: blocks.to_a, associations: :rich_text_body).call
 

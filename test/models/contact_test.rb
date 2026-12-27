@@ -47,6 +47,15 @@ class ContactTest < ActiveSupport::TestCase
     assert_equal ["merce@example.com"], @merce.other_identities.map(&:email_address)
   end
 
+  test "when the main address is cleared, another one of the person takes its place" do
+    @merce.update! email_address: ""
+
+    assert_equal "merce@work.example.com", @merce.reload.email_address
+    assert_equal [identities(:merce_work)], @merce.identities.to_a
+    @merce.update! email_address: ""
+    assert_equal [nil, []], [@merce.reload.email_address, @merce.identities.to_a]
+  end
+
   test "nobody takes the address of somebody else" do
     assert_not @merce.update(email_address: "jordi@example.com")
     assert_equal %i[taken], @merce.errors.map(&:type)

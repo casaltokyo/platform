@@ -52,7 +52,7 @@ class LegalText < ApplicationRecord
   end
 
   def gaps(edition)
-    edition.words.scan(GAP).flatten.map(&:squish).uniq - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])
+    edition.words_to_approve.scan(GAP).flatten.map(&:squish).uniq - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])
   end
 
   private

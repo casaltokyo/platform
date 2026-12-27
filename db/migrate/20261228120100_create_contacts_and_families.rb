@@ -26,6 +26,7 @@ class CreateContactsAndFamilies < ActiveRecord::Migration[8.1]
       t.text :phone
       t.string :language
       t.json :roles, null: false, default: []
+      t.integer :lock_version, null: false, default: 0
       t.boolean :test_data, null: false, default: false
 
       t.timestamps

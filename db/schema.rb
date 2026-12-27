@@ -197,6 +197,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
     t.text "phone"
     t.string "language"
     t.json "roles", default: [], null: false
+    t.integer "lock_version", default: 0, null: false
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

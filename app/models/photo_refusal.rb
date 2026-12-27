@@ -14,7 +14,8 @@ class PhotoRefusal < ApplicationRecord
   normalizes :name, with: -> { it.unicode_normalize(:nfkc).squish }
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it).presence }
 
-  validates :name, presence: true, length: {maximum: 100}
+  # A contact without a name is written down by the address.
+  validates :name, presence: true, length: {maximum: Identity::LONGEST_ADDRESS}
   validates :email_address, presence: true, if: :photo_page?
   validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: Identity::LONGEST_ADDRESS}, allow_nil: true
 

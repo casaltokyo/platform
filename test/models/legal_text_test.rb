@@ -106,6 +106,18 @@ class LegalTextTest < ActiveSupport::TestCase
     assert_empty LegalText.data_abroad.sole.then { it.gaps(it.newest_edition("ja")) }
   end
 
+  test "a gap in a section that waits for a part counts, and one in a hidden block does not" do
+    LegalText.write_missing
+    text = LegalText.privacy.sole
+    list = {kind: "list", source: "activities", count: "4"}
+    band = {kind: "band", title: "[títol]", columns: [[{kind: "text", body: "<p>[telèfon]</p>"}, {kind: "text", body: "<p>[amagat]</p>", hidden: true}, list]]}
+    Part[:activities].switch_off
+    edition = text.save_draft("ca", seen: text.newest_edition("ca").mark, by: members(:anna), title: "Privacitat", blocks: [{kind: "text", body: "<p>Text</p>"}, band])
+
+    assert_equal %w[títol telèfon], text.gaps(edition)
+    assert_not edition.publish(by: members(:anna))
+  end
+
   test "nobody hides, moves or deletes one" do
     LegalText.write_missing
     text = LegalText.privacy.sole
