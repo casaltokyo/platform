@@ -21,7 +21,6 @@ class InboxTest < ApplicationSystemTestCase
     fill_in "e-mail", with: "nuria@example.com"
     fill_in "Missatge", with: "Bon dia! Puc venir amb la meva germana?"
     find("input[type=checkbox]").check
-    shot "contact_form"
     click_on "Enviar"
     assert_selector "turbo-frame#contact_message [role=status]", text: "Et respondrem al correu"
     assert_selector "h1", text: "Contacta amb el Casal"
@@ -31,12 +30,10 @@ class InboxTest < ApplicationSystemTestCase
     sign_in members(:anna)
     visit gestio_conversations_path
     assert_selector "#unassigned li", text: "Núria Inventada"
-    shot "inbox"
     click_on "Núria Inventada"
     click_on "Ho porto jo"
     assert_text "Ara ho portes tu."
     assert_no_horizontal_scroll
-    shot "conversation"
     fill_in "Respon", with: "I tant! Us esperem."
     click_on "Envia la resposta"
     assert_text "Resposta enviada."
@@ -50,9 +47,5 @@ class InboxTest < ApplicationSystemTestCase
 
   def assert_no_horizontal_scroll
     assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
-  end
-
-  def shot(name)
-    save_screenshot "#{ENV["SHOTS"]}/#{name}_390.png" if ENV["SHOTS"]
   end
 end

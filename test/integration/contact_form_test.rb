@@ -110,6 +110,11 @@ class ContactFormTest < ActionDispatch::IntegrationTest
     get new_contact_message_path
     perform_enqueued_jobs { send_form email_address: "merce@example.com" }
     assert_equal ["Mercè Prova", "Núria Inventada"], [contacts(:merce).name, contacts(:merce).conversations.sole.name]
+    assert_equal [false], contacts(:merce).consents.where(form: "contact").map(&:proven)
+
+    sign_in identities(:merce)
+    get new_contact_message_path
+    assert_select "input[type=checkbox]", 1
   end
 
   test "somebody signed in who has accepted it is not asked again" do

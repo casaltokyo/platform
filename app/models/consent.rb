@@ -1,6 +1,7 @@
 # One sentence that a person accepted in a form, with the edition of it that was on the screen, and that of
 # the privacy policy when the sentence is about it. It counts while visitors read these same editions:
-# when one of them changes, the person is asked again.
+# when one of them changes, the person is asked again. One that is not proven was given by somebody who typed the
+# address of the contact, so it holds for what was sent with it and never answers for the owner of the address.
 class Consent < ApplicationRecord
   include Sensitive
 
@@ -29,7 +30,7 @@ class Consent < ApplicationRecord
     # The questions for a form, without those that the contact has accepted already. Pass a contact only when
     # the person is signed in: whoever types an address must not learn what its owner accepted.
     def missing(*purposes, contact: nil, language: I18n.locale)
-      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question_of it, language }
+      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:, proven: true)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question_of it, language }
     end
 
     # For a sentence that stands beside a button, without a box.
@@ -42,7 +43,7 @@ class Consent < ApplicationRecord
 
     # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
     # False, and nothing is kept, when one is missing or its text has changed since the form was opened.
-    def give(contact, questions, answers:, form:)
+    def give(contact, questions, answers:, form:, proven: true)
       # A form where no box is ticked sends no answers at all.
       answers ||= {}
       return false unless questions.all? { answers[it.purpose] == it.read }
@@ -51,7 +52,7 @@ class Consent < ApplicationRecord
         read = questions.flat_map(&:editions).uniq
         next false unless Edition.live.where(id: read).count == read.size
 
-        questions.each { create! contact:, form:, **it.to_consent }
+        questions.each { create! contact:, form:, proven:, **it.to_consent }
         true
       end
     end

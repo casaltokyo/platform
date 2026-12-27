@@ -35,7 +35,7 @@ class ContactMessage < ApplicationRecord
     transaction do
       self.contact = known || Contact.for(email_address, name:, language:)
       self.test_data = contact.test_data
-      next true if Consent.give(contact, questions, answers:, form: "contact") && save
+      next true if Consent.give(contact, questions, answers:, form: "contact", proven: known.present?) && save
 
       errors.add :base, :consent, message: I18n.t("open.contact_messages.consent_missing")
       raise ActiveRecord::Rollback
