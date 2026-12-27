@@ -29,7 +29,7 @@ class ImportedRecord < ApplicationRecord
     end
   end
 
-  def keep_ours(digest:) = decide(digest) { update! theirs: nil }
+  def keep_ours(seen:, digest:) = decide(digest) { edition&.mark.to_s == seen.to_s && update!(theirs: nil) }
 
   def notes_digest = Digest::SHA256.hexdigest(notes.to_json)
 

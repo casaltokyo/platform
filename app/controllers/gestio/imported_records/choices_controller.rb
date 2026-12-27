@@ -10,7 +10,7 @@ class Gestio::ImportedRecords::ChoicesController < Gestio::BaseController
   end
 
   def destroy
-    return changed unless @imported_record.keep_ours(digest: params[:digest])
+    return changed unless @imported_record.keep_ours(seen: params[:seen], digest: params[:digest])
 
     redirect_to gestio_imported_records_path, status: :see_other, notice: t(".done")
   end

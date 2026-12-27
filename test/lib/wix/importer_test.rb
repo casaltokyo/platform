@@ -276,6 +276,16 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal [%w[settings_changed Sopar]], reasons("sopar")
   end
 
+  test "an activity that begins to cost something, or to take sign-ups, is told and stays as it is here" do
+    free = {registration: {type: "NONE"}}
+    asks = {registration: {type: "RSVP"}}
+    import events: [old_event("sopar", "Sopar", **free), old_event("taller", "Taller", **asks), old_event("altre", "Altre", **free)]
+    import events: [old_event("sopar", "Sopar", **asks), old_event("taller", "Taller"), old_event("altre", "Altre", **free)]
+
+    assert_equal [[%w[settings_changed Sopar]], [%w[settings_changed Taller]], []], %w[sopar taller altre].map { reasons it }
+    assert_equal [false, "free"], [here("sopar").record.needs_sign_up, here("taller").record.kind_name]
+  end
+
   test "another date of publication in the old site is told and changes nothing here" do
     import posts: [old_post("una", "Una", date: "2020-01-01T01:00:00Z")]
     import posts: [old_post("una", "Una", date: "2021-01-01T01:00:00Z")]

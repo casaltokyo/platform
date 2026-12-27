@@ -9,7 +9,7 @@
   <section aria-labelledby="ours" class="min-w-0">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 id="ours" class="text-xl font-bold"><%= t ".ours" %></h2>
-      <%= gestio_button_to t(".keep_ours"), gestio_imported_record_choice_path(@imported_record), method: :delete, params: { digest: @imported_record.text_digest } %>
+      <%= gestio_button_to t(".keep_ours"), gestio_imported_record_choice_path(@imported_record), method: :delete, params: { digest: @imported_record.text_digest, seen: ours&.mark } %>
     </div>
     <% if ours %>
       <%= render "text", edition: ours, language: @imported_record.language %>

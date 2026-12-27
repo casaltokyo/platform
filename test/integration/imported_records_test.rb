@@ -53,10 +53,8 @@ class ImportedRecordsTest < ActionDispatch::IntegrationTest
     assert_equal ["La nostra", "La seva"], css_select("article h3").map(&:text)
     assert_select "section[aria-labelledby=theirs] article", /Des de la web antiga/
 
-    delete gestio_imported_record_choice_path(here("una")), params: {digest: here("una").text_digest}
-    assert_redirected_to gestio_imported_records_path
+    2.times { send_form "ours" }
     assert_not here("una").undecided?
-    delete gestio_imported_record_choice_path(here("una")), params: {digest: here("una").text_digest}
     assert_match(/Mentrestant/, flash[:alert])
     post gestio_imported_record_choice_path(here("una")), params: {seen: @post.reload.newest_edition("ca").mark, digest: here("una").text_digest}
     assert_match(/Mentrestant/, flash[:alert])
@@ -67,8 +65,7 @@ class ImportedRecordsTest < ActionDispatch::IntegrationTest
 
   test "the text of the old site becomes the draft, and the next import follows it again" do
     get gestio_imported_record_path(here("una"))
-    form = css_select("section[aria-labelledby=theirs] form").first
-    post form["action"], params: form.css("input[type=hidden]").to_h { [it["name"], it["value"]] }
+    send_form "theirs"
 
     assert_redirected_to gestio_post_text_path(@post, "ca")
     assert_equal ["La nostra", "La seva", members(:anna)], @post.reload.then { [it.live_edition("ca").title, it.draft_edition("ca").title, it.draft_edition("ca").saved_by] }
@@ -79,14 +76,23 @@ class ImportedRecordsTest < ActionDispatch::IntegrationTest
   test "a text that changed after somebody read it is not decided from there" do
     seen, digest = @post.reload.newest_edition("ca").mark, here("una").text_digest
     write "Més nostra"
-    post gestio_imported_record_choice_path(here("una")), params: {seen:, digest:}
-    assert_changed
+    %i[post delete].each do |way|
+      public_send way, gestio_imported_record_choice_path(here("una")), params: {seen:, digest:}
+      assert_changed
+    end
 
     import posts: [old_post("una", "Encara més seva")]
     post gestio_imported_record_choice_path(here("una")), params: {seen: @post.reload.newest_edition("ca").mark, digest:}
     assert_changed
-    delete gestio_imported_record_choice_path(here("una")), params: {digest:}
+    delete gestio_imported_record_choice_path(here("una")), params: {seen: @post.newest_edition("ca").mark, digest:}
     assert_changed
+  end
+
+  test "a text that was taken off the site here can stay away" do
+    @post.reload.withdraw("ca", seen: @post.newest_edition("ca").mark)
+    get gestio_imported_record_path(here("una"))
+    send_form "ours"
+    assert_not here("una").undecided?
   end
 
   test "a text that was taken off the site here can still come back from there" do
@@ -99,6 +105,11 @@ class ImportedRecordsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def send_form(side)
+    @form = css_select("section[aria-labelledby=#{side}] form").first || @form
+    post @form["action"], params: @form.css("input[type=hidden]").to_h { [it["name"], it["value"]] }
+  end
 
   def assert_changed
     assert_redirected_to gestio_imported_records_path

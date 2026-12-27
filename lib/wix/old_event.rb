@@ -14,7 +14,7 @@ class Wix::OldEvent < Wix::OldText
   def rank = [cancelled? ? 0 : 1, @data.fetch("createdDate")]
 
   def settings(media, **)
-    {kind_name: paid? ? "paid" : "free", phase: finished? ? "recap" : "save_the_date", starts_at:, ends_at:, needs_sign_up: @data.dig("registration", "type") != "NONE",
+    {kind_name: paid? ? "paid" : "free", phase: finished? ? "recap" : "save_the_date", starts_at:, ends_at:, needs_sign_up: sign_up?,
      announced_at: @data.fetch("createdDate"), cancelled_at: (@data.fetch("updatedDate") if cancelled?), venue_id: (media.venue(**place) if place), poster_id: poster(media)}
   end
 
@@ -29,8 +29,9 @@ class Wix::OldEvent < Wix::OldText
   def finished? = @data.fetch("status") == "ENDED"
   def cancelled? = @data.fetch("status") == "CANCELED"
   def paid? = @data.dig("registration", "tickets", "highestPrice", "value").to_f.positive?
+  def sign_up? = @data.dig("registration", "type") != "NONE"
   def cover = @data.dig("mainImage", "id")
-  def settings_there = [starts_at, ends_at, cancelled?, cover, place]
+  def settings_there = [starts_at, ends_at, cancelled?, cover, place, paid?, sign_up?]
 
   def place
     location = @data["location"].to_h
