@@ -17,7 +17,9 @@ module Booking::Form
       number = -> { it.to_i.clamp(0, MOST_OF_ONE) }
       new(activity:, **).tap do |booking|
         activity.bands_on_offer.each { |category| number[places[category]].times { booking.attendees.build(category:) } }
-        activity.rates.select(&:product?).each { |rate| number[products[rate.id]].times { booking.products.build(rate:) } }
+        activity.rates.select(&:product?).each do |rate|
+          [number[products[rate.id]], booking.stock_on_offer.stock_left(rate.id)].compact.min.times { booking.products.build(rate:) }
+        end
       end
     end
 
@@ -50,7 +52,12 @@ module Booking::Form
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
-  def fits? = Activity::Capacity.of(activity, without: begun_before).fits?(self)
+  def capacity = Activity::Capacity.of(activity, without: begun_before)
+  def fits? = capacity.fits?(self)
+
+  # Nobody waits for a place only to get a product. Where the activity sells products alone, that is what people
+  # wait for.
+  def stock_on_offer = activity.bands_on_offer.any? ? capacity : Activity::Capacity.whole(activity)
 
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)

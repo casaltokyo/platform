@@ -449,12 +449,74 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     held adults: 5
     get "/activitats/castanyada-2126/inscripcio"
     assert_select "main p", /No queden places/
+    assert_select "main span", "Esgotat"
     assert_equal [6, 2, 6], options.call
     assert_select "input[type=submit][value=\"Apunta'm a la llista d'espera\"]"
+    get FORM, params: {places: {adult: 1}}
+    assert_select "main p", /\ANo queden places/
+  end
+
+  test "whoever agreed to the mail can finish while its sentence is not published" do
+    send_answers
+    legal_texts(:confirmation_by_email).editions.update_all state: "draft"
+    confirm
+
+    assert_equal "confirmed", booked.state
+  end
+
+  test "whoever only buys products waits for them" do
+    @activity.rates.where.not(category: "product").destroy_all
+    apron = rates(:chestnuts_apron)
+    apron.update! stock: 1
+    held people: [], aprons: 1
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_select "select[name='products[#{apron.id}]'] option", 2
+    send_answers places: {}, products: {apron.id => 1}, wait: 1
+
+    assert_response :see_other
+    assert_equal "waiting", Booking.order(:created_at).last.state
+  end
+
+  test "nobody waits for a place because a product is sold out" do
+    apron = rates(:chestnuts_apron).id
+    held adults: 1, aprons: 9
+    get FORM, params: {places: {adult: 1}, products: {apron => 1}}
+    assert_select "select[name='products[#{apron}]'] option", 2
+    assert_select "[role=alert]", {text: /ja no es pot demanar/, count: 0}
+
+    get FORM, params: {places: {adult: 1}, products: {apron => 2}}
+    assert_select "[role=alert]", /ja no es pot demanar/
+    assert_select "main summary", /Davantal × 1/
+
+    held adults: 1, aprons: 1
+    send_answers products: {apron => 1}, wait: 1
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /ja no es pot demanar/
+    assert_select "main span", "Esgotat"
+    assert_select "select[name^=products]", 0
+    assert_select "input[name=wait]", 0
+    assert_select "main summary", {text: /Davantal/, count: 0}
+    get FORM, params: {places: {adult: 1}, products: {apron => 1}}
+    assert_select "[role=alert]", /ja no es pot demanar/
+
+    sign_up
+    assert_equal 3000, booked.total
+  end
+
+  test "whoever goes back in the form keeps the last product" do
+    apron = rates(:chestnuts_apron)
+    apron.update! stock: 1
+    2.times do
+      send_answers products: {apron.id => 1}
+      assert_response :see_other
+    end
+    assert_equal 4200, booked.total
   end
 
   test "a couple for whom one place is not enough is offered the list" do
     @activity.update! places: 2
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_select "main p", "Queden 2 places."
     held
     get "/activitats/castanyada-2126/inscripcio"
     assert_select "main p", /\AQueda 1 plaça\. Si sou més/
@@ -466,12 +528,14 @@ class SignUpsTest < ActionDispatch::IntegrationTest
 
   test "whoever waits when the sign-up closes reads that no place will come" do
     @activity.update! places: 1
-    held
+    theirs = confirmed
     in_line = waiting
     travel_to @activity.sign_up_closes_at + 1.minute
     get booking_path(secret: in_line.secret)
     assert_select "main p", "La inscripció s'ha tancat i ja no oferirem més places."
     assert_select "main p", {text: /Si s'allibera lloc/, count: 0}
+    get booking_path(secret: theirs.secret)
+    assert_select "main p", /Ho tens tot al correu/
   end
 
   test "what costs nothing is confirmed also without a way to pay" do

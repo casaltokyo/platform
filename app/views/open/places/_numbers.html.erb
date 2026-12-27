@@ -1,7 +1,6 @@
-<%# locals: (activity:, numbers:, stock: nil) -%>
+<%# locals: (activity:, numbers:, stock:) -%>
 <%# More people than there are places left can ask for the list. %>
 <% whole = Activity::Capacity.whole(activity) %>
-<% stock ||= whole %>
 <%# The first age begins with one person, so whoever comes alone only has to go on. %>
 <% first = activity.bands_on_offer.first if numbers.values.all?(&:empty?) %>
 <fieldset>
