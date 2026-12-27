@@ -62,7 +62,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     # The photo has no description, and the link needs a name.
     assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.aspect-square)", 1
     assert_select "main article figure a[href='/contacte']:not([aria-label]) img[alt='Un turó verd']", 1
-    assert_select "main article a[href='/blog'] img.aspect-square", 1
+    assert_select "main article a[href='/blog'] img.aspect-square + span", "Notícies"
   end
 
   test "a button has the colour that was chosen" do

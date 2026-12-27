@@ -96,7 +96,8 @@ class Wix::RichContentTest < ActiveSupport::TestCase
      node("BULLETED_LIST", item(node("BULLETED_LIST"))) => "a BULLETED_LIST in a list", node("VIDEO", **video) => "a video of a site", picture("sun.jpg", paragraph("x")) => "a IMAGE with something inside", gallery => "a GALLERY with something inside",
      node("BUTTON", paragraph("x"), buttonData: {text: "x"}) => "a BUTTON with something inside", node("FILE", paragraph("x"), fileData: {src: {id: "x"}}) => "a FILE with something inside",
      picture("sun.jpg", node("CAPTION", node("EMOJI"))) => "a EMOJI in a CAPTION",
-     node("LAYOUT", *Array.new(5) { cell }) => "5 columns", node("LAYOUT", cell(node("LAYOUT", cell, cell)), cell) => "columns inside others"}.each do |node, reason|
+     node("LAYOUT", *Array.new(5) { cell }) => "5 columns", node("LAYOUT", cell(node("LAYOUT", cell, cell)), cell) => "columns inside others",
+     node("LAYOUT", cell(node("TABLE", row(picture("sun.jpg"), paragraph("x")))), cell) => "columns inside others"}.each do |node, reason|
       error = assert_raises(Wix::RichContent::Refused, reason) { blocks(node) }
       assert_match(/\ASant Joan 2024: .*#{reason}/, error.message)
     end

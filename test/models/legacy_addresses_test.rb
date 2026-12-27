@@ -22,6 +22,12 @@ class LegacyAddressesTest < ActiveSupport::TestCase
     page.move_to "/patufets"
     assert_empty write(line)
     assert_equal page, Address.leading_from("/p").owner
+
+    # A page that nobody has published leaves no address behind when it moves.
+    page.move_to "/llar"
+    assert_nil Address.find_by(path: "/patufets")
+    assert_empty write(line)
+    assert_equal page, Address.leading_from("/p").owner
   end
 
   test "one that leads to a page of the application needs no record, also while its part is off" do

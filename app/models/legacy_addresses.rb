@@ -13,7 +13,7 @@ class LegacyAddresses
     @lines = file.readlines(chomp: true).reject { it.start_with? "#" }.to_h { |line| line.split("\t", -1).map { Address.normalize_value_for :path, it } }
   end
 
-  # Gives the old addresses whose new one has nobody yet.
+  # Gives the old addresses that lead nowhere yet.
   def write
     changed = addresses.reject { |old, _| lines[old] == old }.values.compact.select(&:changed?)
     EdgePurge.once_for_everything { Address.transaction { changed.each(&:save!) } } if changed.any?
@@ -30,7 +30,7 @@ class LegacyAddresses
       address = known[old] || Address.new(path: old, kind: "wix")
       target = target_of(new)
       address.assign_attributes(**target) if target && address.wix?
-      [old, (address if target)]
+      [old, (address if target || address.persisted?)]
     end
   end
 
