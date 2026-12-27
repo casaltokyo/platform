@@ -21,7 +21,7 @@ module PubliclyShown
       all
     }
 
-    after_find { EdgeTags.show(*edge_tags) }
+    after_find -> { EdgeTags.show(*edge_tags) }, if: -> { EdgeTags.shown }
     # A piece can move to another owner, and the page of the first one shows it too.
     before_update -> { EdgePurge.ask self.class.unscoped.find(id).edge_tags }, if: -> { has_changes_to_save? && !edge_code }
     after_save :purge_from_edge, if: :saved_changes?

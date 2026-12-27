@@ -18,6 +18,12 @@ class EdgePurgeTest < ActiveJob::TestCase
     end
   end
 
+  test "a record that is loaded outside a public page is not asked for its tags" do
+    SamplePost.named "a"
+
+    assert_equal ["a"], SamplePost.where(subject_id: "none").select(:kind).map(&:kind)
+  end
+
   test "a piece of another record purges only that one" do
     post = SamplePost.named("a")
     EdgePurge.delete_all
