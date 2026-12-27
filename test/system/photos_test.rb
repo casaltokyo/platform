@@ -41,7 +41,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
     click_on "Puja-les"
     assert_selector "#photos > li", count: 1
     assert closing_warns?
-    click_on "Fotos", match: :first
+    open_from_menu "La web", "Fotos"
     assert_selector "h1", text: "Fotos", exact_text: true
 
     page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 4 || raise(Capybara::ElementNotFound) }
@@ -57,17 +57,17 @@ class PhotosSystemTest < ApplicationSystemTestCase
     new_photo album: other
     visit gestio_album_path(albums(:castanyada))
     slow_down
-    attach_file "Puja fotos", [named("primera.jpg"), named("segona.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("quarta.jpg")]
+    attach_file "Puja fotos", [named("primera.jpg"), named("segona.jpg"), named("tercera.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("cinquena.jpg")]
     click_on "Puja-les"
     assert_selector "#photos > li", count: 1
-    click_on "Fotos", match: :first
+    open_from_menu "La web", "Fotos"
     click_on "Calçotada"
     assert_selector "h1", text: "Calçotada"
 
     assert_selector "main > [role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
-    page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 4 && !closing_warns? || raise(Capybara::ElementNotFound) }
+    page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 5 && !closing_warns? || raise(Capybara::ElementNotFound) }
     assert_selector "#photos > li", count: 1
-    assert_equal 3, albums(:castanyada).photos.count
+    assert_equal 4, albums(:castanyada).photos.count
   ensure
     page.driver.browser.delete_network_conditions
   end
@@ -78,7 +78,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
     attach_file "Puja fotos", [with_ending(".NEF", "MM\x00*NIKON".b), *Array.new(8) { named("foto-#{it}.jpg") }]
     click_on "Puja-les"
     assert_selector "[role=alert] li", text: "és un fitxer RAW de la càmera"
-    click_on "Fotos", match: :first
+    open_from_menu "La web", "Fotos"
     assert_selector "h1", text: "Fotos", exact_text: true
     Session.destroy_all
 

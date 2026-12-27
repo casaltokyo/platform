@@ -1,0 +1,4 @@
+people:
+  members: gestio_members_path
+settings:
+  your_account: account_path

@@ -165,7 +165,16 @@ Several people build parts at the same time, so a part has files of its own inst
 | Routes | `config/routes/<part>.rb`, loaded by itself |
 | Translations | `config/locales/<part>.ca.yml` and `<part>.ja.yml` |
 | Texts of the workspace | The same files, under `gestio.`, in Catalan only |
-| Entry in the workspace's menu | `app/views/gestio/menu/_<part>.html.erb` |
+| Entries in the workspace's menu | `config/workspace_menu/<part>.yml` |
 | Fixtures | `test/fixtures/<table>.yml`, or `test/fixtures/<table>/<part>.yml` when several parts add rows to one table |
+
+The file of the menu names a group, and under it each entry with the route it leads to:
+
+```yaml
+website:
+  posts: gestio_posts_path
+```
+
+The groups, in order, are `WorkspaceMenu::GROUPS`: `activities`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
 
 After a rebase, regenerate `db/schema.rb` with `bin/rails db:migrate` instead of merging it by hand.

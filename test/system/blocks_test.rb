@@ -143,7 +143,7 @@ class BlocksTest < ApplicationSystemTestCase
     execute_script "sessionStorage.visits = ''; document.addEventListener('turbo:visit', () => { sessionStorage.visits += 'x' })"
     within_language("Japonès") { fill_in "Títol", with: "新しい" }
     within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
-    click_on "Notícies", match: :first
+    open_from_menu "La web", "Notícies"
 
     assert_current_path gestio_posts_path
     assert_equal ["Calçotada nova", "新しい"], [saved.draft_edition("ca").title, saved.draft_edition("ja").title]
@@ -272,7 +272,7 @@ class BlocksTest < ApplicationSystemTestCase
     page.driver.browser.network_conditions = {offline: false, latency: 3000, throughput: -1}
     within_language("Japonès") { attach_file "O puja'n un de nou:", with_ending(".pdf", "%PDF-1.4 prova") }
     assert evaluate_script("!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))")
-    click_on "Glossari"
+    open_from_menu "Configuració", "Glossari"
     within_language("Català") { click_on "Publica" }
     within_language("Japonès") { assert_no_text "S'està pujant", wait: 15 }
     assert_nil saved.live_edition("ca").blocks.find { it.kind == "file" }

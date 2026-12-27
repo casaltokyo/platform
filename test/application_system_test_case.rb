@@ -35,4 +35,14 @@ Capybara.enable_aria_label = true
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1280, 900]
+
+  private
+
+  # In the menu of the workspace.
+  def open_from_menu(group, entry)
+    within "header" do
+      click_on group
+      click_on entry
+    end
+  end
 end

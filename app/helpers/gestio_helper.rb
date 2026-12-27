@@ -1,7 +1,21 @@
 module GestioHelper
   def gestio_button_to(label, url, **) = button_to(label, url, class: "button-quiet", **)
 
-  def menu_entries
-    Rails.root.glob("app/views/gestio/menu/_*.html.erb").map { it.basename(".html.erb").to_s.delete_prefix "_" }.sort
+  def workspace_menu = @_workspace_menu ||= WorkspaceMenu.groups
+
+  def workspace_link(entry, **)
+    link_to t(entry.name, scope: "gestio.menu"), public_send(entry.route), aria: {current: place_in(entry)}, **
+  end
+
+  def workspace_group_open?(group) = group.entries.any? { place_in it }
+
+  private
+
+  # The page of the entry, or one that is reached from it.
+  def place_in(entry)
+    path = public_send(entry.route)
+    return "page" if request.path == path
+
+    "true" if request.path.start_with?("#{path}/")
   end
 end

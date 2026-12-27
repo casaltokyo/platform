@@ -178,6 +178,49 @@ class NavigationTest < ApplicationSystemTestCase
     assert_current_path "/ja"
   end
 
+  test "on a computer a mouse and the keyboard open the groups of the workspace" do
+    open_as_member gestio_posts_path do
+      assert_no_button "Obre el menú"
+      assert_no_link "Glossari"
+      find_button("Configuració").hover
+      assert_link "Glossari"
+      find("h1").hover
+      assert_no_link "Glossari"
+
+      find_button("Configuració").send_keys :enter
+      assert_link "Glossari"
+      page.active_element.send_keys :tab
+      assert_equal "El meu compte", page.active_element.text
+      page.active_element.send_keys :escape
+      assert_no_link "Glossari"
+      assert_equal "Configuració", page.active_element.text
+      page.active_element.send_keys :enter
+      click_on "Glossari"
+      assert_current_path gestio_glossary_entries_path
+    end
+  end
+
+  test "on a phone one button opens the menu of the workspace, at the group of the open page" do
+    on_a_phone
+    open_as_member gestio_posts_path do
+      assert_no_selector "header nav"
+      assert_operator find("header").native.rect.height, :<, 90
+      touch find_button("Obre el menú")
+      within "dialog" do
+        assert_equal ["Membres", "La web", "Pàgines", "Notícies", "Menú", "Fotos", "Fitxers", "Configuració"], all("li > a, li > button").map(&:text)
+        touch find_button("Configuració")
+        touch find_link("Incidències")
+      end
+      assert_current_path gestio_incidents_path
+      assert_no_selector "dialog"
+
+      click_on "Obre el menú"
+      assert_selector "dialog"
+      on_a_computer
+      assert_no_selector "dialog[open]", visible: :all
+    end
+  end
+
   test "the language switch leads to the same page in the other language, and links stay in it" do
     visit root_path(locale: "ja")
     assert_selector "h1", text: "東京カタルーニャ会"
@@ -201,6 +244,11 @@ class NavigationTest < ApplicationSystemTestCase
     end
     on_pages_for_signing_in { assert_readable }
     pages_of_a_member.each { |path| open_as_member(path) { assert_readable } }
+
+    open_as_member gestio_posts_path do
+      find_button("La web").hover
+      assert_includes assert_readable, "Fitxers"
+    end
 
     visit root_path
     find_button("Patufets").hover
@@ -264,7 +312,7 @@ class NavigationTest < ApplicationSystemTestCase
 
   def error_pages = Rails.root.glob("public/*.html").map { "/#{it.basename}" }
 
-  def pages_of_a_member = [account_path, account_path(locale: "ja"), new_passkey_path, gestio_parts_path, gestio_incidents_path, gestio_members_path,
+  def pages_of_a_member = [account_path, account_path(locale: "ja"), new_passkey_path, gestio_root_path, gestio_parts_path, gestio_incidents_path, gestio_members_path,
     gestio_pages_path, gestio_page_text_path(pages(:about), "ca"), gestio_post_text_path(posts(:calcotada), "ja"), gestio_post_text_editions_path(posts(:calcotada), "ca"),
     gestio_menu_entries_path, new_gestio_menu_entry_path(area: "menu")]
 
