@@ -1,0 +1,16 @@
+ja:
+  public:
+    calendars:
+      show:
+        title: イベント・カレンダー
+        apple: カレンダーに登録（iPhone・Mac・Outlook）
+        copy: アドレスをコピー
+        google: Googleカレンダーに追加
+        intro: 今後のイベントをお見逃しなく。
+        others: その他のアプリをお使いの場合は、次のアドレスを登録してください。
+        past: 過去のイベント
+        subscribe: ご自分のカレンダーで見る
+        subscribe_help: 一度登録すると、新しいイベントや変更が自動的に反映されます。
+    calendar_feeds:
+      cancelled: "【中止】%{title}"
+      more: "詳細はこちら：%{address}"

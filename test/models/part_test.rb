@@ -51,7 +51,7 @@ class PartTest < ActiveSupport::TestCase
     on_the_server do
       assert Part[:activities].switch_on
       assert_not Part[:calendars].switch_on
-      assert_equal %i[google_service_account], Part[:calendars].missing_keys
+      assert_equal %i[google_board_calendar_id google_public_calendar_id google_service_account], Part[:calendars].missing_keys
     end
   end
 

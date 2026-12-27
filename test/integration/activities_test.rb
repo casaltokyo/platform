@@ -68,7 +68,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "a tentative activity is on no public page, list or feed" do
-    paths = %w[/ /activitats /activitats/pagina/2 /blog /qui-som /sitemap.xml].flat_map { [it, ("/ja#{it}".chomp("/") unless it.end_with?("xml"))] }.compact
+    paths = %w[/ /activitats /activitats/pagina/2 /blog /calendari /calendari.ics /qui-som /sitemap.xml].flat_map { [it, ("/ja#{it}".chomp("/") unless it.end_with?("xml"))] }.compact
     paths.each do |path|
       get path
       assert_response :success, path
@@ -80,7 +80,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     end
 
     activities(:secret).enter("save_the_date", by: members(:anna))
-    %w[/activitats /qui-som /sitemap.xml /activitats/sorpresa-2126].each do |path|
+    %w[/activitats /calendari /calendari.ics /qui-som /sitemap.xml /activitats/sorpresa-2126].each do |path|
       get path
       assert_match(/sorpresa/, response.body, path)
     end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -233,6 +233,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
     t.index ["contact_id"], name: "index_bookings_on_contact_id"
   end
 
+  create_table "calendar_repairs", id: :string, force: :cascade do |t|
+    t.string "google_calendar_id", null: false
+    t.json "repaired", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["google_calendar_id"], name: "index_calendar_repairs_on_google_calendar_id"
+  end
+
   create_table "children", id: :string, force: :cascade do |t|
     t.string "family_id", null: false
     t.text "name", null: false
@@ -385,6 +393,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_glossary_entries_on_key", unique: true
+  end
+
+  create_table "google_calendars", id: :string, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "check_asked_at"
+    t.datetime "written_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_google_calendars_on_name", unique: true
+    t.index ["state", "due_at"], name: "index_google_calendars_on_state_and_due_at"
   end
 
   create_table "grant_years", id: :string, force: :cascade do |t|
@@ -781,6 +803,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
   add_foreign_key "bookings", "activities"
   add_foreign_key "bookings", "contacts"
   add_foreign_key "bookings", "members", column: "cancelled_by_id"
+  add_foreign_key "calendar_repairs", "google_calendars"
   add_foreign_key "children", "families"
   add_foreign_key "consents", "contacts"
   add_foreign_key "consents", "editions"

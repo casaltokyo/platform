@@ -13,6 +13,7 @@ ja:
         upcoming: "%{day}からお申し込み受付"
       index:
         title: イベント
+        calendar: カレンダーで見る・登録する
         none: 現在ご案内しているイベントはありません。
         past: 過去のイベント
         title_with_page: "イベント（%{page}ページ目）"

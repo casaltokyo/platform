@@ -6,6 +6,7 @@
 # exists only in Japanese is written with its /ja.
 class Address < ApplicationRecord
   include PubliclyShown
+  include InGoogleCalendars
 
   # First words that belong to the server or to Cloudflare, that would be read as a language, that wait
   # for a part of the application, or that come before the addresses of one kind of record.
@@ -85,6 +86,8 @@ class Address < ApplicationRecord
   def destination = place || (owner.path if owner.class.on_site? && owner.visible?)
 
   private
+
+  def changes_calendars? = owner_type == "Activity"
 
   def application_leaves_it_free
     routes = self.class.routes_at(path)

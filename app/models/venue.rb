@@ -2,6 +2,7 @@
 # taxi or looks it up in a map.
 class Venue < ApplicationRecord
   include PubliclyShown
+  include InGoogleCalendars
 
   shown_as "ve"
   has_settings :name_ca, :name_ja, :address, :station_ca, :station_ja, :meeting_point_ca, :meeting_point_ja

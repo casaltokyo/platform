@@ -12,6 +12,7 @@ class Activity < ApplicationRecord
   include SignUp
   include Places
   include Duplication
+  include InGoogleCalendars
 
   # The two of each grant year that have no date, for what belongs to no activity.
   PURPOSES = %w[running adult_classes]
@@ -64,6 +65,8 @@ class Activity < ApplicationRecord
   scope :past, -> { where(ends_at: ..Time.current).order(starts_at: :desc, id: :desc) }
   scope :not_cancelled, -> { where(cancelled_at: nil) }
   scope :shown_in, ->(language) { where(kind_name: Kind.names(&:page?), hidden_at: nil, announced_at: ..Time.current).with_live_edition(language) }
+  # who is :public or :board. The board sees the public ones too.
+  scope :in_calendar, ->(who) { where(kind_name: Kind.names { it.calendar == :public || it.calendar == who }) }
   scope :for_list, -> { includes(:live_editions, :current_address, :venue, poster: :web_versions) }
 
   def self.on_site? = super && Part.on?(:activities)
