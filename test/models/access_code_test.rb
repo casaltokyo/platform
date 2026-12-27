@@ -38,6 +38,19 @@ class AccessCodeTest < ActiveSupport::TestCase
     assert_nil AccessCode.from_link(@access_code.secret)
   end
 
+  test "after 50 wrong tries in a day no code of that person opens, and the link does" do
+    guess 9
+    assert_equal identities(:anna), AccessCode.ask("anna@example.com").then { it.use_with it.code }
+
+    guess 1
+    assert_nil @access_code.use_with(@access_code.code)
+    assert_equal identities(:anna), AccessCode.from_link(@access_code.secret).use
+    assert_equal identities(:carla), AccessCode.ask("carla@example.com").then { it.use_with it.code }
+
+    travel 1.day + 1.second
+    assert_equal identities(:anna), AccessCode.ask("anna@example.com").then { it.use_with it.code }
+  end
+
   test "four wrong tries leave the right one, and five do not" do
     4.times { assert_nil @access_code.use_with(wrong_code) }
     assert_predicate @access_code, :usable?
@@ -117,6 +130,10 @@ class AccessCodeTest < ActiveSupport::TestCase
   end
 
   private
+
+  def guess(codes)
+    codes.times { AccessCode.ask("anna@example.com").then { |code| 5.times { code.use_with "0" } } }
+  end
 
   def wrong_code = format("%06d", (@access_code.code.to_i + 1) % 1_000_000)
 

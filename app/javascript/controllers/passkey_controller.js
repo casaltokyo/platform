@@ -36,13 +36,14 @@ export default class extends Controller {
 
   // By the clock and not by a single timer, which stops while a phone sleeps.
   async refresh () {
-    if (this.#busy || this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
+    if (this.#busy || this.element.hidden || document.hidden || !this.#old) return
 
     // Off until the new challenge is here, because an old one is refused after the phone has asked for the finger.
     this.#busy = this.buttonTarget.disabled = true
     try {
       const askedAt = Date.now()
       const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20 * 1000) })
+      if (!this.element.isConnected) return
       // The session is closed or too old to add a passkey, and the page says what to do then.
       if (response.redirected || response.status === 403) return window.location.reload()
       if (!response.ok) throw new Error(`No new challenge: ${response.status}`)
@@ -55,7 +56,24 @@ export default class extends Controller {
     }
   }
 
+  // Without an answer of the server the page stays, and the challenge may be used up.
+  sent ({ detail }) {
+    if (detail.fetchResponse) return
+
+    this.#busy = false
+    this.#receivedAt = 0
+    this.failureTarget.hidden = false
+    this.refresh()
+  }
+
+  get #old () {
+    return Date.now() - this.#receivedAt >= REFRESH_AFTER
+  }
+
   async #submitAnswer (ask) {
+    // Pressed before the clock was looked at, as when a computer wakes up.
+    if (this.#old) return this.refresh()
+
     this.failureTarget.hidden = true
     // Off also while the answer travels: a second passkey would come too late.
     this.#busy = this.buttonTarget.disabled = true

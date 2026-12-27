@@ -6,6 +6,8 @@
 class AccessCode < ApplicationRecord
   LIFETIME = 15.minutes
   TRIES = 5
+  # For all the codes of one person, so that nobody guesses for weeks.
+  TRIES_IN_A_DAY = 50
 
   belongs_to :identity, optional: true
 
@@ -28,10 +30,12 @@ class AccessCode < ApplicationRecord
 
   def use = with_lock { identity.tap { update! used_at: Time.current } if usable? }
 
-  # A Japanese keyboard can write the digits in full width.
+  # A Japanese keyboard can write the digits in full width. When somebody has guessed too much, the
+  # link in the mail still opens, so nobody is locked out.
   def use_with(typed)
     with_lock do
-      next use if ActiveSupport::SecurityUtils.secure_compare(typed.to_s.unicode_normalize(:nfkc).gsub(/\D/, ""), code)
+      right = ActiveSupport::SecurityUtils.secure_compare(typed.to_s.unicode_normalize(:nfkc).gsub(/\D/, ""), code)
+      next use if right && self.class.where(identity_id:, created_at: 1.day.ago..).sum(:wrong_tries) < TRIES_IN_A_DAY
 
       increment! :wrong_tries
       nil

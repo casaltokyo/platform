@@ -110,9 +110,12 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_field "Adreça electrònica"
   end
 
-  test "while a new challenge is on its way no other is asked for" do
+  test "a new challenge is asked for once, and only when the old one is 4 minutes old" do
     visit sign_in_path
     execute_script "window.requests = 0; window.fetch = () => { window.requests++; return new Promise(() => {}) }"
+    come_back_after 3
+    assert_equal 0, evaluate_script("window.requests")
+
     come_back_after 5
     execute_script 'document.dispatchEvent(new Event("visibilitychange"))'
 
@@ -134,6 +137,62 @@ class PasskeySystemTest < ApplicationSystemTestCase
     execute_script "window.answer({})"
     assert evaluate_async_script("setTimeout(() => arguments[0](window.sent), 100)")
     assert_button "Entra amb una clau d'accés", disabled: true
+  end
+
+  test "an answer that does not reach the server leaves a new challenge and the button" do
+    visit sign_in_path
+    before = request_in_page
+    execute_script <<~JS
+      navigator.credentials.get = async () => ({})
+      const real = window.fetch
+      window.fetch = (url, options) => options.method?.toUpperCase() === "POST" ? Promise.reject(new TypeError("offline")) : real(url, options)
+    JS
+    click_on "Entra amb una clau d'accés"
+
+    assert_text "No s'ha fet servir cap clau d'accés"
+    assert_button "Entra amb una clau d'accés", disabled: false
+    assert_not_equal before, request_in_page
+  end
+
+  test "a page that the person has left asks for nothing and does not reload the next one" do
+    sign_in identities(:anna)
+    visit new_passkey_path
+    execute_script <<~JS
+      const real = window.fetch
+      window.requests = 0
+      window.fetch = (url, options) => {
+        if (!String(url).endsWith(".json")) return real(url, options)
+        window.requests++
+        return new Promise((resolve) => { window.refuse = () => resolve(new Response(null, { status: 403 })) })
+      }
+    JS
+    come_back_after 5
+    click_on "Ara no"
+    assert_selector "h1", text: "El meu compte"
+    execute_script "window.refuse()"
+
+    # Longer than the 5 seconds between two looks at the clock.
+    execute_script "setTimeout(() => document.body.append('Sis segons'), 6000)"
+    assert_text "Sis segons", wait: 10
+    assert_equal 1, evaluate_script("window.requests")
+  end
+
+  test "a button that is pressed with an old challenge gets a new one before the finger is asked for" do
+    visit sign_in_path
+    before = request_in_page
+    execute_script <<~JS
+      window.asked = 0
+      navigator.credentials.get = () => { window.asked++; return new Promise(() => {}) }
+      const now = Date.now
+      Date.now = () => now() + 11 * 60 * 1000
+      document.querySelector("[data-passkey-target=button]").click()
+    JS
+    assert_button "Entra amb una clau d'accés", disabled: false
+    assert_not_equal before, request_in_page
+    assert_equal 0, evaluate_script("window.asked")
+
+    click_on "Entra amb una clau d'accés"
+    assert_equal 1, evaluate_script("window.asked")
   end
 
   test "while the browser asks for the finger, the page neither renews its challenge nor leaves" do

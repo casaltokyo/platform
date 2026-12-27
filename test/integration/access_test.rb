@@ -396,6 +396,8 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to gestio_root_path
     follow_redirect!
     assert_response :success
+    get account_path
+    assert_select "main", /Últim ús: #{Date.current.day} /
   end
 
   test "the passkey of a removed member opens nothing, and the open window is out on its next request" do
