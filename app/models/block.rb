@@ -19,6 +19,9 @@ class Block < ApplicationRecord
   # Here and not in Block::Text, so that all the blocks of a page are loaded together.
   has_rich_text :body
 
+  # Such as #inscripcio. In a mail or beside a box of a form there is no page around the text.
+  validate -> { errors.add :base, I18n.t("gestio.refusals.link_in_page") }, on: :publication, if: -> { !left_out? && !edition.owner.has_page? && links.any? { it.start_with? "#" } }
+
   before_save -> { raise ActiveRecord::ReadOnlyRecord, "What was published does not change" }, unless: -> { edition.draft? }
 
   class << self
@@ -46,6 +49,7 @@ class Block < ApplicationRecord
     def link_setting
       setting(:link) { tidy_link it.to_s.strip }
       define_method(:checked?) { true }
+      define_method(:links) { [link].compact }
       validate -> { errors.add :link, I18n.t("gestio.refusals.link") }, on: :publication, if: -> { link && !left_out? && !SafeText.link?(link) }
     end
 
@@ -90,6 +94,8 @@ class Block < ApplicationRecord
 
   # Whether publishing can find something missing in it.
   def checked? = false
+
+  def links = []
 
   # Visitors do not get an empty place.
   def shown? = !hidden && !nothing_to_show?

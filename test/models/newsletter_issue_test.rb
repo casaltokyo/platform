@@ -50,6 +50,19 @@ class NewsletterIssueTest < ActiveSupport::TestCase
     assert draft.publish(by: @anna)
   end
 
+  test "a link to a place of the page itself cannot be approved, because a mail has no page around it" do
+    issue = NewsletterIssue.create!
+    {text: {body: "<p><a href='LINK'>Vine</a></p>"}, button: {label: "Vine", link: "LINK", colour: "yellow"}, picture: {photo_id: photos(:hill).id, link: "LINK"}}.each do |kind, fields|
+      with = ->(link, **more) { write(issue, [{kind: kind.to_s, **fields.transform_values { it.sub "LINK", link }, **more}]) }
+
+      draft = with.("#inscripcio")
+      assert_not draft.publish(by: @anna), kind
+      assert_match(/comença amb #/, draft.blocks.sole.errors.full_messages.sole)
+      assert with.("#inscripcio", hidden: true).ready_to_publish?, kind
+      assert with.("/contacte#on-som").ready_to_publish?, kind
+    end
+  end
+
   test "the first one is prepared once, in both languages, and says that the site is new and why the person gets it" do
     2.times { NewsletterIssue.write_welcome }
     issue = NewsletterIssue.welcome.sole

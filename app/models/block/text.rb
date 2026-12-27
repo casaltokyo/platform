@@ -8,6 +8,8 @@ class Block::Text < Block
   def self.as_written(html) = SafeText.clean(html, locale: I18n.default_locale).to_str
 
   def html = SafeText.clean(body.body&.to_html)
+  def links = Nokogiri::HTML5.fragment(html).css("a[href]").pluck("href")
+  def checked? = true
   # On one line. Two paragraphs do not become one word.
   def words = spaced.text.squish
   def first_paragraph = spaced.css("p").lazy.map { it.text.squish }.find(&:present?)

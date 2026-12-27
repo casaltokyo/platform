@@ -6,6 +6,7 @@ ca:
       posts: Notícies
     refusals:
       link: "Aquest enllaç no funciona. Fes servir una adreça com https://example.com, o d'aquesta web, com /contacte."
+      link_in_page: "Un enllaç que comença amb # només funciona dins d'una pàgina. Escriu l'adreça sencera, com /contacte#on-som."
       video: "Aquest enllaç no és d'un vídeo de YouTube ni de Vimeo."
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
       needed:
