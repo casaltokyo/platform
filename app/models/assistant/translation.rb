@@ -16,7 +16,7 @@ class Assistant::Translation < Assistant::Task
 
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
 
-  ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}
+  ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}i
 
   Reading = Data.define(:words, :links)
 
