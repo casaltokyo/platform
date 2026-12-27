@@ -22,7 +22,9 @@ class GlossaryEntry < ApplicationRecord
 
     # Those whose word is in a text, which can be HTML.
     def in_text(text, language:)
-      plain = Nokogiri::HTML5.fragment(text).xpath(".//text()").map(&:text).join(" ").unicode_normalize(:nfc)
+      pieces = Nokogiri::HTML5.fragment(text).xpath(".//text()").map(&:text)
+      # Also without spaces, because a word can be partly in bold.
+      plain = [pieces.join(" "), pieces.join].join(" ").unicode_normalize(:nfc)
       case language
       in "ja" then in_order.select { plain.include? it.japanese }
       in "ca" then CatalanWords.new(plain).then { |words| in_order.select { words.include? it.catalan } }

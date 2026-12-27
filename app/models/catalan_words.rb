@@ -5,6 +5,8 @@ class CatalanWords
   BEFORE_ES = {"qu" => "qü", "gu" => "gü", "c" => "qu", "g" => "gu", "j" => "g", "ç" => "c"}
   WITHOUT_ACCENT = {"à" => "a", "è" => "e", "é" => "e", "í" => "i", "ï" => "i", "ò" => "o", "ó" => "o", "ú" => "u"}
 
+  ARTICLES = %w[el els l la les]
+
   def self.split(text) = text.downcase.scan(/[\p{L}\p{M}\p{N}·]+/)
 
   # The forms that a word may have in the plural. One that does not exist does no harm.
@@ -27,7 +29,9 @@ class CatalanWords
   end
 
   def include?(term)
-    wanted = self.class.split(term).map { [it, [it, *self.class.plurals(it)]] }
+    words = self.class.split(term)
+    words.shift if words.many? && words.first.in?(ARTICLES)
+    wanted = words.map { [it, [it, *self.class.plurals(it)]] }
     return false if wanted.empty?
 
     @words.each_cons(wanted.size).any? do |words|

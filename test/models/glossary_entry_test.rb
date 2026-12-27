@@ -10,7 +10,7 @@ class GlossaryEntryTest < ActiveSupport::TestCase
   test "a word is found in the plural, behind an article and the other way round" do
     {
       "associació" => ["l'Associació", "L’ASSOCIACIÓ", "d'associacions"],
-      "castell" => ["els castells.", "<b>castell</b>"],
+      "castell" => ["els castells.", "<b>castell</b>", "<b>ca</b>stell", "<li>castell</li><li>gralla</li>"],
       "castells" => ["un castell"],
       "colla castellera" => ["les colles castelleres"],
       "plaça" => ["les places"],
@@ -35,7 +35,8 @@ class GlossaryEntryTest < ActiveSupport::TestCase
       "panellet" => ["panellets&nbsp;i castanyes"],
       "col·laboració" => ["col·laboracions"],
       "Sant Jordi" => ["la diada de Sant Jordi", "Sant&nbsp;Jordi", "si 3 < 4, Sant Jordi > res"],
-      "l'Escola" => ["a l&#39;escola"]
+      "l'Escola" => ["a l&#39;escola", "les escoles"],
+      "la colla" => ["dues colles"]
     }.each do |word, texts|
       GlossaryEntry.delete_all
       add word
@@ -56,6 +57,7 @@ class GlossaryEntryTest < ActiveSupport::TestCase
     add "gralla", "グラリャ"
 
     assert_equal ["castell"], found("<p>今年も人間の塔を見ます。gralla</p>", language: "ja")
+    assert_equal ["castell"], found("<p>人間<b>の</b>塔</p>", language: "ja")
   end
 
   test "a word is there once, whatever its capitals" do
