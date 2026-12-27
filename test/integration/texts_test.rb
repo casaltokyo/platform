@@ -420,6 +420,8 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_equal @post.reload.draft_edition("ca").reading, fields["beside"]
     assert_select "turbo-stream[target=note-ja] button[value='#{fields["beside"]}']", "Ja està al dia"
+    assert_select "turbo-stream[target=discard-place-ca] button"
+    assert_select "turbo-stream button#withdraw-ca", count: 0
   end
 
   test "Publica without a change leaves the text as it is" do
