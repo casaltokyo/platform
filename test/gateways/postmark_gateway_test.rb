@@ -51,6 +51,16 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "on the server without a key, no mail leaves and the key is named" do
+    request = stub_request(:any, /./)
+
+    on_the_server do
+      error = assert_raises(ApplicationGateway::Refused) { deliver to: "anna@example.com" }
+      assert_includes error.message, "postmark_api_token"
+    end
+    assert_not_requested request
+  end
+
   test "before that, a member gets mail and somebody who was removed does not" do
     allow "@example.com"
     member = Member.create! name: "Dolors Prova", email_address: "dolors@example.org"

@@ -78,6 +78,58 @@ class DeployTest < ActiveSupport::TestCase
     assert_not_includes config.volume_args.join, "/keys/copies"
   end
 
+  test "every container writes to the journal of the server, which forgets by age" do
+    config = configuration
+    accessories = config.accessories.map { Kamal::Commands::Accessory.new(config, name: it.name).run }
+    commands = [Kamal::Commands::App.new(config, role: config.role("web"), host: "server.example.com").run, *accessories].map { it.join(" ") }
+
+    assert_equal 3, commands.size
+    commands.each do |command|
+      assert_match(/--log-driver "?journald"?/, command)
+      assert_not_includes command, "--log-opt"
+    end
+  end
+
+  test "the application and its copies use the same volume, also in the first start" do
+    config = configuration
+    volume = "casal_storage:/rails/storage"
+
+    assert_includes config.volume_args, volume
+    assert_includes config.accessory("litestream").volume_args, volume
+    assert_equal 2, Rails.root.join(".github/actions/first_boot/action.yml").read.scan("--volume #{volume}").size
+  end
+
+  test "the web process has a limit of memory, and does not publish a port" do
+    command = Kamal::Commands::App.new(configuration, role: configuration.role("web"), host: "server.example.com").run.join(" ")
+
+    assert_match(/--memory "?1g"?/, command)
+    assert_no_match(/--publish/, command)
+    assert_not configuration.raw_config.proxy.key?("run"), "It would replace how the server's proxy listens, for every application there"
+  end
+
+  test "the figures are sent to the container that collects them" do
+    config = configuration
+
+    assert_equal config.accessory("prometheus-exporter").service_name, config.raw_config.env["clear"]["PROMETHEUS_EXPORTER_HOST"]
+  end
+
+  test "each database that has work or data is copied, to a machine that has to prove which one it is" do
+    databases = YAML.load_file(Rails.root.join("config/litestream.yml")).fetch("dbs")
+
+    assert_equal %w[/rails/storage/production.sqlite3 /rails/storage/production_queue.sqlite3], databases.pluck("path")
+    databases.flat_map { it["replicas"] }.each { assert_equal "${LITESTREAM_SFTP_HOST_KEY}", it["host-key"] }
+    assert_equal Rails.root.join("config/litestream.yml").read.scan(/\$\{(\w+)\}/).flatten.uniq.sort,
+      configuration.raw_config.accessories["litestream"]["env"]["clear"].keys.sort
+  end
+
+  test "the rehearsal runs the commands that a person is told to restore with" do
+    rehearsal, told = %w[.github/workflows/rehearsal.yml docs/first_start.md].map { Rails.root.join(it).read }
+    commands = told[/^## 4\..*?(?=^## )/m].scan(/^bin\/kamal .*/)
+
+    assert_equal 5, commands.size
+    commands.each { assert_includes rehearsal, it }
+  end
+
   test "the image has the Ruby of the application" do
     assert_includes Rails.root.join("Dockerfile").read, "ARG RUBY_VERSION=#{Rails.root.join(".ruby-version").read.strip.delete_prefix "ruby-"}\n"
   end
@@ -92,7 +144,7 @@ class DeployTest < ActiveSupport::TestCase
   test "the first start and every other one ask the same question, with a program the image has" do
     question = "select count(*) from sqlite_schema"
 
-    [".github/workflows/first_boot.yml", "bin/docker-entrypoint"].each { assert_includes Rails.root.join(it).read, question }
+    [".github/actions/first_boot/action.yml", "bin/docker-entrypoint"].each { assert_includes Rails.root.join(it).read, question }
     assert_match(/apt-get install .* sqlite3\b/, Rails.root.join("Dockerfile").read[/ AS base$.*?(?=^FROM)/m])
   end
 

@@ -1,0 +1,243 @@
+name: Rehearsal
+
+# Runs the steps of the first start against an invented server on this runner: a database that never
+# was, one that is lost, and one that is restored. It takes minutes, so only a change of what the image
+# or the deploy is made of starts it.
+on:
+  pull_request:
+    paths:
+      - .dockerignore
+      - .github/actions/**
+      - .github/workflows/first_boot.yml
+      - .github/workflows/rehearsal.yml
+      - .kamal/**
+      - .ruby-version
+      - Dockerfile
+      - Gemfile.lock
+      - bin/docker-entrypoint
+      - config/deploy.yml
+      - config/litestream.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rehearsal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # Nothing here is real, and no secret of the repository is used.
+    env:
+      APP_HOSTS: one.example.com,two.example.com
+      DEPLOY_HOST: 192.0.2.2
+      DEPLOY_SSH_PORT: 2222
+      LITESTREAM_METRICS_PORT: 9001
+      LITESTREAM_REPLICA_ROOT: /litestream
+      LITESTREAM_SFTP_HOST: 192.0.2.2:2222
+      LITESTREAM_SFTP_USER: copier
+      LITESTREAM_SSH_KEY_HOST_PATH: /etc/rehearsal/copies
+      MAIL_ALLOW_LIST: "@example.com"
+      METRICS_BIND_IP: 192.0.2.1
+      METRICS_PORT: 9002
+      REGISTRY_PORT: 5001
+      STORAGE: /var/lib/docker/volumes/casal_storage/_data
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
+      # Kamal builds what is committed.
+      - name: Invent the credentials of the application
+        run: |
+          export RAILS_MASTER_KEY=$(openssl rand -hex 16)
+          echo "RAILS_MASTER_KEY=$RAILS_MASTER_KEY" >> "$GITHUB_ENV"
+          rm config/credentials.yml.enc
+          bundle exec ruby -ractive_support -ractive_support/encrypted_configuration -e '
+            ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials.yml.enc", key_path: "none",
+              env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true).write "secret_key_base: #{SecureRandom.hex 64}\n"'
+          git -c user.name=Rehearsal -c user.email=rehearsal@example.com commit --quiet --all --message "Invent credentials"
+
+      # The server has a network of its own, because the tunnel for the image needs the same port at both
+      # ends. It shares the disk and Docker with the runner. The login for the copies is locked in its folder.
+      - name: Invent a server
+        id: server
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y openssh-server
+          sudo useradd --create-home --shell /bin/bash --groups docker deploy
+          sudo useradd --no-create-home --shell /usr/sbin/nologin copier
+
+          sudo install -d -m 755 /etc/rehearsal /run/sshd /srv/copies
+          sudo install -d -m 700 -o copier /srv/copies/litestream
+          for name in deploy copies host; do
+            sudo ssh-keygen -q -t ed25519 -N '' -C '' -f "/etc/rehearsal/$name"
+          done
+          sudo cp /etc/rehearsal/deploy.pub /etc/rehearsal/deploy.logins
+          sudo cp /etc/rehearsal/copies.pub /etc/rehearsal/copier.logins
+
+          sudo tee /etc/rehearsal/sshd_config > /dev/null <<'END'
+          Port 2222
+          HostKey /etc/rehearsal/host
+          AuthorizedKeysFile /etc/rehearsal/%u.logins
+          PasswordAuthentication no
+          UsePAM yes
+          PidFile none
+          Subsystem sftp internal-sftp
+          Match User copier
+            ChrootDirectory /srv/copies
+            ForceCommand internal-sftp
+            AllowTcpForwarding no
+          END
+
+          sudo ip netns add server
+          sudo ip link add to-server type veth peer name eth0 netns server
+          sudo ip addr add 192.0.2.1/24 dev to-server
+          sudo ip link set to-server up
+          sudo ip -n server addr add 192.0.2.2/24 dev eth0
+          sudo ip -n server link set eth0 up
+          sudo ip -n server link set lo up
+          sudo ip -n server route add default via 192.0.2.1
+          sudo ip netns exec server /usr/sbin/sshd -f /etc/rehearsal/sshd_config
+
+          host_key=$(sudo cat /etc/rehearsal/host.pub)
+          echo "DEPLOY_HOST_KEY=$host_key" >> "$GITHUB_ENV"
+          echo "LITESTREAM_SFTP_HOST_KEY=$host_key" >> "$GITHUB_ENV"
+          {
+            echo "key<<END"
+            sudo cat /etc/rehearsal/deploy
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Reach the server
+        uses: ./.github/actions/reach_server
+        with:
+          ssh_private_key: ${{ steps.server.outputs.key }}
+
+      - name: Start without saying that there never was a database
+        id: not_said
+        continue-on-error: true
+        uses: ./.github/actions/first_boot
+        with:
+          new_database: false
+
+      - name: It was refused, and nothing was created
+        run: |
+          test "${{ steps.not_said.outcome }}" = failure
+          sudo test -d "$STORAGE"
+          sudo test ! -e "$STORAGE/production.sqlite3"
+
+      - name: The image does not start without a database
+        run: |
+          image="localhost:$REGISTRY_PORT/casal:$(git rev-parse HEAD)"
+          if output=$(docker run --rm "$image" 2>&1); then exit 1; fi
+          echo "$output"
+          grep --quiet "There is no database" <<< "$output"
+
+      - name: Start for the first time
+        uses: ./.github/actions/first_boot
+        with:
+          new_database: true
+
+      - name: The application answers, without the keys of any service
+        run: |
+          curl --fail --silent --show-error --output /dev/null --header "Host: one.example.com" http://localhost/up
+          curl --fail --silent --show-error --header "Host: two.example.com" http://localhost/entra | grep --quiet "Casal"
+
+          web=$(docker ps --quiet --filter label=service=casal --filter label=role=web)
+          echo "CONTAINER=$web" >> "$GITHUB_ENV"
+          test "$(docker exec "$web" id --user)" = 1000
+          test "$(docker exec "$web" stat --format %u /proc/1)" = 1000
+
+      - name: The logs of every container go to the journal
+        run: |
+          containers=$(docker ps --quiet --filter name=casal)
+          test "$(wc --lines <<< "$containers")" = 3
+          test "$(docker inspect --format '{{.HostConfig.LogConfig.Type}}' $containers | sort --unique)" = journald
+          sudo journalctl --quiet --lines 5 CONTAINER_NAME=casal-litestream | grep .
+
+      # What the image has decides it, and not the application, whose tests run with other libraries.
+      - name: The image reads the pictures of iPhones, and not the raw files of cameras
+        run: |
+          docker exec --interactive "$CONTAINER" ./bin/rails runner - <<'END'
+          iphone = "test/fixtures/files/iphone.heic"
+          abort "Refused: #{Photo::Arrival.new(iphone, "a.heic").refusal}" if Photo::Arrival.new(iphone, "a.heic").refusal
+          Vips::Image.new_from_file(iphone).avg
+
+          raw = {"a.raf" => "FUJIFILMCCD-RAW 0201FF000000", "a.nef" => "II*\0\b\0\0\0NIKON", "a.cr2" => "II*\0\x10\0\0\0CR\x02\0"}
+          raw.each do |name, head|
+            path = "/tmp/#{name}"
+            File.binwrite path, head.b.ljust(100_000, "\0")
+            abort "#{name} is accepted" unless Photo::Arrival.new(path, name).refusal
+            begin
+              Vips::Image.new_from_file(path).avg
+              abort "#{name} can be read"
+            rescue Vips::Error
+              puts "#{name} cannot be read"
+            end
+          end
+
+          # Invented heads would not tell: a reader that exists refuses them too.
+          begin
+            Vips::Introspect.new "dcrawload"
+            abort "libvips has a reader for raw files"
+          rescue Vips::Error
+            puts "libvips has no reader for raw files"
+          end
+          END
+
+      # From here on, the commands of docs/first_start.md.
+      - name: Write something, and lose the database
+        run: |
+          docker exec "$CONTAINER" ./bin/rails runner 'Member.create! name: "Anna Prova", email_address: "anna@example.com"'
+          # The copies leave every 10 seconds.
+          sleep 25
+          bin/kamal app stop
+          bin/kamal accessory stop litestream
+          bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'mkdir /rails/storage/before && mv /rails/storage/production* /rails/storage/.production* /rails/storage/before'"
+
+      - name: Start as if there never was a database
+        id: lost
+        continue-on-error: true
+        uses: ./.github/actions/first_boot
+        with:
+          new_database: true
+
+      - name: It was refused, because there are copies
+        run: |
+          test "${{ steps.lost.outcome }}" = failure
+          sudo test ! -e "$STORAGE/production.sqlite3"
+
+      - name: Restore the database
+        run: |
+          bin/kamal accessory exec litestream "restore -config /etc/litestream.yml /rails/storage/production.sqlite3"
+          bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint chown localhost:$REGISTRY_PORT/casal:latest 1000:1000 /rails/storage/production.sqlite3"
+
+      - name: Start with the restored database
+        uses: ./.github/actions/first_boot
+        with:
+          new_database: false
+
+      - name: What was written last is there
+        run: |
+          curl --fail --silent --show-error --output /dev/null --header "Host: one.example.com" http://localhost/up
+          web=$(docker ps --quiet --filter label=service=casal --filter label=role=web)
+          test "$(docker exec "$web" ./bin/rails runner 'puts Member.sole.name')" = "Anna Prova"
+
+      - name: What the containers said
+        if: failure()
+        run: |
+          for name in $(docker ps --all --format '{{.Names}}' --filter name=casal); do
+            echo "== $name"
+            docker logs --tail 80 "$name" 2>&1
+          done

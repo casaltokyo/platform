@@ -1,10 +1,13 @@
 require "test_helper"
+require "net/ssh"
 require "open3"
 
 # Runs the step that creates the database, with a stand-in for the server that says what it holds.
 class FirstBootTest < ActiveSupport::TestCase
   STEP = "Create the database, unless it exists or has copies"
   TITLES = "level  min_txid  max_txid"
+  # As GitHub runs `shell: bash`.
+  SHELL = %w[bash --noprofile --norc -eo pipefail -c]
 
   test "a database that exists is left alone" do
     output, status, commands = create_database(tables: "12")
@@ -36,12 +39,28 @@ class FirstBootTest < ActiveSupport::TestCase
     assert_not_includes commands, "db:prepare"
   end
 
+  test "a key that does not open the credentials stops before anything is built" do
+    ["0" * 32, "short", ""].each do |key|
+      output, status = Open3.capture2e({"RAILS_MASTER_KEY" => key}, *SHELL, script("Check that the key opens the credentials", "reach_server"), chdir: Rails.root.to_s)
+
+      assert_equal 1, status.exitstatus
+      assert_equal "::error::RAILS_MASTER_KEY does not open config/credentials.yml.enc, or secret_key_base is not in it\n", output
+    end
+  end
+
   test "SSH finds the key of the server on the usual port and on another one" do
     {"22" => "server.example.com", "2222" => "[server.example.com]:2222"}.each do |port, name|
       Dir.mktmpdir do |home|
         env = {"HOME" => home, "DEPLOY_HOST" => "server.example.com", "DEPLOY_SSH_PORT" => port, "DEPLOY_HOST_KEY" => "ssh-ed25519 AAAA"}
-        assert system(env, "bash", "-e", "-c", script("Tell SSH which server to trust"))
+        assert system(env, *SHELL, script("Tell SSH which server to trust", "reach_server"))
         assert_includes File.readlines(File.join(home, ".ssh/known_hosts"), chomp: true), "#{name} ssh-ed25519 AAAA"
+
+        # Kamal connects to the address, and the steps of the first start to the name `server`.
+        settings = File.join(home, ".ssh/config")
+        %w[server server.example.com].each do |host|
+          options = Net::SSH::Config.for(host, [settings])
+          assert_equal ["server.example.com", port.to_i, :always], options.values_at(:host_name, :port, :verify_host_key)
+        end
       end
     end
   end
@@ -80,14 +99,16 @@ class FirstBootTest < ActiveSupport::TestCase
         esac
         [ -n "$answer" ] && echo "$answer"
       BASH
-      output, status = Open3.capture2e(settings.merge("NEW_DATABASE" => new_database.to_s, "PATH" => "#{folder}:#{ENV["PATH"]}"), "bash", "-e", "-c", script(STEP), chdir: Rails.root.to_s)
+      output, status = Open3.capture2e(settings.merge("NEW_DATABASE" => new_database.to_s, "PATH" => "#{folder}:#{ENV["PATH"]}"), *SHELL, script(STEP), chdir: Rails.root.to_s)
       [output, status, File.read(log)]
     end
   end
 
   def workflow = @_workflow ||= YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot")
 
-  def script(name) = workflow["steps"].find { it["name"] == name }.fetch("run")
+  def script(name, action = "first_boot")
+    YAML.load_file(Rails.root.join(".github/actions/#{action}/action.yml")).dig("runs", "steps").find { it["name"] == name }.fetch("run")
+  end
 
-  def settings = workflow["env"].keys.index_with("x").merge("GITHUB_SHA" => "x")
+  def settings = workflow["env"].keys.index_with("x")
 end
