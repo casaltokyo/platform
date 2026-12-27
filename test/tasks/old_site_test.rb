@@ -1,0 +1,42 @@
+require "test_helper"
+require "rake"
+
+class OldSiteTaskTest < ActiveSupport::TestCase
+  setup do
+    ImportedRecord.delete_all
+    Rails.application.load_tasks unless Rake::Task.task_defined?("old_site:import")
+  end
+
+  test "import brings the invented site, marked as invented, and prints counts and no title" do
+    output = capture_io { import }.first
+
+    assert_includes output, "Posts: 3\nEvents: 1\n"
+    assert_includes output, "New: 4\n"
+    Fake::WixGateway::POSTS.pluck("title").each { assert_not_includes output, it }
+    assert_equal [true], ImportedRecord.all.map { it.record.test_data }.uniq
+    assert_includes capture_io { import }.first, "Same: 4\n"
+  end
+
+  test "import takes the folder, and an address from there is in no line that it prints" do
+    Dir.mktmpdir do |folder|
+      Pathname(folder).join("addresses.tsv").write "/single-post/en-prova\t/blog/en-prova\n/single-post/invented-3\t/blog/jocs\n"
+      output = capture_io { import folder }.first
+
+      assert_equal "/blog/jocs", ImportedRecord.find_by!(outside_id: "invented-post-3").record.path
+      assert_match(/Addresses waiting: \d+/, output)
+      assert_not_includes output, "en-prova"
+    end
+  end
+
+  test "import that stops says why, and that nothing was written" do
+    Fake::WixGateway.totals = {posts: 4}
+    output = capture_io { assert_raises(SystemExit) { import } }
+
+    assert_equal "Nothing was written. The old site has 4 posts and gave 3\n", output.last
+    assert_empty ImportedRecord.all
+  end
+
+  private
+
+  def import(folder = nil) = Rake::Task["old_site:import"].execute(Rake::TaskArguments.new([:folder], [folder]))
+end

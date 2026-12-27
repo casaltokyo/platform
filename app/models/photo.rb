@@ -6,6 +6,7 @@ class Photo < ApplicationRecord
 
   include Claimable
   include PubliclyShown
+  include Importable
 
   self.one_at_a_time = true
 

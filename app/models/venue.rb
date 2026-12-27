@@ -3,6 +3,7 @@
 class Venue < ApplicationRecord
   include PubliclyShown
   include InGoogleCalendars
+  include Importable
 
   shown_as "ve"
   has_settings :name_ca, :name_ja, :address, :station_ca, :station_ja, :meeting_point_ca, :meeting_point_ja

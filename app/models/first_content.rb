@@ -32,7 +32,6 @@ class FirstContent
     else content
     end
   end
-  private_class_method :in_language
 
   def create
     home = Page.create!(purpose: "home")

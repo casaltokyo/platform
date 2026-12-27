@@ -430,6 +430,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["email_address"], name: "index_identities_on_email_address", unique: true
   end
 
+  create_table "imported_records", id: :string, force: :cascade do |t|
+    t.string "source", null: false
+    t.string "outside_id", null: false
+    t.string "record_type"
+    t.string "record_id"
+    t.string "language"
+    t.string "text_digest"
+    t.string "settings_digest"
+    t.string "reading"
+    t.json "theirs"
+    t.json "notes"
+    t.datetime "deleted_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["record_type", "record_id"], name: "index_imported_records_on_record"
+    t.index ["source", "outside_id"], name: "index_imported_records_on_source_and_outside_id", unique: true
+  end
+
   create_table "incidents", id: :string, force: :cascade do |t|
     t.string "key", null: false
     t.string "kind", null: false

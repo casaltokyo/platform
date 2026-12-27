@@ -8,6 +8,7 @@ class Activity < ApplicationRecord
   include Editioned
   include Addressed
   include HasPoster
+  include Importable
   include Phase
   include SignUp
   include Places

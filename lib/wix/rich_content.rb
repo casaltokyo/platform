@@ -17,6 +17,15 @@ class Wix::RichContent
   # Every node of a document, in the order of reading.
   def self.nodes_in(node) = node.fetch("nodes", []).flat_map { [it, *nodes_in(it)] }
 
+  def self.plain(node) = nodes_in(node).map { it.dig("textData", "text") }.join
+
+  def self.counts(document)
+    nodes = nodes_in(document)
+    galleries = nodes.select { it["type"] == "GALLERY" }
+    {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
+     videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
+  end
+
   def initialize(document, name:, photos:, files:, links:)
     @document, @name, @photos, @files = document, name, photos, files
     @text = Wix::RichText.new(refuse: method(:refuse), links:)
@@ -33,13 +42,7 @@ class Wix::RichContent
   # What a person has to look at, each with its reason.
   def notes = blocks && @text.notes.uniq
 
-  def counts
-    @_counts ||= self.class.nodes_in(@document).then do |nodes|
-      galleries = nodes.select { it["type"] == "GALLERY" }
-      {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
-       videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
-    end
-  end
+  def counts = @_counts ||= self.class.counts(@document)
 
   private
 
@@ -194,7 +197,7 @@ class Wix::RichContent
       case node["type"]
       when "TEXT" then node["textData"]["text"]
       when "BUTTON" then node["buttonData"]["text"]
-      when "IMAGE" then node["imageData"]["caption"] if letters([@text.plain(node)]).empty?
+      when "IMAGE" then node["imageData"]["caption"] if letters([self.class.plain(node)]).empty?
       end
     end)
   end

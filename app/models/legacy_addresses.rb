@@ -9,8 +9,8 @@ class LegacyAddresses
 
   attr_reader :lines
 
-  def initialize(file = FILE)
-    @lines = file.readlines(chomp: true).reject { it.start_with? "#" }.to_h { |line| line.split("\t", -1).map { Address.normalize_value_for :path, it } }
+  def initialize(*files)
+    @lines = (files.presence || [FILE]).flat_map { it.readlines(chomp: true) }.reject { it.start_with? "#" }.to_h { |line| line.split("\t", -1).map { Address.normalize_value_for :path, it } }
   end
 
   # Gives the old addresses that lead nowhere yet.

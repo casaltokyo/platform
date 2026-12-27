@@ -1,0 +1,88 @@
+require "test_helper"
+require_relative "../support/old_site"
+
+class ImportedRecordsTest < ActionDispatch::IntegrationTest
+  include OldSite
+
+  setup do
+    ImportedRecord.delete_all
+    sign_in members(:anna)
+    import posts: [old_post("una", "Una"), old_post("dues", "Dues", paragraph("Bon dia"), paragraph(words("Dos", {type: "ANCHOR"})))]
+    @post = here("una").record
+    write "La nostra"
+    import posts: [old_post("una", "La seva", paragraph("Des de la web antiga"))]
+  end
+
+  test "the list has what waits for a decision and what somebody has to look at" do
+    get gestio_imported_records_path
+
+    assert_select "main li h2", 2
+    assert_select "##{dom_id(here("una"))}" do
+      assert_select "a[href='#{gestio_imported_record_path(here("una"))}']", "Compara'ls i tria"
+      assert_select "form", 0
+    end
+    assert_select "##{dom_id(here("dues"))} li", /mateix text: Dos/
+
+    delete gestio_imported_record_notes_path(here("dues"))
+    follow_redirect!
+    assert_select "main li h2", 1
+  end
+
+  test "both texts are there to compare, and ours can stay" do
+    get gestio_imported_record_path(here("una"))
+    assert_equal ["La nostra", "La seva"], css_select("article h3").map(&:text)
+    assert_select "section[aria-labelledby=theirs] article", /Des de la web antiga/
+
+    delete gestio_imported_record_choice_path(here("una")), params: {digest: here("una").text_digest}
+    assert_redirected_to gestio_imported_records_path
+    assert_not here("una").undecided?
+    assert_equal "La nostra", @post.reload.live_edition("ca").title
+    get gestio_imported_record_path(here("una"))
+    assert_response :not_found
+  end
+
+  test "the text of the old site becomes the draft, and the next import follows it again" do
+    get gestio_imported_record_path(here("una"))
+    form = css_select("section[aria-labelledby=theirs] form").first
+    post form["action"], params: form.css("input[type=hidden]").to_h { [it["name"], it["value"]] }
+
+    assert_redirected_to gestio_post_text_path(@post, "ca")
+    assert_equal ["La nostra", "La seva", members(:anna)], @post.reload.then { [it.live_edition("ca").title, it.draft_edition("ca").title, it.draft_edition("ca").saved_by] }
+    assert here("una").untouched?
+    assert_not here("una").undecided?
+  end
+
+  test "a text that changed after somebody read it is not decided from there" do
+    seen, digest = @post.reload.newest_edition("ca").mark, here("una").text_digest
+    write "Més nostra"
+    post gestio_imported_record_choice_path(here("una")), params: {seen:, digest:}
+    assert_changed
+
+    import posts: [old_post("una", "Encara més seva")]
+    post gestio_imported_record_choice_path(here("una")), params: {seen: @post.reload.newest_edition("ca").mark, digest:}
+    assert_changed
+    delete gestio_imported_record_choice_path(here("una")), params: {digest:}
+    assert_changed
+  end
+
+  test "a text that was taken off the site here can still come back from there" do
+    @post.reload.withdraw("ca", seen: @post.newest_edition("ca").mark)
+    get gestio_imported_record_path(here("una"))
+    assert_select "section[aria-labelledby=ours]", /s'ha tret/
+
+    post gestio_imported_record_choice_path(here("una")), params: {seen: "", digest: here("una").text_digest}
+    assert_equal "La seva", @post.reload.draft_edition("ca").title
+  end
+
+  private
+
+  def assert_changed
+    assert_redirected_to gestio_imported_records_path
+    assert_match(/Mentrestant/, flash[:alert])
+    assert here("una").undecided?
+    assert_nil @post.reload.draft_edition("ca")
+  end
+
+  def write(title) = @post.reload.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title:, blocks: [{kind: "text", body: "<p>Aquí</p>"}]).publish(by: nil)
+  def dom_id(record) = ActionView::RecordIdentifier.dom_id(record)
+end
