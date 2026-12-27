@@ -274,6 +274,30 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_operator busiest_minute, :<=, 4
   end
 
+  test "while Cloudflare does not answer, one request waits for it and no other leaves" do
+    hanging = EdgeRequest.create! tags: ["po-1"]
+    assert hanging.claim
+    travel 30.seconds
+    EdgePurge.ask ["po-2"]
+    EdgePurge.send_due
+    assert_equal [hanging], EdgeRequest.all.to_a
+    assert_not EdgeRequest.create!(tags: ["po-3"]).claim
+
+    travel 45.seconds
+    assert EdgeRequest.last.claim
+  end
+
+  test "a try that is due just after another request leaves when its turn comes" do
+    failed = EdgeRequest.create! tags: ["po-1"], due_at: 5.seconds.from_now
+    EdgeRequest.create!(tags: ["po-2"]).then { it.claim && it.finish }
+    travel 5.seconds
+    assert_equal 10.seconds.from_now, EdgeRequest.next_turn
+    clear_enqueued_jobs
+    UnfinishedWorkJob.perform_now
+
+    assert_enqueued_with job: CarryOutJob, args: [failed], at: 10.seconds.from_now
+  end
+
   test "a request that no worker has yet keeps new tags waiting" do
     EdgePurge.ask ["po-1"]
     EdgePurge.send_due

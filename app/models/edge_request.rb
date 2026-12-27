@@ -7,20 +7,25 @@ class EdgeRequest < ApplicationRecord
   A_MINUTE = 4
   CLOCK_EVERY = 1.minute
   MOST_TAGS = 100
+  # The gateway waits no longer than this for an answer.
+  ANSWERED_WITHIN = 70.seconds
   KEPT_FOR = 1.day
 
   scope :sent_since, ->(time) { where("claimed_at > ?", time) }
   scope :ordinary, -> { where(by_clock: false) }
 
   class << self
-    def turn_free?(by_clock: false) = where(by_clock:).sent_since((by_clock ? CLOCK_EVERY : EVERY).ago).none?
+    # One without an answer yet keeps the turn. Otherwise a Cloudflare that hangs would take every worker.
+    def turn_free?(by_clock: false)
+      requests = where(by_clock:)
+      requests.sent_since((by_clock ? CLOCK_EVERY : EVERY).ago).or(requests.in_progress.sent_since(ANSWERED_WITHIN.ago)).none?
+    end
 
     # New tags wait for a request that has not left yet. Otherwise they would take its turn each time.
     def room_for_another?(by_clock: false) = turn_free?(by_clock:) && where(by_clock:).unfinished.none?
 
     def next_turn
-      last = ordinary.sent_since(EVERY.ago).maximum(:claimed_at)
-      return last + EVERY if last
+      return after_the_last if after_the_last.future?
       room_for_another? ? Time.current : EVERY.from_now
     end
 
@@ -28,12 +33,16 @@ class EdgeRequest < ApplicationRecord
     # too, in case the job for them was lost.
     def carry_out_unfinished
       unfinished.order(:due_at).limit(A_MINUTE).each_with_index do |request, index|
-        CarryOutJob.set(wait: index * (EVERY + 1.second)).perform_later request
+        CarryOutJob.set(wait_until: after_the_last + index * (EVERY + 1.second)).perform_later request
       end
       EdgePurge.send_due
     end
 
     def forget_finished = done.where(updated_at: ..KEPT_FOR.ago).delete_all
+
+    private
+
+    def after_the_last = (ordinary.sent_since(EVERY.ago).maximum(:claimed_at)&.+ EVERY) || Time.current
   end
 
   # Also the first try needs a turn: its worker may come late, together with others.
