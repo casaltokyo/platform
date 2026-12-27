@@ -78,6 +78,10 @@ jobs:
           sudo useradd --create-home --shell /bin/bash --groups docker deploy
           sudo useradd --no-create-home --shell /usr/sbin/nologin copier
 
+          # Kamal's proxy would also take port 443, which is not free on every runner. Nothing here asks for it.
+          sudo -u deploy mkdir --parents ~deploy/.kamal/proxy
+          echo "--publish 80:80 --log-opt max-size=10m" | sudo -u deploy tee ~deploy/.kamal/proxy/options > /dev/null
+
           sudo install -d -m 755 /etc/rehearsal /run/sshd /srv/copies
           sudo install -d -m 700 -o copier /srv/copies/litestream
           for name in deploy copies host; do

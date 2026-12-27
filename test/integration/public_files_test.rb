@@ -53,11 +53,12 @@ class PublicFilesTest < ActionDispatch::IntegrationTest
   test "a file that is still being written is not there yet" do
     photo = ready_photo
     path = public_disk.path_for(photo.web_versions.find(&:thumbnail?).key)
-    File.truncate path, File.size(path) - 1
 
-    get photo.address(:thumbnail)
-
-    assert_response :not_found
+    [-> { File.truncate path, File.size(path) - 1 }, -> { File.delete path }].each do |change|
+      change.call
+      get photo.address(:thumbnail)
+      assert_response :not_found
+    end
   end
 
   test "an empty file is a file" do
