@@ -19,6 +19,11 @@ class Assistant::Translation < Assistant::Task
   # The texts of a proposal's answer, by name.
   def self.texts_in(answer) = answer.fetch("texts").to_h { it.values_at("name", "text") }
 
+  def initialize(given)
+    super
+    LANGUAGES.fetch @fields[:into]
+  end
+
   private
 
   def question

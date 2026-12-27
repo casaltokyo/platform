@@ -102,9 +102,9 @@ class OpenRouterGateway < ApplicationGateway
   # The message, and most of what comes with it, can quote the text that was sent. Only the code and the
   # names that OpenRouter gives to its errors leave this method.
   def failure_for(error, code: nil, wait: nil)
-    # A page of a proxy in front of OpenRouter has no error of its own.
-    from_openrouter = error.is_a?(Hash)
-    error = {} unless from_openrouter
+    # Not a page of a proxy in front of OpenRouter, nor the error of a company that had accepted the request.
+    from_openrouter = code && error.is_a?(Hash)
+    error = {} unless error.is_a?(Hash)
     code ||= error[:code].to_i
     metadata = error[:metadata] || {}
     source, type = metadata.values_at(:limit_source, :error_type).map { it.to_s[/\A[a-z_]+\z/] }

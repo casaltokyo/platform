@@ -93,6 +93,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     assert_failure UNAVAILABLE, /no estava disponible \(502\)/, error: {code: 502, message: SECRET, metadata: {raw: SECRET, error_type: "provider_unavailable"}}
     assert_failure UNAVAILABLE, /no estava disponible \(502\)/, choices: [{finish_reason: "error", error: {code: 502, message: SECRET}, message: {content: nil}}]
     assert_failure UNAVAILABLE, /no estava disponible/, **good, choices: [{finish_reason: "error", message: {content: SECRET}}]
+    assert_failure UNAVAILABLE, /\(503\)/, error: {code: 503, message: SECRET}
     ["<html>#{SECRET}", "[]", {error: SECRET}.to_json].each { assert_failure UNAVAILABLE, /no estava disponible/, body: it }
   end
 
@@ -238,6 +239,10 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
 
   test "the largest PDF fits in a request of 20 MB with its question" do
     assert_operator Assistant::Document::MOST_BYTES * 4 / 3 + 1.megabyte, :<, 20.megabytes
+  end
+
+  test "a file with too many bytes is not even fetched" do
+    assert_raises(REFUSED) { Assistant::Document.new Data.define(:byte_size).new(Photo::Arrival::MOST_BYTES + 1) }
   end
 
   test "a picture that libvips takes for another kind of file is refused" do

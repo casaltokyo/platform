@@ -359,6 +359,7 @@ class ProposalTest < ActiveSupport::TestCase
 
   test "a task takes its named fields and no others" do
     [{}, {into: "ja"}, {into: "ja", texts: {}, more: 1}].each { |given| assert_raises(ArgumentError) { Assistant::Translation.new given } }
+    [:ja, "en"].each { |into| assert_raises(KeyError) { Assistant::Translation.new into:, texts: {} } }
   end
 
   test "a task that does not say what its texts are raises" do
@@ -386,6 +387,7 @@ class ProposalTest < ActiveSupport::TestCase
     first, second = new_receipt.propose(:translation), new_receipt.propose(:translation)
     jobs = [first, second].map { ProposalJob.new it }
     assert_equal [1, 1], [jobs.first.concurrency_limit, jobs.map(&:concurrency_key).uniq.size]
+    assert_equal Claimable::ABANDONED_AFTER, jobs.first.concurrency_duration
     clear_enqueued_jobs
     first.claim
     assert_no_enqueued_jobs { Proposal.carry_out_unfinished }
