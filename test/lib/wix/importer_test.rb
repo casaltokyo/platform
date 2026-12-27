@@ -276,6 +276,14 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal [%w[settings_changed Sopar]], reasons("sopar")
   end
 
+  test "another date of publication in the old site is told and changes nothing here" do
+    import posts: [old_post("una", "Una", date: "2020-01-01T01:00:00Z")]
+    import posts: [old_post("una", "Una", date: "2021-01-01T01:00:00Z")]
+
+    assert_equal Time.utc(2020, 1, 1, 1), here("una").record.published_at
+    assert_equal [%w[settings_changed Una]], reasons("una")
+  end
+
   test "what a person has to look at stays with the text" do
     import posts: [old_post("una", "Una", paragraph(words("mapa", link("地図：http:"))), memberId: "w9")]
 
@@ -369,6 +377,18 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     counts = import posts: [*old, translation], files: list
     assert_equal here("vella").record, here("matsuri").record
     assert_equal 1, counts[:deleted_here]
+  end
+
+  test "of two posts at one address, each keeps its own translation, whichever of them is newer" do
+    list = {"addresses.tsv" => %w[/single-post/festa /single-post/festa2026 /ja/single-post/matsuri /ja/single-post/matsuri2026].map { "#{it}\t/blog/festa\n" }.join}
+    import files: list, posts: [
+      old_post("vella", "Festa", path: "/single-post/festa", date: "2017-04-23T01:00:00Z", translationId: "t"), old_post("matsuri", "祭", language: "ja", date: "2026-05-01T01:00:00Z", translationId: "t"),
+      old_post("nova", "Festa 2026", path: "/single-post/festa2026", date: "2026-04-07T01:00:00Z", translationId: "x"), old_post("matsuri2026", "祭り", language: "ja", date: "2026-04-07T01:00:00Z", translationId: "x")
+    ]
+
+    assert_equal [here("vella").record, here("nova").record], [here("matsuri").record, here("matsuri2026").record]
+    assert_equal "/blog/festa", here("nova").record.path
+    assert_not_equal here("vella").record, here("nova").record
   end
 
   test "a copy that is made after the import does not take the place of the one that is here" do

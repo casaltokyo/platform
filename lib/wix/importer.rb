@@ -50,7 +50,9 @@ class Wix::Importer
   end
 
   def bring_record(texts)
-    mains = texts.group_by { language_of it }.sort.map { |_, same| same.max_by { [@rows.key?(it.id) ? 1 : 0, it.rank].flatten } }
+    mains = texts.group_by { language_of it }.sort.each_with_object([]) do |(_, same), chosen|
+      chosen << same.max_by { [(it.pair && it.pair == chosen.first&.pair) ? 1 : 0, @rows.key?(it.id) ? 1 : 0, it.rank].flatten }
+    end
     # A translation goes with its own post, also when a newer one has the address.
     pairs = (texts - mains).filter_map(&:pair)
     apart, together = texts.partition { it.pair.in? pairs }
