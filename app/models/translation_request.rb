@@ -49,7 +49,7 @@ class TranslationRequest < ApplicationRecord
 
   def working? = !!latest&.then { it.pending? || it.in_progress? }
 
-  def latest = proposals.max_by(&:id)
+  def latest = proposals.order(:id).last
   def incident = latest&.incidents&.unsolved&.first
 
   # Somebody who wrote there meanwhile is not overwritten: the answer waits for a member. One that was
