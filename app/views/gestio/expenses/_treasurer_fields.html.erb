@@ -21,10 +21,10 @@
       <%= form.select :official_type, Expense::OFFICIAL_TYPES, { include_blank: true }, **input.(:official_type) %>
     <% end %>
     <%= render layout: "gestio/expenses/field", locals: { form:, name: :grant_year_id } do %>
-      <%= form.collection_select :grant_year_id, GrantYear.newest_first, :id, :name, {}, **input.(:grant_year_id) %>
+      <%= form.collection_select :grant_year_id, GrantYear.newest_first, :id, :name, { include_blank: @expense.grant_year.nil? }, **input.(:grant_year_id) %>
     <% end %>
     <%= render layout: "gestio/expenses/field", locals: { form:, name: :grant_line } do %>
-      <%= form.select :grant_line, options_of(GrantLine::ALL, "lines"), {}, **input.(:grant_line) %>
+      <%= form.select :grant_line, options_of(GrantLine::ALL, "lines"), { include_blank: @expense.grant_line.nil? }, **input.(:grant_line) %>
     <% end %>
   </div>
   <%= render layout: "gestio/expenses/field", locals: { form:, name: :budget_line, hint: t("gestio.expenses.treasurer_fields.budget_line_hint") } do %>

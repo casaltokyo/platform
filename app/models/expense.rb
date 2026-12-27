@@ -81,6 +81,7 @@ class Expense < ApplicationRecord
   validates :charged_to_activity, :charged_to_grant, :charged_to_other_grant, :tax, numericality: {only_integer: true, greater_than_or_equal_to: 0}, allow_nil: true
   validates :other_grant, presence: true, if: -> { charged_to_other_grant.to_i.positive? }
   validates :refusal_reason, presence: {message: refusal(:no_reason)}, if: :refused?
+  validate :grant_year_is_known, unless: :draft?
   validate :tax_id_is_whole
   validates :tax_id, length: {maximum: 30}
   validate :note_fits
@@ -196,7 +197,10 @@ class Expense < ApplicationRecord
 
   # For the form: what is still empty gets what was read. Nothing is saved.
   def fill_in_from_reading(except: [])
-    fields = reading_to_confirm&.fields.to_h.except(*except).select { |field, _| self[field].blank? || (field == :currency && !foreign_total) }
+    read = reading_to_confirm&.fields.to_h
+    fields = read.except(*except).select { |field, _| self[field].blank? || (field == :currency && currency_unsaid?) }
+    # An amount says nothing next to the currency of another one.
+    fields.delete :foreign_total unless [currency, fields[:currency]].include?(read[:currency])
     assign_attributes fields
     fields.keys
   end
@@ -225,6 +229,9 @@ class Expense < ApplicationRecord
     restore_attributes STATE_FIELDS unless done
     !!done
   end
+
+  # Yen is what it says until somebody writes another one.
+  def currency_unsaid? = currency == "JPY" && foreign_total.nil?
 
   def add_refusal(field, reason) = errors.add(field, reason, message: self.class.refusal(reason))
 
@@ -255,7 +262,7 @@ class Expense < ApplicationRecord
     return unless purpose || activity
 
     self.grant_year = GrantYear.covering(purpose ? issued_on : activity.starts_at.to_date) if grant_year_to_follow?(purpose)
-    self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose
+    self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose && grant_year
   end
 
   def grant_year_to_follow?(purpose)
@@ -266,6 +273,11 @@ class Expense < ApplicationRecord
     return false unless issued_on_changed? || activity_id_changed? || purpose != before.purpose
 
     GrantYear.of(before.purpose ? issued_on_was : before.starts_at.to_date)&.id == grant_year_id
+  end
+
+  # It follows from the activity and the date, so without them nobody has to hear of it.
+  def grant_year_is_known
+    add_refusal :grant_year_id, :no_grant_year if grant_year.nil? && activity_choice && errors.exclude?(:issued_on)
   end
 
   # Others, such as those of companies abroad, have another shape.

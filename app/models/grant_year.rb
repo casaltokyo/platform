@@ -3,6 +3,8 @@
 class GrantYear < ApplicationRecord
   FIRST_MONTH = 10
 
+  has_settings :rate, :rate_option
+
   has_many :standing_activities, -> { in_order_of(:purpose, Activity::PURPOSES) }, class_name: "Activity", dependent: :restrict_with_error, inverse_of: :grant_year
 
   has_many :expenses, dependent: :restrict_with_error

@@ -21,6 +21,7 @@ module SettingsHelper
   def value_in_words(value)
     case value
     when true, false then t(value.to_s, scope: "gestio.settings")
+    when BigDecimal then value.to_s("F")
     when Date, Time then l(value, format: :long)
     when ApplicationRecord then value.name
     else value.to_s

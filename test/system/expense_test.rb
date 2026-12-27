@@ -46,9 +46,9 @@ class ExpenseTest < ApplicationSystemTestCase
     assert_checked_field "Classes d'adults"
   end
 
-  test "another photo leaves the currency of the total that is there, and brings that of one that is not" do
+  test "another photo leaves the currency that was saved, with its total or without it" do
     Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "USD", total: 12.5)
-    {12 => ["EUR", "12.0"], nil => ["USD", "12.5"]}.each do |foreign_total, shown|
+    {12 => ["EUR", "12.0"], nil => ["EUR", ""]}.each do |foreign_total, shown|
       expense = sent
       expense.correct(by: members(:anna), seen: expense.version, foreign_total:, currency: "EUR")
       expense.replace_receipt Expense::Arrival.new(receipt(60, 40)), by: members(:anna), seen: expense.version

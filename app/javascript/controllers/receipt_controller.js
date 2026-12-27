@@ -13,11 +13,12 @@ export default class extends Controller {
   }
 
   answerTargetConnected ({ dataset }) {
-    const fields = Object.entries(JSON.parse(dataset.fields)).map(([name, value]) => [this.#input(name), value])
-    if (fields.length === 0) return
+    const read = JSON.parse(dataset.fields)
+    const names = Object.keys(read)
+    if (names.length === 0) return
 
     // Before the first is filled in, because the currency depends on its total.
-    fields.filter(([input]) => input && this.#empty(input)).forEach(([input, value]) => this.#fill(input, value))
+    names.filter(name => this.#input(name) && this.#empty(name, read)).forEach(name => this.#fill(this.#input(name), read[name]))
     this.suggest()
   }
 
@@ -65,11 +66,18 @@ export default class extends Controller {
     }
   }
 
-  // The currency always has a value, which says nothing until somebody changes it or writes its total.
-  #empty (input) {
+  #empty (name, read) {
+    const input = this.#input(name)
     if (input.type === 'checkbox') return true
-    if (input.name === 'expense[currency]') return input.value === input.defaultValue && !this.#input('foreign_total').value
+    if (name === 'currency') return this.#currencyUnsaid
+    // An amount says nothing next to the currency of another one.
+    if (name === 'foreign_total' && !this.#currencyUnsaid && this.#input('currency').value.toUpperCase() !== read.currency) return false
     return input.value === ''
+  }
+
+  // Yen is what it says until somebody writes another one.
+  get #currencyUnsaid () {
+    return ['', 'JPY'].includes(this.#input('currency').value.toUpperCase()) && !this.#input('foreign_total').value
   }
 
   #input (name) {

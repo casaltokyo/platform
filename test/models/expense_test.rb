@@ -187,6 +187,16 @@ class ExpenseTest < ActiveSupport::TestCase
     end
   end
 
+  test "a grant year that was emptied, or that is not there, is asked for" do
+    activity = activity_on(Date.new(2026, 11, 20), "Passejada")
+    %w[running].push(activity.id).product(["", "none"]).each do |activity_choice, grant_year_id|
+      expense = sent(activity_choice:)
+      assert_not expense.correct(by: members(:anna), seen: expense.version, activity_choice:, grant_year_id:)
+      assert_equal({grant_year_id: ["Tria l'any de la subvenció."]}, expense.errors.to_hash)
+      assert_equal grant_years(:year_2026), expense.reload.grant_year
+    end
+  end
+
   test "the line that the treasurer chose stays when something else changes" do
     expense = sent
     expense.correct by: members(:anna), seen: expense.version, grant_line: "L4"

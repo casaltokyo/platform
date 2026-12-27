@@ -136,6 +136,7 @@ ca:
         heavy_pdf: "El PDF passa de %{megabytes} MB. Fes-lo més petit o puja una foto."
         in_the_future: Aquesta data encara no ha arribat.
         no_activity: Tria una activitat.
+        no_grant_year: Tria l'any de la subvenció.
         no_payment_method: Digues qui ho ha pagat.
         no_reason: Escriu el motiu, perquè qui l'ha enviada sàpiga què ha de corregir.
         tax_id_not_whole: "Ha de tenir 13 xifres, amb la T al davant si és un número de factura."
