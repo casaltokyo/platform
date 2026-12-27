@@ -10,6 +10,7 @@ module NewsletterHelper
     "h4" => "margin:0 0 12px;font-size:16px;line-height:1.3;font-weight:bold",
     "hr" => "margin:24px 0;border:0;border-top:1px solid #cccccc",
     "li" => "margin:0 0 6px",
+    "mark" => "background-color:transparent;color:#e21c21",
     "ol" => "margin:0 0 16px;padding:0 0 0 24px",
     "p" => "margin:0 0 16px",
     "table" => "border-collapse:collapse;margin:0 0 16px",

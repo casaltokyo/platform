@@ -22,7 +22,9 @@ class Block::ActivityCard < Block
 
   def refusal
     activity = self.activity
-    if activity.nil?
+    if !Part.on?(:activities)
+      :part_off
+    elsif activity.nil?
       :missing
     elsif !activity.visible?
       :not_announced

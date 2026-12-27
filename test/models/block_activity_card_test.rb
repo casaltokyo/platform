@@ -12,12 +12,15 @@ class BlockActivityCardTest < ActiveSupport::TestCase
 
     rewrite @activity, "ca", "<h2>Programa</h2><p>Obrim a les 16.30 h. Val 1.500 iens! Vindràs? Porta gana.</p><p>Més.</p>"
     assert_equal "Obrim a les 16.30 h. Val 1.500 iens! Vindràs?", card.sentences_to_show
+    rewrite @activity, "ca", "<p>Dissabte<br>a les 16 h.</p>"
+    assert_equal "Dissabte a les 16 h.", card.sentences_to_show
     rewrite @activity, "ja", "<p>栗を焼きます。来ますか？楽しみです！最後です。</p>"
     assert_equal "栗を焼きます。来ますか？楽しみです！", card("ja").sentences_to_show
   end
 
   test "one that cannot be in the mail is not approved, and is left out of one that is" do
     causes = {
+      part_off: -> { parts(:activities).switch_off },
       missing: -> { @activity.id = "gone" },
       not_announced: -> { activities(:chestnuts).update_columns announced_at: nil },
       cancelled: -> { activities(:chestnuts).update_columns cancelled_at: 1.day.ago },

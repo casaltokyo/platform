@@ -15,6 +15,11 @@ class NewsletterIssueTest < ActiveSupport::TestCase
     assert_equal 4, NewsletterIssue.new.first_blocks("ja").size
   end
 
+  test "while the activities are off it begins with none, because their pages are not there" do
+    parts(:activities).switch_off
+    assert_equal ["<h2>Novetats</h2>", "<h2>També us pot interessar</h2>"], NewsletterIssue.new.first_blocks("ca").map { it[:body][/<h2>.*<\/h2>/] }
+  end
+
   test "each activity goes in the issue of the people that its kind is for" do
     activities(:chestnuts).update_columns kind_name: Activity::Kind.names { it.newsletter == :own_list }.first
 

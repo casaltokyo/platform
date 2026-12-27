@@ -9,10 +9,14 @@ class Block::Text < Block
 
   def html = SafeText.clean(body.body&.to_html)
   # On one line. Two paragraphs do not become one word.
-  def words = Nokogiri::HTML5.fragment(html.gsub(BLOCK_TAGS) { " #{it}" }).text.squish
-  def first_paragraph = Nokogiri::HTML5.fragment(html).css("p").lazy.map { it.text.squish }.find(&:present?)
+  def words = spaced.text.squish
+  def first_paragraph = spaced.css("p").lazy.map { it.text.squish }.find(&:present?)
   def copy_to(edition, **) = super.tap { it.body = body.body&.to_html }
   def texts = words.empty? ? {} : {body: self.class.as_written(body.body.to_html)}
   def with_words(words) = {**super, body: body.body&.to_html, **words.transform_values { self.class.as_written it }}
   def nothing_to_show? = body.blank? && !body.body&.to_html.to_s.match?(/<(hr|table)\b/)
+
+  private
+
+  def spaced = Nokogiri::HTML5.fragment(html.gsub(BLOCK_TAGS) { " #{it}" })
 end

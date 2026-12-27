@@ -1,7 +1,8 @@
 <%# locals: (block:) -%>
 <% photo = block.ready_photos.first %>
+<% width = Block::Picture::WIDTHS.fetch(block.size) * 536 / Block::Picture::WIDTHS.fetch("wide") %>
 <%# The one for social networks, because Outlook does not show the others, which are WebP. %>
-<% picture = image_tag photo.address(:social), alt: photo.description.to_s, width: 536, style: "display:block;width:100%;max-width:536px;height:auto;border:0" %>
+<% picture = image_tag photo.address(:social), alt: photo.description.to_s, width:, style: "display:block;width:100%;max-width:#{width}px;height:auto;margin:0 auto;border:0" %>
 <div style="margin:0 0 20px">
   <%= SafeText.link?(block.link) ? link_to(picture, mail_address_of(block.link)) : picture %>
   <% if block.caption %>

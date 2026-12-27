@@ -45,6 +45,8 @@ class NewsletterIssue < ApplicationRecord
   private
 
   def activities_to_tell(language)
+    return [] unless Part.on?(:activities)
+
     told = %w[general activities].include?(subject) ? :everybody : :own_list
     Activity.shown_in(language).not_cancelled.upcoming.where(kind_name: Activity::Kind.names { it.newsletter == told }).to_a
   end

@@ -6,8 +6,9 @@ class Open::NewsletterDeparturesController < Open::BaseController
   skip_forgery_protection only: :create
 
   before_action do
-    @contact = Identity.from_newsletter(params[:secret])&.contact
-    @subject = params[:subject] if Subscription::SUBJECTS.include?(params[:subject])
+    @subject = params[:subject].presence
+    # A link that was cut leaves nothing: without its subject it would leave them all.
+    @contact = Identity.from_newsletter(params[:secret])&.contact if @subject.nil? || Subscription::SUBJECTS.include?(@subject)
   end
 
   def show

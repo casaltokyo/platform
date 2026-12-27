@@ -46,6 +46,38 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "while there is one text, it is what every version shows" do
+    @issue.editions.where(language: "ja").destroy_all
+    [{text_language: "ja"}, {both: "1"}].each do |asked|
+      get gestio_newsletter_issue_preview_path(@issue, asked)
+      assert_equal ["Butlletí de tardor"], Nokogiri::HTML5(css_select("iframe").sole["srcdoc"]).css("h1").map { it.text.strip }
+    end
+    assert_select "nav[aria-label='Idioma del correu'] [aria-current=page]", "Català"
+  end
+
+  test "whom an issue is for can change" do
+    get gestio_newsletter_issue_text_path(@issue, "ca")
+    form = css_select("#settings form").find { it.at_css("select") }
+    typed = form.css("input[name]").to_h { [it["name"], it["value"]] }
+    post form["action"], params: typed.merge("record[subject]" => "classes")
+
+    assert_redirected_to gestio_newsletter_issue_text_path(@issue, "ca")
+    assert_equal "classes", @issue.reload.subject
+  end
+
+  test "an approval can be withdrawn, and an earlier version approved again" do
+    approved = @issue.live_edition("ca")
+    delete gestio_newsletter_issue_text_publication_path(@issue, text_language: "ca", live: approved.mark)
+    follow_redirect!
+    assert_select "[role=status]", "S'ha retirat l'aprovació."
+    assert_nil @issue.reload.live_edition("ca")
+
+    post gestio_newsletter_issue_text_edition_return_path(@issue, "ca", approved)
+    follow_redirect!
+    assert_select "[role=status]", /S'ha tornat a aprovar aquella versió/
+    assert_equal "Butlletí de tardor", @issue.reload.live_edition("ca").title
+  end
+
   test "to approve says that nothing was sent" do
     draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: members(:anna), title: "Nou", blocks: [])
     assert_no_enqueued_emails do
@@ -115,6 +147,16 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal %w[general patufets], @reader.subjects.sort
+  end
+
+  test "a link with half a subject leaves nothing, where one without would leave all" do
+    reset!
+    get newsletter_departure_path(secret: @secret, subject: "activit")
+    assert_select "h1", "Aquest enllaç no serveix"
+    post newsletter_departure_path(secret: @secret, subject: "activit")
+
+    assert_response :not_found
+    assert_equal 3, @reader.subjects.size
   end
 
   test "an invented link changes nothing" do

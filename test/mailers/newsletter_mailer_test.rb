@@ -66,6 +66,22 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     assert_equal ["dj., 5 de des.", "Reserva't el dia! Els detalls, més endavant.", "Més informació"], page(mail("ca")).at_css("h3").parent.css("p").map { it.text.squish }
   end
 
+  test "one of several days says the first and the last, and the hour when it begins" do
+    activities(:chestnuts).update_columns ends_at: "2126-11-03 13:00"
+
+    assert_equal "dv., 1 de nov. – dg., 3 de nov. | 16:00 | #{venues(:hall).name(:ca)}", page(mail("ca")).at_css("h3").parent.at_css("p").text.squish
+  end
+
+  test "the colours and sizes of the site hold in the mail" do
+    draft [{kind: "text", body: "<p><mark>Nou</mark></p>"}, *%w[wide medium small].map { {kind: "picture", photo_id: photos(:hill).id, size: it} },
+      *Block::Button::COLOURS.map { {kind: "button", label: it, link: "/contacte", colour: it} }], "ca"
+    page = page(mail("ca"))
+
+    assert_equal "background-color:transparent;color:#e21c21", page.at_css("mark")["style"]
+    assert_equal %w[536 268 134], page.css("img").pluck("width").last(3)
+    assert_equal %w[#000000 #f8b62d #e21c21], page.css("td.strong-button, td.red-button").map { it["style"][/background-color:(#\h+)/, 1] }
+  end
+
   test "each tag of a text carries its own style, and nothing that is hidden or unsafe is in the mail" do
     draft [{kind: "text", body: "<h2>Un</h2><p>Dos</p><ul><li>Tres</li></ul><table><tbody><tr><td><p>Quatre</p></td></tr></tbody></table><script>x</script>"}, {kind: "text", body: "<p>Amagat</p>", hidden: true}], "ca"
     page = page(mail("ca"))

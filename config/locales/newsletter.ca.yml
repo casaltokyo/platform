@@ -89,6 +89,25 @@ ca:
         explanation: T'hem enviat un correu amb un enllaç. Obre'l i confirma que vols rebre el butlletí. Fins llavors no t'hi apuntarem.
         nothing_arrived: No t'ha arribat res? Mira el correu brossa i comprova que hagis escrit bé l'adreça.
   gestio:
+    blocks:
+      add_kind:
+        activity_card: Afegeix una activitat
+      activity_card:
+        none: Tria una activitat
+        sentences_help: "D'una a tres frases. Si ho deixes buit, hi surten les primeres de la seva pàgina. El dia, el lloc, el títol i l'enllaç hi surten sols."
+        will_not_show: "Al correu no hi surt. %{reason}"
+        refusals:
+          cancelled: L'activitat s'ha anul·lat.
+          finished: L'activitat ja s'ha acabat.
+          missing: Falta triar una activitat, o la que hi havia s'ha esborrat.
+          no_text: La pàgina de l'activitat no té cap text publicat en aquest idioma. Publica'l abans, o treu-la d'aquí.
+          not_announced: L'activitat encara no s'ha anunciat, o està amagada.
+          part_off: La part «Activitats» està apagada, i l'enllaç no portaria enlloc. Encén-la abans, o treu l'activitat d'aquí.
+      fields:
+        activity: Activitat
+        sentences: "Unes frases (no cal)"
+      kinds:
+        activity_card: Activitat
     menu:
       newsletter_issues: Butlletins
     newsletter_issues:
@@ -156,6 +175,9 @@ ca:
     parts:
       explanations:
         newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."
+    refusals:
+      needed:
+        newsletter_issue: "El primer butlletí no es pot retirar ni esborrar: és el que diu que la web és nova. Si cal canviar-lo, aprova'n una versió nova."
     subscriptions:
       left:
         asked: "Se'n va donar de baixa el %{time}."
@@ -166,3 +188,9 @@ ca:
       sources:
         preferences: "Triat a la pàgina dels temes el %{time}"
         site: "Confirmat des del web el %{time}"
+    texts:
+      settings:
+        needed:
+          newsletter_issue: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."
+        title:
+          newsletter_issue: El butlletí
