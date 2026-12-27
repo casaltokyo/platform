@@ -1,6 +1,6 @@
 # The first start
 
-How the platform starts for the first time on a new server, and what to do when a step stops. The workflow "Rehearsal" runs these same steps against an invented server whenever the image or the deploy changes.
+How the platform starts for the first time on a new server, and what to do when a step stops. The workflow "Rehearsal" runs these same steps, except bringing back the files from R2, against an invented server whenever the image or the deploy changes.
 
 This file says nothing about the real server. Whoever keeps it has the values.
 
@@ -45,7 +45,7 @@ It prints names and never values. Keep the file where you keep passwords: the co
 2. It takes 5 to 10 minutes. It ends with "A new copy has arrived."
 3. Open the site's address with `/entra` at the end. The form for signing in answers. The home page says "not found" until the board switches the public site on.
 
-The keys of the outside services can be missing: their parts are off, and no mail leaves.
+The keys of the outside services can be missing: their parts are off, no mail leaves, and uploaded files have no second copy.
 
 ## 3. The first member
 
@@ -67,7 +67,7 @@ Each code asked for this way leaves an incident in the workspace, because its ma
 
 ## 4. Try a restore
 
-Do this before the platform has anything that matters, and before the automatic deploy is merged. First see that the member is in the copies: wait half a minute after creating it. If the server copies the uploaded files too, stop that job first, because it would take an empty folder for the truth.
+Do this before the platform has anything that matters, and before the automatic deploy is merged. First see that the member is in the copies: wait half a minute after creating it. The uploaded files stay where they are.
 
 ```sh
 bin/deploy_settings ~/casal-deploy.txt -- bash
@@ -89,7 +89,13 @@ Only then delete what was put aside, in the same shell. A restore that finds som
 bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'rm -r /rails/storage/before*'"
 ```
 
-**When the server itself is lost:** prepare the new one as in "What has to be ready", with the private key for the copies in its place before anything runs. In the file with the values, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings` again. Then run "First boot" with `restore`.
+**When the server itself is lost:** prepare the new one as in "What has to be ready", with the private key for the copies in its place before anything runs. In the file with the values, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings` again. Then run "First boot" with `restore`. That brings back the database, and the database knows which files there were. Bring the files back too:
+
+```sh
+bin/deploy_settings ~/casal-deploy.txt -- bin/kamal app exec --primary --reuse "bin/rails files:restore"
+```
+
+It needs the four keys of R2 in the credentials. It says how many files came back, and names those that R2 does not have either. When it stops halfway, run it again. Until it is done, pages show without their pictures.
 
 The job queue starts empty after a restore. What must happen is in the main database, and is taken up from there within a minute.
 
@@ -132,6 +138,18 @@ bin/service_key google_service_account=file:~/account.json      # takes a file, 
 A key that is there already is replaced. Several names in one command are asked for in turn. Delete the file of the last example afterwards.
 
 Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key from the next deploy on. Until deploys are automatic, that is "First boot" again, with `stop`. Then the board can switch the part on in the workspace.
+
+### The second copy of the files, in R2
+
+R2 keeps a second copy of every uploaded file, also of receipts and of the originals of photos. **Before its keys go in, see that the bucket has no public address:** no domain of its own, and no `r2.dev`. Nothing in the application can check that.
+
+`r2_account_id` and `r2_bucket` are in the credentials already. The other two:
+
+```sh
+bin/service_key r2_access_key_id r2_secret_access_key
+```
+
+Files that were uploaded before are copied after "Torna-ho a provar" in the incident of the workspace.
 
 ## Later: the key for Cloudflare's settings
 

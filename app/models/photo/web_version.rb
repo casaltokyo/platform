@@ -17,7 +17,7 @@ class Photo::WebVersion < ApplicationRecord
   include PubliclyShown
 
   belongs_to :photo
-  has_one_attached :file, service: PublicFile::STORE, dependent: false
+  has_one_attached :file, service: StoredFile::PUBLIC, dependent: false
 
   enum :name, [*WIDTHS.keys, :social].index_with(&:to_s)
 
@@ -58,10 +58,7 @@ class Photo::WebVersion < ApplicationRecord
     end
   end
 
-  def address = PublicFile.store.url(key)
+  def address = StoredFile.address_of(key)
 
   def edge_tags = [Photo.edge_tag_of(photo_id)]
-
-  # PublicFile calls this when the copy is in R2.
-  def public_file_arrived = photo.become_ready
 end

@@ -15,7 +15,7 @@ class PhotoTest < ActiveSupport::TestCase
     assert photo.done?
     assert_equal({"thumbnail" => [400, 267], "medium" => [800, 533], "large" => [1480, 987], "full" => [2280, 1520], "social" => [1200, 630]}, sizes_of(photo))
     assert_equal %w[image/webp image/webp image/webp image/webp image/jpeg], photo.web_versions.sort_by(&:id).map { it.file.content_type }
-    assert_equal keys_of(photo).sort, Fake::R2Gateway.files.keys.sort
+    assert_equal [photo.original.key, *keys_of(photo)].sort, Fake::R2Gateway.files.keys.sort
     assert_equal "test", photo.original.blob.service_name
     assert_equal [3000, 2000], [photo.width, photo.height]
   end
@@ -51,36 +51,20 @@ class PhotoTest < ActiveSupport::TestCase
     assert_equal ["image/webp", 600], [photo.original.content_type, photo.address(:medium) && photo.page_versions.last.width]
   end
 
-  test "a photo is shown only when all its sizes are in R2" do
+  test "a photo is shown when all its sizes are on the disk, also while R2 is down" do
+    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
     photo = new_photo
-    clear_enqueued_jobs
-    photo.carry_out
-    first, last = PublicFile.where(key: keys_of(photo)).to_a
-    assert photo.done?
-
-    first.carry_out
-    photo.reload
     assert_equal [true, [], nil, nil], [photo.waiting?, photo.page_versions, photo.address(:thumbnail), photo.address(:social)]
     assert_empty Photo.settled
 
-    last.carry_out
+    perform_enqueued_jobs
     photo.reload
+
     assert_equal [false, 1], [photo.waiting?, photo.page_versions.size]
+    assert keys_of(photo).all? { on_disk it }
     assert photo.address(:social)
     assert_equal [photo], Photo.settled
-  end
-
-  test "a photo is shown when the copies arrive before its work ends" do
-    photo = new_photo
-    clear_enqueued_jobs
-    photo.claim
-    photo.send :work
-    PublicFile.where(key: keys_of(photo)).find_each(&:carry_out)
-    assert_not photo.reload.ready?
-
-    photo.finish
-
-    assert photo.reload.ready?
+    assert_equal ["StoredFile/copy"], Incident.unsolved.pluck(:key)
   end
 
   test "a photo that failed stays chosen, and shows nothing" do
@@ -180,7 +164,7 @@ class PhotoTest < ActiveSupport::TestCase
     assert_not Photo.exists?(photo.id)
     assert_empty Photo::WebVersion.all
     assert_empty Fake::R2Gateway.files
-    assert_empty PublicFile.where(removed_at: nil)
+    assert_empty StoredFile.where(removed_at: nil)
     assert_equal 2, @made.size
     assert_empty @made.select { on_disk it }
   end

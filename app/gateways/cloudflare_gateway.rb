@@ -10,9 +10,6 @@ class CloudflareGateway < ApplicationGateway
 
   def purge(tags) = change("purge_cache", {tags: tags.map { self.class.name_of it }}, method: "POST")
 
-  # For what has an address of its own and no tag, such as a picture. At most 100 of them.
-  def purge_addresses(addresses) = change("purge_cache", {files: addresses}, method: "POST")
-
   # The application's own key can only purge.
   def change(path, body, method: "PATCH", token: ServiceKeys[:cloudflare_api_token])
     request = Net::HTTPGenericRequest.new(method, true, true, URI("#{ZONES}/#{ServiceKeys[:cloudflare_zone_id]}/#{path}"),

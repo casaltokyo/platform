@@ -128,21 +128,6 @@ class PhotosTest < ActionDispatch::IntegrationTest
     assert_select "[data-photo-progress-target=waiting]", 0
   end
 
-  test "a photo whose copy failed says so, and is asked for until it is ready" do
-    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
-    photo = ready_photo
-    get gestio_album_path(@album)
-    assert_select "#photo_#{photo.id} [data-photo-progress-target=waiting]", /No s'ha pogut preparar/
-    get gestio_photo_thumbnails_path(ids: [photo.id]), headers: STREAM
-    assert_select "turbo-stream [data-photo-progress-target=waiting]", text: /No s'ha pogut preparar/, count: 1
-
-    Fake::R2Gateway.fail_with nil
-    perform_enqueued_jobs { Incident.unsolved.sole.try_again }
-    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
-    get gestio_photo_thumbnails_path(ids: [photo.id]), headers: STREAM
-    assert_select "turbo-stream img", 1
-  end
-
   test "the picker offers no photo that is held back, and does not count it" do
     offered = ready_photo
     held = new_photo(held_at: Time.current)

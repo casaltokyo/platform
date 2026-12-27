@@ -29,8 +29,7 @@ class Photo < ApplicationRecord
   scope :held, -> { where.not(held_at: nil) }
   scope :due, -> { pending.where(due_at: ..Time.current, held_at: nil) }
 
-  # The page has something to say about them: ready, failed or stuck.
-  scope :settled, -> { where.not(ready_at: nil).or(failed).or(done.where(id: WebVersion.where(key: PublicFile.failed.select(:key)).select(:photo_id))) }
+  scope :settled, -> { done.or(failed) }
 
   scope :in_order, -> { order(:id) }
   scope :with_web_versions, -> { includes(:web_versions) }
@@ -64,29 +63,17 @@ class Photo < ApplicationRecord
     carry_out_later
   end
 
-  # Every web version can be opened by visitors. The work is done a little before, when the copies are
-  # still on their way to R2.
-  def ready? = ready_at.present?
+  # Every web version is on the disk, where visitors get it.
+  def ready? = done?
 
   def waiting? = !ready? && !failed?
 
-  # The sizes are made, but one cannot get to R2. It becomes ready by itself if that is solved.
-  def stuck? = done? && !ready? && PublicFile.failed.exists?(key: keys)
-
+  # Claimable writes the state without callbacks, and a page may be stored without the photo.
   def finish!(**)
     transaction do
       super
-      become_ready
+      EdgePurge.ask purge_tags
     end
-  end
-
-  # Called when the work ends and when each copy arrives, because either can be the last. It is a
-  # saved change, so that a page kept without the photo can follow.
-  def become_ready
-    return if ready? || !done?
-
-    web_versions.reset
-    update! ready_at: Time.current if PublicFile.done.where(key: keys).count == keys.size
   end
 
   # From narrow to wide, without the one for social networks. None until the photo is ready.
@@ -103,8 +90,6 @@ class Photo < ApplicationRecord
   end
 
   private
-
-  def keys = web_versions.map(&:key)
 
   def versions_to_show = ready? ? web_versions : []
 

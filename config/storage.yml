@@ -1,14 +1,15 @@
+# Every file is on the server's disk, and StoredFile keeps a second copy of each in R2.
 test:
-  service: Disk
+  service: CopiedDisk
   root: <%= Rails.root.join("tmp/storage") %>
 
 local:
-  service: Disk
+  service: CopiedDisk
   root: <%= Rails.root.join("storage") %>
 
 # What everybody may see. A file goes here only when its attachment says `service: :public`.
-# On the server a copy in R2 answers at this address, and elsewhere PublicFilesController.
 public:
-  service: PublicDisk
+  service: CopiedDisk
+  public: true
+  address: /fitxers-publics
   root: <%= Rails.root.join(Rails.env.test? ? "tmp/storage/public" : "storage/public") %>
-  address: <%= Rails.env.production? ? "https://fotos.casal.tokyo" : "/fitxers-publics" %>

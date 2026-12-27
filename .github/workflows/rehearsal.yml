@@ -78,6 +78,10 @@ jobs:
           sudo useradd --create-home --shell /bin/bash --groups docker deploy
           sudo useradd --no-create-home --shell /usr/sbin/nologin copier
 
+          # Kamal's proxy would also take port 443, which is not free on every runner. Nothing here asks for it.
+          sudo -u deploy mkdir --parents ~deploy/.kamal/proxy
+          echo "--publish 80:80 --log-opt max-size=10m" | sudo -u deploy tee ~deploy/.kamal/proxy/options > /dev/null
+
           sudo install -d -m 755 /etc/rehearsal /run/sshd /srv/copies
           sudo install -d -m 700 -o copier /srv/copies/litestream
           for name in deploy copies host; do
@@ -159,6 +163,22 @@ jobs:
           test "$(docker exec "$web" ./bin/rails runner 'puts Page.home.exists?')" = true
           test "$(docker exec "$web" id --user)" = 1000
           test "$(docker exec "$web" stat --format %u /proc/1)" = 1000
+
+      # A part comes only from Thruster: the application leaves every request for one to it.
+      - name: A public file arrives through Thruster, whole and in part
+        run: |
+          key=$(docker exec "$CONTAINER" ./bin/rails runner 'puts ActiveStorage::Blob.create_and_upload!(io: StringIO.new(Random.bytes(3_000_000)), filename: "a.mp4", service_name: "public").key' | tail -1)
+          sudo cp "$STORAGE/public/${key:0:2}/${key:2:2}/$key" kept && sudo chmod a+r kept
+          ask() { curl --fail --silent --show-error --header "Host: one.example.com" --dump-header headers "$@" "http://localhost/fitxers-publics/$key"; }
+
+          ask --output whole
+          cmp whole kept
+          if grep --ignore-case x-sendfile headers; then exit 1; fi
+
+          ask --range 2000000-2000099 --output part
+          grep --quiet " 206" headers
+          cmp part <(tail --bytes +2000001 kept | head --bytes 100)
+          rm --force whole part kept headers
 
       - name: The logs of every container go to the journal
         run: |
