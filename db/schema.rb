@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_180100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -65,6 +65,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "assistant_calls", id: :string, force: :cascade do |t|
+    t.string "purpose", null: false
+    t.string "kind", null: false
+    t.string "model"
+    t.string "provider"
+    t.integer "input_tokens", null: false
+    t.integer "output_tokens", null: false
+    t.decimal "cost", precision: 12, scale: 8, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_assistant_calls_on_created_at"
+  end
+
   create_table "board_notices", id: :string, force: :cascade do |t|
     t.string "kind", null: false
     t.string "subject_type", null: false
@@ -94,6 +107,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["state", "due_at"], name: "index_edge_requests_on_state_and_due_at"
+  end
+
+  create_table "glossary_entries", id: :string, force: :cascade do |t|
+    t.string "catalan", null: false
+    t.string "japanese", null: false
+    t.string "note"
+    t.string "key", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_glossary_entries_on_key", unique: true
   end
 
   create_table "identities", id: :string, force: :cascade do |t|
@@ -210,6 +234,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
     t.index ["state", "due_at"], name: "index_photos_on_state_and_due_at"
   end
 
+  create_table "proposals", id: :string, force: :cascade do |t|
+    t.string "record_type", null: false
+    t.string "record_id", null: false
+    t.string "purpose", null: false
+    t.string "version"
+    t.json "sent"
+    t.json "answer"
+    t.string "model"
+    t.string "provider"
+    t.string "decision"
+    t.string "decided_by_id"
+    t.datetime "decided_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_proposals_on_decided_by_id"
+    t.index ["record_type", "record_id"], name: "index_proposals_on_record"
+    t.index ["state", "due_at"], name: "index_proposals_on_state_and_due_at"
+  end
+
   create_table "public_files", id: :string, force: :cascade do |t|
     t.string "key", null: false
     t.string "state", default: "pending", null: false
@@ -258,5 +306,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
   add_foreign_key "photo_web_versions", "photos"
   add_foreign_key "photos", "albums"
+  add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "sessions", "identities"
 end

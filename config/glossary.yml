@@ -1,0 +1,7 @@
+# The first words of the glossary, which bin/rails assistant:load_glossary adds once. Afterwards the
+# board changes them in the workspace. Each word:
+#
+#   - catalan: castell
+#     japanese: 人間の塔
+#     note: No és un edifici.
+[]

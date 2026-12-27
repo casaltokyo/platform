@@ -1,0 +1,13 @@
+ja:
+  activerecord:
+    attributes:
+      glossary_entry:
+        catalan: カタルーニャ語
+        japanese: 日本語
+        note: メモ
+    errors:
+      models:
+        glossary_entry:
+          attributes:
+            catalan:
+              taken: はすでに用語集にあります
