@@ -1,4 +1,4 @@
-# Translates the texts of one page or post, each by its name. texts is a hash, and into is the language
+# Translates the texts of one record, each by its name. texts is a hash, and into is the language
 # they go to, "ca" or "ja".
 class Assistant::Translation < Assistant::Task
   self.kind = :public
@@ -16,7 +16,6 @@ class Assistant::Translation < Assistant::Task
 
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
 
-  # Of the web or of email, inside a text.
   ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}
 
   # The texts of a proposal's answer, by name.

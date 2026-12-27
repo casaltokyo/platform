@@ -6,7 +6,6 @@
 class TranslationRequest < ApplicationRecord
   include HasProposals
 
-  # The owner includes Editioned.
   belongs_to :owner, polymorphic: true
   belongs_to :asked_by, class_name: "Member"
 
@@ -35,7 +34,7 @@ class TranslationRequest < ApplicationRecord
     proposal = latest
     if proposal.nil?
       nil
-    elsif proposal.pending? || proposal.in_progress?
+    elsif working?
       "working"
     elsif proposal.failed?
       ("failed" if incident)
@@ -47,6 +46,8 @@ class TranslationRequest < ApplicationRecord
       proposal.outdated? ? "outdated" : "waiting"
     end
   end
+
+  def working? = !!latest&.then { it.pending? || it.in_progress? }
 
   def latest = proposals.max_by(&:id)
   def incident = latest&.incidents&.unsolved&.first
@@ -63,8 +64,9 @@ class TranslationRequest < ApplicationRecord
     with_lock do
       next false unless proposal.accept(by:)
 
+      from = source
       words = Assistant::Translation.texts_in(proposal.answer)
-      draft = owner.save_translation(language, from: source, seen:, by:, **source.contents_with(words))
+      draft = owner.save_translation(language, from:, seen:, by:, **from.contents_with(words))
       update! seen: draft.mark
     end
   end

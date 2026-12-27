@@ -1,8 +1,9 @@
 import { Controller } from '@hotwired/stimulus'
 
-// Asks every few seconds until the answer has something to say, which takes the place of this element.
+const EVERY = 3000
+
 export default class extends Controller {
-  static values = { url: String, every: { type: Number, default: 3000 } }
+  static values = { url: String }
 
   #timer
 
@@ -26,6 +27,6 @@ export default class extends Controller {
   }
 
   #wait () {
-    this.#timer = setTimeout(() => this.#ask(), this.everyValue)
+    this.#timer = setTimeout(() => this.#ask(), EVERY)
   }
 }

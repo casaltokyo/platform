@@ -1,13 +1,11 @@
-# The text in one language, asked of the assistant from the other.
 class Gestio::Texts::TranslationsController < Gestio::BaseController
   include RecordWithTexts
   include SavesTexts
 
   before_action :find_asked, except: :create
 
-  # The editor asks here every few seconds while the assistant works.
   def show
-    return head(:no_content) if @asked.stage == "working"
+    return head(:no_content) if @asked.working?
 
     render formats: :turbo_stream
   end

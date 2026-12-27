@@ -73,7 +73,6 @@ class Block < ApplicationRecord
   # What two texts are compared by.
   def content = [kind, hidden, column, self.class.field_names.excluding(:body).to_h { [it, public_send(it)] }.compact_blank, body.body&.to_html.presence]
 
-  # Without those that are empty.
   def texts = worded.index_with { public_send it }.compact_blank
 
   # As Edition#write takes it, without what is inside. words are the new ones, by the names of texts.

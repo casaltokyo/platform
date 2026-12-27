@@ -31,7 +31,7 @@ class Proposal < ApplicationRecord
 
   def finish!(**)
     super(**@received)
-    # The answer is kept, and an error here must not pay for another one.
+    # The row is done, so an error here would be taken for a lost claim and nobody would hear of it.
     Rails.error.handle { record.proposal_answered self } unless decision
   end
 

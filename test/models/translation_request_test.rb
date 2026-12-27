@@ -189,8 +189,9 @@ class TranslationRequestTest < ActiveSupport::TestCase
   end
 
   test "asking twice sends one request" do
+    assert_kind_of Proposal, ask
     assert_equal ask, ask
-    assert_equal 1, TranslationRequest.count
+    assert_equal [1, 1], [TranslationRequest.count, Proposal.count]
   end
 
   test "a text without words is not asked about, and one that is gone when its turn comes is refused" do
@@ -211,10 +212,10 @@ class TranslationRequestTest < ActiveSupport::TestCase
     assert_equal editions(:calcotada_ca), fresh.source_in_other_language("ja")
   end
 
-  test "an error while the draft is written keeps the answer, and does not pay for another" do
+  test "an error while the draft is written is reported, and the answer waits for a member" do
     proposal = ask
     broken = ->(*, payload) { raise "broken" if payload[:sql].start_with?("INSERT INTO \"editions\"") }
-    ActiveSupport::Notifications.subscribed(broken, "sql.active_record") { answered proposal }
+    assert_error_reported { ActiveSupport::Notifications.subscribed(broken, "sql.active_record") { answered proposal } }
 
     assert_equal ["done", nil, "waiting"], [proposal.reload.state, proposal.decision, request.stage]
     assert_equal 1, Fake::OpenRouterGateway.sent.size

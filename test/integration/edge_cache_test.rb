@@ -27,6 +27,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["#{kind}_preview"] = text.except(:text_language)
       samples["gestio_#{kind}_text"] = {**text.except(:text_language), language: "ca"}
       samples["new_gestio_#{kind}_text_block"] = {**text, kind: "text"}
+      samples["gestio_#{kind}_text_translation"] = {**text, "#{kind}_id": "none"}
       samples["gestio_#{kind}_text_editions"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },

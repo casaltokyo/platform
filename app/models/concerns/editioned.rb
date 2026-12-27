@@ -8,7 +8,7 @@ module Editioned
     has_many :live_editions, -> { live }, as: :owner, class_name: "Edition", inverse_of: :owner
     # Those that were given to somebody to look at its draft, and others about it.
     has_many :personal_links, as: :subject, dependent: :destroy
-    has_many :translation_requests, as: :owner, dependent: :destroy
+    has_many :translation_requests, as: :owner, dependent: :destroy, inverse_of: :owner
     has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
 
     scope :with_live_edition, ->(language = Edition::LANGUAGES) { where(id: Edition.live.where(owner_type: polymorphic_name, language:).select(:owner_id)) }
@@ -45,9 +45,7 @@ module Editioned
   # translated_from is the reading of the text that a first text in this language was made from.
   def save_draft(language, seen:, by:, attempt: nil, translated_from: nil, **content)
     transaction do
-      current_editions.reset
-      newest = newest_edition(language)
-      raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+      newest = newest_as_seen(language, seen:, attempt:)
 
       next newest if newest&.live? && newest.says?(**content)
 
@@ -68,10 +66,7 @@ module Editioned
   # Asks the assistant, which writes a draft. seen is as for save_draft. False when there is nothing to translate.
   def ask_for_translation(language, seen:, by:)
     transaction do
-      current_editions.reset
-      newest = newest_edition(language)
-      raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s
-
+      newest = newest_as_seen(language, seen:)
       translation_requests.create_with(asked_by: by).find_or_create_by!(language:).ask(seen: newest&.mark, by:)
     end
   end
@@ -130,6 +125,14 @@ module Editioned
   end
 
   private
+
+  def newest_as_seen(language, seen:, attempt: nil)
+    current_editions.reset
+    newest = newest_edition(language)
+    raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+
+    newest
+  end
 
   def attributes_to_duplicate = {test_data:}
 

@@ -124,8 +124,10 @@ class TranslationsTest < ActionDispatch::IntegrationTest
   test "every kind of record with texts has the button" do
     RecordWithTexts::KINDS.each do |model|
       record = model.with_live_edition("ca").first
+      get polymorphic_path([:gestio, record, :text], language: "ja")
+      assert_select "#ask-translation-ja"
       ask record, seen: record.newest_edition("ja")&.mark
-      assert_equal record, TranslationRequest.last.owner
+      assert_equal "working", record.translation_requests.sole.stage
     end
   end
 
@@ -133,7 +135,10 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     sign_in identities(:carla)
     ask
     assert_response :not_found
-    assert_empty Proposal.all
+    reset!
+    ask
+    assert_response :unauthorized
+    assert_empty TranslationRequest.all
   end
 
   private
