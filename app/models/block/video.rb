@@ -3,7 +3,7 @@
 class Block::Video < Block
   FIELDS = %i[site_file_id link caption]
   YOUTUBE = %r{\Ahttps?://(?:(?:www\.|m\.)?youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})(?![\w-])}
-  VIMEO = %r{\Ahttps?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d+)(?:/(\h+)|\?h=(\h+))?}
+  VIMEO = %r{\Ahttps?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d+)(?:/(\h+)|\?(?:[^#]*&)?h=(\h+))?}
 
   setting :site_file_id, :caption
   link_setting

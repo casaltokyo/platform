@@ -15,6 +15,13 @@ class SiteFileTest < ActiveSupport::TestCase
     assert_not on_disk(file.key)
   end
 
+  test "the name of a file ends as what is in it" do
+    {"programa" => "programa.pdf", "acta.v2" => "acta.v2.pdf", "pagina.html" => "pagina.html.pdf", "PROGRAMA.PDF" => "PROGRAMA.PDF"}.each do |name, shown|
+      file = SiteFile.create!(upload: upload(with_ending(".x", "%PDF-1.4 prova"), name:))
+      assert_equal [shown, ".pdf", file.key], [file.name, File.extname(file.key), file.file.key]
+    end
+  end
+
   test "what is in a file decides whether it is accepted, and not its name" do
     [["programa.pdf", "<script>alert(1)</script>"], ["film.mov", "\0\0\0\x14ftypqt  \0\0\0\0qt  ".b]].each do |name, content|
       file = SiteFile.new(upload: upload(with_ending(".x", content), name:))

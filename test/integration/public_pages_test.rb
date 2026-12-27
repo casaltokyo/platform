@@ -49,6 +49,16 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select ".band a[href='/ja/blog']"
   end
 
+  test "a photo of a gallery keeps its Catalan description on a Japanese page" do
+    photos(:sun).update_columns description_ca: "El sol", description_ja: nil
+    photos(:hill).update_columns description_ca: nil, description_ja: nil
+    pages(:about).save_draft("ja", seen: nil, by: nil, title: "私たち", blocks: [{kind: "gallery", photo_ids: [photos(:sun).id, photos(:hill).id]}]).publish(by: nil)
+    get "/ja/qui-som"
+
+    assert_equal [nil, "写真を開く"], css_select("article li > a").map { it["aria-label"] }
+    assert_select "article li img[alt='El sol'][lang=ca]"
+  end
+
   test "what is hidden, empty or not ready is left out" do
     blocks(:about_columns).update_columns hidden: true
     blocks(:about_band).update_columns settings: {colour: "navy"}

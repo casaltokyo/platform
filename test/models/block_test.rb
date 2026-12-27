@@ -85,7 +85,7 @@ class BlockTest < ActiveSupport::TestCase
   test "a video of YouTube or Vimeo is found in any form of its address" do
     youtube, vimeo = "https://www.youtube-nocookie.com/embed/abc_efghi-k?autoplay=1", "https://player.vimeo.com/video/123?autoplay=1&dnt=1"
     {"https://www.youtube.com/watch?v=abc_efghi-k&t=3" => youtube, "https://www.youtube.com/watch?list=x&v=abc_efghi-k" => youtube, "youtu.be/abc_efghi-k?si=x" => youtube, "https://m.youtube.com/shorts/abc_efghi-k" => youtube,
-     "https://vimeo.com/123" => vimeo, "https://player.vimeo.com/video/123" => vimeo, "https://vimeo.com/123/ab12" => "#{vimeo}&h=ab12",
+     "https://vimeo.com/123" => vimeo, "https://player.vimeo.com/video/123" => vimeo, "https://vimeo.com/123/ab12" => "#{vimeo}&h=ab12", "https://vimeo.com/123?share=copy&h=ab12" => "#{vimeo}&h=ab12",
      "https://www.youtube.com/@casal" => nil, "https://example.com/youtu.be/abc_efghi-k" => nil, "https://vimeo.com.example.com/123" => nil}.each do |link, player|
       assert_equal [player], [Block::Video.new(link:).player], link
     end

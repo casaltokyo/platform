@@ -29,9 +29,9 @@ class SiteFile < ApplicationRecord
   # The key is also in the row, so that a public page finds the address without reading the tables of
   # the files, whose changes purge no page.
   def upload=(upload)
-    self.name = upload.original_filename
     self.byte_size = upload.size
     self.content_type = type_of(upload)
+    self.name = with_its_ending(upload.original_filename)
     self.key = ActiveStorage::Blob.generate_unique_secure_token + ::File.extname(name).downcase[/\A\.\w+\z/].to_s
     self.file = {key:, io: upload.tempfile, filename: name, content_type:, identify: false, metadata: {analyzed: true}} if valid?
   end
@@ -45,6 +45,12 @@ class SiteFile < ApplicationRecord
     end
   end
   private :type_of
+
+  def with_its_ending(name)
+    ending = ".#{Marcel::Magic.new(content_type).extensions.first}"
+    name.downcase.end_with?(ending) ? name : name + ending
+  end
+  private :with_its_ending
 
   def address = StoredFile.address_of(key)
 end
