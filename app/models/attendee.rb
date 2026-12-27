@@ -22,6 +22,11 @@ class Attendee < ApplicationRecord
 
   delegate :activity, to: :booking
 
+  # The privacy policy promises it.
+  ALLERGIES_KEPT = 30.days
+
+  def self.forget_old = where.not(allergies: nil).joins(booking: :activity).merge(Activity.where(ends_at: ..ALLERGIES_KEPT.ago)).update_all(allergies: nil)
+
   def child? = category != "adult"
   def asked_age? = child? && activity.asks?(:children)
   def asked_name? = activity.asks?(:photos) || asked_age?

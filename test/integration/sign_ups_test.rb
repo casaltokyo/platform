@@ -440,7 +440,8 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     held adults: 1, aprons: 10
     options = -> { css_select("select[name^=places]").map { it.css("option").size - 1 } }
     get "/activitats/castanyada-2126/inscripcio"
-    assert_equal [5, 2, 5], options.call
+    assert_equal [6, 2, 6], options.call
+    assert_select "main p", "Queden 5 places. Si sou més, us podeu apuntar a la llista d'espera."
     assert_select "main span", "Esgotat"
     assert_select "select[name^=products]", 0
     assert_select "input[type=submit][value='Continua']"
@@ -450,6 +451,35 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "main p", /No queden places/
     assert_equal [6, 2, 6], options.call
     assert_select "input[type=submit][value=\"Apunta'm a la llista d'espera\"]"
+  end
+
+  test "a couple for whom one place is not enough is offered the list" do
+    @activity.update! places: 2
+    held
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_select "main p", /\AQueda 1 plaça\. Si sou més/
+    assert_select "select[name='places[adult]'] option", 3
+    get FORM, params: {places: {adult: 2}}
+    assert_select "main p", /No queden prou places per a tothom/
+    assert_select "input[name=wait]", 1
+  end
+
+  test "whoever waits when the sign-up closes reads that no place will come" do
+    @activity.update! places: 1
+    held
+    in_line = waiting
+    travel_to @activity.sign_up_closes_at + 1.minute
+    get booking_path(secret: in_line.secret)
+    assert_select "main p", "La inscripció s'ha tancat i ja no oferirem més places."
+    assert_select "main p", {text: /Si s'allibera lloc/, count: 0}
+  end
+
+  test "what costs nothing is confirmed also without a way to pay" do
+    make_free
+    @activity.update! pay_later: []
+    sign_up
+
+    assert_equal "confirmed", booked.state
   end
 
   test "whoever can pay in two ways chooses one, and the mail speaks of that one alone" do
@@ -548,6 +578,17 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     @activity.update! pay_later: %w[cash]
     get booking_path(secret: in_line.secret)
     assert_select "main input[type=submit]", 1
+
+    @activity.update! most_adults: 0
+    get booking_path(secret: in_line.secret)
+    assert_select "main p", /ja no es pot demanar/
+    assert_select "main input[type=submit]", 0
+    @activity.update! most_adults: nil
+    get booking_path(secret: in_line.secret)
+    confirm consent: css_select("input[name=consent]").sole["value"]
+    @activity.reload.update! pay_later: []
+    get booking_path(secret: in_line.secret)
+    assert_select "main p", /Ho tens tot al correu/
   end
 
   test "whoever is on the last step while the part goes off can finish, without a way back" do
