@@ -98,7 +98,7 @@ class DeployTest < ActiveSupport::TestCase
 
   test "the first start asks for every value the deploy needs" do
     workflow = YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot")
-    values = SETTINGS.keys + %w[DEPLOY_HOST_KEY RAILS_MASTER_KEY]
+    values = SETTINGS.keys + %w[DEPLOY_HOST_KEY MAIL_ALLOW_LIST RAILS_MASTER_KEY]
 
     assert_equal values.sort, workflow["env"].keys.sort
     assert_equal (values << "SSH_PRIVATE_KEY").sort, workflow["steps"].first["run"][/for name in (.*?);/m, 1].tr("\\", " ").split.sort

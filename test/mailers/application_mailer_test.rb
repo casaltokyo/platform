@@ -1,0 +1,50 @@
+require "test_helper"
+
+class ApplicationMailerTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
+  # Stand for a single message that belongs to no part, and for the newsletter.
+  class SingleMailer < ApplicationMailer
+    def hello(address) = mail(to: address, subject: "Hola", body: "Hola", content_type: "text/plain")
+  end
+
+  class IssueMailer < SingleMailer
+    self.part = :newsletter
+  end
+
+  test "a message goes through Postmark's class" do
+    SingleMailer.hello("anna@example.com").deliver_now
+
+    assert_equal ["anna@example.com"], Fake::PostmarkGateway.sent.sole[:mail].to
+  end
+
+  test "on the server, with the newsletter off, an issue sends nothing and leaves an incident" do
+    Part[:newsletter].switch_off
+    sending = stub_request(:post, "https://api.postmarkapp.com/email")
+
+    on_the_server(postmark_api_token: "token", postmark_webhook_password: "x") do
+      perform_enqueued_jobs { IssueMailer.hello("anna@example.com").deliver_later }
+    end
+
+    assert_not_requested sending
+    incident = Incident.unsolved.sole
+    assert_equal "mail_job", incident.kind
+    assert_includes incident.reason, "Butlletí"
+  end
+
+  test "mail that belongs to no part does not wait for one" do
+    Part.list.each(&:switch_off)
+    perform_enqueued_jobs { SingleMailer.hello("anna@example.com").deliver_later }
+
+    assert_equal 1, Fake::PostmarkGateway.sent.size
+    assert_empty Incident.all
+  end
+
+  test "a message to an address that is not on the allow list leaves an incident, and not five tries" do
+    perform_enqueued_jobs { SingleMailer.hello("other@example.org").deliver_later }
+
+    assert_empty Fake::PostmarkGateway.sent
+    assert_performed_jobs 1
+    assert_includes Incident.unsolved.sole.reason, "other@example.org"
+  end
+end

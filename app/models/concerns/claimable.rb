@@ -1,0 +1,100 @@
+# A row for something that must happen. The row is saved with the change that asks for it, and a job
+# only carries it out: jobs live in another database, and one could be lost.
+#
+# The table has the columns state, attempts, due_at and claimed_at. The model defines work, which can
+# run twice without a second effect.
+module Claimable
+  extend ActiveSupport::Concern
+
+  ATTEMPTS = 5
+  ABANDONED_AFTER = 10.minutes
+
+  ClaimLost = Class.new(StandardError)
+
+  included do
+    enum :state, %w[pending in_progress done failed].index_by(&:itself)
+    attribute :due_at, default: -> { Time.current }
+
+    has_many :incidents, as: :record, dependent: :destroy
+
+    scope :due, -> { pending.where(due_at: ..Time.current) }
+    scope :abandoned, -> { in_progress.where(claimed_at: ..ABANDONED_AFTER.ago) }
+    # A model whose work must not be repeated after a crash overrides this without the abandoned ones.
+    scope :unfinished, -> { due.or(abandoned) }
+
+    after_create_commit :carry_out_later, if: -> { due_at <= Time.current }
+  end
+
+  class_methods do
+    # Called every minute. A model that sends many rows in one request overrides it, and uses claim
+    # with finish and give_back.
+    def carry_out_unfinished = unfinished.find_each(&:carry_out_later)
+
+    def claim(limit:) = unfinished.order(:due_at).limit(limit).select(&:claim)
+  end
+
+  def carry_out_later = CarryOutJob.perform_later(self)
+
+  def carry_out
+    return unless claim
+
+    begin
+      raise ApplicationGateway::Refused.because(:abandoned) if attempts > ATTEMPTS
+      work_and_finish
+    rescue ClaimLost
+      # It took so long that another worker has the row now.
+    rescue => error
+      give_back error
+    end
+  end
+
+  # One UPDATE that repeats the conditions, so of two workers that read the same row one gets it.
+  def claim
+    now = Time.current
+    taken = self.class.unfinished.where(id:).update_all(["state = 'in_progress', claimed_at = ?, attempts = attempts + 1, updated_at = ?", now, now])
+    taken == 1 && reload.present?
+  end
+
+  def finish(**changes)
+    transaction do
+      settle(state: "done", **changes)
+      Incident.solve key: incident_key
+    end
+  end
+
+  # Another try later, or an incident when no more tries would help.
+  def give_back(error)
+    if error.is_a?(ApplicationGateway::Refused) || attempts >= ATTEMPTS
+      transaction do
+        settle state: "failed"
+        Incident.leave error, key: incident_key, kind: model_name.singular, record: self
+      end
+    else
+      settle state: "pending", due_at: (attempts**2).minutes.from_now
+    end
+  rescue ClaimLost
+    # As above.
+  end
+
+  def retryable? = failed?
+
+  def try_again
+    restarted = self.class.failed.where(id:).update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
+    reload.carry_out_later if restarted == 1
+  end
+
+  private
+
+  def work_and_finish
+    work
+    finish
+  end
+
+  def settle(**changes)
+    settled = self.class.in_progress.where(id:, claimed_at:).update_all(updated_at: Time.current, **changes)
+    raise ClaimLost if settled.zero?
+    reload
+  end
+
+  def incident_key = "#{model_name.name}/#{id}"
+end

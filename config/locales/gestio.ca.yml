@@ -1,0 +1,59 @@
+ca:
+  gestio:
+    title: Gestió
+    menu:
+      incidents: Incidències
+      parts: Parts
+    refusals:
+      abandoned: S'ha aturat a mig fer cinc vegades.
+      key_missing: "Claus que falten: %{keys}."
+      not_on_allow_list: "Encara no es pot escriure a %{addresses}: no és a la llista d'adreces permeses."
+      part_off: "«%{part}» està apagada i no pot enviar res."
+    parts:
+      keys_missing: "claus que falten: %{keys}"
+      index:
+        title: Parts
+        intro: Cada part s'encén quan està a punt. Mentre està apagada, ningú de fora no la veu i la part no envia res.
+        missing: "Claus que falten: %{keys}."
+        "off": Apagada
+        since: "Encesa des del %{time}"
+        switch_off: Apaga
+        switch_on: Encén
+      update:
+        "off": "«%{part}» està apagada."
+        "on": "«%{part}» està encesa."
+        refused: "No es pot encendre «%{part}»: %{reason}."
+      names:
+        activities: Activitats i calendari
+        card_payments: Pagament amb targeta
+        community_page: Pàgina de la comunitat
+        discord: Discord
+        expenses: Despeses
+        inbox: Bústia
+        newsletter: Butlletí
+        paypay: PayPay
+        public_site: Web pública
+        sign_ups: Inscripcions
+    incidents:
+      index:
+        title: Incidències
+        close: Tanca
+        none: No hi ha cap incidència oberta.
+        retried: "S'ha tornat a provar el %{time}. Si funciona, la incidència es tanca sola."
+        retry: Torna-ho a provar
+        times:
+          one: "Ha fallat una vegada, el %{time}."
+          other: "Ha fallat %{count} vegades, l'última el %{time}."
+      closures:
+        create:
+          closed: Incidència tancada.
+      retries:
+        create:
+          impossible: Aquesta incidència no es pot tornar a provar.
+          started: S'està tornant a provar.
+      what:
+        carry_out_job: Una feina pendent que no s'ha pogut començar
+        mail_job: Un correu que no ha sortit
+        retention_job: L'esborrat diari de dades antigues
+        unfinished_work_job: La cerca de feines pendents
+        webhook_event: Un avís d'un servei de fora que no s'ha pogut tractar

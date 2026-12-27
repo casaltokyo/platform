@@ -1,0 +1,23 @@
+# Tries a failed job four more times in about six minutes, and then leaves an incident from which the
+# board can start it again.
+module LeavesIncident
+  extend ActiveSupport::Concern
+
+  included do
+    retry_on(StandardError, attempts: 5, wait: :polynomially_longer) { |job, error| job.leave_incident error }
+    discard_on(ApplicationGateway::Refused) { |job, error| job.leave_incident error }
+    # Nothing is left to do for a record that was deleted.
+    discard_on(ActiveJob::DeserializationError) { |job, error| job.leave_incident error unless error.cause.is_a? ActiveRecord::RecordNotFound }
+
+    after_perform { Incident.solve key: incident_key }
+  end
+
+  def leave_incident(error)
+    Incident.leave error, key: incident_key, kind: self.class.name.underscore, job: serialize
+  end
+
+  private
+
+  # The same job with the same arguments is the same failure.
+  def incident_key = "#{self.class.name}/#{Digest::SHA256.hexdigest serialize["arguments"].to_json}"
+end

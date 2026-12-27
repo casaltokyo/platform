@@ -1,0 +1,30 @@
+<% content_for :title, t(".title") %>
+
+<% if @incidents.empty? %>
+  <p><%= t ".none" %></p>
+<% else %>
+  <ul class="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
+    <% @incidents.each do |incident| %>
+      <li id="<%= dom_id incident %>" class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+          <h2 class="font-semibold"><%= incident.label %></h2>
+          <p class="wrap-anywhere"><%= incident.reason %></p>
+          <p class="text-sm text-gray-600">
+            <%= t ".times", count: incident.times, time: l(incident.updated_at, format: :short) %>
+            <% if incident.retried_at %>
+              <%= t ".retried", time: l(incident.retried_at, format: :short) %>
+            <% end %>
+          </p>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          <% if incident.retryable? %>
+            <%= button_to t(".retry"), gestio_incident_retry_path(incident),
+                  class: "cursor-pointer rounded border border-gray-400 px-4 py-2 hover:bg-gray-100" %>
+          <% end %>
+          <%= button_to t(".close"), gestio_incident_closure_path(incident),
+                class: "cursor-pointer rounded border border-gray-400 px-4 py-2 hover:bg-gray-100" %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

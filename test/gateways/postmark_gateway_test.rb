@@ -1,0 +1,101 @@
+require "test_helper"
+
+class PostmarkGatewayTest < ActiveSupport::TestCase
+  ADDRESS = "https://api.postmarkapp.com/email"
+
+  setup { @list = Rails.configuration.x.mail_allow_list }
+  teardown { Rails.configuration.x.mail_allow_list = @list }
+
+  test "outside the server, mail leaves only to the allow list" do
+    allow "tester@example.org", "@example.com"
+
+    deliver to: "Tester@example.org"
+    deliver to: "Anna <anna@example.com>"
+    assert_equal 2, Fake::PostmarkGateway.sent.size
+
+    error = assert_raises(ApplicationGateway::Refused) { deliver to: "other@example.org" }
+    assert_includes error.message, "other@example.org"
+    assert_equal 2, Fake::PostmarkGateway.sent.size
+  end
+
+  test "a copy to somebody outside the allow list is refused too" do
+    %i[cc bcc].each do |field|
+      assert_raises(ApplicationGateway::Refused) { deliver(**{:to => "anna@example.com", field => "other@example.org"}) }
+    end
+    assert_empty Fake::PostmarkGateway.sent
+  end
+
+  test "an address that cannot be read is refused" do
+    ["other@example.org, anna@example.com <", "@example.com"].each do |address|
+      assert_raises(ApplicationGateway::Refused) { deliver to: address }
+    end
+    assert_empty Fake::PostmarkGateway.sent
+  end
+
+  test "before the public site opens, the allow list holds on the server too" do
+    Part[:public_site].switch_off
+    request = answer 200, MessageID: "m-1"
+
+    on_the_server postmark_api_token: "token" do
+      assert_raises(ApplicationGateway::Refused) { deliver to: "other@example.org" }
+      assert_not_requested request
+      assert_equal "m-1", deliver(to: "anna@example.com")
+    end
+  end
+
+  test "once the public site is open, mail reaches everybody" do
+    answer 200, MessageID: "m-1"
+
+    on_the_server(postmark_api_token: "token") { assert_equal "m-1", deliver(to: "other@example.org") }
+  end
+
+  test "a message leaves whole, with tracking off" do
+    request = answer 200, MessageID: "m-1"
+
+    on_the_server postmark_api_token: "token" do
+      deliver to: "Anna <anna@example.com>", reply_to: "info@example.com", attachment: true
+    end
+
+    assert_requested request
+    assert_requested(:post, ADDRESS, headers: {"X-Postmark-Server-Token" => "token"}) do |sent|
+      body = JSON.parse(sent.body)
+      assert_equal "Anna <anna@example.com>", body["To"]
+      assert_equal "info@example.com", body["ReplyTo"]
+      assert_equal "Hola", body["TextBody"]
+      assert_equal ["a.txt", Base64.strict_encode64("contingut")], body["Attachments"].sole.values_at("Name", "Content").map(&:strip)
+      assert_equal [false, "None"], body.values_at("TrackOpens", "TrackLinks")
+    end
+  end
+
+  test "Postmark's refusals are told apart from what may work later" do
+    on_the_server postmark_api_token: "token" do
+      [[401, 10], [422, 406]].each do |status, code|
+        answer status, ErrorCode: code, Message: "Inactive"
+        error = assert_raises(ApplicationGateway::Refused) { deliver to: "anna@example.com" }
+        assert_equal "Postmark: Inactive", error.message
+      end
+      [429, 500, 503].each do |status|
+        answer status, Message: "Later"
+        assert_raises(ApplicationGateway::Unavailable) { deliver to: "anna@example.com" }
+      end
+      [Errno::ECONNREFUSED, Net::ReadTimeout, OpenSSL::SSL::SSLError].each do |failure|
+        stub_request(:post, ADDRESS).to_raise failure
+        assert_raises(ApplicationGateway::Unavailable) { deliver to: "anna@example.com" }
+      end
+    end
+  end
+
+  private
+
+  def allow(*addresses)
+    Rails.configuration.x.mail_allow_list = addresses
+  end
+
+  def answer(status, **body) = stub_request(:post, ADDRESS).to_return(status:, body: body.to_json)
+
+  def deliver(attachment: false, **fields)
+    mail = Mail.new(from: "info@example.com", subject: "Prova", body: "Hola", **fields)
+    mail.add_file filename: "a.txt", content: "contingut" if attachment
+    PostmarkGateway.current(part: nil).deliver mail
+  end
+end

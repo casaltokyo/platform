@@ -1,0 +1,160 @@
+require "test_helper"
+require "support/sample_webhook"
+
+# Also the tests of Claimable, on the first model that has it.
+class WebhookEventTest < ActiveJob::TestCase
+  setup { SampleWebhook.failure = nil }
+
+  test "the same message delivered twice runs once" do
+    perform_enqueued_jobs { 2.times { receive } }
+
+    assert_equal 1, WebhookEvent.count
+    assert_equal 1, results
+  end
+
+  test "once worked on, the text is in its place and no longer in the stored message" do
+    event = receive
+    perform_enqueued_jobs
+
+    assert_equal "bon dia", BoardNotice.sole.kind
+    assert_nil event.reload.payload
+    assert_equal ["done", "message-1"], [event.state, event.outside_id]
+  end
+
+  test "a message stored just before the process died is finished by the job of every minute" do
+    event = receive
+    clear_enqueued_jobs
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+
+    assert_predicate event.reload, :done?
+    assert_equal 1, results
+  end
+
+  test "a message claimed by a worker that died is taken again after 10 minutes" do
+    event = receive
+    event.claim
+
+    travel 9.minutes
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+    assert_predicate event.reload, :in_progress?
+
+    travel 1.minute + 1.second
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+    assert_predicate event.reload, :done?
+    assert_equal 1, results
+  end
+
+  test "two workers that look at the same moment do not take the same row" do
+    event = receive
+    first, second = Array.new(2) { WebhookEvent.find event.id }
+
+    assert first.claim
+    assert_not second.claim
+    assert_equal 1, event.reload.attempts
+  end
+
+  test "several rows are claimed at once, up to a limit and the oldest first" do
+    events = Array.new(3) { |index| receive("message-#{index}").tap { travel 1.second } }
+
+    assert_equal events.first(2), WebhookEvent.claim(limit: 2)
+    assert_equal events.last(1), WebhookEvent.claim(limit: 2)
+  end
+
+  test "a worker that was so slow that another took its row changes nothing" do
+    slow = receive
+    slow.claim
+    travel 11.minutes
+    WebhookEvent.find(slow.id).claim
+
+    assert_raises(Claimable::ClaimLost) { slow.finish }
+    slow.give_back ApplicationGateway::Refused.new("no")
+    assert_predicate slow.reload, :in_progress?
+    assert_empty Incident.all
+  end
+
+  test "a row that is due later waits" do
+    event = WebhookEvent.create!(source: "sample", outside_id: "later", payload: {text: "bon dia"}.to_json, due_at: 5.minutes.from_now)
+    assert_no_enqueued_jobs
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+    assert_predicate event.reload, :pending?
+
+    travel 6.minutes
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+    assert_predicate event.reload, :done?
+  end
+
+  test "work that fails leaves nothing half done and is tried again later" do
+    SampleWebhook.failure = ArgumentError.new("wrong")
+    event = receive
+    perform_enqueued_jobs
+
+    assert_equal 0, results
+    assert_equal ["pending", 1], [event.reload.state, event.attempts]
+    assert_operator event.due_at, :>, Time.current
+    assert_empty Incident.all
+  end
+
+  test "work that fails five times leaves one incident, and a retry that works closes it" do
+    event = fail_for_good
+    incident = Incident.sole
+    assert_equal [event, "ArgumentError: wrong"], [incident.record, incident.reason]
+    assert_equal 5, event.attempts
+
+    SampleWebhook.failure = nil
+    perform_enqueued_jobs { incident.try_again }
+
+    assert_predicate event.reload, :done?
+    assert_predicate incident.reload.closed_at, :present?
+  end
+
+  test "a refusal is an incident at once" do
+    SampleWebhook.failure = ApplicationGateway::Refused.new("no")
+    event = receive
+    perform_enqueued_jobs
+
+    assert_predicate event.reload, :failed?
+    assert_equal "no", Incident.sole.reason
+  end
+
+  test "work that stops the process each time ends as an incident" do
+    event = receive
+    clear_enqueued_jobs
+    5.times { event.claim.then { travel 11.minutes } }
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+
+    assert_predicate event.reload, :failed?
+    assert_equal 0, results
+    assert_equal 1, Incident.unsolved.count
+  end
+
+  test "the content of a message that failed goes after 30 days, and with it the retry" do
+    event = fail_for_good
+
+    travel 29.days
+    RetentionJob.perform_now
+    assert_predicate event.reload.payload, :present?
+    assert_predicate Incident.sole, :retryable?
+
+    travel 1.day + 1.minute
+    RetentionJob.perform_now
+    assert_nil event.reload.payload
+    assert_equal "message-1", event.outside_id
+    assert_not_predicate Incident.sole, :retryable?
+  end
+
+  private
+
+  def receive(outside_id = "message-1") = WebhookEvent.receive(source: "sample", outside_id:, payload: {text: "bon dia"}.to_json)
+
+  def results = BoardNotice.where(kind: "bon dia").count
+
+  def fail_for_good
+    SampleWebhook.failure = ArgumentError.new("wrong")
+    event = receive
+    5.times do
+      perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
+      travel 20.minutes
+    end
+    event.reload
+  end
+end
