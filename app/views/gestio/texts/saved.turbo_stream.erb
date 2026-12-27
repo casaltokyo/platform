@@ -15,6 +15,10 @@
         it names the edition that this screen shows. %>
     <%= turbo_stream.replace "discard-place-#{other}", partial: "gestio/texts/discard", locals: { newest: @record.newest_edition(other), language: other } %>
     <%= turbo_stream.replace "beside-#{other}", partial: "gestio/texts/beside", locals: { language: other } %>
+    <%# A translation that waits is of no use once its source is another. %>
+    <% if translation_asked(other)&.stage == "outdated" %>
+      <%= turbo_stream.update "translation-#{other}", partial: "gestio/texts/translation", locals: { language: other } %>
+    <% end %>
     <%# A form without a text of its own keeps saying what its copy was made from. %>
     <% if @record.newest_edition(other) %>
       <%= turbo_stream.replace "note-#{other}", partial: "gestio/texts/note", locals: { language: other } %>

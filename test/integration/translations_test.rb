@@ -140,6 +140,17 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     assert_select "#up-to-date-ja"
   end
 
+  test "a source that changes while its translation waits takes the offer away from the screen" do
+    ask
+    record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [])
+    work
+    assert_equal "waiting", TranslationRequest.sole.stage
+
+    patch gestio_post_text_path(@post, "ca"), params: {seen: editions(:calcotada_ca).mark, title: "Calçotada nova"}
+    assert_select "turbo-stream[target=translation-ja] [data-stage=outdated]"
+    assert_select "turbo-stream[target=translation-ja] #replace-ja", 0
+  end
+
   test "to put a translation there asks first, also when there is no draft yet: one can be saved while the page is open" do
     ask
     record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [{kind: "text", body: "<p>訳</p>"}]).publish by: members(:bernat)
