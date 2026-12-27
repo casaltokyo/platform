@@ -4,10 +4,29 @@ class PostmarkGateway < ApplicationGateway
   # The fault is in the address, not in our account.
   Undeliverable = Class.new(Refused)
 
+  # The request may have arrived, so sending it again could reach people twice.
+  AnswerLost = Class.new(Unavailable)
+
+  NEVER_ARRIVED = [Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH, SocketError]
+
+  # What Postmark says about one message of a batch.
+  Answer = Data.define(:message_id, :code) do
+    def accepted? = code.zero?
+    # 300 is an address that does not exist in that form, and 406 one that Postmark no longer writes to.
+    def undeliverable? = code.in?([300, 406])
+  end
+
+  # Those of Postmark are at most 500.
+  LARGEST_BATCH = 100
+
   # Two switches: the board looks at the public site on the server, with invented people, for weeks
   # before it opens.
+  def self.stream_of(subject) = "newsletter-#{subject}"
+
+  def self.reaches_everybody? = Rails.configuration.x.live_services && Part.on?(:public_site) && Part.on?(:mail_to_everybody)
+
   def self.reaches?(address)
-    return true if Rails.configuration.x.live_services && Part.on?(:public_site) && Part.on?(:mail_to_everybody)
+    return true if reaches_everybody?
 
     list = Rails.configuration.x.mail_allow_list
     address = address.downcase
@@ -17,28 +36,81 @@ class PostmarkGateway < ApplicationGateway
 
   # Returns Postmark's number for the message.
   def deliver(mail)
+    prepare mail
+    post mail
+  end
+
+  # Gives an Answer for each mail, in the same order. Postmark takes the others when it refuses one.
+  def deliver_all(mails)
+    raise ArgumentError, "At most #{LARGEST_BATCH} mails at once" if mails.size > LARGEST_BATCH
+
+    mails.each { prepare it }
+    post_all mails
+  end
+
+  # Postmark's numbers for the mails of a batch that it has, by the number of the delivery.
+  def find_batch(id, stream:)
+    ask { it.get_messages(count: 500, offset: 0, messagestream: stream, metadata_batch: id) }
+      .to_h { [it.dig(:metadata, "delivery"), it[:message_id]] }
+  end
+
+  # So that Postmark itself sends nothing more of this stream to an address, and begins again.
+  def suppress(address, stream:) = settle_suppression(address) { it.create_suppressions stream, [address] }
+  def allow(address, stream:) = settle_suppression(address) { it.delete_suppressions stream, [address] }
+
+  # A stream for a list, whose readers leave on our own page, and where Postmark tells what happens there.
+  # Says what was missing.
+  def prepare_stream(id, name:, hook:)
+    ask do |client|
+      stream = client.get_message_streams(count: 100).find { it[:id] == id }
+      hooks = stream ? client.get_webhooks(message_stream: id) : []
+      made = []
+      unless stream
+        client.create_message_stream ID: id, name:, message_stream_type: "Broadcasts", subscription_management_configuration: {unsubscribe_handling_type: "Custom"}
+        made << :stream
+      end
+      unless hooks.any? { it[:url] == hook }
+        client.create_webhook url: hook, message_stream: id, http_auth: {Username: "postmark", Password: ServiceKeys[:postmark_webhook_password]},
+          triggers: %w[Bounce SpamComplaint SubscriptionChange].index_with { {Enabled: true} }
+        made << :webhook
+      end
+      made
+    end
+  end
+
+  private
+
+  def prepare(mail)
     strangers = mail.destinations.reject { self.class.reaches? it }
     raise Refused.because(:not_on_allow_list, addresses: strangers.map { "…#{it[/@[\w.-]+\z/]}" }.join(", ")) if strangers.any?
 
     mail.track_opens = false
     mail.track_links = :none
-    post mail
   end
 
-  private
+  def post(mail) = ask { it.deliver_message(mail)[:message_id] }
+  def post_all(mails) = ask { it.deliver_messages(mails) }.map { Answer.new(message_id: it[:message_id], code: it[:error_code]) }
 
-  def post(mail)
-    client = Postmark::ApiClient.new(ServiceKeys[:postmark_api_token], http_open_timeout: 10, http_read_timeout: 60)
-    client.deliver_message(mail)[:message_id]
+  def settle_suppression(address, &)
+    result = ask(&).fetch(:suppressions).sole
+    raise Refused.because(:suppression) if result["Status"] == "Failed"
+  end
+
+  def ask
+    yield Postmark::ApiClient.new(ServiceKeys[:postmark_api_token], http_open_timeout: 10, http_read_timeout: 60)
   rescue Postmark::InactiveRecipientError, Postmark::InvalidEmailRequestError => error
     raise Undeliverable, "Postmark: #{name_of error}"
   rescue Postmark::Error => error
-    raise (later?(error) ? Unavailable : Refused).new("Postmark: #{name_of error}")
+    raise kind_of(error), "Postmark: #{name_of error}"
   rescue *NETWORK_ERRORS => error
-    raise Unavailable, "Postmark: #{error.class}"
+    raise ((NEVER_ARRIVED.any? { error.is_a? it }) ? Unavailable : AnswerLost), "Postmark: #{error.class}"
   end
 
-  def later?(error) = error.retry? || (error.try(:status_code) == 429)
+  def kind_of(error)
+    return Unavailable if error.try(:status_code) == 429
+
+    error.retry? ? AnswerLost : Refused
+  end
 
   # Postmark's own message quotes the addresses, and this one reaches the log.
   def name_of(error)

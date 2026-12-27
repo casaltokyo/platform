@@ -1,6 +1,8 @@
 # One mail to everybody who receives a subject of the newsletter. Its texts have editions, like those of a
 # page: the title is the subject of the mail, and publishing one is how a member approves it.
 class NewsletterIssue < ApplicationRecord
+  # Before the texts, which its deliveries point at.
+  include Sending
   include Editioned
 
   has_settings :subject
@@ -21,9 +23,10 @@ class NewsletterIssue < ApplicationRecord
     end
   end
 
-  def publishable? = true
+  def publishable? = !sent?
   def previewable? = true
-  def needed? = welcome?
+  def needed? = welcome? || sent?
+  def needed_because = sent? ? "newsletter_issue_sent" : super
   def block_kinds = %w[activity_card text picture button]
   def gaps(edition) = edition.in_brackets
 

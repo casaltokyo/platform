@@ -141,6 +141,19 @@ A key that is there already is replaced. Several names in one command are asked 
 
 Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key when the deploy of that merge has ended. Then the board can switch the part on in the workspace.
 
+### The newsletter, at Postmark
+
+1. Ask Postmark's support to allow "Custom" unsubscribe handling for the account: people leave the newsletter on our own page. Without it Postmark refuses the next step.
+2. With `postmark_api_token` and `postmark_webhook_password` on the server, and the site answering at its address:
+
+```sh
+bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails newsletter:prepare_postmark"
+```
+
+It makes a stream for each subject and the webhook of each one, says what it made, and can be run again. The webhook of the stream `outbound`, for the other mails, is made in Postmark's own pages: its address is `/hooks/postmark`, with "Bounce" and "Spam complaint" ticked and the same password.
+
+3. In the workspace, write the address of the association under "Adreça registrada". No issue leaves without it.
+
 ### The second copy of the files, in R2
 
 R2 keeps a second copy of every uploaded file, also of receipts and of the originals of photos. **Before its keys go in, see that the bucket has no public address:** no domain of its own, and no `r2.dev`. Nothing in the application can check that.

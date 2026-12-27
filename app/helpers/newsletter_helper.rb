@@ -29,6 +29,9 @@ module NewsletterHelper
     Address.of_site?(link) ? "#{root_url(locale: nil).chomp "/"}#{link}" : link
   end
 
+  # No issue leaves without it. A preview and a trial show that it is missing.
+  def association_address(language) = RegisteredAddress.current&.in_language(language) || "[adreça registrada]"
+
   def mail_link = {class: "link", style: TAG_STYLES["a"]}
 
   def mail_html(html)

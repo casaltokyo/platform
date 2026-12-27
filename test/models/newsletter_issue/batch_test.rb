@@ -1,0 +1,137 @@
+require "test_helper"
+require "support/newsletter_readers"
+
+class NewsletterIssue::BatchTest < ActiveSupport::TestCase
+  include NewsletterReaders
+
+  setup do
+    @issue, @merce, @jordi = newsletter_issues(:autumn), contacts(:merce), contacts(:jordi)
+    [@merce, @jordi].each { read it, "activities" }
+    assert send_out
+    @batch = @issue.batches.sole
+  end
+
+  test "a server that stops before the request sends it on the next try" do
+    @batch.claim
+    travel 11.minutes
+    @batch.reload.carry_out
+
+    assert_equal [2, "done"], [mails.size, @batch.reload.state]
+  end
+
+  test "a server that stops after the request does not send it twice, and asks Postmark" do
+    stop_after_the_request
+    travel 11.minutes
+    @batch.reload.carry_out
+
+    assert_equal [2, "done", %w[sent sent]], [mails.size, @batch.reload.state, states]
+    assert @issue.deliveries.all?(&:message_id)
+  end
+
+  test "an answer that was lost is looked up, and nobody gets it twice" do
+    Fake::PostmarkGateway.loses_answers = true
+    @batch.carry_out
+    assert_equal ["pending", %w[waiting waiting]], [@batch.reload.state, states]
+
+    try_again
+    assert_equal [2, "done", %w[sent sent]], [mails.size, @batch.reload.state, states]
+  end
+
+  test "what Postmark never tells is for the board, and is not sent again" do
+    @batch.claim
+    @batch.update_columns left_at: Time.current, state: "pending", attempts: 0
+    5.times { try_again }
+
+    assert_equal ["failed", 0, 2], [@batch.reload.state, mails.size, @issue.deliveries.unclear.count]
+    assert_match "No se sap si han arribat 2 correus", Incident.unsolved.sole.reason
+
+    @batch.try_again
+    @batch.reload.carry_out
+    assert_empty mails
+  end
+
+  test "when Postmark refuses one address the others get it" do
+    Fake::PostmarkGateway.refusals["jordi@example.com"] = 406
+    @batch.carry_out
+
+    assert_equal %w[merce@example.com], written_to
+    assert_equal [["refused", 406]], @jordi.newsletter_deliveries.pluck(:state, :refusal)
+    assert_equal ["done", "sent"], [@batch.reload.state, @merce.newsletter_deliveries.sole.state]
+    assert_empty Incident.all
+  end
+
+  test "a fault of our account stops nobody for good" do
+    Fake::PostmarkGateway.refusals["jordi@example.com"] = 412
+    @batch.carry_out
+    assert_equal ["failed", %w[sent waiting]], [@batch.reload.state, states]
+    assert_equal "Postmark: 412", Incident.unsolved.sole.reason
+    assert_empty @issue.deliveries.unclear
+
+    Fake::PostmarkGateway.refusals.clear
+    @batch.try_again
+    @batch.reload.carry_out
+    assert_equal %w[jordi@example.com merce@example.com], written_to
+  end
+
+  test "a request that never arrived is made again" do
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Unavailable.new("Postmark: 429")
+    @batch.carry_out
+    Fake::PostmarkGateway.fail_with nil
+    assert_nil @batch.reload.left_at
+    try_again
+
+    assert_equal [2, "done"], [mails.size, @batch.reload.state]
+  end
+
+  test "whoever leaves or is deleted before it goes out gets nothing" do
+    @merce.leave_newsletter because: :asked
+    @jordi.destroy!
+    @batch.carry_out
+
+    assert_empty mails
+    assert_equal ["done", %w[skipped skipped]], [@batch.reload.state, states]
+  end
+
+  test "whoever leaves while the mails are made gets nothing" do
+    made = []
+    leave = ->(*) { made << @merce.leave_newsletter(because: :asked) }
+    ActiveSupport::Notifications.subscribed(leave, "process.action_mailer") { @batch.carry_out }
+
+    assert_equal [2, %w[jordi@example.com]], [made.size, written_to]
+  end
+
+  test "two contacts that became one get it once" do
+    Contact::Merge.new(@jordi, @merce).call
+    @batch.carry_out
+    assert_equal %w[sent skipped], states
+    assert_equal 1, mails.size
+  end
+
+  test "nothing leaves once the part is off, until it is on again" do
+    parts(:newsletter).switch_off
+    @batch.carry_out
+    assert_equal ["failed", nil, %w[waiting waiting]], [@batch.reload.state, @batch.left_at, states]
+    assert_empty mails
+
+    parts(:newsletter).switch_on
+    @batch.try_again
+    @batch.reload.carry_out
+    assert_equal 2, mails.size
+  end
+
+  private
+
+  def states = @issue.deliveries.reload.map(&:state).sort
+
+  def try_again
+    travel 20.minutes
+    @batch.reload.carry_out
+  end
+
+  # The process is gone, so nothing of what follows the request runs.
+  def stop_after_the_request
+    @batch.define_singleton_method(:keep) { |_| throw :stopped }
+    catch(:stopped) { @batch.carry_out }
+    assert_equal 2, mails.size
+  end
+end

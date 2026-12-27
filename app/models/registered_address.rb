@@ -1,0 +1,39 @@
+# Where the association is registered. Every issue of the newsletter must have it, and so must some legal texts.
+# There is one, and only the board can say which.
+class RegisteredAddress < ApplicationRecord
+  # As the drafts of the legal texts ask for it.
+  GAP = /[\[［]adreça registrada[\]］]/
+
+  has_settings :in_japanese, :in_latin_letters
+
+  normalizes :in_japanese, :in_latin_letters, with: -> { it.squish }
+  validates :in_japanese, :in_latin_letters, presence: true, length: {maximum: 200}, format: {without: Edition::GAP}
+
+  after_save :write_in_legal_drafts
+
+  def self.known? = exists?
+  def self.current = first
+
+  def in_language(language) = {"ca" => in_latin_letters, "ja" => in_japanese}.fetch(language.to_s)
+
+  private
+
+  # Those that are published say what people read, so the board changes them itself.
+  def write_in_legal_drafts
+    before = {"ca" => in_latin_letters_before_last_save, "ja" => in_japanese_before_last_save}
+
+    LegalText.find_each do |text|
+      drafts = text.newest_editions.select(&:draft?)
+      up_to_date = drafts.select { it.translation? && !it.outdated? }
+      # The source first, so that its translation is of what it says now.
+      drafts.sort_by { it.source_id ? 1 : 0 }.each do |draft|
+        old = Regexp.union([GAP, before[draft.language]&.then { ERB::Util.h it }].compact)
+        words = draft.texts.transform_values { it.gsub(old) { ERB::Util.h in_language(draft.language) } }
+        next if words == draft.texts
+
+        text.save_draft draft.language, seen: draft.mark, by: Current.member, **draft.contents_with(words)
+      end
+      up_to_date.each { text.confirm_translation it.language, seen: text.newest_edition(it.language).mark, source: text.newest_edition(it.source.language).reading }
+    end
+  end
+end

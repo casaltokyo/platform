@@ -2,6 +2,8 @@ class Gestio::Texts::ReturnsController < Gestio::BaseController
   include RecordWithTexts
 
   def create
+    return redirect_to(editor_path, status: :see_other, alert: @record.why_needed) unless @record.publishable?
+
     edition = @record.published_editions(language).archived.find(params[:edition_id])
 
     if edition.publish_again(by: Current.member)

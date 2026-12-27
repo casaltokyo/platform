@@ -1,12 +1,45 @@
 class Fake::PostmarkGateway < PostmarkGateway
   include Fake::Recorder
 
+  class << self
+    # The code of the error with which Postmark refuses each of these addresses in a batch.
+    def refusals = @_refusals ||= {}
+
+    # Postmark takes the next batches, and its answer does not arrive.
+    attr_accessor :loses_answers
+
+    def reset
+      super
+      @_refusals = @loses_answers = nil
+    end
+  end
+
+  def find_batch(id, stream:)
+    raise self.class.failure if self.class.failure
+
+    self.class.sent.select { it[:mail]&.metadata.to_h["batch"] == id && it[:mail].message_stream == stream }.to_h { [it[:mail].metadata["delivery"], it[:message_id]] }
+  end
+
+  def suppress(address, stream:) = record(:suppress, address:, stream:)
+  def allow(address, stream:) = record(:allow, address:, stream:)
+  def prepare_stream(id, name:, hook:) = record(:prepare_stream, id:, name:, hook:) && []
+
   private
 
   def post(mail)
-    record :deliver, mail: mail
+    message_id = SecureRandom.uuid
+    record(:deliver, mail:, message_id:)
     # Where Rails' own assertions about mail look.
     ActionMailer::Base.deliveries << mail
-    SecureRandom.uuid
+    message_id
+  end
+
+  def post_all(mails)
+    answers = mails.map do |mail|
+      code = self.class.refusals.fetch(mail.destinations.sole, 0)
+      Answer.new(code:, message_id: (post(mail) if code.zero?))
+    end
+    raise AnswerLost, "Postmark: TimeoutError" if self.class.loses_answers
+    answers
   end
 end
