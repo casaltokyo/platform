@@ -109,8 +109,8 @@ class Contact < ApplicationRecord
       ours, of_the_address = standing.select { it.email_address == identity.email_address }.partition(&:contact_id)
       of_the_address.each { it.copy contact: self } if ours.empty?
       standing.first&.copy contact: nil, email_address: identity.email_address if of_the_address.empty?
-      # Who opened the data of a child is still known when an address is corrected.
-      AccessRecord.where(identity:).update_all identity_id: identity_id
+      # The records of who opened a child's data keep the address that signed in, which can be of somebody else.
+      AccessRecord.where(identity:, person: nil).update_all person: identity.email_address
       identity.leave_contact
     end
   end

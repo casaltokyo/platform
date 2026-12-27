@@ -72,7 +72,7 @@ class ContactTest < ActiveSupport::TestCase
     AccessRecord.keep [children(:pau)], member: nil, identity: jordi.identity, personal_link: nil, exported: false
     jordi.update! email_address: "jordi.prova@example.com"
 
-    assert_equal "jordi.prova@example.com", AccessRecord.sole.who
+    assert_equal "jordi@example.com", AccessRecord.sole.who
   end
 
   test "nobody takes the address of somebody else" do
