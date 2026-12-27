@@ -41,6 +41,8 @@ class InventedContent
       page "/qui-som", ca: ["Qui som?", "<p>Som un casal inventat per provar la web.</p><p>#{LONG}</p>"], ja: ["私たちについて", "<p>ウェブサイトを試すための架空の団体です。</p><p>#{LONG_JA}</p>"]
       page "/classes-de-catala", ca: ["Classes de català", "<p>#{LONG}</p>"], ja: ["カタルーニャ語コース", "<p>#{LONG_JA}</p>"]
       page "/patufets", ca: ["Patufets", EVERYTHING[:ca]]
+      legal_texts
+      people
       page "/avis-llarg", ca: ["Informació extraordinàriament detallada sobre l'electroencefalografista i les desproporcionadament llarguíssimes paraules catalanes", "<p>#{"Electroencefalografistes" * 4}</p>"]
 
       post "Calçotada de primavera", "春のカルソッツパーティー", 3.days.ago, ca: every_block("ca"), ja: every_block("ja"), author: "Anna Prova"
@@ -127,6 +129,31 @@ class InventedContent
 
     def uploaded(content, filename)
       ActionDispatch::Http::UploadedFile.new(tempfile: Tempfile.create(filename, binmode: true, anonymous: false).tap { it << content }.tap(&:rewind), filename:)
+    end
+
+    def legal_texts
+      LegalText.find_each do |text|
+        %w[ja ca].each do |language|
+          draft = text.newest_edition(language)
+          filled = draft.blocks.sole.body.body.to_html.gsub(LegalText::GAP) { text.gaps(draft).include?($1) ? "(#{$1})" : $& }
+          write text, language, draft.title, filled
+        end
+        text.confirm_translation "ca", seen: text.newest_edition("ca").mark, source: text.newest_edition("ja").reading
+      end
+    end
+
+    def people
+      family = Family.create!(test_data: true)
+      Contact.for("merce@example.com", name: "Mercè Prova", phone: "090-0000-0000", language: "ca", roles: %w[volunteer], family:, test_data: true)
+      Contact.for("jordi@example.com", name: "Jordi Prova", language: "ja", family:, test_data: true)
+      family.children.create!(name: "Pau Inventat", birth_date: "2021-02-28", allergies: "Cacauets", photos_allowed: true, test_data: true)
+      family.children.create!(name: "Laia Inventada", birth_date: "2023-11-05", test_data: true)
+      teacher = Contact.create!(name: "Roger Prova", phone: "03-0000-0000", roles: %w[teacher], test_data: true)
+      Contact.for("roger@example.com", name: "Roger Prova", language: "ca", test_data: true)
+      teacher.photo_refusals.create!(name: teacher.name, source: "message", test_data: true)
+      PhotoRefusal.create!(name: "Núria Prova", email_address: "nuria@example.com", source: "photo_page", test_data: true)
+      questions = Consent.missing(:data_abroad, language: "ca")
+      Consent.give Contact.for("merce@example.com"), questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up"
     end
 
     def page(path, **texts)

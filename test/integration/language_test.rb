@@ -21,7 +21,7 @@ class LanguageTest < ActionDispatch::IntegrationTest
 
   test "every page of visitors speaks the language of its address" do
     sign_in members(:anna)
-    addresses = SiteAddresses.list.reject { it.controller.start_with? "gestio/" }.map(&:path).select { it.match? %r{\A/(ja|entra|compte|blog)?(/|\z)} }
+    addresses = SiteAddresses.list.reject { it.controller.start_with? "gestio/" }.map(&:path).select { it.match? %r{\A/(ja|entra|compte|blog|no-vull-sortir-a-les-fotos)?(/|\z)} }
     assert_operator addresses.size, :>=, 8
 
     pages = addresses.select do |path|
@@ -30,8 +30,8 @@ class LanguageTest < ActionDispatch::IntegrationTest
 
       assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path
     end
-    assert_equal %w[/ /blog /compte /compte/claus/nova /entra /entra/enllac], pages.reject { it.start_with? "/ja" }.sort
-    assert_equal %w[/ja /ja/activitats /ja/blog /ja/compte /ja/compte/claus/nova /ja/entra /ja/entra/enllac], pages.select { it.start_with? "/ja" }.sort
+    assert_equal %w[/ /blog /compte /compte/claus/nova /entra /entra/enllac /no-vull-sortir-a-les-fotos /no-vull-sortir-a-les-fotos/formulari], pages.reject { it.start_with? "/ja" }.sort
+    assert_equal %w[/ja /ja/activitats /ja/blog /ja/compte /ja/compte/claus/nova /ja/entra /ja/entra/enllac /ja/no-vull-sortir-a-les-fotos /ja/no-vull-sortir-a-les-fotos/formulari], pages.select { it.start_with? "/ja" }.sort
   end
 
   test "a page for signing in names itself and the Casal once in its title" do

@@ -63,6 +63,8 @@ class AssistantTrial
 
     source = record.live_editions.find { it.source_id.nil? } || record.live_editions.first
     into = (Edition::LANGUAGES - [source.language]).sole
+    raise ArgumentError, "The assistant does not translate #{path}" unless record.source_to_translate(into)
+
     answer = ask("#{path} into #{Assistant::Translation::LANGUAGES[into]}", Assistant::Translation.new(into:, texts: source.texts), output) or return false
 
     translated = Assistant::Translation.texts_in(answer.content.deep_stringify_keys)

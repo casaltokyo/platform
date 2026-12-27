@@ -26,12 +26,12 @@
 
   <div data-controller="block-list" data-action="keydown.esc@window->block-list#release">
     <template data-block-list-target="mark"><div class="h-1.5 bg-navy"></div></template>
-    <%= render "gestio/blocks/stack", blocks: edition.blocks_in, holds: Block::KINDS, id: "blocks-#{language}", language: %>
+    <%= render "gestio/blocks/stack", blocks: edition.blocks_in, holds: @record.block_kinds, id: "blocks-#{language}", language: %>
   </div>
 
   <div class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center gap-3 border-t border-line bg-white py-3">
     <%= form.submit t("gestio.texts.show.save"), name: nil, class: "button-quiet" %>
-    <% if @record.has_page? %>
+    <% if @record.publishable? %>
       <%= form.submit t("gestio.texts.show.publish"), name: nil, formaction: polymorphic_path([:gestio, @record, :text, :publication], text_language: language), class: "button", data: { publishes: true, turbo_submits_with: t("gestio.texts.show.publishing") } %>
     <% end %>
     <div class="min-w-0 grow basis-60 text-sm" aria-live="polite">

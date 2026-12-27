@@ -10,7 +10,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
     ["header > div nav", "dialog nav"].each do |menu|
-      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció"], ["Membres"], ["La web", "Pàgines", "Notícies", "Menú", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
+      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos"], ["La web", "Pàgines", "Notícies", "Menú", "Textos legals", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
         css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
       assert_select "#{menu} [aria-current]", 0
     end
@@ -18,10 +18,12 @@ class GestioTest < ActionDispatch::IntegrationTest
 
   test "the menu marks the entry of the open page and its group, also on a page below it" do
     {gestio_posts_path => [["La web", "true"], ["Notícies", "page"]], gestio_post_text_path(posts(:calcotada), "ca") => [["La web", "true"], ["Notícies", "true"]],
-     gestio_venues_path => [["Activitats", "true"], ["Llocs", "page"]], gestio_members_path => [["Membres", "page"]]}.each do |path, marked|
+     gestio_venues_path => [["Activitats", "true"], ["Llocs", "page"]], gestio_members_path => [["Persones", "true"], ["Membres", "page"]], gestio_family_path(families(:patufet)) => [["Persones", "true"], ["Contactes", "true"]]}.each do |path, marked|
       get path
       ["header > div nav", "dialog nav"].each { |menu| assert_equal marked, css_select("#{menu} [aria-current]").map { [it.text.squish, it["aria-current"]] }, path }
     end
+    get gestio_root_path
+    assert_select "dialog [data-disclosure-open-value=false]", 4
     assert_select "dialog [data-disclosure-open-value=true]", 0
     get gestio_posts_path
     assert_select "dialog [data-disclosure-open-value=true] > button", "La web"
@@ -31,7 +33,7 @@ class GestioTest < ActionDispatch::IntegrationTest
     get gestio_root_path
 
     assert_select "main h2", 4
-    assert_select "main h2 a[href='#{gestio_members_path}']", "Membres"
+    assert_select "main h2", "Persones"
     assert_select "main h2", "La web"
     assert_equal css_select("dialog nav a").pluck("href"), css_select("main a").pluck("href")
   end

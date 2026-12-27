@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -18,6 +18,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["identity_id"], name: "index_access_codes_on_identity_id"
+  end
+
+  create_table "access_records", id: :string, force: :cascade do |t|
+    t.string "child_id", null: false
+    t.string "member_id"
+    t.string "identity_id"
+    t.string "personal_link_id"
+    t.string "person"
+    t.boolean "exported", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["child_id"], name: "index_access_records_on_child_id"
+    t.index ["identity_id"], name: "index_access_records_on_identity_id"
+    t.index ["member_id"], name: "index_access_records_on_member_id"
+    t.index ["personal_link_id"], name: "index_access_records_on_personal_link_id"
   end
 
   create_table "action_text_rich_texts", id: :string, force: :cascade do |t|
@@ -147,6 +162,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.index ["subject_type", "subject_id"], name: "index_board_notices_on_subject"
   end
 
+  create_table "children", id: :string, force: :cascade do |t|
+    t.string "family_id", null: false
+    t.text "name", null: false
+    t.text "birth_date"
+    t.text "allergies"
+    t.boolean "photos_allowed"
+    t.datetime "photos_answered_at"
+    t.integer "lock_version", default: 0, null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_children_on_family_id"
+  end
+
+  create_table "consents", id: :string, force: :cascade do |t|
+    t.string "contact_id", null: false
+    t.string "sentence_id", null: false
+    t.string "edition_id", null: false
+    t.string "policy_edition_id"
+    t.string "form", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_consents_on_contact_id"
+    t.index ["edition_id"], name: "index_consents_on_edition_id"
+    t.index ["policy_edition_id"], name: "index_consents_on_policy_edition_id"
+    t.index ["sentence_id"], name: "index_consents_on_sentence_id"
+  end
+
+  create_table "contacts", id: :string, force: :cascade do |t|
+    t.string "family_id"
+    t.string "identity_id"
+    t.text "name"
+    t.text "phone"
+    t.string "language"
+    t.json "roles", default: [], null: false
+    t.integer "lock_version", default: 0, null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_contacts_on_family_id"
+    t.index ["identity_id"], name: "index_contacts_on_identity_id", unique: true
+  end
+
   create_table "edge_purges", id: :string, force: :cascade do |t|
     t.string "tag", null: false
     t.string "reason", null: false
@@ -192,6 +250,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.index ["source_id"], name: "index_editions_on_source_id"
   end
 
+  create_table "families", id: :string, force: :cascade do |t|
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "glossary_entries", id: :string, force: :cascade do |t|
     t.string "catalan", null: false
     t.string "japanese", null: false
@@ -217,6 +281,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "contact_id"
+    t.index ["contact_id"], name: "index_identities_on_contact_id"
     t.index ["email_address"], name: "index_identities_on_email_address", unique: true
   end
 
@@ -234,6 +300,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_unsolved_incidents_on_key", unique: true, where: "closed_at IS NULL"
     t.index ["record_type", "record_id"], name: "index_incidents_on_record"
+  end
+
+  create_table "legal_texts", id: :string, force: :cascade do |t|
+    t.string "purpose", null: false
+    t.datetime "hidden_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purpose"], name: "index_legal_texts_on_purpose", unique: true
   end
 
   create_table "members", id: :string, force: :cascade do |t|
@@ -316,6 +391,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.index ["added_by_id"], name: "index_personal_links_on_added_by_id"
     t.index ["cancelled_by_id"], name: "index_personal_links_on_cancelled_by_id"
     t.index ["subject_type", "subject_id"], name: "index_personal_links_on_subject"
+  end
+
+  create_table "photo_refusals", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.text "name", null: false
+    t.string "email_address"
+    t.string "source", null: false
+    t.string "added_by_id"
+    t.datetime "lifted_at"
+    t.string "lifted_by_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_photo_refusals_on_added_by_id"
+    t.index ["contact_id"], name: "index_photo_refusals_on_contact_id"
+    t.index ["email_address"], name: "index_photo_refusals_on_email_address"
+    t.index ["lifted_by_id"], name: "index_photo_refusals_on_lifted_by_id"
   end
 
   create_table "photo_web_versions", id: :string, force: :cascade do |t|
@@ -479,6 +571,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
   end
 
   add_foreign_key "access_codes", "identities"
+  add_foreign_key "access_records", "children"
+  add_foreign_key "access_records", "identities", on_delete: :nullify
+  add_foreign_key "access_records", "members"
+  add_foreign_key "access_records", "personal_links", on_delete: :nullify
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activities", "grant_years"
@@ -489,6 +585,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "venues"
   add_foreign_key "blocks", "editions"
+  add_foreign_key "children", "families"
+  add_foreign_key "consents", "contacts"
+  add_foreign_key "consents", "editions"
+  add_foreign_key "consents", "editions", column: "policy_edition_id"
+  add_foreign_key "consents", "legal_texts", column: "sentence_id"
+  add_foreign_key "contacts", "families"
+  add_foreign_key "contacts", "identities"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
   add_foreign_key "editions", "members", column: "saved_by_id"
@@ -499,6 +602,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
+  add_foreign_key "photo_refusals", "contacts"
+  add_foreign_key "photo_refusals", "members", column: "added_by_id"
+  add_foreign_key "photo_refusals", "members", column: "lifted_by_id"
   add_foreign_key "photo_web_versions", "photos"
   add_foreign_key "photos", "albums"
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify

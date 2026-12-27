@@ -15,11 +15,7 @@ end
 namespace :gestio do
   # For every record with texts in each language. The controllers find it by the parameter in front:
   # page_id, post_id.
-  concern :with_texts do
-    resource :duplicate, path: "duplicat", only: :create
-    resource :visibility, path: "visibilitat", only: %i[create destroy]
-    resources :preview_links, path: "enllacos-de-prova", only: %i[create destroy]
-    resources :short_addresses, path: "adreces-curtes", only: %i[create destroy]
+  concern :texts do
     resources :texts, path: "textos", only: %i[show update destroy], param: :language, language: Regexp.union(Edition::LANGUAGES) do
       scope module: :texts do
         resource :publication, path: "publicacio", only: %i[update destroy]
@@ -32,6 +28,16 @@ namespace :gestio do
       end
     end
   end
+
+  concern :with_texts do
+    resource :duplicate, path: "duplicat", only: :create
+    resource :visibility, path: "visibilitat", only: %i[create destroy]
+    resources :preview_links, path: "enllacos-de-prova", only: %i[create destroy]
+    resources :short_addresses, path: "adreces-curtes", only: %i[create destroy]
+    concerns :texts
+  end
+
+  resources :legal_texts, path: "textos-legals", only: :index, concerns: :texts
 
   with_options only: %i[index create update destroy], concerns: :with_texts do
     resources :pages, path: "pagines"

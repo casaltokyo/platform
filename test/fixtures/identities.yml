@@ -4,3 +4,12 @@ bernat:
   email_address: bernat@example.com
 carla:
   email_address: carla@example.com
+merce:
+  email_address: merce@example.com
+  contact: merce
+merce_work:
+  email_address: merce@work.example.com
+  contact: merce
+jordi:
+  email_address: jordi@example.com
+  contact: jordi

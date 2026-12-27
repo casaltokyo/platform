@@ -33,6 +33,7 @@ class OpenRouterGateway < ApplicationGateway
   # each an Assistant::Document. longest_answer is in tokens, and what the model thinks counts too.
   # The block gets the Usage, also of a call that ends without an answer: it can cost money too.
   def ask(kind:, name:, instructions:, fields:, documents:, structure:, longest_answer:, &)
+    Assistant.check_nobody_was_read
     Assistant.check_plain fields
     pdf = documents.any?(&:pdf?)
 

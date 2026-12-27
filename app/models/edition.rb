@@ -35,6 +35,8 @@ class Edition < ApplicationRecord
   validates :title, length: {maximum: LONGEST_TITLE}
   # A draft may be half written.
   validates :title, presence: true, on: :publication
+  validate -> { errors.add :base, :gaps if owner.gaps(self).any? }, on: :publication, if: :owner
+  validate -> { errors.add :base, :no_text if owner.needs_words? && shown_blocks.all? { it.words.blank? } }, on: :publication, if: :owner
 
   before_save -> { raise ActiveRecord::ReadOnlyRecord, "What was published does not change" }, if: -> { state_in_database.in?(%w[live archived]) && (title_changed? || version_changed?) }
   after_save :owner_shows_another, if: -> { saved_change_to_state? || previously_new_record? }, unless: :draft?
@@ -75,7 +77,7 @@ class Edition < ApplicationRecord
 
   def says?(title:, blocks:)
     load_texts
-    other = Edition.new(language:, title:)
+    other = Edition.new(owner:, language:, title:)
     other.title == self.title && outline(other.arrange(blocks)) == outline(self.blocks)
   end
 
@@ -101,6 +103,17 @@ class Edition < ApplicationRecord
   def summary
     load_texts
     shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
+  end
+
+  def words
+    load_texts
+    [title, *shown_blocks.map(&:words)].compact.join(" ").squish
+  end
+
+  # Also those that wait for a part to be switched on: they show later without anybody publishing them again.
+  def words_to_approve
+    load_texts
+    [title, *blocks.reject(&:left_out?).map(&:words)].compact.join(" ").squish
   end
 
   # Of all the blocks at once.
@@ -194,7 +207,7 @@ class Edition < ApplicationRecord
   def place(contents, parent: nil, column: nil)
     contents.flat_map do |fields|
       block = block_for(fields)
-      raise ArgumentError, "A #{parent.kind} does not hold a #{block.kind}" unless parent.nil? || block.kind.in?(parent.class.holds)
+      raise ArgumentError, "A #{parent&.kind || owner_type} does not hold a #{block.kind}" unless block.kind.in?(parent ? parent.class.holds : owner.block_kinds)
 
       columns = fields.fetch(:columns, [])
       # The editor would not show the others, and the next save would delete what is in them.

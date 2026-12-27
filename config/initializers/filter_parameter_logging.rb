@@ -1,3 +1,4 @@
 Rails.application.config.filter_parameters += [
-  :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, /\Acode\z/
+  :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, /\Acode\z/,
+  :allerg, :attendee, :birth, :child, :contact, :famil, :phone, :photo_refusal, /\Aname\z/, /\Aquery\z/
 ]

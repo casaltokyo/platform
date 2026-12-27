@@ -17,3 +17,4 @@
 
   <div class="<%= "mt-10" if @record.home? %>"><%= render "public/editions/edition", edition: @edition %></div>
 </article>
+<%= render @record.below_text if @record.below_text %>

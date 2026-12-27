@@ -4,6 +4,10 @@
   "calcotada (Post)" => {ca: "Calçotada", ja: "カルソッツパーティー"},
   "only_catalan (Post)" => {ca: "Taller de cuina"},
   "only_japanese (Post)" => {ja: "映画の夕べ"},
+  "privacy (LegalText)" => {ca: "Política de privacitat", ja: "プライバシーポリシー"},
+  "data_abroad (LegalText)" => {ca: "Dades a l'estranger", ja: "外国への提供"},
+  "confirmation_by_email (LegalText)" => {ca: "Confirmació per correu", ja: "メールでの確認"},
+  "newsletter (LegalText)" => {ca: "Alta al butlletí", ja: "ニュースレター"},
   "later (Post)" => {ca: "Encara no", ja: "これから"},
   **12.times.to_h { |number| ["meeting_#{number} (Post)", {ca: "Trobada #{number}", ja: "集まり #{number}"}] }
 } %>

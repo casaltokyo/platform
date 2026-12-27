@@ -16,7 +16,7 @@
         data: { controller: "unsaved", unsaved_confirm_value: t(".publish_without"), unsaved_refused_value: request.patch?, action: "submit@document->unsaved#ask:capture" } do |form| %>
     <%= hidden_field_tag :text_language, language, id: nil %>
     <%= hidden_field_tag :opened_with_page, opened_with_page, id: nil %>
-    <% if @record.home? %>
+    <% if @record.needed? %>
       <p class="text-quiet"><%= t ".home" %></p>
     <% elsif @record.has_page? %>
       <div>
@@ -33,7 +33,7 @@
       </div>
     <% end %>
     <%= render "gestio/#{@record.model_name.plural}/settings_fields" %>
-    <% unless @record.home? %>
+    <% unless @record.needed? %>
       <%= form.submit t(".save"), class: "button-quiet self-start" %>
     <% end %>
   <% end %>
@@ -72,7 +72,7 @@
     <% unless own_duplicate %>
       <%= gestio_button_to t(".duplicate"), polymorphic_path([:gestio, @record, :duplicate]), form: { data: { turbo_frame: "_top" } } %>
     <% end %>
-    <% unless @record.home? %>
+    <% unless @record.needed? %>
       <% if @record.hidden_at %>
         <%= gestio_button_to t(".show"), polymorphic_path([:gestio, @record, :visibility], text_language: language), form: { data: { turbo_frame: "_top" } } %>
       <% elsif @record.has_page? %>

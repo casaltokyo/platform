@@ -191,8 +191,8 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     assert_equal "No hi ha cap text per traduir.", flash[:alert]
   end
 
-  test "every kind of record with texts has the button" do
-    RecordWithTexts::KINDS.each do |model|
+  test "every kind of record with texts has the button, except the legal texts" do
+    (RecordWithTexts::KINDS - [LegalText]).each do |model|
       record = model.with_live_edition("ca").first
       get polymorphic_path([:gestio, record, :text], language: "ja")
       assert_select "#ask-translation-ja"

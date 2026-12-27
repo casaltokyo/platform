@@ -34,7 +34,7 @@ module Editioned
   # language does not count, or each would be behind the other for ever.
   def source_in_other_language(language) = newest_editions.find { ![it.language, it.source&.language].include?(language.to_s) }
 
-  # What the assistant may translate from. A record whose texts are not for the site gives nothing.
+  # What the assistant may translate from. A record whose texts it does not write gives nothing.
   def source_to_translate(language) = source_in_other_language(language)
 
   # The one that comes from no other text here, or the only one.
@@ -125,6 +125,15 @@ module Editioned
       translation.confirm_translation(source)
     end
   end
+
+  # What the text says that somebody still has to fill in. While there is any, it cannot be published.
+  def gaps(edition) = []
+
+  # Whether a text that shows only its title cannot be published.
+  def needs_words? = false
+
+  # What the editor offers to add.
+  def block_kinds = Block::KINDS
 
   # For what an owner does when one of its texts goes live.
   def edition_published

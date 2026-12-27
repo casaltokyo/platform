@@ -1,0 +1,82 @@
+require "test_helper"
+
+class ContactMergeTest < ActiveSupport::TestCase
+  setup do
+    @kept = Contact.create!(name: "Roger P.", email_address: "roger@example.com", roles: %w[volunteer])
+    @other = contacts(:roger)
+    @other.update! phone: "03-0000-0000", language: "ja", email_address: "roger@work.example.com"
+  end
+
+  test "what one says stays, and the other fills in what is missing" do
+    join
+
+    assert_equal ["Roger P.", "03-0000-0000", "ja", %w[teacher volunteer], "roger@example.com"], [@kept.name, @kept.phone, @kept.language, @kept.roles, @kept.email_address]
+    assert_equal %w[roger@example.com roger@work.example.com], @kept.identities.map(&:email_address).sort
+    assert_not Contact.exists?(@other.id)
+  end
+
+  test "the refusal of photos of either one wins" do
+    assert_not @kept.refuses_photos?
+    join
+    assert @kept.refuses_photos?
+
+    another = Contact.create!(name: "Roger P.")
+    Contact::Merge.new(another, @kept).call
+    assert another.reload.refuses_photos?
+  end
+
+  test "what one accepted belongs to the one that stays" do
+    Consent.give @other, Consent.missing(:data_abroad), answers: Consent.missing(:data_abroad).to_h { [it.purpose, it.read] }, form: "sign_up"
+    join
+
+    assert_equal %w[data_abroad], @kept.consents.map { it.sentence.purpose }
+  end
+
+  test "one without a main address takes that of the other" do
+    kept = Contact.create!(name: "Roger")
+    Contact::Merge.new(kept, @other).call
+
+    assert_equal "roger@work.example.com", kept.reload.email_address
+    assert_equal ["roger@work.example.com"], kept.identities.map(&:email_address)
+  end
+
+  test "two families become one, and both keep the children" do
+    @other.update! family: Family.new
+    @other.family.children.create! name: "Nil Inventat"
+    @kept.update! family: families(:patufet)
+    join
+
+    assert_equal 3, families(:patufet).children.count
+    assert_equal 1, Family.count
+    assert_empty Current.sensitive_reads, "nobody opened the children"
+  end
+
+  test "the only family of the two stays with its children" do
+    @other.update! family: Family.new
+    @other.family.children.create! name: "Nil Inventat"
+    join
+
+    assert_equal ["Nil Inventat"], @kept.family.children.map(&:name)
+  end
+
+  test "two adults of one family leave it as it is" do
+    Contact::Merge.new(contacts(:merce), contacts(:jordi)).call
+
+    assert_equal [contacts(:merce)], families(:patufet).contacts.to_a
+    assert_equal 2, families(:patufet).children.count
+  end
+
+  test "everything that a contact has knows how to move" do
+    associations = Contact.reflect_on_all_associations(:has_many)
+
+    assert_equal %i[consents identities photo_refusals], associations.map(&:name).sort
+    assert_raises(ArgumentError) { Contact::Merge.new(@kept, Contact.find(@kept.id)) }
+  end
+
+  private
+
+  def join
+    Contact::Merge.new(@kept, @other).call
+    @kept.reload
+  end
+end

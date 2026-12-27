@@ -1,0 +1,63 @@
+# One sentence that a person accepted in a form, with the edition of it that was on the screen, and that of
+# the privacy policy when the sentence is about it. It counts while visitors read these same editions:
+# when one of them changes, the person is asked again.
+class Consent < ApplicationRecord
+  include Sensitive
+
+  # What a form shows, and the identifiers that it sends back.
+  Question = Data.define(:sentence, :edition, :policy) do
+    def purpose = sentence.purpose
+    def html = edition.shown_blocks.map(&:html).join.html_safe
+    def editions = [edition, policy].compact
+    def read = editions.map(&:id).join(" ")
+  end
+
+  # The board has not published the sentence or the policy, so nobody can accept it.
+  NotPublished = Class.new(StandardError)
+
+  belongs_to :contact
+  belongs_to :sentence, class_name: "LegalText"
+  belongs_to :edition
+  belongs_to :policy_edition, class_name: "Edition", optional: true
+
+  validates :form, presence: true
+
+  scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  class << self
+    # The questions for a form, without those that the contact has accepted already. Pass a contact only when
+    # the person is signed in: whoever types an address must not learn what its owner accepted.
+    def missing(*purposes, contact: nil, language: I18n.locale)
+      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question it, language }
+    end
+
+    # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
+    # False, and nothing is kept, when one is missing or its text has changed since the form was opened.
+    def give(contact, questions, answers:, form:)
+      # A form where no box is ticked sends no answers at all.
+      answers ||= {}
+      return false unless questions.all? { answers[it.purpose] == it.read }
+
+      transaction do
+        read = questions.flat_map(&:editions).uniq
+        next false unless Edition.live.where(id: read).count == read.size
+
+        questions.each { create! contact:, sentence: it.sentence, edition: it.edition, policy_edition: it.policy, form: }
+        true
+      end
+    end
+
+    private
+
+    def question(sentence, language)
+      policy = LegalText.of "privacy" if sentence.about_privacy?
+      Question.new(sentence:, edition: edition_of(sentence, language), policy: policy && edition_of(policy, language))
+    end
+
+    def edition_of(text, language)
+      text.edition_for(language) or raise NotPublished, "#{text.purpose} is not published"
+    end
+  end
+
+  def current? = [edition, policy_edition].compact.all?(&:live?)
+end

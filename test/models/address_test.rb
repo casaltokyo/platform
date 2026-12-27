@@ -109,7 +109,7 @@ class AddressTest < ActiveSupport::TestCase
 
   test "the home page stays at the start" do
     assert_not pages(:home).move_to("/inici")
-    assert_equal ["La pàgina d'inici no pot canviar d'adreça."], pages(:home).errors[:path]
+    assert_equal ["Aquesta pàgina no pot canviar d'adreça."], pages(:home).errors[:path]
   end
 
   test "an address of the old site can have accents, percent signs and Japanese, or be only in Japanese" do

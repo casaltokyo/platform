@@ -1,0 +1,3 @@
+people:
+  contacts: gestio_contacts_path
+  photo_refusals: gestio_photo_refusals_path

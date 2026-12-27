@@ -70,6 +70,8 @@ class Block < ApplicationRecord
 
   def copy_to(edition, **) = dup.tap { it.assign_attributes edition:, ** }
 
+  def words = settings.values.join(" ")
+
   # What two texts are compared by.
   def content = [kind, hidden, column, self.class.field_names.excluding(:body).to_h { [it, public_send(it)] }.compact_blank, body.body&.to_html.presence]
 

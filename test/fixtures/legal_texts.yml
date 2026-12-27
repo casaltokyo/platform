@@ -1,0 +1,4 @@
+<% %w[privacy data_abroad confirmation_by_email newsletter].each do |purpose| %>
+<%= purpose %>:
+  purpose: <%= purpose %>
+<% end %>

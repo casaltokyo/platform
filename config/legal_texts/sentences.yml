@@ -1,0 +1,44 @@
+data_abroad:
+  title:
+    ca: Formularis d'inscripció i de contacte
+    ja: お申し込みとお問い合わせのフォーム
+  body:
+    ca: <p>He llegit la <a href="/privacitat">política de privacitat</a> i accepto que les meves dades s'enviïn a empreses de fora del Japó, com ara dels Estats Units.</p>
+    ja: <p><a href="/privacitat">「プライバシーポリシー」</a>を読み、個人情報がアメリカなど外国にある会社に送られることに同意します。</p>
+confirmation_by_email:
+  title:
+    ca: Formulari d'inscripció, si es paga per avançat
+    ja: 前払いのお申し込みのフォーム
+  body:
+    ca: <p>Accepto rebre la confirmació de la inscripció i del pagament per correu electrònic, amb un PDF adjunt, i no en paper.</p>
+    ja: <p>お申し込みとお支払いの確認を、書面ではなくメール（PDFファイルを添付）で受け取ることに同意します。</p>
+newsletter:
+  title:
+    ca: Alta al butlletí
+    ja: ニュースレターの登録欄
+  body:
+    ca: <p>Si us hi apunteu, accepteu la <a href="/privacitat">política de privacitat</a> i que la vostra adreça s'enviï a empreses de fora del Japó, com ara dels Estats Units.</p>
+    ja: <p>登録すると、<a href="/privacitat">「プライバシーポリシー」</a>の内容と、メールアドレスがアメリカなど外国にある会社に送られることに同意したことになります。</p>
+places_full:
+  title:
+    ca: Correu quan un pagament arriba i ja no queden places
+    ja: 定員に達した後にお支払いが届いた時のメール
+  body:
+    ca: |
+      <p>Quan s'ha acabat el pagament ja no quedaven places i no hem pogut acceptar la inscripció. Us tornem de seguida tot el que heu pagat, per [mitjà de devolució]. Us avisarem per correu quan la devolució estigui feta.</p>
+      <ul>
+        <li>Inscripció: [activitat, persones i productes]</li>
+        <li>Import pagat: [import] ¥</li>
+        <li>Data en què hem rebut el pagament: [data]</li>
+      </ul>
+      <p>一般社団法人 カザル・東京カタルーニャ会 (Casal Català Tokyo), [adreça registrada], telèfon [telèfon]</p>
+      <p>Us adjuntem un PDF amb la mateixa informació.</p>
+    ja: |
+      <p>お支払いが終わった時点で定員に達していたため、お申し込みをお受けできませんでした。お支払いいただいた金額は、[mitjà de devolució]で、ただちに全額返金します。返金の手続きが終わったら、メールでお知らせします。</p>
+      <ul>
+        <li>お申し込みの内容：[activitat, persones i productes]</li>
+        <li>お支払いいただいた金額：[import]円</li>
+        <li>お支払いを受け取った日：[data]</li>
+      </ul>
+      <p>一般社団法人 カザル・東京カタルーニャ会、[adreça registrada]、電話 [telèfon]</p>
+      <p>同じ内容のPDFファイルを添付します。</p>

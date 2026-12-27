@@ -1,0 +1,56 @@
+ja:
+  activerecord:
+    attributes:
+      child:
+        allergies: アレルギーなど
+        birth_date: 生年月日
+        name: お名前
+        photos_allowed: 写真の掲載
+      contact:
+        email_address: メールアドレス
+        language: 言語
+        name: お名前
+        phone: 電話番号
+        roles: 役割
+      contact/identity:
+        email_address: メールアドレス
+      photo_refusal:
+        email_address: メールアドレス
+        name: お名前
+    errors:
+      models:
+        contact:
+          attributes:
+            email_address:
+              taken: は、すでに登録されています。
+  helpers:
+    label:
+      child:
+        allergies: アレルギーなど
+        birth_date: 生年月日
+        name: お名前
+        photos_allowed: 写真の掲載
+      contact:
+        email_address: メールアドレス
+        language: 言語
+        name: お名前
+        phone: 電話番号
+      photo_refusal:
+        email_address: メールアドレス
+        name: お名前
+  support:
+    array:
+      last_word_connector: 、
+  open:
+    photo_refusals:
+      new:
+        title: 写真の掲載を断る
+        email_address: メールアドレス
+        email_help: 活動のお申し込みに使うアドレスを入力してください。ご本人を確認するために使います。
+        intro: お名前とメールアドレスを入力してください。今後、ご本人が写っている写真は掲載しません。理由は必要ありません。
+        name: お名前
+        name_help: お子さまの場合は、お子さまのお名前と、保護者の方のメールアドレスを入力してください。
+        submit: 送信する
+      show:
+        title: 受け付けました
+        explanation: ご本人が写っている写真は掲載しません。削除してほしい写真がある場合や、後から変更する場合は、info@casal.tokyo までご連絡ください。

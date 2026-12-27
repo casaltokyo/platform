@@ -1,12 +1,6 @@
 <%# locals: (entry:, url:, submit:) -%>
 <%= form_with model: entry, url:, class: "flex flex-col gap-4 sm:max-w-md" do |form| %>
-  <% if entry.errors.any? %>
-    <ul role="alert" class="bg-red-100 px-4 py-3 text-red-900">
-      <% entry.errors.full_messages.each do |message| %>
-        <li><%= message %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "shared/errors", record: entry %>
   <div>
     <%= form.label :catalan, class: "mb-1 block font-bold" %>
     <%= form.text_field :catalan, required: true, maxlength: 100, autocomplete: "off", class: "field" %>

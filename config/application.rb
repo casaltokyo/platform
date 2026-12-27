@@ -38,6 +38,12 @@ module Casal
     # or @ and a domain for everybody there.
     config.x.mail_allow_list = ENV.fetch("MAIL_ALLOW_LIST", "@example.com").downcase.split(/[\s,]+/)
 
+    # The server has keys of its own in the credentials. These protect nothing: the data here is invented.
+    if Rails.env.local?
+      config.active_record.encryption.primary_key = "not a secret, for invented data"
+      config.active_record.encryption.key_derivation_salt = "not a secret, for invented data"
+    end
+
     # Not :uuid. SQLite has no such type, and Rails would leave every table out of db/schema.rb.
     config.generators { |g| g.orm :active_record, primary_key_type: :string }
   end
