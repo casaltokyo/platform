@@ -32,7 +32,7 @@ module ActivitiesHelper
   # For a card among the posts. It is asked only of what has not finished and is not cancelled.
   def activity_state_in_few_words(activity)
     state = activity.save_the_date? ? "save_the_date" : activity.sign_up_state
-    state = activity.availability if state == :open && sign_up_here?(activity) && activity.availability != "places"
+    state = activity.availability if state == :open && activity.availability != "places" && sign_up_here?(activity)
     t state, scope: "public.activities.in_few_words", day: activity.sign_up_opens_at && l(activity.sign_up_opens_at.to_date, format: :long)
   end
 

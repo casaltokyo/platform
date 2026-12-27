@@ -18,6 +18,6 @@
   <% end %>
   <%= form.submit price&.positive? ? t("open.bookings.show.confirm_paid", total: yen(price)) : t("open.bookings.show.confirm_free"), class: "button w-full text-balance whitespace-normal" %>
 <% end %>
-<% if booking.held? && !booking.offer_ends_at && booking.activity.path %>
+<% if booking.in_the_form? && booking.activity.path %>
   <p><%= link_to t("open.bookings.show.back"), new_booking_path(slug: slug_of(booking.activity), **booking.numbers), class: "underline" %></p>
 <% end %>

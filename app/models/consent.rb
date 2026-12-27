@@ -8,7 +8,7 @@ class Consent < ApplicationRecord
   # What a form shows, and the identifiers that it sends back.
   Question = Data.define(:sentence, :edition, :policy) do
     def purpose = sentence.purpose
-    def html = edition.shown_blocks.map(&:html).join.html_safe
+    delegate :html, to: :edition
     def editions = [edition, policy].compact
     def read = editions.map(&:id).join(" ")
     def to_consent = {sentence:, edition:, policy_edition: policy}

@@ -29,18 +29,16 @@
 <% end %>
 <%= form.fields_for :attendees do |fields| %>
   <% attendee = fields.object %>
-  <% named = activity.asks?(:photos) || (attendee.child? && activity.asks?(:children)) %>
-  <% aged = attendee.child? && activity.asks?(:children) %>
-  <% if named || aged || activity.asks?(:allergies) %>
+  <% if attendee.asked_name? || activity.asks?(:allergies) %>
     <fieldset class="space-y-3 border border-line p-4">
       <legend class="px-1 font-bold"><%= name_of_piece attendee %></legend>
-      <% if named %>
+      <% if attendee.asked_name? %>
         <div>
           <%= fields.label :name, class: "mb-1 block" %>
           <%= fields.text_field :name, required: true, maxlength: 100, autocomplete: "off", class: "field" %>
         </div>
       <% end %>
-      <% if aged %>
+      <% if attendee.asked_age? %>
         <div>
           <%= fields.label :age, class: "mb-1 block" %>
           <%= fields.select :age, Attendee::AGES.fetch(attendee.category).to_a, { include_blank: true }, required: true, class: "field w-24" %>

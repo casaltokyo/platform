@@ -98,6 +98,13 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal({"waiting" => false, "offer" => true}, booking.messages.to_h { [it.kind, it.current?] })
   end
 
+  test "an address that no mail reaches yet gets none, and leaves no incident" do
+    booking = confirmed(email_address: "nora@example.org")
+    booking.messages.sole.carry_out
+
+    assert_equal ["done", []], [booking.messages.sole.state, Fake::PostmarkGateway.sent]
+  end
+
   test "somebody without an address, because the person was deleted, gets no mail" do
     booking = confirmed
     booking.forget_person

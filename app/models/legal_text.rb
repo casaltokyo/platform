@@ -29,7 +29,7 @@ class LegalText < ApplicationRecord
     def of(purpose) = find_by!(purpose:)
 
     # For a mail, which leaves also before the board has filled the gap in the sentence.
-    def words_of(purpose, language:) = of(purpose).then { it.edition_for(language) || it.newest_edition(language) }.shown_blocks.map(&:html).join.html_safe
+    def words_of(purpose, language: I18n.locale) = of(purpose).then { it.edition_for(language) || it.newest_edition(language) }.html
 
     def in_order = includes(:current_address, current_editions: [:source, {blocks: :rich_text_body}]).sort_by { purposes.keys.index it.purpose }
   end

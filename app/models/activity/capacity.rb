@@ -24,8 +24,7 @@ class Activity::Capacity
   end
 
   def fits?(booking)
-    people = booking.attendees.reject(&:cancelled_at).map(&:category).tally
-    products = booking.products.reject(&:cancelled_at).map(&:rate_id).tally
+    booking.numbers => {places: people, products:}
 
     people.all? { |band, number| @activity.bands_on_offer.include?(band) && enough?(left_of(band), number) } &&
       enough?(places_left, people.slice(*bands_with_place).values.sum) &&

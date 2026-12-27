@@ -6,7 +6,7 @@ class Open::BookingsController < Open::BaseController
 
   skip_before_action :find_activity, only: :show
   # A form that stayed open is refused here, and the first step says how the sign-up is now.
-  before_action(only: %i[new create]) { back_to_places(alert: (t("activerecord.errors.models.booking.attributes.base.closed") if request.post?)) unless Booking.open_for?(@activity) }
+  before_action(only: %i[new create]) { back_to_places(alert: (Booking.new.errors.generate_message(:base, :closed) if request.post?)) unless Booking.open_for?(@activity) }
   guarded_against_spam only: :create
   # So that nobody fills somebody's mail.
   rate_limit to: 10, within: 1.hour, only: :create, name: "signing up", by: -> { Digest::SHA256.hexdigest(asked.email_address.to_s) }, with: :too_many_tries
@@ -17,7 +17,7 @@ class Open::BookingsController < Open::BaseController
 
   def new
     begin_booking
-    return back_to_places(alert: t("activerecord.errors.models.booking.attributes.base.nobody")) if @booking.pieces.none?
+    return back_to_places(alert: @booking.errors.generate_message(:base, :nobody)) if @booking.pieces.none?
 
     if (begun = Booking.begun_in(browser, activity: @activity))
       @booking.repeat_answers begun
@@ -27,7 +27,6 @@ class Open::BookingsController < Open::BaseController
   end
 
   def create
-    # The numbers changed, and what is written stays.
     return try_again if params[:update_numbers]
 
     if params[:wait] ? asked.wait : asked.take_places

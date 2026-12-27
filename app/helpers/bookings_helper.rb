@@ -1,5 +1,4 @@
 module BookingsHelper
-  # Whether the page of an activity leads to its form.
   def sign_up_here?(activity) = part_on?(:sign_ups) && Booking.open_for?(activity)
 
   def slug_of(activity) = activity.path.delete_prefix("#{Activity.folder}/")
@@ -8,12 +7,14 @@ module BookingsHelper
 
   def name_of_activity(activity) = (activity.edition_for(I18n.locale) || activity).name
 
+  def pieces_by_kind(booking) = booking.pieces.group_by { kind_of_piece it }
+
   # "Adult (18+) · 2" for the second one, without a name.
   def name_of_piece(piece)
-    return piece.rate.name if piece.is_a?(Booking::Product)
+    label = kind_of_piece(piece)
+    return label if piece.is_a?(Booking::Product)
 
     alike = piece.booking.attendees.select { it.category == piece.category }
-    label = t(piece.category, scope: "public.activities.rates")
     (alike.size > 1) ? t("bookings.details.person", band: label, number: alike.index(piece) + 1) : label
   end
 
@@ -41,9 +42,11 @@ module BookingsHelper
 
   private
 
+  def kind_of_piece(piece) = piece.is_a?(Booking::Product) ? piece.rate.name : t(piece.category, scope: "public.activities.rates")
+
   def what_is_booked(booking, price)
-    booking.pieces.group_by { it.is_a?(Attendee) ? t(it.category, scope: "public.activities.rates") : it.rate.name }.map do |label, alike|
-      cost = alike.sum { (booking.held? || booking.confirmed?) ? it.amount : it.price } if price
+    pieces_by_kind(booking).map do |label, alike|
+      cost = alike.sum { booking.charged? ? it.amount : it.price } if price
       "#{label} × #{alike.size}#{": #{yen cost}" if price&.positive?}"
     end
   end

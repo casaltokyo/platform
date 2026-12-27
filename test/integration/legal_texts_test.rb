@@ -112,12 +112,15 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   end
 
   class SampleFormsController < Open::BaseController
-    def show = render(partial: "open/consents/fields", locals: {questions: Consent.missing(:data_abroad, :confirmation_by_email, contact: Current.identity&.contact)})
+    def show = render(partial: "open/consents/fields", locals: {questions:})
 
     def create
-      questions = Consent.missing(:data_abroad)
       head Consent.give(Contact.for("nova@example.com", name: "Nova"), questions, answer: params[:consent], form: "sample") ? :created : :unprocessable_content
     end
+
+    private
+
+    def questions = Consent.missing(:data_abroad, :confirmation_by_email)
   end
 
   test "a form shows one empty box for its sentences, and what it sends says what was read" do
@@ -129,14 +132,14 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
       assert_select "a[href='/privacitat']", "política de privacitat"
 
       both = css_select("input[name=consent]").sole["value"]
-      ["", both].each do |consent|
+      ["", both.split.first(2).join(" ")].each do |consent|
         post "/sample", params: {consent:}
         assert_response :unprocessable_content
       end
-      post "/sample", params: {consent: both.split.first(2).join(" ")}
+      post "/sample", params: {consent: both}
       assert_response :created
     end
-    assert_equal [editions(:data_abroad_ca), editions(:privacy_ca)], Consent.sole.then { [it.edition, it.policy_edition] }
+    assert_equal({editions(:data_abroad_ca) => editions(:privacy_ca), editions(:confirmation_by_email_ca) => nil}, Consent.all.to_h { [it.edition, it.policy_edition] })
   end
 
   private
