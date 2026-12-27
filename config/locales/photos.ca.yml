@@ -6,7 +6,8 @@ ca:
       what:
         photo: Una foto que no s'ha pogut preparar per a la web
         photo_processing_job: Una foto que no s'ha pogut començar a preparar
-        stored_file: Fitxers que no s'han pogut copiar o esborrar a la còpia de seguretat de Cloudflare (R2). La web els mostra igualment
+        stored_file: Fitxers que no s'han pogut copiar a la còpia de seguretat de Cloudflare (R2), o esborrar-ne. La web funciona igual
+        stored_file_job: Un fitxer que no s'ha pogut començar a copiar o a esborrar
     albums:
       index:
         title: Fotos

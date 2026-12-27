@@ -27,7 +27,7 @@ namespace :edge do
     hosts = Rails.configuration.x.site_hosts
     problems = [*hosts.flat_map { EdgeCheck.new(it).problems }, *EdgeCheck.problems_with_files(hosts)]
     abort problems.join("\n") if problems.any?
-    puts "Cloudflare stores the public pages and files and nothing else, and a deleted file is gone."
+    puts "Cloudflare stores the public pages and files, and a deleted file is gone. Private files were not looked at: this check has no session."
   rescue EdgeCheck::Unreachable => error
     abort "Not checked, because a host does not answer. #{error.message}"
   end

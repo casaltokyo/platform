@@ -32,9 +32,15 @@ class StoredFile < ApplicationRecord
     # those that R2 does not have whole either.
     def bring_back
       back, lost = ActiveStorage::Blob.find_each.reject { on_disk? it }.partition { fetch it }
-      # Those that were looked at while they were missing.
-      failed.where(key: back.map(&:key)).start_again
       [back.size, lost]
+    end
+
+    # As with one_at_a_time, for the copies and for the removals.
+    def carry_out_unfinished
+      there = ActiveStorage::Blob.select(:key)
+      [where(key: there), where.not(key: there)].each do |rows|
+        rows.unfinished.find_each(&:carry_out_later) if rows.in_progress.where(claimed_at: Claimable::ABANDONED_AFTER.ago..).none?
+      end
     end
 
     private
@@ -49,6 +55,8 @@ class StoredFile < ApplicationRecord
       return false unless intact?(arriving, blob)
 
       File.rename arriving, path
+      # It was looked at while it was missing.
+      failed.where(key: blob.key).start_again
       true
     rescue R2Gateway::NotThere
       false
@@ -56,6 +64,10 @@ class StoredFile < ApplicationRecord
       FileUtils.rm_f arriving
     end
   end
+
+  def carry_out_later = StoredFileJob.perform_later(self)
+
+  def operation = blob ? "copy" : "removal"
 
   def finish!(**)
     transaction do
@@ -118,8 +130,6 @@ class StoredFile < ApplicationRecord
   end
 
   def r2 = R2Gateway.current(part: nil)
-
-  def operation = blob ? "copy" : "removal"
 
   # A service that fails stops them all, so the board gets one incident for the copies and one for the
   # removals: one can work while the other is refused. A damaged file has its own.

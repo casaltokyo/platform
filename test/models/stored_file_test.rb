@@ -90,6 +90,40 @@ class StoredFileTest < ActiveSupport::TestCase
     assert_equal [false, false], paths_of(lost).map { File.exist?(it) || File.exist?("#{it}.arriving") }
   end
 
+  test "a restore that stopped halfway is run again, and no incident stays" do
+    samples = perform_enqueued_jobs { Array.new(2) { Sample.create! letter: attachable("letter.pdf") } }
+    samples.each { |sample| File.delete paths_of(sample).sole }
+    perform_enqueued_jobs { samples.each { StoredFile.look_at it.letter.key, store: "test" } }
+    assert_equal 2, Incident.unsolved.count
+
+    fetched = 0
+    real = Fake::R2Gateway.instance_method(:fetch)
+    Fake::R2Gateway.define_method(:fetch) { |*arguments| ((fetched += 1) == 2) ? raise(ApplicationGateway::Unavailable, "cut") : real.bind_call(self, *arguments) }
+    assert_raises(ApplicationGateway::Unavailable) { StoredFile.bring_back }
+    assert_equal [1, []], StoredFile.bring_back
+
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    assert_empty Incident.unsolved
+  ensure
+    Fake::R2Gateway.define_method :fetch, real
+  end
+
+  test "one copy at a time, and a removal does not wait for the copies" do
+    samples = Array.new(3) { Sample.create! letter: attachable("letter.pdf") }
+    copied, other, removed = samples.map { StoredFile.find_by! key: it.letter.key }
+    samples.last.destroy!
+    jobs = [copied, other, removed].map { StoredFileJob.new it }
+
+    assert_equal 1, StoredFileJob.concurrency_limit
+    assert_equal jobs[0].concurrency_key, jobs[1].concurrency_key
+    assert_not_equal jobs[0].concurrency_key, jobs[2].concurrency_key
+
+    copied.claim
+    assert_enqueued_with(job: StoredFileJob, args: [removed]) do
+      assert_enqueued_jobs(1, only: StoredFileJob) { StoredFile.carry_out_unfinished }
+    end
+  end
+
   test "a file that was missed before it came back is copied again, and its incident ends" do
     sample = perform_enqueued_jobs { Sample.create! letter: attachable("letter.pdf") }
     File.delete paths_of(sample).sole

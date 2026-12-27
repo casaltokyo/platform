@@ -16,7 +16,11 @@ class R2Gateway < ApplicationGateway
   end
 
   def fetch(key, file)
-    exchange(signed(Net::HTTP::Get.new(address(key)))) { |answer| answer.read_body { file.write it } }
+    exchange(signed(Net::HTTP::Get.new(address(key)))) do |answer|
+      # Otherwise a file that was cut on the way looks complete.
+      answer.ignore_eof = false
+      answer.read_body { file.write it }
+    end
   end
 
   # R2 also says yes when there is no such file.

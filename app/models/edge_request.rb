@@ -50,7 +50,7 @@ class EdgeRequest < ApplicationRecord
     transaction { self.class.turn_free?(by_clock:) && super }
   end
 
-  # Cloudflare works again, so one purge of the site does the work of all the requests that failed.
+  # Cloudflare works again, so one purge of all the pages and files does the work of all the requests that failed.
   # Their rows stay for a while, because they used turns.
   def finish!(**)
     transaction do

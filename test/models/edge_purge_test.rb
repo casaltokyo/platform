@@ -472,7 +472,7 @@ class EdgePurgeTest < ActiveJob::TestCase
   test "models that pages show have different codes" do
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/models").to_s
     shown = ApplicationRecord.descendants.select { it.include? PubliclyShown }
-    codes = shown.map(&:edge_code) - [EdgeTags::SITE, nil]
+    codes = shown.map(&:edge_code) - [EdgeTags::SITE, nil] + [EdgeTags::ONE_FILE.delete("-")]
 
     assert_includes shown, Part
     assert_equal codes.uniq, codes

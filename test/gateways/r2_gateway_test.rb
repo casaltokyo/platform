@@ -34,6 +34,24 @@ class R2GatewayTest < ActiveSupport::TestCase
     assert_equal "picture", file.string
   end
 
+  test "a file that is cut on the way is asked for again, not taken for a damaged one" do
+    server = TCPServer.new("127.0.0.1", 0)
+    answering = Thread.new { server.accept.tap { it.readpartial(4096) && it.write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\ncut") }.close }
+    WebMock.allow_net_connect!
+    request = Net::HTTP::Get.new(URI("http://127.0.0.1:#{server.addr[1]}/"))
+
+    assert_raises(ApplicationGateway::Unavailable) do
+      r2 do |gateway|
+        gateway.define_singleton_method(:signed) { |_| request }
+        gateway.fetch "abc.webp", StringIO.new
+      end
+    end
+  ensure
+    WebMock.disable_net_connect!
+    answering.kill
+    server.close
+  end
+
   test "a file that is not there is told apart from a wrong name of the bucket, and its answer is not written" do
     {"NoSuchKey" => R2Gateway::NotThere, "NoSuchBucket" => ApplicationGateway::Refused}.each do |code, error|
       stub_request(:get, ADDRESS).to_return status: 404, body: "<Error><Code>#{code}</Code></Error>"

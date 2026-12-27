@@ -139,7 +139,8 @@ class EdgeTaskTest < ActiveSupport::TestCase
   test "verify fails with what it found, and says so when all is well" do
     SiteAddresses.list.each { |address| answer address.path, address.public? ? hit : private_page }
     answer_for_files
-    assert_equal "Cloudflare stores the public pages and files and nothing else, and a deleted file is gone.\n", run_task("edge:verify")
+    assert_equal "Cloudflare stores the public pages and files, and a deleted file is gone. Private files were not looked at: this check has no session.\n", run_task("edge:verify")
+    assert_requested :get, %r{\Ahttps://#{HOST}/fitxers-publics/}o, at_least_times: 1
 
     answer "/gestio", hit
     output = capture_io { assert_raises(SystemExit) { Rake::Task["edge:verify"].execute } }
@@ -167,6 +168,9 @@ class EdgeTaskTest < ActiveSupport::TestCase
       assert_match(/\A#{HOST}\/.*: #{problem}/, wrong)
       assert_match(/\ANot checked: whether a deleted file/, unchecked)
     end
+
+    answer_for_files(body: "another")
+    assert_match(/: is another file\z/, EdgeCheck.problems_with_files([HOST], pause: 0).first)
 
     answer_for_files(parts: false)
     assert_match(/a part of it answers 200/, EdgeCheck.problems_with_files([HOST], pause: 0).first)
@@ -236,7 +240,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
     stub_request(:get, "https://#{HOST}#{path}").with(headers: {"Turbo-Frame" => "check"}).to_return(headers:)
   end
 
-  def answer_for_files(headers: {}, parts: true, forgets: true)
+  def answer_for_files(headers: {}, parts: true, forgets: true, body: nil)
     stored = {}
     stub_request(:get, %r{/fitxers-publics/}).to_return do |request|
       key = File.basename(request.uri.path)
@@ -245,7 +249,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
       next {status: 404} unless blob || !forgets
 
       part = parts && request.headers["Range"]
-      {status: part ? 206 : 200, body: part ? stored[key][1..3] : stored[key], headers: {"Cache-Control" => "max-age=86400, public, s-maxage=2592000", "CF-Cache-Status" => "HIT", **headers}}
+      {status: part ? 206 : 200, body: body || (part ? stored[key][1..3] : stored[key]), headers: {"Cache-Control" => "max-age=86400, public, s-maxage=2592000", "CF-Cache-Status" => "HIT", **headers}}
     end
   end
 
