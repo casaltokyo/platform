@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 
-// A challenge lasts 5 minutes.
+// A challenge lasts 10 minutes, and the window of the browser that asks for the finger up to 5.
 const REFRESH_AFTER = 4 * 60 * 1000
 
 // Asks the browser for a passkey and submits its form with the answer. The challenge is in the page
@@ -12,6 +12,7 @@ export default class extends Controller {
 
   #timer
   #receivedAt
+  #asking = false
 
   connect () {
     if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) return
@@ -35,7 +36,7 @@ export default class extends Controller {
 
   // By the clock and not by a single timer, which stops while a phone sleeps.
   async refresh () {
-    if (this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
+    if (this.#asking || this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
 
     // Off until the new challenge is here, because an old one is refused after the phone has asked for the finger.
     this.buttonTarget.disabled = true
@@ -51,6 +52,7 @@ export default class extends Controller {
 
   async #submitAnswer (ask) {
     this.failureTarget.hidden = true
+    this.#asking = true
     const request = this.requestValue
 
     try {
@@ -59,6 +61,7 @@ export default class extends Controller {
       this.challengeTokenTarget.value = request.challenge_token
       this.element.requestSubmit()
     } catch (error) {
+      this.#asking = false
       // What the browser throws when the person says no, or has no passkey here.
       if (!(error instanceof DOMException)) throw error
       this.failureTarget.hidden = false

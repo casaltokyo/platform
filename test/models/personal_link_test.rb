@@ -16,6 +16,7 @@ class PersonalLinkTest < ActiveSupport::TestCase
     @link.cancel by: members(:bernat)
 
     assert_nil PersonalLink.open(@link.secret, task: "teacher_sheet")
+    PersonalLink.find(@link.id).cancel by: members(:anna)
     assert_equal members(:bernat), @link.reload.cancelled_by
   end
 

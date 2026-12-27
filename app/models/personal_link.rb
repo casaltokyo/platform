@@ -14,5 +14,6 @@ class PersonalLink < ApplicationRecord
   def self.open(secret, task:) = usable.where(task:).find_by_token_for(:opening, secret)
 
   def secret = generate_token_for(:opening)
-  def cancel(by:) = update!(cancelled_at: Time.current, cancelled_by: by)
+  # The first one stays, to say who did it.
+  def cancel(by:) = with_lock { update! cancelled_at: Time.current, cancelled_by: by unless cancelled_at }
 end

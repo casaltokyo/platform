@@ -24,7 +24,10 @@ module Authentication
     Current.session = identity.sessions.create!(opened_by: by)
     cookies.signed[COOKIE] = {value: Current.session.id, httponly: true, same_site: :lax, expires: Session::LIFETIME}
 
-    url_from(destination) || (Current.member ? gestio_root_path(locale: nil) : account_path)
+    workspace = gestio_root_path(locale: nil)
+    # Somebody who is not of the board would only find "not found" there.
+    destination = nil if !Current.member && destination&.start_with?(workspace)
+    url_from(destination) || (Current.member ? workspace : account_path)
   end
 
   def close_session

@@ -32,6 +32,17 @@ class PasskeyTest < ActiveSupport::TestCase
     assert_empty Passkey.all
   end
 
+  test "a refused passkey says why in the log, and nothing about the person" do
+    log = StringIO.new
+    Rails.logger.broadcast_to(logger = ActiveSupport::Logger.new(log))
+    add(at: "http://altres.casal.localhost")
+
+    assert_match "Passkey refused: WebAuthn::OriginVerificationError", log.string
+    assert_no_match "anna@example.com", log.string.lines.grep(/refused/).sole
+  ensure
+    Rails.logger.stop_broadcasting_to logger
+  end
+
   test "one made at any other address is refused" do
     assert_nil add(at: "http://altres.casal.localhost")
     assert_empty Passkey.all
@@ -52,14 +63,14 @@ class PasskeyTest < ActiveSupport::TestCase
     assert_nil Passkey.authenticate(answer, request.challenge_token)
   end
 
-  test "an answer to a challenge of 6 minutes ago is refused" do
+  test "an answer to a challenge is accepted for 10 minutes" do
     add
     request = Passkey.request
-    travel 4.minutes
+    travel 9.minutes
     assert_predicate Passkey.authenticate(@device.answer(request), request.challenge_token), :present?
 
     request = Passkey.request
-    travel 6.minutes
+    travel 10.minutes + 1.second
     assert_nil Passkey.authenticate(@device.answer(request), request.challenge_token)
   end
 

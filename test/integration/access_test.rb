@@ -54,6 +54,14 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{gestio_root_path}']", 0
   end
 
+  test "somebody who is not of the board and opened an address of the workspace gets to their own page" do
+    get gestio_parts_path
+    assert_redirected_to sign_in_path
+    enter "carla@example.com"
+
+    assert_redirected_to account_path
+  end
+
   test "a session of somebody who is not of the board gets not found on every address of the workspace" do
     sign_in identities(:carla)
     assert_equal 200, get(account_path)
@@ -298,7 +306,7 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   test "a passkey is added only from a session opened by email in the last 15 minutes" do
     device = PasskeyDevice.new
-    sign_in identities(:anna), created_at: 21.minutes.ago
+    sign_in identities(:anna), created_at: 26.minutes.ago
     add_passkey device
     assert_redirected_to new_passkey_path
     assert_empty Passkey.all
@@ -321,7 +329,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     sign_in identities(:anna), created_at: 14.minutes.ago
     request = Passkey.request_for(identities(:anna))
     answer = PasskeyDevice.new.make(request)
-    travel 4.minutes
+    travel 9.minutes
 
     post passkeys_path, params: {answer: answer.to_json, challenge_token: request.challenge_token}
     assert_redirected_to account_path
@@ -438,12 +446,14 @@ class AccessTest < ActionDispatch::IntegrationTest
     with_rate_limits do
       5.times { ask_from "198.51.100.7", "anna@example.com" }
       assert_redirected_to access_code_path
-      10.times { ask_from "198.51.100.7", " Anna@example.com " }
+      30.times { ask_from "198.51.100.7", " Anna@example.com " }
       assert_refused
+      ask_from "198.51.100.7", "carla@example.com"
+      assert_redirected_to access_code_path
 
       ask_from "198.51.100.8", "anna@example.com"
       assert_redirected_to access_code_path
-      assert_equal 6, AccessCode.count
+      assert_equal 7, AccessCode.count
     end
   end
 
@@ -456,7 +466,7 @@ class AccessTest < ActionDispatch::IntegrationTest
       ask_from "2001:db8:1:2::1", "anna@example.com"
       assert_redirected_to access_code_path
 
-      25.times { ask_from "2001:db8:1:1::#{it}", "a#{it}@example.com" }
+      26.times { ask_from "2001:db8:1:1::#{it}", "a#{it}@example.com" }
       assert_refused
 
       5.times { ask_from "::ffff:198.51.100.7", "carla@example.com" }

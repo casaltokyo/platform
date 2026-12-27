@@ -73,18 +73,44 @@ class PasskeySystemTest < ApplicationSystemTestCase
     visit sign_in_path
     before = request_in_page
     execute_script <<~JS
-      const now = Date.now, real = window.fetch
-      window.tries = 0
-      window.fetch = (...args) => ++window.tries === 1 ? Promise.reject(new TypeError("offline")) : real(...args)
-      Date.now = () => now() + 5 * 60 * 1000
-      document.dispatchEvent(new Event("visibilitychange"))
+      window.online = window.fetch
+      window.fetch = () => Promise.reject(new TypeError("offline"))
     JS
-    assert_equal 1, evaluate_script("window.tries")
+    come_back_after 5
     assert_button "Entra amb una clau d'accés", disabled: true
 
-    assert_selector("form[data-controller=passkey]", wait: 10) { it["data-passkey-request-value"] != before }
-    assert_equal 2, evaluate_script("window.tries")
-    assert_button "Entra amb una clau d'accés", disabled: false
+    execute_script "window.fetch = window.online"
+    assert_button "Entra amb una clau d'accés", disabled: false, wait: 10
+    assert_not_equal before, request_in_page
+  end
+
+  test "the page that adds a passkey asks for a code once the session is not a new one" do
+    sign_in identities(:anna)
+    visit new_passkey_path
+    assert_button "Afegeix una clau d'accés"
+    Session.update_all created_at: 16.minutes.ago
+    come_back_after 16
+
+    assert_button "Envia'm un codi"
+    assert_no_button "Afegeix una clau d'accés"
+  end
+
+  test "while the browser asks for the finger, the page neither renews its challenge nor leaves" do
+    visit sign_in_path
+    before = request_in_page
+    execute_script <<~JS
+      window.requests = 0
+      window.fetch = () => { window.requests++; return new Promise(() => {}) }
+      navigator.credentials.get = () => new Promise((resolve, reject) => { window.refuse = () => reject(new DOMException("no", "NotAllowedError")) })
+    JS
+    click_on "Entra amb una clau d'accés"
+    come_back_after 5
+    assert_equal [0, before], [evaluate_script("window.requests"), request_in_page]
+
+    execute_script "window.refuse()"
+    assert_text "No s'ha fet servir cap clau d'accés"
+    execute_script 'document.dispatchEvent(new Event("visibilitychange"))'
+    assert_equal 1, evaluate_script("window.requests")
   end
 
   test "a browser without passkeys shows the form for the email and no button" do
@@ -104,5 +130,10 @@ class PasskeySystemTest < ApplicationSystemTestCase
   private
 
   def port = page.server.port
+
+  def come_back_after(minutes)
+    execute_script "const now = Date.now; Date.now = () => now() + #{minutes} * 60 * 1000; document.dispatchEvent(new Event('visibilitychange'))"
+  end
+
   def request_in_page = find("form[data-controller=passkey]")["data-passkey-request-value"]
 end

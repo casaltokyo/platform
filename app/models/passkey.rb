@@ -16,8 +16,8 @@ class Passkey < ApplicationRecord
       challenge = PasskeyChallenge.spend(challenge_token, purpose: :sign_in) or return
       credential = WebAuthn::Credential.from_get(answer)
       find_by(webauthn_id: credential.id)&.tap { it.accept credential, challenge }
-    rescue WebAuthn::Error
-      nil
+    rescue WebAuthn::Error => error
+      refused error
     end
 
     def request_for(identity)
@@ -37,11 +37,14 @@ class Passkey < ApplicationRecord
       session.with_lock do
         session.identity.passkeys.create!(webauthn_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count, device: DEVICES.find { user_agent.to_s.include? it })
       end.tap { AccessMailer.passkey_added(it).deliver_later }
-    rescue WebAuthn::Error
-      nil
+    rescue WebAuthn::Error => error
+      refused error
     end
 
     private
+
+    # The person only reads that it does not work, so the log is the one place that says why.
+    def refused(error) = Rails.logger.warn("Passkey refused: #{error.class}").then { nil }
 
     def purpose_for(identity) = "add to #{identity.id}"
   end
