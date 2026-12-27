@@ -1,6 +1,7 @@
 <%# locals: () -%>
 <% title = content_for(:title) || t("public.name") %>
-<% description = @edition&.summary || t("public.description") %>
+<%# The home page begins with whatever section comes first. %>
+<% description = (@edition&.summary unless @record&.home?) || t("public.description") %>
 <%= tag.meta name: "description", content: description %>
 <%# A page that shows the text of the other language asks not to be listed, and has no translation. %>
 <% if I18n.locale.in? languages_here %>

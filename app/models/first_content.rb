@@ -14,6 +14,8 @@ class FirstContent
   def self.write_home
     Page.transaction do
       page = Page.home.sole
+      raise "The home page has a draft: publish it or throw it away first" if page.current_editions.any?(&:draft?)
+
       Edition::LANGUAGES.each do |language|
         edition = page.save_draft(language, seen: page.newest_edition(language)&.mark, by: nil, **home(language))
         edition.publish(by: nil) or raise ActiveRecord::RecordInvalid, edition

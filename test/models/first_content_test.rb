@@ -40,6 +40,14 @@ class FirstContentTest < ActiveSupport::TestCase
     assert_not after.last.outdated?
   end
 
+  test "the home page is not replaced while somebody has a draft of it" do
+    home = pages(:home)
+    home.save_draft("ja", seen: home.newest_edition("ja").mark, by: members(:anna), title: "下書き", blocks: [])
+
+    assert_no_difference(-> { Edition.count }) { assert_raises(RuntimeError) { FirstContent.write_home } }
+    assert_equal "下書き", home.reload.draft_edition("ja").title
+  end
+
   test "what the board changed or took out stays so" do
     menu_entries(:inici).update! name_ca: "Portada"
     menu_entries(:donatius).destroy!

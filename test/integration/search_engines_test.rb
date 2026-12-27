@@ -36,6 +36,7 @@ class SearchEnginesTest < ActionDispatch::IntegrationTest
     end
 
     get "/ja/"
+    assert_equal I18n.t("public.description", locale: :ja), social("description")
     assert_equal "http://#{SITE}/ja", css_select("link[rel=canonical]").sole["href"]
     assert_equal "http://#{SITE}/", translations["ca"]
 
