@@ -119,6 +119,8 @@ class NavigationTest < ApplicationSystemTestCase
     on_a_phone
     visit root_path
     click_on "Obre el menú"
+    # A phone says that its size changes also when it hides the bar with the address.
+    execute_script "window.dispatchEvent(new Event('resize'))"
     panel = find("dialog").native.rect
     page.driver.browser.action(devices: [finger]).move_to_location((panel.x + 8).to_i, (panel.y + panel.height - 8).to_i).pointer_down(:left).pointer_up(:left).perform
 
@@ -193,10 +195,11 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   test "every text can be read on its background, with the menus open too" do
-    [root_path, root_path(locale: "ja"), sign_in_path, *error_pages].each do |path|
+    [root_path, root_path(locale: "ja"), *error_pages].each do |path|
       visit path
       assert_readable
     end
+    on_pages_for_signing_in { assert_readable }
     pages_of_a_member.each { |path| open_as_member(path) { assert_readable } }
 
     visit root_path
@@ -213,10 +216,11 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   test "the frame around what the keyboard is on can be seen everywhere" do
-    [root_path, sign_in_path, *error_pages].each do |path|
+    [root_path, *error_pages].each do |path|
       visit path
       assert_frames_seen
     end
+    on_pages_for_signing_in { assert_frames_seen }
     pages_of_a_member.each { |path| open_as_member(path) { assert_frames_seen } }
   end
 
@@ -241,8 +245,7 @@ class NavigationTest < ApplicationSystemTestCase
 
   test "the workspace and the pages for signing in fit a phone" do
     on_a_phone
-    visit sign_in_path
-    assert_no_sideways_scroll
+    on_pages_for_signing_in { assert_no_sideways_scroll }
     pages_of_a_member.each { |path| open_as_member(path) { assert_no_sideways_scroll } }
   end
 
@@ -261,6 +264,19 @@ class NavigationTest < ApplicationSystemTestCase
 
   def error_pages = Rails.root.glob("public/*.html").map { "/#{it.basename}" }
   def pages_of_a_member = [account_path, account_path(locale: "ja"), new_passkey_path, gestio_parts_path, gestio_incidents_path, gestio_members_path]
+
+  def on_pages_for_signing_in
+    visit access_link_path(secret: AccessCode.ask("anna@example.com").secret)
+    assert_button "Entra"
+    yield
+    visit sign_in_path
+    assert_button "Envia'm un codi"
+    yield
+    fill_in "Adreça electrònica", with: "anna@example.com"
+    click_on "Envia'm un codi"
+    assert_field "Codi de sis xifres"
+    yield
+  end
 
   # Without a session each of them shows the form for signing in.
   def open_as_member(path)

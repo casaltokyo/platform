@@ -32,14 +32,17 @@ module Contrast
       if (!texts.currentNode.data.trim() || element.closest('svg, script, style') || !element.checkVisibility()) continue
       seen.push([texts.currentNode.data.trim(), contrast(getComputedStyle(element).color, element)])
     }
+    for (const input of document.querySelectorAll('input')) {
+      if (input.value && input.checkVisibility()) seen.push([input.value, contrast(getComputedStyle(input).color, input)])
+    }
     return seen
   JS
 
   FRAMES = MEASURE + <<~JS
-    return [...document.querySelectorAll('a[href], button')].filter(element => element.checkVisibility()).map(element => {
-      element.focus()
+    return [...document.querySelectorAll('a[href], button, input')].filter(element => element.checkVisibility()).map(element => {
+      element.focus({ focusVisible: true })
       const style = getComputedStyle(element)
-      return [element.textContent.trim(), style.outlineStyle === 'none' ? 0 : contrast(style.outlineColor, element.parentElement)]
+      return [element.textContent.trim() || element.value || element.name, style.outlineStyle === 'none' ? 0 : contrast(style.outlineColor, element.parentElement)]
     })
   JS
 
