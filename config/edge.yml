@@ -34,7 +34,7 @@ shared:
               cache: true
               edge_ttl: { mode: bypass_by_default }
               browser_ttl: { mode: respect_origin }
-              cache_key: { cache_deception_armor: true, ignore_query_strings_order: true }
+              cache_key: { cache_deception_armor: true }
           # The key of a copy leaves out this header, so a frame would get the stored whole page.
           - description: Ask the application for what goes in a Turbo Frame
             expression: <%= "(#{site} and any(http.request.headers[\"turbo-frame\"][*] ne \"\"))".to_json %>

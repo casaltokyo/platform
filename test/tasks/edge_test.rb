@@ -24,6 +24,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
       store, *never = JSON.parse(request.body).fetch("rules")
       assert_equal "(http.host in {\"#{HOST}\"})", store["expression"]
       assert_equal "bypass_by_default", store.dig("action_parameters", "edge_ttl", "mode")
+      assert_equal({"cache_deception_armor" => true}, store.dig("action_parameters", "cache_key"))
       assert_equal [false, false], never.map { it.dig("action_parameters", "cache") }
       assert_equal "(http.host in {\"#{HOST}\"} and any(http.request.headers[\"turbo-frame\"][*] ne \"\"))", never.first["expression"]
       assert_includes never.last["expression"], "/gestio"
