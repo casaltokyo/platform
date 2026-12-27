@@ -10,6 +10,18 @@ class FirstContent
 
   def self.home(language) = in_language(texts["home"], language).deep_symbolize_keys
 
+  # Puts the home page of the file in the place of the one there is, which stays among the earlier editions.
+  def self.write_home
+    Page.transaction do
+      page = Page.home.sole
+      Edition::LANGUAGES.each do |language|
+        edition = page.save_draft(language, seen: page.newest_edition(language)&.mark, by: nil, **home(language))
+        edition.publish(by: nil) or raise ActiveRecord::RecordInvalid, edition
+      end
+      page.current_editions.select(&:outdated?).each { it.confirm_translation page.newest_edition(it.source.language).reading }
+    end
+  end
+
   # Takes the words in one language wherever there is one text for each.
   def self.in_language(content, language)
     case content
@@ -21,14 +33,10 @@ class FirstContent
   private_class_method :in_language
 
   def create
-    texts = self.class.texts
     home = Page.create!(purpose: "home")
     home.move_to("/") or raise ActiveRecord::RecordInvalid, home
-    Edition::LANGUAGES.each do |language|
-      edition = home.save_draft(language, seen: nil, by: nil, **self.class.home(language))
-      edition.publish(by: nil) or raise ActiveRecord::RecordInvalid, edition
-    end
-    texts.slice(*MenuEntry.areas.keys).each { |area, entries| create_entries entries, area: }
+    self.class.write_home
+    self.class.texts.slice(*MenuEntry.areas.keys).each { |area, entries| create_entries entries, area: }
   end
 
   private

@@ -4,57 +4,88 @@ home:
   title:
     ca: "La comunitat catalana\na Tòquio"
     ja: "カザル\n東京カタルーニャ会"
-  # The sections in order. What is hidden waits for its page, and a picture without a photo for its photo.
+  # The sections in order, with the words of the site before this one. What is hidden waits for its page or its
+  # photos, and a picture without a photo for its photo.
   blocks:
     - { kind: list, source: posts, count: 8 }
     - kind: band
-      title: { ca: Trobades i diades, ja: 集まりと祝日 }
+      hidden: true
+      title: { ca: Trobades i diades (fotogaleria), ja: 開催イベント (フォトギャラリー) }
       colour: grey
       columns:
-        - - { kind: text, body: { ca: "<p>Celebrem les festes de l'any a la catalana, amb qui hi vulgui venir.</p>", ja: "<p>カタルーニャの年中行事を、どなたでも歓迎してお祝いします。</p>" } }
-          - kind: columns
+        - - kind: columns
             count: 3
             columns:
-              - - { kind: picture, caption: { ca: Sant Jordi, ja: サン・ジョルディ } }
-                - { kind: picture, caption: { ca: Diada Nacional, ja: カタルーニャの日 } }
-              - - { kind: picture, caption: { ca: Calçotada, ja: カルソッツ } }
-                - { kind: picture, caption: { ca: Castanyada, ja: カスタニャーダ } }
-              - - { kind: picture, caption: { ca: Sant Joan, ja: サン・ジュアン } }
-                - { kind: picture, caption: { ca: Caga tió, ja: カガ・ティオ } }
+              - - { kind: picture, caption: Calçotada, link: /fotos-calcotada }
+                - { kind: picture, caption: Castanyada, link: /fotos-castanyada }
+              - - { kind: picture, caption: Sant Jordi, link: /fotos-sant-jordi }
+                - { kind: picture, caption: Tió i sopar de Nadal, link: /fotos-tio-i-sopar-de-nadal }
+              - - { kind: picture, caption: Sant Joan, link: /fotos-sant-joan }
+                - { kind: picture, caption: Altres activitats, link: /fotos-altres }
     - kind: band
-      title: { ca: Properes activitats, ja: これからのイベント }
+      hidden: true
+      title: { ca: Properes activitats, ja: 開催カレンダー }
       colour: grey
       columns:
-        - - { kind: text, body: { ca: "<p>Mira què tenim preparat i apunta-t'hi.</p>", ja: "<p>予定をご覧になり、ぜひお申し込みください。</p>" } }
+        - - kind: text
+            body:
+              ca: <p>Consulta <a href="/activitats">aquí el calendari del Casal</a> per estar al dia de les properes activitats.</p>
+              ja: <p><a href="/activitats">今後のイベント情報</a>をお見逃しなく。</p>
           - { kind: list, source: activities, count: 4 }
-          - { kind: button, label: { ca: Totes les activitats, ja: イベント一覧 }, link: /activitats, hidden: true }
     - kind: band
-      title: { ca: Classes de català, ja: カタルーニャ語コース }
+      title: { ca: Classes de català, ja: カタルーニャ語クラス }
       columns:
-        - - { kind: text, body: { ca: "<p>Aprèn català des de zero o torna a parlar-lo, en grups petits.</p>", ja: "<p>初めての方も、学び直したい方も、少人数で学べます。</p>" } }
-          - { kind: button, label: { ca: Mira els cursos, ja: コースを見る }, link: /classes-de-catala, hidden: true }
+        - - kind: text
+            body:
+              ca: |
+                <p>Classes de català per adults.</p>
+                <p>Escriu-nos directament a <a href="mailto:info@casal.tokyo">info@casal.tokyo</a></p>
+                <ul><li>Classes de grup o particulars</li><li>Professors experimentats</li><li>Classes en línia</li><li>Tots els nivells</li></ul>
+              ja: |
+                <p>大人向けのカタルーニャ語コース</p>
+                <p>お問い合わせは <a href="mailto:info@casal.tokyo">info@casal.tokyo</a></p>
+                <ul><li>グループと個人レッスン</li><li>経験豊かな講師</li><li>オンライン授業</li><li>全てのレベル</li></ul>
+          - { kind: button, label: { ca: Consulta els cursos disponibles, ja: コースの詳細はこちら }, link: /classes-de-catala, hidden: true }
     - kind: band
-      title: { ca: Casal Patufet, ja: 子供のカザル }
+      title: { ca: Casal Patufet, ja: Casal Patufet (子供) }
       colour: grey
       columns:
-        - - { kind: text, body: { ca: "<p>Jocs, contes i cançons en català per als més petits i les seves famílies.</p>", ja: "<p>子供と家族のための、カタルーニャ語の遊びとお話と歌の時間です。</p>" } }
+        - - kind: text
+            body:
+              ca: |
+                <p><strong>Classes de català per a la mainada</strong></p>
+                <p>Els més petits també tenen el seu espai al Casal! Un cop al mes ens reunim i fem classes de català per a la mainada. Encabat, i si el temps acompanya, completem el dia amb un dinar i activitats de tarda amb les famílies.</p>
+              ja: |
+                <p><strong>子供向けカタロニア語クラス</strong></p>
+                <p>Casalには小さなお子様用の活動もあります。月に一度集まり、子供たちにカタルーニャ語のレッスンを行っています。天気がよければ、昼食と午後の家族とのアクティビティで一日を終えます。</p>
           - kind: columns
             count: 3
             columns:
-              - - { kind: button, colour: yellow, label: { ca: Qui som, ja: 私たちについて }, link: /patufets, hidden: true }
-              - - { kind: button, colour: yellow, label: { ca: Programació, ja: プログラム }, link: /patufets/programacio, hidden: true }
+              - - { kind: button, colour: yellow, label: { ca: Qui som, ja: 私たちは誰ですか }, link: /patufets, hidden: true }
+              - - { kind: button, colour: yellow, label: { ca: Programació, ja: プログラミング }, link: /patufets/programacio, hidden: true }
               - - { kind: button, colour: yellow, label: { ca: Fotos, ja: 写真 }, link: /patufets/arxiu, hidden: true }
     - kind: band
-      title: { ca: Històries megalopolitanes, ja: 大都会の物語 }
+      title: { ca: Històries megalopolitanes, ja: メガロポリタンの物語 }
       colour: dark
       columns:
-        - - { kind: text, body: { ca: "<p>Els catalans de Tòquio expliquen com hi van arribar i com hi viuen.</p>", ja: "<p>東京のカタルーニャ人が、ここに来た理由と暮らしを語ります。</p>" } }
+        - - kind: text
+            body:
+              ca: <p><strong>Sortides guiades</strong> a peu en català per Tòquio i el seu continu urbà per aprofundir en el coneixement històric i cultural de l'urbs a través del seu patrimoni físic.</p>
+              ja: <p>東京とその都市連続体を巡るカタルーニャ語のガイド付きウォーキング ツアーで、物理的遺産を通じて都市の歴史的および文化的知識を深めます。</p>
+          - { kind: button, label: { ca: T'interessa? Més informació aquí, ja: 興味がありますか？詳細については、こちらをご覧ください }, link: /rekishi, hidden: true }
     - kind: band
-      title: { ca: Voluntaris, ja: ボランティア }
+      title: { ca: Voluntaris! Casal som tots!, ja: ボランティア募集中！ }
       colour: burgundy
       columns:
-        - - { kind: text, body: { ca: "<p>El Casal el fem entre tots. Si tens una estona, ens aniràs molt bé.</p>", ja: "<p>カザルはみんなで作っています。少しの時間でも大歓迎です。</p>" } }
-          - { kind: button, colour: yellow, label: { ca: M'interessa, ja: 参加したい }, link: /contacte, hidden: true }
+        - - kind: text
+            body:
+              ca: |
+                <p>Les trobades, les classes de català, les diades, aquest web, el Facebook, etc. funcionen gràcies a voluntaris que dediquem part del nostre temps lliure a <em>catalanejar</em>. Et necessitem per a organitzar alguna/es de les següents activitats:</p>
+                <ul><li>Sortides i Diades</li><li>Tallers de cuina per a petits i grans</li><li>Jornades gastronòmiques</li><li>Visites guiades a museus i exposicions</li><li>Sessions orientatives per a nouvinguts</li><li>Xerrades-col·loqui</li><li>Pla d'emergències</li><li>Altres</li></ul>
+              ja: |
+                <p>会議、カタルーニャ語クラス、パーティー、このウェブサイト、Facebookなど彼らは、自由時間の一部を<em>カタルーニャ語を話す</em>ことに捧げてくれるボランティアのおかげで活動しています。次のアクティビティのいくつかを企画していただく必要があります。</p>
+                <ul><li>外出と日々</li><li>子どもから大人まで楽しめる料理ワークショップ</li><li>美食の日々</li><li>博物館や展示会へのガイド付き訪問</li><li>新人向け説明会</li><li>対話コロキウム</li><li>緊急計画</li><li>その他</li></ul>
+          - { kind: button, colour: yellow, label: { ca: M'interessa, ja: 参加したい！ }, link: /voluntariat, hidden: true }
     - kind: band
       title: { ca: Tòquio en dades, ja: 数字で見る東京 }
       colour: yellow
@@ -62,19 +93,65 @@ home:
         - - kind: columns
             count: 4
             columns:
-              - - { kind: text, body: { ca: "<h3>14 milions</h3><p>d'habitants</p>", ja: "<h3>1,400万人</h3><p>が暮らす</p>" } }
-              - - { kind: text, body: { ca: "<h3>23</h3><p>districtes especials</p>", ja: "<h3>23</h3><p>の特別区</p>" } }
-              - - { kind: text, body: { ca: "<h3>10.400 km</h3><p>fins a Barcelona</p>", ja: "<h3>10,400 km</h3><p>バルセロナまで</p>" } }
-              - - { kind: text, body: { ca: "<h3>8 hores</h3><p>de diferència a l'hivern</p>", ja: "<h3>8時間</h3><p>冬の時差</p>" } }
+              - - kind: text
+                  body:
+                    ca: <h3>4.714</h3><p>A la megalòpolis hi trobem 4.714 quilòmetres de vies de tren i metro. Soterrades, a nivell de carrer i elevades.</p>
+                    ja: <h3>4,714</h3><p>東京には、4,714 キロメートルの鉄道と地下鉄の線路があります。</p>
+              - - kind: text
+                  body:
+                    ca: <h3>64</h3><p>Tòquio el formen 64 municipis, dels quals 23 - els del centre - són <a href="https://en.wikipedia.org/wiki/Special_wards_of_Tokyo">"districtes especials"</a></p>
+                    ja: <h3>64</h3><p>東京は64の自治体で構成されており、そのうち中央部の23の自治体が<a href="https://en.wikipedia.org/wiki/Special_wards_of_Tokyo">「特別区」</a>です。</p>
+              - - kind: text
+                  body:
+                    ca: <h3>38</h3><p>milions d'habitants conformem Tòquio i el seu continu urbà, la regió de Kanto, l'àrea metropolitana més poblada del món</p>
+                    ja: <h3>38</h3><p>3,800 万人の住民が東京とその連続都市、関東地方を構成し、世界で最も人口の多い大都市圏</p>
+              - - kind: text
+                  body:
+                    ca: <h3>1</h3><p>Casal Català</p>
+                    ja: <h3>1</h3><p>東京カタルーニャ会</p>
     - kind: band
-      title: { ca: Nouvinguts, ja: 東京に来たばかりの方へ }
+      title: { ca: Nouvinguts, ja: 東京へようこそ！ }
       colour: dark
       columns:
-        - - { kind: text, body: { ca: "<p>Acabes d'arribar? T'ajudem amb els primers passos.</p>", ja: "<p>到着したばかりですか？最初の一歩をお手伝いします。</p>" } }
+        - - kind: text
+            body:
+              ca: |
+                <p>Acabes d'aterrar al Japó i et sents una mica desorientat? T'agradaria rebre bons consells per facilitar-te la integració al país? Vine a la propera activitat del Casal per conèixer d'altres catalans que de ben segur et podrem orientar i aconsellar. Anunciem les dates i els detalls en aquest web i al nostre <a href="https://www.facebook.com/casaltokyo">mur del Facebook</a>.</p>
+                <p>També pots contactar amb nosaltres directament al correu <a href="mailto:info@casal.tokyo">info@casal.tokyo</a>. Si tens una pregunta urgent que no pot esperar, deixa un missatge al mur del <a href="https://www.facebook.com/groups/catalansatokyo/">Facebook de Catalans a Tokyo</a> on trobaràs catalans disposats a ajudar.</p>
+              ja: |
+                <p>日本に到着したばかりですが、少し混乱していますか?この国への統合を促進するための良いアドバイスを受け取りたいですか?次のカザールのアクティビティにぜひお越しください。きっとあなたを導き、アドバイスしてくれる他のカタルーニャ人に会えます。日付と詳細については、この Web サイトおよび <a href="https://www.facebook.com/casaltokyo">Facebook ウォール</a>でお知らせします。</p>
+                <p><a href="mailto:info@casal.tokyo">info@casal.tokyo</a>に直接ご連絡いただくこともできます。待ちきれない緊急の質問がある場合は、<a href="https://www.facebook.com/groups/catalansatokyo/">東京のカタルーニャ人の Facebookウォール</a>にメッセージを残してください。カタルーニャ人がすぐに対応します。</p>
+          - kind: columns
+            count: 3
+            columns:
+              - - { kind: button, colour: yellow, label: { ca: Viatjar al Japó, ja: 日本への旅行 }, link: "https://www.jnto.go.jp/eng/" }
+              - - { kind: button, colour: yellow, label: { ca: Guia de Tòquio, ja: 東京ガイド }, link: "https://www.gotokyo.org/en/" }
+              - - { kind: button, colour: yellow, label: { ca: Viure al Japó, ja: 日本に住む }, link: "http://www.mofa.go.jp/j_info/visit/visa/pdfs/guide_living_en.pdf" }
     - kind: band
-      title: { ca: Contacta amb el Casal, ja: お問い合わせ }
+      title: { ca: Contacta amb el Casal, ja: カザルに連絡する }
       columns:
-        - - { kind: text, body: { ca: "<p>Tens una pregunta o una idea? Escriu-nos.</p>", ja: "<p>ご質問やご提案をお待ちしています。</p>" } }
+        - - kind: text
+            body:
+              ca: |
+                <p>Estarem encantats d'ajudar-vos. Tanmateix, al Casal no podem:</p>
+                <ul>
+                <li>Assessorar-te sobre visats: contacta amb el <a href="http://www.barcelona.es.emb-japan.go.jp/itprtop_es/index.html">Consolat de Japó</a>.</li>
+                <li>Ajudar-te a buscar feina: pots escriure al mur de la nostra comunitat, el <a href="https://www.facebook.com/groups/catalansatokyo/">Catalans a Tokyo</a>.</li>
+                <li>Recomanar-te visites turístiques: visita el web de la <a href="https://www.jnto.go.jp/eng/">JNTO</a>.</li>
+                <li>Ajudar-te a buscar escola: consulta el directori del <a href="http://info.japantimes.co.jp/international-school/">Japan Times</a>.</li>
+                <li>Oferir-te espai d'oficina: contacta amb <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>.</li>
+                <li>Realitzar estudis de mercat: contacta amb <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>.</li>
+                </ul>
+              ja: |
+                <p>喜んでお手伝いさせていただきます。ただし、Casal では次のことはできません。</p>
+                <ul>
+                <li>ビザに関するアドバイス: <a href="http://www.barcelona.es.emb-japan.go.jp/itprtop_es/index.html">日本総領事館</a>にお問い合わせください。</li>
+                <li>仕事探しをお手伝いします。<a href="https://www.facebook.com/groups/catalansatokyo/">東京のカタルーニャ人</a>コミュニティの壁に書くことができます。</li>
+                <li>観光客の訪問をお勧めします: <a href="https://www.jnto.go.jp/eng/">JNTO</a> のウェブサイトをご覧ください。</li>
+                <li>学校探しのお手伝い： <a href="http://info.japantimes.co.jp/international-school/">ジャパンタイムズ</a>のディレクトリをチェックしてください。</li>
+                <li>オフィススペースを提供します: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>までお問い合わせください。</li>
+                <li>市場調査の実施: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>にお問い合わせください。</li>
+                </ul>
           - { kind: button, label: { ca: Contacte, ja: 連絡先 }, link: /contacte, hidden: true }
 
 menu:

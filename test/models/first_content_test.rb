@@ -16,12 +16,28 @@ class FirstContentTest < ActiveSupport::TestCase
     assert MenuEntry.find_by!(link: "/").leads_somewhere?
   end
 
-  test "the buttons of a new home page are hidden until the pages they lead to exist" do
+  test "what leads to a page of the site is hidden until that page exists" do
     empty
     FirstContent.create
 
-    assert_equal 14, Block::Button.count
-    assert Block::Button.all.all?(&:hidden)
+    outside, ours = Block::Button.all.partition { it.link.start_with?("http") }
+    assert_equal [6, 14], [outside, ours].map(&:size)
+    assert_equal [[false], [true]], [outside, ours].map { |buttons| buttons.map(&:hidden).uniq }
+    texts = Page.home.sole.live_editions.flat_map(&:shown_blocks).grep(Block::Text)
+    assert_equal 20, texts.size
+    assert_empty texts.flat_map { Nokogiri::HTML5.fragment(it.body.to_s).css("a[href^='/']").to_a }
+  end
+
+  test "the home page of the file can be put in the place of the one there is" do
+    before = %w[ca ja].map { pages(:home).live_edition(it) }
+    2.times { FirstContent.write_home }
+
+    home = Page.home.sole
+    after = %w[ca ja].map { home.live_edition(it) }
+    assert_equal [10, 10], after.map { it.blocks_in.size }
+    assert_equal %w[archived archived], before.map { it.reload.state }
+    assert_equal 4, home.editions.count
+    assert_not after.last.outdated?
   end
 
   test "what the board changed or took out stays so" do
