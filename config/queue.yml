@@ -6,6 +6,10 @@ default: &default
     - queues: "*"
       threads: 3
       polling_interval: 1
+    # Of its own, so that the figures still leave when all the others are stuck.
+    - queues: figures
+      threads: 1
+      polling_interval: 5
 
 development:
   <<: *default

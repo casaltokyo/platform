@@ -99,6 +99,7 @@ The private list of names is a file outside the repository, one name per line. I
 - An error means another try after 1, 4, 9 and 16 minutes. The fifth, or a `Refused` at once, makes the row `failed` and leaves an incident.
 - `due_at` in the future makes a row wait.
 - To send many rows in one request, override `carry_out_later` to do nothing and `carry_out_unfinished` to send them, and use `claim(limit:)`, then `finish` or `give_back(error)` on each row.
+- When one person can start hundreds of jobs at once, give the job `limits_concurrency` and its model `self.one_at_a_time = true`, as `PhotoProcessingJob` and `Photo` have. Without the second, every row that waits gets one more job each minute. More than 20 that are ready and wait for a worker count as a queue that is stuck: `QueueFiguresJob` reports them every minute.
 - If work must not be repeated, say `self.repeatable = false`. After an error or the death of its worker, a row is then not taken again: it becomes `failed` with an incident, and the board decides. Keep such work well under 10 minutes: after that its worker counts as dead.
 - In development nothing runs every minute. Run `bin/rails runner UnfinishedWorkJob.perform_now` to carry out what is due.
 
