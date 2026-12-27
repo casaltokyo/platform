@@ -30,6 +30,8 @@ class TranslationRequestTest < ActiveSupport::TestCase
     assert_equal source.texts.transform_values { it.sub(/\A(<p>)?/, "\\1[Japanese] ") }, draft.texts
     words = source.texts.transform_values { "x" }
     assert_equal source.contents_with(words), draft.contents_with(words)
+    settings = ->(edition) { edition.blocks.map { |block| [block.kind, block.hidden, block.column, block.class.field_names.excluding(block.worded).index_with { block.public_send it }] } }
+    assert_equal settings[source], settings[draft]
     assert_empty source.blocks.map(&:id) & draft.blocks.map(&:id)
   end
 
@@ -160,7 +162,8 @@ class TranslationRequestTest < ActiveSupport::TestCase
     good = %(<p><a href="https://example.com/a">これ</a>か<a href="/qui-som">団体</a>、https://example.com/bをご覧ください。hola@example.comまで。</p>)
     [good.sub("/qui-som", "/altra"), good.sub("com/a", "org/a"), good.sub(%(<a href="/qui-som">団体</a>), "団体"), good.sub("hola@", "adeu@"), good.sub("com/b", "com/c"), good.sub("</p>", %( <a href="https://example.org">x</a></p>)),
       good.sub(%(<a href="/qui-som">団体</a>), %(団体<noscript><a href="/qui-som">団体</a></noscript>)),
-      good.sub(%(<a href="/qui-som">団体</a>), %(<strong href="/qui-som">団体</strong>)), good.sub(%(<a href="/qui-som">団体</a>), %(団体<a href="/qui-som"></a>))].each do |bad|
+      good.sub(%(<a href="/qui-som">団体</a>), %(<strong href="/qui-som">団体</strong>)), good.sub(%(<a href="/qui-som">団体</a>), %(団体<a href="/qui-som"></a>)),
+      good.sub("</p>", %(<a href="https://example.org"> </a></p>))].each do |bad|
       answers { |text| (text["name"] == "title") ? "訳" : bad }
       assert_equal "failed", answered(ask).state, bad
       assert_match(/algun enllaç/, request.incident.reason)

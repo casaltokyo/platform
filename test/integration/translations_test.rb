@@ -126,6 +126,30 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     assert_nil record.draft_edition("ja")
   end
 
+  test "an answer that says what is live already leads to the editor, where a member says that it is up to date" do
+    record.save_draft("ca", seen: editions(:calcotada_ca).mark, by: members(:bernat), title: "Nou", blocks: editions(:calcotada_ca).contents_with(editions(:calcotada_ca).texts)[:blocks])
+    Fake::OpenRouterGateway.answers["translation"] = {texts: editions(:calcotada_ja).texts.map { |name, text| {name:, text:} }}
+    ask
+    work
+    get translation_path
+    assert_select "turbo-stream[target=translation-ja] a", "Obre-la"
+
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#translation-ja [data-stage=same_as_live]"
+    assert_select "#translation-ja a", 0
+    assert_select "#up-to-date-ja"
+  end
+
+  test "to put a translation where there is no draft asks for no confirmation" do
+    ask
+    draft = record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [{kind: "text", body: "<p>訳</p>"}])
+    draft.publish by: members(:bernat)
+    work
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#replace-ja"
+    assert_select "#replace-ja[data-turbo-confirm]", 0
+  end
+
   test "a translation that could not be made says why" do
     Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.because(:ai_declined)
     ask
@@ -133,6 +157,11 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     get gestio_post_text_path(@post, "ja")
 
     assert_select "#translation-ja [data-stage=failed]", /no ha pogut fer la traducció. L'assistent no ha volgut respondre/
+
+    Incident.sole.close
+    get gestio_post_text_path(@post, "ja")
+    assert_select "#ask-translation-ja"
+    assert_select "#translation-ja [data-stage]", 0
     assert_select "#ask-translation-ja"
   end
 
