@@ -9,6 +9,8 @@ ActiveSupport.on_load :active_storage_blob do
   # and late enough for the work that was cut to have begun again and replaced the file.
   after_create -> { StoredFile.look_at key, store: service_name, at: 1.hour.from_now }
   after_destroy -> { StoredFile.look_at key, store: service_name }
+  # The removals wait for one another, and for an R2 that hangs. Visitors must not see the file meanwhile.
+  after_destroy -> { EdgePurge.ask [StoredFile.edge_tag_of(key)] }, if: -> { service_name == StoredFile::PUBLIC }
 end
 
 ActiveSupport.on_load :active_storage_attachment do

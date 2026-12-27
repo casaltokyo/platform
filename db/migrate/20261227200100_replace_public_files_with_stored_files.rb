@@ -1,3 +1,4 @@
+# No server has files yet, so no row is carried over.
 class ReplacePublicFilesWithStoredFiles < ActiveRecord::Migration[8.1]
   def change
     drop_table :public_files, id: :string do |t|

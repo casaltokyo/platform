@@ -108,6 +108,16 @@ class StoredFileTest < ActiveSupport::TestCase
     Fake::R2Gateway.define_method :fetch, real
   end
 
+  test "a deleted file leaves Cloudflare without waiting for its removal" do
+    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf"), letter: attachable("letter.pdf") }
+    tag = StoredFile.edge_tag_of(sample.poster.key)
+    EdgePurge.delete_all
+    sample.poster.blob.then { |blob| sample.poster.delete && blob.destroy! }
+    sample.letter.blob.then { |blob| sample.letter.delete && blob.destroy! }
+
+    assert_equal [tag], EdgePurge.pluck(:tag)
+  end
+
   test "one copy at a time, and a removal does not wait for the copies" do
     samples = Array.new(3) { Sample.create! letter: attachable("letter.pdf") }
     copied, other, removed = samples.map { StoredFile.find_by! key: it.letter.key }
@@ -122,6 +132,10 @@ class StoredFileTest < ActiveSupport::TestCase
     assert_enqueued_with(job: StoredFileJob, args: [removed]) do
       assert_enqueued_jobs(1, only: StoredFileJob) { StoredFile.carry_out_unfinished }
     end
+
+    # The worker of the copy died.
+    travel Claimable::ABANDONED_AFTER + 1.second
+    assert_enqueued_jobs(3, only: StoredFileJob) { StoredFile.carry_out_unfinished }
   end
 
   test "a file that was missed before it came back is copied again, and its incident ends" do

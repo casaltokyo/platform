@@ -112,6 +112,27 @@ class LeavesIncidentTest < ActiveJob::TestCase
     Part.define_singleton_method :find, find
   end
 
+  test "a retry of a job whose limit depends on its record can be put in the queue" do
+    file = StoredFile.look_at("a", store: "test").then { StoredFile.sole }
+    StoredFileJob.new(file).leave_incident ActiveRecord::StatementTimeout.new
+    keys = []
+    enqueue = StoredFileJob.queue_adapter.method(:enqueue)
+    # Solid Queue asks for the key here.
+    StoredFileJob.queue_adapter.define_singleton_method(:enqueue) { |job| keys << job.concurrency_key && enqueue.call(job) }
+
+    assert_enqueued_with(job: StoredFileJob, args: [file]) { assert Incident.sole.try_again }
+    assert_equal ["StoredFileJob/removal"], keys
+  end
+
+  test "a retry of a job whose record was deleted closes the incident" do
+    part = Part[:newsletter]
+    CalendarJob.new(part).leave_incident ActiveRecord::StatementTimeout.new
+    part.destroy!
+
+    assert_no_enqueued_jobs(only: CalendarJob) { assert Incident.sole.try_again }
+    assert_predicate Incident.sole.closed_at, :present?
+  end
+
   test "an error that the code goes on from is in the log, without its message" do
     log = StringIO.new
     before, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)

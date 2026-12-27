@@ -60,6 +60,13 @@ class PublicFilesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "an empty file is a file" do
+    get keep("a.txt", "").url
+
+    assert_response :success
+    assert_empty response.body
+  end
+
   test "while the public site is off a file is shown and not stored" do
     photo = ready_photo
     Part[:public_site].switch_off

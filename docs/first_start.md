@@ -1,6 +1,6 @@
 # The first start
 
-How the platform starts for the first time on a new server, and what to do when a step stops. The workflow "Rehearsal" runs these same steps against an invented server whenever the image or the deploy changes.
+How the platform starts for the first time on a new server, and what to do when a step stops. The workflow "Rehearsal" runs these same steps, except bringing back the files from R2, against an invented server whenever the image or the deploy changes.
 
 This file says nothing about the real server. Whoever keeps it has the values.
 

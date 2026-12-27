@@ -21,7 +21,10 @@ class PublicFilesController < ApplicationController
   private
 
   # One that is still being written would be stored as it is at that moment.
-  def complete?(blob) = File.size?(blob.service.path_for(blob.key)) == blob.byte_size
+  def complete?(blob)
+    path = blob.service.path_for(blob.key)
+    File.exist?(path) && File.size(path) == blob.byte_size
+  end
 
   # While the site is off EdgePurge asks for nothing, so nothing may be stored. A part that is loaded, as
   # Part.on? does, would add the tag of all the pages.

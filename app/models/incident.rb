@@ -43,7 +43,7 @@ class Incident < ApplicationRecord
   # Says whether a new try started. The incident closes when it works.
   def try_again
     transaction do
-      take_retry && (job ? retried_job.enqueue : record&.try_again) || raise(ActiveRecord::Rollback)
+      take_retry && (job ? retry_job : record&.try_again) || raise(ActiveRecord::Rollback)
     end
   end
 
@@ -54,5 +54,20 @@ class Incident < ApplicationRecord
   # One UPDATE, so two clicks start one try.
   def take_retry = self.class.unsolved.not_being_retried.where(id:).update_all(retried_at: Time.current) == 1
 
-  def retried_job = ActiveJob::Base.deserialize(job.merge("executions" => 0, "exception_executions" => {}, "scheduled_at" => nil))
+  def retry_job
+    retried_job.enqueue
+  rescue ActiveJob::DeserializationError => error
+    raise unless error.cause.is_a?(ActiveRecord::RecordNotFound)
+    # Nothing is left to do for a record that was deleted.
+    close
+  end
+
+  # A job that limits how many run at once reads its arguments when it is enqueued, and Active Job
+  # would unpack them only when it runs.
+  def retried_job
+    ActiveJob::Base.deserialize(job.merge("executions" => 0, "exception_executions" => {}, "scheduled_at" => nil)).tap do
+      it.arguments = ActiveJob::Arguments.deserialize(job["arguments"])
+      it.serialized_arguments = nil
+    end
+  end
 end
