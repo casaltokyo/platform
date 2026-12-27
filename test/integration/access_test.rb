@@ -278,6 +278,9 @@ class AccessTest < ActionDispatch::IntegrationTest
       end
     end
 
+    get new_passkey_path(return_to: "/ja?page=2#end")
+    assert_equal "/?page=2#end", css_select("main a").last["href"]
+
     get new_passkey_path(return_to: "/ja//evil.example")
     assert_select "main a[href='#{account_path}']", "Ara no"
   end

@@ -7,7 +7,7 @@ module LanguageHelper
   end
 
   # The Catalan address of a page, given in any language.
-  def catalan(path) = path.sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=/|\z)}, "").presence || "/"
+  def catalan(path) = path.sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=[/?#]|\z)/?}, "/")
 
   # The page that is open, in another language. What follows the question mark stays, because a page
   # that a personal link opens is lost without its secret.
