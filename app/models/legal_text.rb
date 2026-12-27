@@ -28,8 +28,10 @@ class LegalText < ApplicationRecord
 
     def of(purpose) = find_by!(purpose:)
 
-    # For a mail, which leaves also before the board has filled the gap in the sentence.
-    def words_of(purpose, language: I18n.locale) = of(purpose).then { it.edition_for(language) || it.newest_edition(language) }.html
+    def published?(purpose) = of(purpose).edition_for(I18n.locale).present?
+
+    # For a mail. Nil when the board has withdrawn the sentence: the mail about a booking leaves without it.
+    def words_of(purpose) = of(purpose).edition_for(I18n.locale)&.html
 
     def in_order = includes(:current_address, current_editions: [:source, {blocks: :rich_text_body}]).sort_by { purposes.keys.index it.purpose }
   end

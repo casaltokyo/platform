@@ -98,6 +98,11 @@ ca:
         pay_later: Si l'activitat té preu i no en tries cap, la gent s'hi apunta escrivint un correu.
         pay_until: Si ho deixes buit, és la mateixa que per cancel·lar.
         refund_until: Si ho deixes buit, és 7 dies abans que comenci.
+      missing:
+        intro: 'La inscripció és oberta, però a la pàgina només hi surt l''adreça de correu. Falta:'
+        part: encendre la part «Inscripcions»
+        text: publicar «%{name}»
+        way_to_pay: triar com es pot pagar
       refusals:
         after_starting: no pot ser després que comenci l'activitat
         booked: 'No es pot esborrar: hi ha inscripcions. Si no es fa, anul·la-la.'
@@ -117,7 +122,7 @@ ca:
         contact_phone: Telèfon de contacte
     parts:
       explanations:
-        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat» i «Formularis d''inscripció i de contacte», i també «Formulari d''inscripció, si es paga per avançat» per a les activitats amb preu. Abans d''encendre-la, publica també el telèfon de contacte i el compte per a transferències: mentrestant, als correus hi surt el buit.'
+        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat», «Formularis d''inscripció i de contacte» i «Telèfon de contacte». Si l''activitat té preu, també cal «Formulari d''inscripció, si es paga per avançat», i si es pot pagar per transferència, «Compte per a transferències». Mentre en falti algun, la pàgina dona l''adreça de correu, i la configuració de l''activitat diu què falta.'
   open:
     booking_changes:
       update:

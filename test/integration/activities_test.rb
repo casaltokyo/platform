@@ -53,13 +53,26 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     @activity.update! pay_later: []
     by_mail.call
     @activity.update! pay_later: %w[cash]
-    editions(:confirmation_by_email_ca, :confirmation_by_email_ja).each { it.update_columns state: "archived" }
-    by_mail.call
+    withdrawn = ->(purpose, &check) do
+      both = editions(:"#{purpose}_ca", :"#{purpose}_ja")
+      both.each { it.update_columns state: "archived" }
+      check.call
+      both.each { it.update_columns state: "live" }
+    end
+    here = -> do
+      get "/activitats/castanyada-2126"
+      assert_select "#inscripcio turbo-frame"
+    end
+    %i[privacy data_abroad confirmation_by_email contact_phone].each { withdrawn.call(it, &by_mail) }
+    withdrawn.call(:bank_account, &here)
+    @activity.update! pay_later: %w[cash transfer]
+    withdrawn.call(:bank_account, &by_mail)
 
     @activity.rates.each { it.update! price: 0 }
+    %i[confirmation_by_email bank_account].each { withdrawn.call(it, &here) }
+    withdrawn.call(:contact_phone, &by_mail)
     @activity.update! pay_later: []
-    get "/activitats/castanyada-2126"
-    assert_select "#inscripcio turbo-frame"
+    here.call
   end
 
   test "the page says whether there are places, and never how many" do

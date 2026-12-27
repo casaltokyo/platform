@@ -4,7 +4,7 @@
   <%= hidden_field_tag :secret, params[:secret], id: nil %>
   <%= hidden_field_tag :seen, price, id: nil %>
   <% if price&.positive? %>
-    <% ways = booking.activity.pay_later %>
+    <% ways = booking.activity.ways_on_offer %>
     <% if ways.many? %>
       <fieldset>
         <legend class="mb-2 font-bold"><%= t "open.bookings.show.ways_to_pay" %></legend>

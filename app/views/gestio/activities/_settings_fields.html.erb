@@ -36,6 +36,9 @@
   <% if @record.kind.sign_up != :never %>
     <fieldset class="flex flex-col gap-4 border border-line p-4">
       <legend class="px-1 font-bold"><%= t "fields.sign_up", scope: %></legend>
+      <% if (missing = missing_for_sign_up(@record)).any? %>
+        <p id="missing" class="border-l-4 border-yellow bg-line px-4 py-3"><%= t "missing.intro", scope: %> <%= safe_join missing, ", " %>.</p>
+      <% end %>
       <label class="flex items-start gap-2"><%= fields.check_box :needs_sign_up, class: "mt-0.5 size-5 shrink-0" %> <%= t "fields.needs_sign_up", scope: %></label>
       <div class="grid gap-4 sm:grid-cols-2">
         <%= render "gestio/activities/moment", fields:, name: :sign_up_opens_at %>
@@ -94,7 +97,7 @@
           </div>
         <% end %>
       <% end %>
-      <%= render "gestio/activities/choices", fields:, name: :pay_later, choices: t("ways_to_pay", scope:) %>
+      <div id="pay_later"><%= render "gestio/activities/choices", fields:, name: :pay_later, choices: t("ways_to_pay", scope:) %></div>
       <div class="grid gap-4 sm:grid-cols-2">
         <%= render "gestio/activities/moment", fields:, name: :pay_until %>
         <%= render "gestio/activities/moment", fields:, name: :refund_until %>
