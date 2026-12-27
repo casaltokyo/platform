@@ -127,6 +127,17 @@ class BlocksTest < ApplicationSystemTestCase
     assert_equal white, colour.call(evaluate_script("document.activeElement"), "outlineColor")
   end
 
+  test "a black button shows that it has the focus" do
+    draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada", blocks: [button("Vine").merge(colour: "black")])
+    draft.publish(by: nil)
+    visit "/blog/calcotada"
+    link = find_link("Vine")
+    find_link("Totes les notícies").send_keys %i[shift tab]
+
+    assert_equal ["Vine", "3px"], evaluate_script("[document.activeElement.textContent, getComputedStyle(arguments[0]).outlineWidth]", link)
+    assert_not_equal "rgb(255, 255, 255)", evaluate_script("getComputedStyle(arguments[0]).outlineColor", link)
+  end
+
   test "both languages are saved before leaving, which happens once" do
     open_with []
     execute_script "sessionStorage.visits = ''; document.addEventListener('turbo:visit', () => { sessionStorage.visits += 'x' })"
