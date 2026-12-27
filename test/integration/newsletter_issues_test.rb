@@ -125,7 +125,7 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to gestio_newsletter_issue_text_path(@issue, "ca")
     follow_redirect!
-    assert_select "[role=status]", "Aprovat. Encara no s'ha enviat a ningú."
+    assert_select "[role=status]", "Aprovat. S'envia a part, des de dalt de la pàgina."
     assert_empty Fake::PostmarkGateway.sent
   end
 
