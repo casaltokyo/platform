@@ -87,6 +87,30 @@ class ExpenseTest < ApplicationSystemTestCase
     assert_equal ["approved", "Forn nou", "Per a la reunió", 80], expense.reload.values_at(:state, :supplier, :note, :tax)
   end
 
+  test "another photo never leaves an amount that somebody wrote without its currency" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "USD", total: 12.5)
+    page.current_window.resize_to 1280, 900
+    {
+      {"Total en la moneda del rebut" => "13"} => ["USD", "13"],
+      {"Moneda del rebut" => "EUR"} => ["EUR", ""],
+      {"Total en la moneda del rebut" => ""} => ["", ""],
+      {} => ["", ""]
+    }.each do |typed, left|
+      expense = nil
+      perform_enqueued_jobs { expense = sent(receipt(600, 400)) }
+      visit edit_gestio_expense_path(expense)
+      assert_field "Moneda del rebut", with: "USD"
+      assert_field "Total en la moneda del rebut", with: "12.5"
+      # With the keys, because the driver empties a field without the event of somebody who writes.
+      typed.each { |label, with| find_field(label).send_keys [:control, "a"], :backspace, with }
+
+      attach_file "Canvia el rebut", draw(500, 400), make_visible: true
+      assert_text "S'ha canviat el rebut."
+      assert_field "Número del rebut", with: ""
+      assert_equal left, [find_field("Moneda del rebut").value, find_field("Total en la moneda del rebut").value], typed
+    end
+  end
+
   test "another photo keeps the mark of several receipts that a person set before the first was read" do
     Fake::OpenRouterGateway.answers["receipt_reading"] = answer(several_receipts: true)
     page.current_window.resize_to 1280, 900

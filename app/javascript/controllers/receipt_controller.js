@@ -24,7 +24,8 @@ export default class extends Controller {
 
   // What was read in another photo, and nobody has touched, is not of this one.
   replacedTargetConnected () {
-    this.inputTargets.filter(input => input.dataset.read).forEach(input => {
+    const kept = this.#currencyOfTypedAmount
+    this.inputTargets.filter(input => input.dataset.read && input !== kept).forEach(input => {
       if (input.type === 'checkbox') input.checked = false
       else input.value = ''
       delete input.dataset.read
@@ -84,6 +85,12 @@ export default class extends Controller {
   // Yen is what it says until somebody writes another one.
   get #currencyUnsaid () {
     return ['', 'JPY'].includes(this.#input('currency').value.toUpperCase()) && !this.#input('foreign_total').value
+  }
+
+  // Without it, an amount that somebody wrote would become yen.
+  get #currencyOfTypedAmount () {
+    const amount = this.#input('foreign_total')
+    return amount?.value && !amount.dataset.read ? this.#input('currency') : null
   }
 
   #input (name) {
