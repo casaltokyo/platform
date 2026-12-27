@@ -101,6 +101,29 @@ class NavigationTest < ApplicationSystemTestCase
     end
   end
 
+  test "a tap on an empty place of the menu of a phone leaves it open" do
+    on_a_phone
+    visit root_path
+    click_on "Obre el menú"
+    panel = find("dialog").native.rect
+    page.driver.browser.action(devices: [finger]).move_to_location((panel.x + 8).to_i, (panel.y + panel.height - 8).to_i).pointer_down(:left).pointer_up(:left).perform
+
+    assert_selector "dialog[open]"
+    page.active_element.send_keys :escape
+    assert_no_selector "dialog[open]", visible: :all
+  end
+
+  test "a list that was open is closed after going back" do
+    visit root_path
+    click_on "Idioma: Català"
+    click_on "JA"
+    assert_selector "h1", text: "東京カタルーニャ会"
+    page.go_back
+
+    assert_selector "h1", text: /comunitat catalana/i
+    assert_no_link "JA"
+  end
+
   test "Escape closes the languages of a phone before the menu they are in" do
     on_a_phone
     visit root_path
