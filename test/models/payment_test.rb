@@ -88,6 +88,15 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal "held", payment.payable.reload.state
   end
 
+  test "whoever starts again while the money arrives is not told that nothing was charged" do
+    payment = paying
+    stale = Payment.find(payment.id)
+    stripe_says "payment_intent.succeeded", payment
+
+    assert_equal "#{payment.stripe_id}_secret", stale.start
+    assert_equal "succeeded", payment.reload.status
+  end
+
   test "whoever chooses to pay later ends the payment that was begun" do
     payment = paying
     @activity.reload.update! pay_later: %w[cash]

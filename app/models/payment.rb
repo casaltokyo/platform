@@ -54,7 +54,7 @@ class Payment < ApplicationRecord
   def start
     intent = StripeGateway.current(part: KINDS[accepts.first][:part]).start(self)
     with_lock { update! stripe_id: intent.id, status: "open" if money_starting? }
-    raise ApplicationGateway::Unavailable.because(:payment_over) unless money_open?
+    raise ApplicationGateway::Unavailable.because(:payment_over) if money_cancelled?
 
     intent.client_secret
   rescue StripeGateway::Rejected

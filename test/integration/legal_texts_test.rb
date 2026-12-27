@@ -65,6 +65,8 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   end
 
   test "a sentence is published without a page" do
+    legal_texts(:places_full).destroy!
+    LegalText.write_missing
     text = LegalText.places_full.sole
     draft = text.newest_edition("ca")
     get gestio_legal_text_text_path(text, "ca")
