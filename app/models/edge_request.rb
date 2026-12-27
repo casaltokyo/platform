@@ -4,39 +4,41 @@ class EdgeRequest < ApplicationRecord
   include Claimable
 
   EVERY = 15.seconds
+  A_MINUTE = 4
   CLOCK_EVERY = 1.minute
   MOST_TAGS = 100
   KEPT_FOR = 1.day
 
-  # One that no worker has yet counts from when it was written.
-  scope :sent_since, ->(time) { where("coalesce(claimed_at, created_at) > ?", time) }
+  scope :sent_since, ->(time) { where("claimed_at > ?", time) }
   scope :ordinary, -> { where(by_clock: false) }
 
   class << self
-    def turn_free? = ordinary.sent_since(EVERY.ago).none?
-    def clock_turn_free? = where(by_clock: true).sent_since(CLOCK_EVERY.ago).none?
+    def turn_free?(by_clock: false) = where(by_clock:).sent_since((by_clock ? CLOCK_EVERY : EVERY).ago).none?
+
+    # New tags wait for a request that has not left yet. Otherwise they would take its turn each time.
+    def room_for_another?(by_clock: false) = turn_free?(by_clock:) && where(by_clock:).unfinished.none?
 
     def next_turn
-      last = ordinary.sent_since(EVERY.ago).map { it.claimed_at || it.created_at }.max
-      last ? last + EVERY : Time.current
+      last = ordinary.sent_since(EVERY.ago).maximum(:claimed_at)
+      return last + EVERY if last
+      room_for_another? ? Time.current : EVERY.from_now
     end
 
-    # The tags that wait are looked at here too, every minute, in case the job for them was lost.
+    # As many as may leave until the next call, each in its turn. The tags that wait are looked at here
+    # too, in case the job for them was lost.
     def carry_out_unfinished
-      super
+      unfinished.order(:due_at).limit(A_MINUTE).each_with_index do |request, index|
+        CarryOutJob.set(wait: index * (EVERY + 1.second)).perform_later request
+      end
       EdgePurge.send_due
     end
 
     def forget_finished = done.where(updated_at: ..KEPT_FOR.ago).delete_all
   end
 
-  # Another try needs a turn like any other request. Without one it waits for the next minute.
+  # Also the first try needs a turn: its worker may come late, together with others.
   def claim
-    return super if attempts.zero?
-
-    transaction do
-      self.class.turn_free? && super().tap { update_columns by_clock: false if it }
-    end
+    transaction { self.class.turn_free?(by_clock:) && super }
   end
 
   private

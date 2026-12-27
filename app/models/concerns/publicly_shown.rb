@@ -22,6 +22,8 @@ module PubliclyShown
     }
 
     after_find { EdgeTags.show(*edge_tags) }
+    # A piece can move to another owner, and the page of the first one shows it too.
+    before_update -> { EdgePurge.ask self.class.unscoped.find(id).edge_tags }, if: -> { has_changes_to_save? && !edge_code }
     after_save :purge_from_edge, if: :saved_changes?
     after_destroy :purge_from_edge
   end
@@ -40,8 +42,8 @@ module PubliclyShown
   end
 
   # The end of the identifier is its random part. Two records with the same one would only cause a
-  # purge too many. A model shown only as a piece of another overrides
-  # this with the tags of that one, and has no shown_as.
+  # purge too many. A model shown only as a piece of another overrides this with the tags of that one,
+  # and has no shown_as.
   def edge_tags = [self.class.edge_tag(id.last(12))]
 
   private

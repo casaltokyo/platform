@@ -62,12 +62,12 @@ The private list of names is a file outside the repository, one name per line. I
 
 **Public pages.** A controller under `Public` inherits from `Public::BaseController`. Its pages are stored at Cloudflare for a day, the same for everybody: no session, no cookie, no form token, no name of who is signed in, no "2 days ago". A form in such a page sends to an `Open` controller. Redirects, errors and answers to a Turbo Frame are never stored. The walk in `test/integration/edge_cache_test.rb` visits every address: a route with a parameter needs an example in its `SAMPLES`.
 
-**What a public page shows must purge it.** A model that a public page reads includes `PubliclyShown` and picks two letters: `shown_as "po"`, or `shown_on_every_page`. A test fails when a page reads any other model.
+**What a public page shows must purge it.** A model that a public page reads includes `PubliclyShown` and picks two letters: `shown_as "po"`, or `shown_on_every_page`. A test fails when a page reads any other model, or reads one without its tags, as `pluck` and `count` do outside `listed`.
 - Several records, or the first of an order, are read through `Post.listed`, so that an empty list is purged too by its first record.
-- A model shown only as a piece of another overrides `edge_tags` with those of that one.
-- `update_all`, `insert_all`, `delete_all` and `touch` purge nothing: follow them with `EdgePurge.ask(tags)`. An import runs in `EdgePurge.once_for_everything { ... }`.
+- A model shown only as a piece of another overrides `edge_tags` with those of that one, and has no `shown_as`.
+- `update_all`, `insert_all`, `delete_all` and `touch` (also the one of a rich text that changes) purge nothing: follow them with `EdgePurge.ask(tags)`. An import runs in `EdgePurge.once_for_everything { ... }`.
 - What the clock changes asks with `EdgePurge.ask_at(time, tags)`, written before that time.
-- Requests leave at most 4 times a minute, so an edit shows within 15 seconds, and a second purge follows 30 seconds later.
+- Requests leave at most 4 times a minute, and once more for what the clock changes. An edit normally shows within 15 seconds, and a second purge follows about 30 seconds later.
 - `config/edge.yml` holds the settings and rules of Cloudflare. Each deploy sends them, and `bin/rails edge:verify` checks the live site.
 
 **The look.** Pages for visitors use the layout `application`; the workspace uses `gestio`. The colours, `heading`, `button` and `button-quiet` are in `app/assets/tailwind/application.css`. Text on yellow is black. The entries of the menu and the footer are in `SiteMenu`: one whose page does not exist yet shows without a link. The pages in `public/` repeat the menu by hand, and a test compares them. Write dates with `l(date, format: :short)`, never with `strftime`.

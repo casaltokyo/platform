@@ -33,6 +33,22 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_equal [tag(post)], waiting
   end
 
+  test "a piece that moves purges its old owner too" do
+    owners = %w[a b].map { SamplePost.named it }
+    piece = Class.new(ApplicationRecord) do
+      self.table_name = "board_notices"
+      include PubliclyShown
+
+      def edge_tags = [SamplePost.edge_tag(subject_id.last(12))]
+      def self.name = "Piece"
+    end
+    moved = piece.create! kind: "b", subject_type: "Part", subject_id: owners.first.id
+    EdgePurge.delete_all
+    moved.update! subject_id: owners.last.id
+
+    assert_equal owners.map { tag it }.sort, waiting
+  end
+
   test "a model that does not say how it is shown is an error" do
     undecided = Class.new(ApplicationRecord) do
       self.table_name = "board_notices"
@@ -177,6 +193,43 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_includes purges.flatten, "ev-1"
   end
 
+  test "a tag that waits for two moments leaves at both" do
+    [1, 3].each { EdgePurge.ask_at it.minutes.from_now, ["ev-1"] }
+    let_pass 2.minutes
+    assert_equal 2, purges.count(["ev-1"])
+
+    let_pass 2.minutes
+    assert_equal 4, purges.count(["ev-1"])
+  end
+
+  test "what the clock changes takes one extra request a minute at most" do
+    3.times { EdgePurge.ask_at (20 + 17 * it).seconds.from_now, ["ev-#{it}"] }
+    post = SamplePost.named("0")
+    90.times do
+      post.update! kind: it.to_s
+      let_pass 1.second
+    end
+
+    assert_equal 1, EdgeRequest.where(by_clock: true).count
+    assert_empty %w[ev-0 ev-1 ev-2] - purges.flatten
+    assert_operator busiest_minute, :<=, 5
+  end
+
+  test "what the clock changes is written down while the public site is off, and leaves only when it is on" do
+    Part[:public_site].switch_off
+    let_pass 1.minute
+    Fake::CloudflareGateway.sent.clear
+    EdgePurge.ask_at 1.minute.from_now, ["ev-1"]
+    EdgePurge.ask_at 3.minutes.from_now, ["ev-2"]
+    let_pass 2.minutes
+    assert_empty purges
+
+    Part[:public_site].switch_on
+    let_pass 2.minutes
+    assert_includes purges.flatten, "ev-2"
+    assert_not_includes purges.flatten, "ev-1"
+  end
+
   test "a purge of the site does not swallow a tag for a later second" do
     EdgePurge.ask_at 10.minutes.from_now, ["ev-1"]
     EdgePurge.ask ["site"]
@@ -209,6 +262,42 @@ class EdgePurgeTest < ActiveJob::TestCase
 
     travel EdgeRequest::EVERY
     assert request.claim
+  end
+
+  test "requests whose workers come late do not leave together" do
+    late = Array.new(3) { EdgeRequest.create! tags: ["x#{it}"], created_at: it.minutes.ago }
+    run_due_jobs
+    assert_equal 1, purges.size
+
+    let_pass 75.seconds
+    assert_equal late.flat_map(&:tags).sort, purges.flatten.sort
+    assert_operator busiest_minute, :<=, 4
+  end
+
+  test "a request that no worker has yet keeps new tags waiting" do
+    EdgePurge.ask ["po-1"]
+    EdgePurge.send_due
+    travel 1.minute
+    EdgePurge.ask ["po-2"]
+    EdgePurge.send_due
+
+    assert_equal 1, EdgeRequest.count
+    assert_operator EdgeRequest.next_turn, :>, Time.current
+  end
+
+  test "a request that failed gets its next try although edits go on" do
+    Fake::CloudflareGateway.fail_with ApplicationGateway::Unavailable.new("no answer")
+    EdgePurge.ask ["po-1"]
+    run_due_jobs
+    Fake::CloudflareGateway.fail_with nil
+    post = SamplePost.named("0")
+    130.times do
+      post.update! kind: it.to_s
+      let_pass 1.second
+    end
+
+    assert_includes EdgeRequest.done.flat_map(&:tags), "po-1"
+    assert_operator busiest_minute, :<=, 5
   end
 
   test "a refused request leaves an incident with a name for the board" do
@@ -250,6 +339,15 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_empty waiting
 
     Part[:public_site].switch_on
+    assert_equal ["site"], waiting
+  end
+
+  test "the year in the footer changes with the new year in Tokyo" do
+    task = Rails.application.config_for(:recurring, env: "production")[:year_of_the_footer]
+    assert_equal Time.zone.local(2028, 1, 1), Fugit.parse(task[:schedule]).next_time(Time.current).to_t
+
+    travel_to Time.zone.local(2028, 1, 1)
+    eval task[:command]
     assert_equal ["site"], waiting
   end
 
