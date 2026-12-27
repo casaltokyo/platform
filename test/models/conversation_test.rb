@@ -42,6 +42,20 @@ class ConversationTest < ActiveSupport::TestCase
     assert_equal [@bernat, @anna], [@conversation.responsible, @conversation.settled_by]
   end
 
+  test "a message makes it wait also when somebody answered it meanwhile" do
+    read_before = Conversation.find(@conversation.id)
+    answer "Diumenge."
+    assert_difference(-> { BoardNotice.where(kind: "message").count }) { read_before.receive "I on?" }
+    assert @conversation.reload.waiting?
+  end
+
+  test "what arrives after the page was read is a conflict, also while it waits" do
+    page = Conversation.for_page.find(@conversation.id)
+    @conversation.receive "I on?"
+    assert_raises(Conversation::Conflict) { @conversation.settle "answered", by: @anna, seen: page.mark }
+    assert @conversation.reload.waiting?
+  end
+
   test "one of a member who left is nobody's" do
     @conversation.assign @bernat
     @bernat.remove by: @anna
@@ -135,8 +149,10 @@ class ConversationTest < ActiveSupport::TestCase
   test "an answer that fails after another one, or after the conversation was closed, is not sent any more" do
     Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
     late = -> { answer("Diumenge.").then { @conversation.messages.last.dispatch } }
-    [-> { answer "Dissabte." }, -> { @conversation.reopen && @conversation.settle("no_answer", by: @anna, seen: @conversation.mark) }].each do |closing|
+    by_hand = ->(way) { @conversation.reopen && @conversation.settle(way, by: @anna, seen: @conversation.mark) }
+    [-> { answer "Dissabte." }, -> { by_hand.call "no_answer" }, -> { by_hand.call "answered" }].each do |closing|
       dispatch = late.call
+      travel 1.minute
       closing.call
       before = @conversation.reload.state
       dispatch.carry_out

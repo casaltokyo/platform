@@ -17,7 +17,7 @@
 <% end %>
 
 <ol id="messages" class="my-6 space-y-4">
-  <%= render partial: "gestio/conversations/message", collection: @conversation.messages.includes(:member, dispatch: :incidents) %>
+  <%= render partial: "gestio/conversations/message", collection: @conversation.messages %>
 </ol>
 
 <% if @conversation.waiting? %>

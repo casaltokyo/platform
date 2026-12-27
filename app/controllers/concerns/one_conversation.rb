@@ -15,7 +15,7 @@ module OneConversation
   def show_again(alert: nil, **)
     flash.now[:alert] = alert
     @typed = params.dig(:message, :body)
-    @conversation.messages.reset
+    @conversation = Conversation.for_page.find(@conversation.id)
     render("gestio/conversations/show", **)
   end
 

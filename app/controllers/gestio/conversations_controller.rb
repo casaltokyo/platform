@@ -8,7 +8,7 @@ class Gestio::ConversationsController < Gestio::BaseController
   end
 
   def show
-    @conversation = Conversation.find(params[:id])
+    @conversation = Conversation.for_page.find(params[:id])
   end
 
   def destroy

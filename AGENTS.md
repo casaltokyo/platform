@@ -190,7 +190,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `contact.refuses_photos?` asks for a refusal of that person or of any of their addresses. `PhotoRefusal` holds it with a `source`, and it stays when the contact is deleted.
 
 **The inbox.** A `Conversation` is what somebody from outside and the Casal write to each other, with its `messages`. It is `waiting` while the Casal owes an answer, and then `answered` or `no_answer`.
-- `Conversation.begin_with(text, email_address:, contact:, name:, language:)` opens one, and `conversation.receive(text)` adds what the person writes next, which makes it wait again. Each time that it begins to wait it leaves a `BoardNotice` of the kind `message`, without a word of the text.
+- `Conversation.begin_with(text, email_address:, contact:, name:, language:)` opens one, and `conversation.receive(text)` adds what the person writes next, which makes it wait again. Each time that it begins to wait it leaves a `BoardNotice` of the kind `message`, without a word of the text. After an answer that could not leave, the notice is the one of its incident.
 - `answer(text, by:, seen:)` and `settle(as, by:, seen:)` close it, and `reopen` undoes that. `seen` is the `mark` that the member had read: another one by now raises `Conversation::Conflict`. `answer` is false when the text is empty or too long.
 - `conversation.responsible` is who has to answer, or nil: read it instead of `member`, which can have left the board. Whoever answers one of nobody becomes its responsible.
 - It is late after three working days, which `WorkingTime.after` counts without weekends and the holidays of Japan. An answer that could not leave does not begin that time again.

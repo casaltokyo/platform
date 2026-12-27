@@ -32,6 +32,7 @@ class Conversation < ApplicationRecord
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }
   scope :for_list, -> { includes(:member, :messages) }
+  scope :for_page, -> { includes(messages: [:member, dispatch: :incidents]) }
 
   class << self
     def begin_with(text, **)
@@ -42,7 +43,7 @@ class Conversation < ApplicationRecord
   end
 
   def receive(text)
-    transaction do
+    with_lock do
       messages.create!(kind: "received", body: text)
       wait unless waiting? && late_from
       update! last_message_at: Time.current
@@ -57,7 +58,7 @@ class Conversation < ApplicationRecord
 
       message.create_dispatch!
       update! last_message_at: Time.current
-      settled "answered", by:
+      settled "answered", by:, at: message.created_at
     end
   end
 
@@ -67,10 +68,10 @@ class Conversation < ApplicationRecord
   def reopen = with_lock { wait unless waiting? }
 
   # The person has no answer after all. How late it is counts from the message, not from now. False when this
-  # answer is not what the person waits for: something else was written since, or none is needed.
+  # answer is not what the person waits for: something was written since, or a member closed it in another way.
   def answer_lost(message)
     with_lock do
-      next false if no_answer? || messages.last != message
+      next false if messages.last != message || (settled_at && !settled_by_answer?)
 
       update! state: "waiting"
     end
@@ -80,7 +81,11 @@ class Conversation < ApplicationRecord
 
   def assign(member) = update!(member:)
 
-  def mark = [messages.maximum(:id), state, settled_at&.to_f].join(" ")
+  # From the messages that are loaded, if they are: those are the ones that the page shows.
+  def mark = [messages.last&.id, state, settled_at&.to_f].join(" ")
+
+  # An answer closes it at its own time, and a member who marks it does so later.
+  def settled_by_answer? = messages.last.answer? && settled_at == messages.last.created_at
 
   def late? = waiting? && late_from.past?
 
@@ -101,9 +106,9 @@ class Conversation < ApplicationRecord
     end
   end
 
-  def settled(state, by:)
+  def settled(state, by:, at: Time.current)
     messages.answer.includes(:dispatch).map(&:dispatch).select(&:failed?).each(&:give_up)
-    update! state:, settled_by: by, settled_at: Time.current, member: responsible || by
+    update! state:, settled_by: by, settled_at: at, member: responsible || by
   end
 
   def wait
