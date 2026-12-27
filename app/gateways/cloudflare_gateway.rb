@@ -4,7 +4,8 @@ class CloudflareGateway < ApplicationGateway
 
   self.keys = %i[cloudflare_api_token cloudflare_zone_id]
 
-  # Tags belong to the whole zone, and another environment of the application can share it.
+  # Tags belong to the whole zone, so they say which environment they are of. Its cache rules have only
+  # one owner: see config/edge.yml.
   def self.name_of(tag) = "#{Rails.env.first}-#{tag}"
 
   def purge(tags) = change("purge_cache", {tags: tags.map { self.class.name_of it }}, method: "POST")
