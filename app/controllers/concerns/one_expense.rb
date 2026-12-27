@@ -33,8 +33,9 @@ module OneExpense
   def seen = params.expect(:seen)
 
   def show_form(status: :unprocessable_content)
-    # What was read since the page was opened. What was on it and somebody emptied stays empty.
-    @read = @expense.fill_in_from_reading unless params[:reading].present? && params[:reading] == @expense.reading_asked&.id
+    # What was read and was not on the page yet. A field that was on it, and that somebody emptied, stays empty.
+    seen_there = params[:expense].keys.map(&:to_sym) if params[:reading].present? && params[:reading] == @expense.reading_asked&.id
+    @read = @expense.fill_in_from_reading(except: seen_there.to_a)
     ask_for_proof_again
     render "gestio/expenses/edit", status:
   end

@@ -43,20 +43,22 @@ module ExpensesHelper
   # What another person saved where this one has typed something else.
   def differences(typed, saved)
     names = (OneExpense::FIELDS + OneExpense::TREASURER_FIELDS).select { typed.has_attribute?(it) && typed[it] != saved[it] }
-    lines = names.map { [t(it, scope: "gestio.expenses.fields"), saved_value(it, saved[it])] }
+    lines = names.map { [t(it, scope: "gestio.expenses.fields"), saved_value(it, saved)] }
     lines.unshift [t("gestio.expenses.fields.activity_choice"), saved.activity&.name || t("gestio.expenses.nothing")] if typed.activity_choice != saved.activity_choice
     lines
   end
 
   private
 
-  def saved_value(name, value)
-    case value
+  def saved_value(name, saved)
+    case value = saved[name]
     when nil, "" then t("gestio.expenses.nothing")
     when true, false then t("gestio.expenses.#{value ? "yes" : "no"}")
     when Date then l(value)
     else
-      scope = {category: "categories", grant_line: "lines", payment_method: "payment_methods"}[name]
+      return payment_method_name(value, saved) if name == :payment_method
+
+      scope = {category: "categories", grant_line: "lines"}[name]
       return t(value, scope: "gestio.expenses.#{scope}") if scope
 
       (name == :grant_year_id) ? GrantYear.find(value).name : value.to_s

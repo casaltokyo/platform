@@ -195,8 +195,8 @@ class Expense < ApplicationRecord
   def reading_to_confirm = (reading if reading_asked&.decision.nil?)
 
   # For the form: what is still empty gets what was read. Nothing is saved.
-  def fill_in_from_reading
-    fields = reading_to_confirm&.fields.to_h.select { |field, _| self[field].blank? || (field == :currency && !foreign_total) }
+  def fill_in_from_reading(except: [])
+    fields = reading_to_confirm&.fields.to_h.except(*except).select { |field, _| self[field].blank? || (field == :currency && !foreign_total) }
     assign_attributes fields
     fields.keys
   end

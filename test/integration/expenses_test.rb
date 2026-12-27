@@ -188,6 +188,17 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_select "input[name='expense[tax_id]'][value='T1234567890123'][data-read]"
   end
 
+  test "a conflict on the page of whoever sends it brings what was read for the treasurer, who sees whose pocket it was" do
+    expense = read_by_assistant { draft(receipt(60, 40), by: members(:bernat)) }
+    expense.submit seen: expense.version, **filled
+    patch gestio_expense_submission_path(expense), params: {seen: 0, reading: expense.reading_asked.id, expense: typed(payment_method: "casal", supplier: "")}
+
+    assert_response :conflict
+    assert_select "input[name='expense[tax_id]'][value='T1234567890123'][data-read]"
+    assert_select "input[name='expense[supplier]']:not([data-read])"
+    assert_select "[role=alert] li", "Qui ho ha pagat?: #{members(:bernat).name}, de la seva butxaca"
+  end
+
   test "a receipt in another currency leaves the yen to the treasurer" do
     Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "EUR", total: 12.5)
     expense = read_by_assistant { draft(receipt(60, 40)) }
