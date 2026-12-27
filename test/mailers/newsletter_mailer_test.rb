@@ -94,6 +94,15 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     assert_match(/^- Tres$/, plain(mail("ca")))
   end
 
+  test "the plain text keeps a row of a table in one line, and an item of a list in each" do
+    draft [{kind: "text", body: <<~HTML}], "ca"
+      <table><tbody><tr><th><p>Qui</p></th><th><p>Preu</p></th></tr><tr><td><p>Adults<br>i joves</p><p>(soci)</p></td><td><p><strong>5.000 ¥</strong></p></td></tr></tbody></table>
+      <ul><li>Matí<ul><li>Foc</li><li>Dinar</li></ul></li><li><ul><li>Jocs</li></ul></li></ul>
+    HTML
+
+    assert_includes plain(mail("ca")), "Qui Preu\nAdults i joves (soci) 5.000 ¥\n- Matí\n- Foc\n- Dinar\n- Jocs\n"
+  end
+
   test "what a list of mails shows below the subject is what the mail is about" do
     assert_equal "Castanyada / 焼き栗の会", page(mail("ca", "ja")).at_css("body > div").text.strip
 

@@ -37,7 +37,10 @@ module NewsletterHelper
   def mail_plain(html)
     fragment = mail_fragment(html)
     fragment.css("a[href]").each { it.content = "#{it.text} (#{it["href"].delete_prefix "mailto:"})" unless it.text.squish == it["href"].delete_prefix("mailto:") }
-    fragment.css("li").each { it.prepend_child "- " }
+    fragment.css("li").each { it.prepend_child "- " unless it.at_xpath("node()[normalize-space()][1][self::ul or self::ol]") }
+    fragment.css("li > ul, li > ol").each { it.add_previous_sibling "\n" }
+    fragment.css("td br, th br").each { it.replace " " }
+    fragment.css("td p, th p").each { it.replace "#{it.inner_html} " }
     fragment.css("br").each { it.replace "\n" }
     fragment.css("th, td").each { it.add_child " " }
     fragment.css("blockquote, h2, h3, h4, li, p, tr").each { it.add_child "\n" }
