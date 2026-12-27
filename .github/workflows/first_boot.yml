@@ -108,7 +108,7 @@ jobs:
             ssh server docker run --rm --interactive --user 0:0 \
               --volume "$LITESTREAM_SSH_KEY_HOST_PATH:/etc/litestream/sftp_key:ro" \
               "$litestream" ltx -level all -config - "$database")
-          if [[ "$copies" == *$'\n'* ]]; then
+          if [[ "$copies" != level* || "$copies" == *$'\n'* ]]; then
             echo "::error::There is no database, but there may be copies of one. Restore them first."
             echo "$copies"
             exit 1
