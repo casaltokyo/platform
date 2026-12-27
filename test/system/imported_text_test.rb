@@ -13,19 +13,20 @@ class ImportedTextTest < ApplicationSystemTestCase
 
   test "a text of the old site is still the same after a member adds a word to it" do
     post = posts(:calcotada)
-    nodes = [paragraph(words("Vine", {type: "BOLD", fontWeightValue: 700}, {type: "COLOR", colorData: {foreground: "#E21C21"}}), words(" a sopar")), node("DIVIDER"),
+    nodes = [paragraph(words("Vine", bold, coloured("#E21C21")), words(" a sopar")), node("DIVIDER"),
       node("BULLETED_LIST", item(paragraph("Galets"), paragraph("i cava"))), node("TABLE", row(paragraph("a"), paragraph("b"))),
-      paragraph(words("mapa", {type: "LINK", linkData: {link: {url: "https://example.com"}}}))]
+      paragraph(words("mapa", link("https://example.com")))]
     text = Wix::RichContent.new(document(*nodes), name: "Sopar", photos: {}, files: {}, links: Wix::Links.new)
-    post.save_draft("ca", seen: post.newest_edition("ca").mark, by: nil, title: "Sopar", blocks: text.blocks)
+    post.save_draft("ca", seen: post.newest_edition("ca").mark, by: nil, title: "Sopar", blocks: text.blocks).publish(by: nil)
 
     visit gestio_post_text_path(post, "ca")
     within "#text-ca" do
       assert_selector "lexxy-editor mark", text: "Vine"
       find("lexxy-editor .lexxy-editor__content[contenteditable=true]").send_keys %i[control end], " nou"
     end
-    html = nil
-    30.times { (html = Nokogiri::HTML5.fragment(Post.find(post.id).draft_edition("ca").blocks.sole.html)).text.include?("mapa nou") ? break : sleep(0.2) }
+    assert_text "Esborrany desat"
+
+    html = Nokogiri::HTML5.fragment(Post.find(post.id).draft_edition("ca").blocks.sole.html)
     assert_includes html.text, "mapa nou"
     assert_equal "Vine", html.at_css("mark").text
     assert_equal "Vine", html.at_css("strong").text

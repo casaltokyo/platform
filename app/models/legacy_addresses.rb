@@ -16,7 +16,6 @@ class LegacyAddresses
   # Gives the old addresses whose new one has nobody yet.
   def write
     changed = addresses.reject { |old, _| lines[old] == old }.values.compact.select(&:changed?)
-    # A purge for each would be one for every page of the site.
     EdgePurge.once_for_everything { Address.transaction { changed.each(&:save!) } } if changed.any?
     addresses.select { |_, address| address.nil? }.keys
   end
@@ -26,7 +25,6 @@ class LegacyAddresses
 
   private
 
-  # What the board has given another use stays as it is, and so does an address that is the same in both sites.
   def addresses
     @_addresses ||= lines.to_h do |old, new|
       address = known[old] || Address.new(path: old, kind: "wix")

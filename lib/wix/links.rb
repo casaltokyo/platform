@@ -33,7 +33,6 @@ class Wix::Links
 
   def note(reason, detail) = @notes << Note.new(reason:, detail:)
 
-  # The old address may still get a page, so the link stays.
   def own(path, url)
     @old_addresses.new_path(path) || Address.normalize_value_for(:path, Address.catalan(Address.decode(path))).tap { note :unknown_address, url }
   end

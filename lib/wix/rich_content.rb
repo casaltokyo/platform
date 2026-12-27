@@ -8,11 +8,9 @@
 class Wix::RichContent
   class Refused < StandardError; end
 
-  # How wide the page shows each size of a picture, in pixels.
-  WIDTHS = {"wide" => 740, "medium" => 370, "small" => 185}
   NAMED_WIDTHS = {"SMALL" => "medium"}
   UNCROPPED = %w[COLLAGE MASONRY]
-  CHOICES = Block::Columns::COUNTS.map(&:to_i)
+  COLUMN_COUNTS = Block::Columns::COUNTS.map(&:to_i)
 
   def self.media_id(address) = address[%r{(?:\A|/)(?:media|video)/([^/?]+)}, 1] || address
 
@@ -94,7 +92,6 @@ class Wix::RichContent
     {kind: "file", site_file_id: brought(@files, data.dig("src", "id")), label: data["name"]}
   end
 
-  # One that leads nowhere is only words.
   def button(node)
     nothing_inside node
     data = node["buttonData"]
@@ -117,13 +114,13 @@ class Wix::RichContent
     return convert(cells.first["nodes"], inside:) if cells.one?
 
     refuse "columns inside others" if inside
-    refuse "#{cells.size} columns" unless cells.size.in? CHOICES
-    [{kind: "columns", count: cells.size.to_s, columns: cells.map { convert it["nodes"], inside: true }}]
+    refuse "#{cells.size} columns" unless cells.size.in? COLUMN_COUNTS
+    [{kind: "columns", count: cells.size.to_s, columns: cells.pluck("nodes").map { convert it, inside: true }}]
   end
 
   # A cell of ours holds only text. A table with pictures was made to put them beside the words.
   def table(node, inside:)
-    rows = node["nodes"].map { it["nodes"] }
+    rows = node["nodes"].pluck("nodes")
     return text(@text.table(rows)) if rows.flatten.all? { |cell| cell["nodes"].all? { @text.takes? it } }
 
     rows.flat_map { columns it, inside: }
@@ -153,7 +150,7 @@ class Wix::RichContent
     width = container&.fetch("width", nil) or return "wide"
     return NAMED_WIDTHS.fetch(width["size"], "wide") unless width["custom"]
 
-    WIDTHS.keys.min_by { (WIDTHS[it] - width["custom"].to_i).abs }
+    Block::Picture::WIDTHS.min_by { |_, pixels| (pixels - width["custom"].to_i).abs }.first
   end
 
   def count_blocks(blocks)

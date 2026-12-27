@@ -10,7 +10,7 @@
 <% else %>
   <% width, sizes = { "wide" => ["max-w-185", "(min-width: 74rem) 740px, 100vw"], "medium" => ["max-w-92.5 mx-auto", "(min-width: 24rem) 370px, 100vw"], "small" => ["max-w-46.25 mx-auto", "185px"] }.fetch(picture.size) %>
   <figure class="<%= width %>">
-    <%= link_to_if link, photo_tag(photo, sizes:, class: "h-auto max-w-full"), link, class: "block", aria: { label: (picture.link unless photo.description || photo.description(I18n.default_locale)) } %>
+    <%= link_to_if link, photo_tag(photo, sizes:, class: "h-auto max-w-full"), link, class: "block", aria: { label: (picture.link unless description_language(photo)) } %>
     <% if picture.caption %>
       <figcaption class="mt-2 text-sm"><%= picture.caption %></figcaption>
     <% end %>

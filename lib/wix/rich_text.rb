@@ -97,9 +97,8 @@ class Wix::RichText
     decorations = data.fetch("decorations", [])
     styles = decorations.filter_map { style it, data["text"] }
     link = decorations.find { it["type"] == "LINK" }&.then { @links.lead it.dig("linkData", "link", "url"), words: data["text"] }
-    # The page gives links their own look.
     styles -= %i[highlight underline] if link
-    Run.new(text: data["text"].delete(INVISIBLE), styles:, link:).with(styles: TAGS.keys & styles)
+    Run.new(text: data["text"].delete(INVISIBLE), styles: TAGS.keys & styles, link:)
   end
 
   # The value of one that was taken off again is false, or a light weight.

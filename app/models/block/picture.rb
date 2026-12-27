@@ -1,6 +1,8 @@
 class Block::Picture < Block
   FIELDS = %i[photo_id caption link size]
-  SIZES = %w[wide medium small]
+  # How wide the page shows each size, in pixels, as its view does.
+  WIDTHS = {"wide" => 740, "medium" => 370, "small" => 185}
+  SIZES = WIDTHS.keys
 
   self.worded = %i[caption]
 

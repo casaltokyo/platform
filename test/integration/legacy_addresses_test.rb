@@ -53,7 +53,7 @@ class LegacyAddressesPagesTest < ActionDispatch::IntegrationTest
 
   private
 
-  # One record for each new address that needs one, as the import will leave them.
+  # One record for each new address that needs one.
   def make_pages
     @list.lines.values.uniq.reject { Address.without_record?(it) || Address.exists?(path: it) }.each do |path|
       record = case path
