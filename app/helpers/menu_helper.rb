@@ -12,5 +12,10 @@ module MenuHelper
     link_to entry.name, address_in(I18n.locale, entry.link), aria: {current: ("page" if open_page_at?(entry.link))}, **
   end
 
+  # For a list that a mouse opens without a click, and the keyboard and a finger with its button.
+  def opens_by_pointing
+    {controller: "disclosure", action: "pointerenter->disclosure#enter pointerleave->disclosure#leave keydown.esc@window->disclosure#dismiss focusout->disclosure#closeUnfocused pointerdown@window->disclosure#closeOutside turbo:before-cache@document->disclosure#close"}
+  end
+
   def open_below?(entry) = entry.list.any? { it.link && open_page_at?(it.link) }
 end
