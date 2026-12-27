@@ -35,6 +35,41 @@ class ExpenseTest < ApplicationSystemTestCase
     assert_equal ["sent", 1_200, @walk.id, "casal", "Forn de prova"], Expense.last.values_at(:state, :total, :activity_id, :payment_method, :supplier)
   end
 
+  test "an activity that was chosen before the receipt is read stays chosen" do
+    take_photo
+    assert_text "S'està llegint el rebut"
+    choose "Classes d'adults"
+    perform_enqueued_jobs
+
+    assert_text "Comprova el que hi ha marcat", wait: 8
+    assert_field "Total (¥)", with: "1100"
+    assert_checked_field "Classes d'adults"
+  end
+
+  test "of two dates in a row, the activities are those of the last" do
+    activity_on(Date.new(2026, 7, 4), "Berenar")
+    visit edit_gestio_expense_path(draft)
+    # The answer about the first date arrives after the one about the second.
+    execute_script <<~JS
+      const send = window.fetch
+      let slow = 1
+      window.fetch = async (...request) => {
+        const mine = slow--
+        const response = await send(...request)
+        if (mine > 0) await new Promise(resolve => setTimeout(resolve, 1500))
+        document.body.dataset.answers = Number(document.body.dataset.answers || 0) + 1
+        return response
+      }
+    JS
+    fill_in "Data del rebut", with: Date.new(2026, 7, 3)
+    execute_script "document.querySelector(\"[name='expense[issued_on]']\").value = '2026-10-03'"
+    find_field("Data del rebut").execute_script("this.dispatchEvent(new Event('change', { bubbles: true }))")
+    assert_selector "fieldset label", text: "Passejada (4/10/2026)"
+    assert_no_selector "fieldset label", text: "Berenar (4/7/2026)"
+    sleep 2
+    assert_no_selector "fieldset label", text: "Berenar (4/7/2026)"
+  end
+
   test "when the assistant fails, the form is empty and a person fills it" do
     Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.new("No")
     take_photo

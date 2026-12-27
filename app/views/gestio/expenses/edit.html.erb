@@ -5,10 +5,10 @@
 <% if @conflict %>
   <div role="alert" class="mb-6 bg-red-100 px-4 py-3 text-red-900">
     <p><%= t ".conflict" %></p>
-    <% if (lines = differences(@expense, @saved)).any? %>
+    <% if @differences.any? %>
       <p class="mt-2"><%= t ".saved_now" %></p>
       <ul class="list-disc pl-5">
-        <% lines.each do |name, value| %>
+        <% @differences.each do |name, value| %>
           <li><%= name %>: <strong class="wrap-anywhere"><%= value %></strong></li>
         <% end %>
       </ul>

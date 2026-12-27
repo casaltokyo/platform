@@ -33,7 +33,17 @@ module OneExpense
   def seen = params.expect(:seen)
 
   def show_form(status: :unprocessable_content)
+    # What was read since the page was opened. What was on it and somebody emptied stays empty.
+    @read = @expense.fill_in_from_reading unless params[:reading].present? && params[:reading] == @expense.reading_asked&.id
+    ask_for_proof_again
     render "gestio/expenses/edit", status:
+  end
+
+  # A browser does not keep the file that was chosen.
+  def ask_for_proof_again
+    return if params.dig(:expense, :payment_proof).blank? || @expense.errors.include?(:payment_proof)
+
+    @expense.errors.add :payment_proof, t("gestio.expenses.refusals.choose_again")
   end
 
   # What was typed stays on the screen, next to what the other person saved. A second save takes its place.
@@ -43,6 +53,7 @@ module OneExpense
     @saved.activity = @expense.activity
     @expense.assign_attributes typed_fields(FIELDS + TREASURER_FIELDS).except(:payment_proof) if params.key?(:expense)
     @conflict = true
+    @differences = helpers.differences(@expense, @saved)
     show_form status: :conflict
   end
 end

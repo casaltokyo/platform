@@ -26,9 +26,9 @@
 
   <fieldset>
     <legend class="mb-1 font-bold"><%= t "gestio.expenses.fields.payment_method" %></legend>
-    <% chosen = @expense.payment_method || (usual_payment_method if quick) %>
+    <% chosen = @expense.payment_method || (usual_payment_method(@expense.submitted_by) if quick) %>
     <% Expense::PAYMENT_METHODS.each do |method| %>
-      <label class="flex items-center gap-3 py-2"><%= form.radio_button :payment_method, method, checked: chosen == method, required: true, class: "size-5 shrink-0" %> <%= payment_method_name(method, @expense, quick:) %></label>
+      <label class="flex items-center gap-3 py-2"><%= form.radio_button :payment_method, method, checked: chosen == method, required: true, class: "size-5 shrink-0" %> <%= payment_method_name(method, @expense) %></label>
     <% end %>
     <%= render "gestio/texts/errors", id: "payment_method-errors", messages: @expense.errors[:payment_method] %>
   </fieldset>
@@ -53,12 +53,12 @@
 <% end %>
 
 <% if @expense.can_be_deleted? %>
-  <div class="mt-8"><%= gestio_button_to t("gestio.expenses.form.delete"), gestio_expense_path(@expense), method: :delete, form: { data: { turbo_confirm: t("gestio.expenses.form.confirm_deletion") } } %></div>
+  <div class="mt-8"><%= gestio_button_to t("gestio.expenses.form.delete"), gestio_expense_path(@expense), method: :delete, params: { seen: @expense.version }, form: { data: { turbo_confirm: t("gestio.expenses.form.confirm_deletion") } } %></div>
 <% else %>
   <%= form_with url: gestio_expense_refusal_path(@expense), class: "mt-10 border-t border-line pt-6" do |form| %>
     <%= hidden_field_tag :seen, @expense.version, id: nil, autocomplete: "off" %>
     <%= form.label :reason, t("gestio.expenses.form.reason", name: @expense.submitted_by.name), class: "mb-1 block font-bold" %>
-    <%= form.text_area :reason, rows: 2, required: true, maxlength: 500, class: "field" %>
+    <%= form.text_area :reason, value: params[:reason], rows: 2, required: true, maxlength: 500, class: "field" %>
     <%= form.button t("gestio.expenses.form.refuse"), class: "button-quiet mt-3" %>
   <% end %>
 <% end %>

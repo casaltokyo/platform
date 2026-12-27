@@ -72,6 +72,10 @@ class Expense::WarningsTest < ActiveSupport::TestCase
     activity = activity_on(Date.new(2026, 10, 20), "Castanyada")
     assert_equal [:unexplained], warnings(in_order(activity_choice: activity.id, issued_on: Date.new(2026, 11, 20), note: nil))
     assert_empty warnings(in_order(activity_choice: activity.id, issued_on: Date.new(2026, 11, 19), note: nil))
+
+    later = activity_on(Date.new(2026, 11, 5), "Sopar de tardor")
+    assert_equal [:unexplained], warnings(in_order(activity_choice: later.id, issued_on: Date.new(2026, 10, 5), note: nil))
+    assert_empty warnings(in_order(activity_choice: later.id, issued_on: Date.new(2026, 10, 6), note: nil))
     assert_empty warnings(in_order(activity_choice: activity.id, issued_on: Date.new(2026, 11, 21), note: "Els gots que es van trencar"))
   end
 
@@ -114,7 +118,7 @@ class Expense::WarningsTest < ActiveSupport::TestCase
 
   private
 
-  def in_order(file: receipt(rand(50..5000), 40), **fields)
+  def in_order(file: receipt(100 + (@receipts = @receipts.to_i + 1), 40), **fields)
     fields = {note: "Per a la reunió", number: "R-1", **fields}
     expense = sent(file, **fields.slice(*filled.keys))
     assert expense.correct(by: members(:anna), seen: expense.version, **fields.except(*filled.keys)), expense.errors.full_messages.to_sentence

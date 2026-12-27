@@ -130,6 +130,7 @@ ca:
       refusals:
         above_activity: No pot passar del que s'imputa a l'activitat.
         above_total: No pot passar del total del rebut.
+        choose_again: "No s'ha desat. Torna a triar el fitxer."
         decided_meanwhile: Algú altre ja ha decidit sobre aquesta despesa.
         grants_above_total: Les dues subvencions juntes no poden passar del total del rebut.
         heavy_pdf: "El PDF passa de %{megabytes} MB. Fes-lo més petit o puja una foto."

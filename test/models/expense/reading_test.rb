@@ -57,6 +57,16 @@ class Expense::ReadingTest < ActiveSupport::TestCase
     assert_equal %w[discarded], expense.proposals.where.not(decision: nil).pluck(:decision)
   end
 
+  test "what was read in the first photo is not taken for the second, which nobody reads" do
+    expense = read_by_assistant { draft(receipt(60, 40)) }
+    expense.submit(seen: expense.version, **filled)
+    assert expense.approve(by: members(:bernat), seen: expense.version, reading: expense.reading_asked.id)
+    assert_equal 1_100, Expense.find(expense.id).reading.total
+
+    on_the_server { assert expense.replace_receipt(Expense::Arrival.new(receipt(50, 40)), by: members(:anna), seen: expense.version) }
+    assert_nil Expense.find(expense.id).reading
+  end
+
   test "an answer in another currency leaves the yen for a person" do
     fields = Expense::Reading.new(answer(currency: "eur", total: 12.5, tax: 2.5)).fields
 

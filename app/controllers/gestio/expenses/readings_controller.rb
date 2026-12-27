@@ -3,7 +3,7 @@ class Gestio::Expenses::ReadingsController < Gestio::BaseController
   include OneExpense
 
   def show
-    return head(:no_content) if helpers.reading_stage(@expense) == "working"
+    return head(:no_content) if @expense.reading_stage == "working"
 
     render formats: :turbo_stream
   end

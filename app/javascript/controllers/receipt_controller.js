@@ -6,6 +6,12 @@ export default class extends Controller {
   static targets = ['answer', 'choice', 'date', 'input']
   static values = { url: String }
 
+  #request
+
+  disconnect () {
+    this.#request?.abort()
+  }
+
   answerTargetConnected ({ dataset }) {
     const fields = Object.entries(JSON.parse(dataset.fields))
     if (fields.length === 0) return
@@ -26,19 +32,27 @@ export default class extends Controller {
   }
 
   async suggest () {
+    // The answer about an older date must not arrive last.
+    this.#request?.abort()
     if (this.#chosen) return
 
+    this.#request = new AbortController()
+    const { signal } = this.#request
     // Not the whole form, which can hold a photo.
     const body = new FormData()
     const { elements } = this.element
     ;['expense[description]', 'expense[issued_on]'].forEach(name => body.set(name, elements[name].value))
     const token = document.querySelector('meta[name="csrf-token"]')?.content
     const headers = { Accept: 'text/vnd.turbo-stream.html', 'X-CSRF-Token': token }
-    const response = await fetch(this.urlValue, { body, headers, method: 'POST' }).catch(() => null)
-    // Somebody can have chosen one meanwhile, and signing out leads to a page.
-    if (!response?.ok || response.redirected || this.#chosen) return
+    const response = await fetch(this.urlValue, { body, headers, method: 'POST', signal }).catch(() => null)
+    // Signing out leads to a page.
+    if (!response?.ok || response.redirected) return
 
-    window.Turbo.renderStreamMessage(await response.text())
+    const html = await response.text().catch(() => null)
+    // Somebody can have chosen one meanwhile.
+    if (!html || signal.aborted || this.#chosen) return
+
+    window.Turbo.renderStreamMessage(html)
   }
 
   #fill (input, value) {

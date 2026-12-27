@@ -23,6 +23,17 @@ class Expense::TotalsTest < ActiveSupport::TestCase
     assert_equal [[activities(:running), 1_000], [activities(:adult_classes), 5]], sums.by_activity.map { [it.name, it.total] }
   end
 
+  test "a receipt split over two activities is counted once" do
+    path = draw(60, 40)
+    {"running" => 600, "adult_classes" => 500}.each do |activity_choice, charged_to_activity|
+      approved upload(path), activity_choice:, charged_to_activity:, total: 1_100, issued_on: Date.new(2026, 10, 5)
+    end
+    sums = totals(grant_years(:year_2026))
+
+    assert_equal [2_100, 2_100], [sums.whole.total, sums.whole.to_grant]
+    assert_equal [["L1", 1_600], ["L3", 500]], sums.by_line.select { it.total.positive? }.map { [it.name, it.total] }
+  end
+
   test "one that nobody has approved is told apart" do
     sent total: 7, issued_on: Date.new(2026, 10, 5)
     sums = totals(grant_years(:year_2026))

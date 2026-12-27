@@ -28,9 +28,8 @@ class Gestio::ExpensesController < Gestio::BaseController
   end
 
   def destroy
-    return redirect_to(edit_gestio_expense_path(@expense), status: :see_other, alert: t(".sent")) unless @expense.can_be_deleted?
+    return redirect_to(edit_gestio_expense_path(@expense), status: :see_other, alert: t(".sent")) unless @expense.delete_unsent(seen:)
 
-    @expense.destroy!
     redirect_to gestio_expenses_path, status: :see_other, notice: t(".deleted")
   end
 

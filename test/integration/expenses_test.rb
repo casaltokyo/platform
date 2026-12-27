@@ -108,7 +108,6 @@ class ExpensesTest < ActionDispatch::IntegrationTest
   test "the treasurer sees the warnings, completes the rest and approves in one step" do
     get edit_gestio_expense_path(expenses(:cups))
     assert_select "#warnings [data-warning=no_receipt]"
-    assert_select "label", "Anna Prova, de la seva butxaca"
     assert_select "button[formaction='#{gestio_expense_approval_path(expenses(:cups))}']", "Desa i aprova"
 
     patch gestio_expense_approval_path(expenses(:cups)), params: {seen: 0, expense: typed(category: "material", number: "R-1", tax: 100, issued_on: "2026-11-03")}
@@ -140,6 +139,91 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_equal ["sent", "Forn de prova"], expenses(:cups).reload.values_at(:state, :supplier)
   end
 
+  test "whoever finishes the draft of another reads who began it, not me" do
+    draft by: members(:bernat)
+    get edit_gestio_expense_path(Expense.last)
+    assert_select "label", "#{members(:bernat).name}, de la seva butxaca"
+    assert_select "label", text: "Jo, de la meva butxaca", count: 0
+
+    get edit_gestio_expense_path(expenses(:rent))
+    assert_select "label", "#{members(:bernat).name}, de la seva butxaca"
+    get edit_gestio_expense_path(expenses(:cups))
+    assert_select "label", "Jo, de la meva butxaca"
+  end
+
+  test "the way of paying is the last one of whoever began it" do
+    sent payment_method: "casal"
+    get edit_gestio_expense_path(draft)
+    assert_select "[name='expense[payment_method]'][value=casal][checked]"
+    get edit_gestio_expense_path(draft(by: members(:bernat)).tap { expenses(:rent).update_columns(payment_method: "own_pocket") })
+    assert_select "[name='expense[payment_method]'][value=own_pocket][checked]"
+  end
+
+  test "a page that comes back with an error has what was read meanwhile, and not what somebody emptied" do
+    expense = read_by_assistant { draft(receipt(60, 40)) }
+    empty = typed(supplier: "", total: "")
+    patch gestio_expense_submission_path(expense), params: {seen: 0, expense: empty}
+    assert_select "input[name='expense[supplier]'][value='Botiga de prova'][data-read]"
+    assert_select "input[name='expense[issued_on]'][value='2026-11-20']:not([data-read])"
+
+    patch gestio_expense_submission_path(expense), params: {seen: 0, reading: expense.reading_asked.id, expense: empty}
+    assert_response :unprocessable_content
+    assert_select "input[name='expense[supplier]']:not([data-read])"
+  end
+
+  test "after a conflict, what was read is not taken for what the other person saved" do
+    expense = read_by_assistant { draft(receipt(60, 40)) }
+    expense.submit seen: expense.version, **filled
+    patch gestio_expense_path(expense), params: {seen: 0, expense: typed(supplier: "Una altra")}
+
+    assert_response :conflict
+    assert_equal ["Botiga o proveïdor: Botiga de prova"], css_select("[role=alert] li").map { it.text.squish }
+    assert_select "input[name='expense[tax_id]'][value='T1234567890123'][data-read]"
+  end
+
+  test "a receipt in another currency leaves the yen to the treasurer" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "EUR", total: 12.5)
+    expense = read_by_assistant { draft(receipt(60, 40)) }
+    expense.submit seen: expense.version, **filled(total: 2_100)
+    get edit_gestio_expense_path(expense)
+
+    assert_select "#reading", /El rebut és de 12,50 EUR/
+    assert_select "input[name='expense[currency]'][value=EUR][data-read]"
+    assert_select "input[name='expense[foreign_total]'][value='12.5'][data-read]"
+    assert_select "input[name='expense[total]'][value='2100']"
+  end
+
+  test "a file or a reason that was not saved is asked for again or stays" do
+    patch gestio_expense_path(expenses(:cups)), params: {seen: 0, expense: typed(supplier: "", payment_proof: photo)}
+    assert_response :unprocessable_content
+    assert_select "#payment_proof-errors", /Torna a triar el fitxer/
+
+    post gestio_expense_refusal_path(expenses(:cups)), params: {seen: 7, reason: "Falta el rebut"}
+    assert_response :conflict
+    assert_select "textarea[name=reason]", /Falta el rebut/
+  end
+
+  test "each warning says what it has found" do
+    GrantYear.beginning_in 2025
+    path = draw(60, 40)
+    first = sent(upload(path), issued_on: Date.new(2026, 10, 2))
+    expense = sent(upload(path), issued_on: Date.new(2026, 10, 2))
+    expense.correct by: members(:anna), seen: expense.version, grant_year_id: GrantYear.beginning_in(2025).id
+    get edit_gestio_expense_path(expense)
+
+    assert_select "[data-warning=outside_period]", /2\/10\/2026 és fora de l'any 2025-26/
+    assert_select "[data-warning=overcharged]", /S'hi carreguen 2.200 ¥ i el rebut és de 1.100 ¥/
+    assert_select "[data-warning=duplicate] a[href='#{edit_gestio_expense_path(first)}']", "Botiga de prova (per aprovar)"
+  end
+
+  test "an activity from long before the receipt is still the one chosen" do
+    activity = activity_on(Date.new(2025, 9, 1), "Berenar")
+    get edit_gestio_expense_path(sent(activity_choice: activity.id))
+
+    assert_select "[name='expense[activity_choice]'][value=other][checked]"
+    assert_select "option[value='#{activity.id}'][selected]"
+  end
+
   test "the proof of a payment is a private file of the expense" do
     patch gestio_expense_path(expenses(:rent)), params: {seen: 0, expense: {payment_proof: photo}}
     assert_predicate expenses(:rent).reload, :approved?
@@ -168,10 +252,12 @@ class ExpensesTest < ActionDispatch::IntegrationTest
 
   test "a draft is deleted with its receipt, and one that was sent is not" do
     expense = draft(receipt(60, 40))
+    get edit_gestio_expense_path(expense)
+    assert_select "form:has([name=_method][value=delete]) [name=seen][value='0']"
     assert_difference -> { ActiveStorage::Attachment.count }, -2 do
-      delete gestio_expense_path(expense)
+      delete gestio_expense_path(expense), params: {seen: 0}
     end
-    delete gestio_expense_path(expenses(:cups))
+    delete gestio_expense_path(expenses(:cups)), params: {seen: 0}
     assert Expense.exists?(expenses(:cups).id)
     assert_not Expense.exists?(expense.id)
   end
@@ -188,6 +274,12 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Despeses de l'any 2026-27 del Casal"
     assert_select "#by-activity"
     assert_select "#by-line", 0
+    approved total: 300, issued_on: Date.new(2026, 9, 30)
+    get gestio_expense_totals_path(subvencio: 2025)
+    assert_select "h1", "Despeses de l'any 2025-26 de la subvenció"
+    assert_select "#whole", "300 ¥"
+    get gestio_expense_totals_path(subvencio: 1999)
+    assert_response :not_found
     get gestio_expense_totals_path(casal: 1999)
     assert_response :not_found
   end

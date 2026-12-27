@@ -71,6 +71,18 @@ class ExpenseTest < ActiveSupport::TestCase
     assert_equal ["sent", nil, nil], expense.reload.values_at(:state, :refusal_reason, :decided_by_id)
   end
 
+  test "with another total, what the treasurer worked out for the first is gone" do
+    expense = sent(total: 1_100)
+    assert expense.correct(by: members(:anna), seen: expense.version, charged_to_activity: 1_000, charged_to_grant: 900, tax: 100)
+    expense.refuse by: members(:anna), seen: expense.version, reason: "El total no és aquest"
+    assert expense.submit(seen: expense.version, supplier: "Una altra")
+    assert_equal 1_000, expense.reload.charged_to_activity
+
+    expense.refuse by: members(:anna), seen: expense.version, reason: "El total no és aquest"
+    assert expense.submit(seen: expense.version, total: 800), expense.errors.full_messages.to_sentence
+    assert_equal [nil, nil, nil, 800], expense.reload.values_at(:charged_to_activity, :charged_to_grant, :tax, :total)
+  end
+
   test "a change in what was approved asks for the approval again, and one for the books does not" do
     expense = approved
     assert expense.correct(by: members(:bernat), seen: expense.version, number: "R-1", activity_choice: "running", issued_on: "2026-11-20")
@@ -91,10 +103,34 @@ class ExpenseTest < ActiveSupport::TestCase
     assert_equal [50, 40], Vips::Image.new_from_buffer(expense.picture.download, "").size
   end
 
+  test "a photo that is cut short takes the place of none" do
+    expense = approved(receipt(60, 40))
+    whole = File.binread(draw(600, 400, ending: ".png"))
+    cut = upload(in_file("tallada.png") { File.binwrite it, whole.byteslice(0, whole.size / 2) })
+
+    assert_not expense.replace_receipt(Expense::Arrival.new(cut), by: members(:anna), seen: expense.version)
+    assert_equal "approved", expense.state
+    assert_match(/malmesa/, expense.errors[:receipt].sole)
+    assert_equal [60, 40], Vips::Image.new_from_buffer(Expense.find(expense.id).receipt.download, "").size
+  end
+
   test "only what nobody counts on can be deleted" do
     assert_predicate draft, :can_be_deleted?
     assert_not sent.can_be_deleted?
     assert_not approved.can_be_deleted?
+    expense = sent
+    assert_not expense.delete_unsent(seen: expense.version)
+    assert Expense.exists?(expense.id)
+  end
+
+  test "a page from before somebody added the receipt cannot delete it" do
+    expense = draft
+    expense.replace_receipt Expense::Arrival.new(receipt(60, 40)), by: members(:bernat), seen: expense.version
+
+    assert_raises(Expense::Conflict) { expense.delete_unsent(seen: expense.version - 1) }
+    assert Expense.exists?(expense.id)
+    assert expense.delete_unsent(seen: expense.version)
+    assert_not Expense.exists?(expense.id)
   end
 
   test "an activity with expenses stays" do
@@ -135,6 +171,18 @@ class ExpenseTest < ActiveSupport::TestCase
     assert expense.correct(by: members(:anna), seen: expense.version, activity_choice: "running")
 
     assert_equal ["2026-27", "L1"], [expense.grant_year.name, expense.grant_line]
+  end
+
+  test "the grant year that the treasurer chose stays when something else changes" do
+    before = GrantYear.beginning_in(2025)
+    activity = activity_on(Date.new(2026, 11, 20), "Passejada")
+    [sent(issued_on: Date.new(2026, 10, 2)), sent(issued_on: Date.new(2026, 10, 2), activity_choice: activity.id)].each do |expense|
+      assert expense.correct(by: members(:anna), seen: expense.version, grant_year_id: before.id)
+      assert expense.correct(by: members(:anna), seen: expense.version, activity_choice: expense.activity_choice, issued_on: Date.new(2026, 10, 3))
+      assert_equal before, expense.reload.grant_year
+      assert expense.correct(by: members(:anna), seen: expense.version, activity_choice: "adult_classes")
+      assert_equal [before, before], [expense.reload.grant_year, expense.activity.grant_year]
+    end
   end
 
   test "the line that the treasurer chose stays when something else changes" do

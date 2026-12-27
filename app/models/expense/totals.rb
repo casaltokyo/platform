@@ -1,4 +1,5 @@
-# The sums of the approved expenses among those of a year. The others wait, and are told apart.
+# The sums of the approved expenses among those of a year. The others wait, and are told apart. A receipt that
+# is split over two activities is two expenses, each with its share.
 class Expense::Totals
   Sum = Data.define(:name, :count, :total, :to_grant)
 
@@ -15,5 +16,5 @@ class Expense::Totals
 
   private
 
-  def sum_of(name, expenses) = Sum.new(name:, count: expenses.size, total: expenses.sum(&:total), to_grant: expenses.sum(&:cost_to_grant))
+  def sum_of(name, expenses) = Sum.new(name:, count: expenses.size, total: expenses.sum(&:cost_to_activity), to_grant: expenses.sum(&:cost_to_grant))
 end

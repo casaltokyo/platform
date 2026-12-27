@@ -3,14 +3,6 @@ module ExpensesHelper
 
   def expense_name(expense) = expense.supplier || t("gestio.expenses.unnamed")
 
-  def reading_stage(expense)
-    asked = expense.reading_asked
-    return if asked.nil? || asked.accepted? || asked.discarded?
-    return "failed" if asked.failed?
-
-    asked.done? ? "read" : "working"
-  end
-
   def warning_text(warning)
     details = warning.details
     case warning.kind
@@ -35,11 +27,11 @@ module ExpensesHelper
   def activity_with_day(activity) = "#{record_name(activity)} (#{l activity.starts_at.to_date})"
 
   # The last way in which this person paid is most often the next one too.
-  def usual_payment_method = Expense.where(submitted_by: Current.member).where.not(payment_method: nil).order(:id).last&.payment_method
+  def usual_payment_method(member) = Expense.where(submitted_by: member).where.not(payment_method: nil).order(:id).last&.payment_method
 
-  # Whoever sends it reads "me", and the treasurer a name.
-  def payment_method_name(method, expense, quick:)
-    return t("gestio.expenses.payment_methods.own_pocket_of", name: expense.submitted_by.name) if method == "own_pocket" && !quick
+  # Whoever began it reads "me", and anybody else a name.
+  def payment_method_name(method, expense)
+    return t("gestio.expenses.payment_methods.own_pocket_of", name: expense.submitted_by.name) if method == "own_pocket" && expense.submitted_by != Current.member
 
     t method, scope: "gestio.expenses.payment_methods"
   end

@@ -30,8 +30,12 @@ class Expense < ApplicationRecord
   # A typing mistake in the year would otherwise begin a grant year.
   OLDEST = 3.years
 
-  # What a member approves. A change in one of them asks for the approval again.
+  # What a member approves. A change in one of them asks for the approval again. The amounts charged to a grant
+  # are not here: the treasurer moves them between many expenses when the grant is justified.
   APPROVED_FIELDS = %w[activity_id issued_on payment_method supplier total]
+
+  # What the treasurer worked out for one total.
+  AMOUNTS = %w[charged_to_activity charged_to_grant charged_to_other_grant tax]
 
   # What a refused change must not leave in memory.
   STATE_FIELDS = %w[decided_at decided_by_id refusal_reason state submitted_at]
@@ -122,6 +126,7 @@ class Expense < ApplicationRecord
   def submit(seen:, **fields)
     change(seen:, from: %w[draft refused]) do
       assign_attributes(**fields, state: "sent", submitted_at: Time.current, refusal_reason: nil, decided_by: nil, decided_at: nil)
+      assign_attributes AMOUNTS.excluding(changed).index_with(nil) if total_changed?
       next false unless save
 
       board_notices.create!(kind: "expense_sent")
@@ -161,6 +166,10 @@ class Expense < ApplicationRecord
     replaced
   end
 
+  def delete_unsent(seen:)
+    change(seen:, from: %w[draft refused]) { destroy! }
+  end
+
   # Outside the change that brings the file, which is written to the disk only when that is committed.
   def read_receipt
     propose :receipt_reading if receipt.attached? && OpenRouterGateway.ready?(part: :expenses)
@@ -168,10 +177,19 @@ class Expense < ApplicationRecord
 
   def reading_asked = proposals.max_by(&:id)
 
+  # How far the assistant is, as long as nobody has decided about its answer.
+  def reading_stage
+    asked = reading_asked
+    return if asked.nil? || asked.accepted? || asked.discarded?
+    return "failed" if asked.failed?
+
+    asked.done? ? "read" : "working"
+  end
+
   # What the assistant read in the file that is here now, also when nobody has confirmed it.
   def reading
     asked = reading_asked
-    Reading.new(asked.answer) if asked&.done? && !asked.discarded? && asked.sent.dig("files", "receipt") == receipt.blob&.checksum
+    Reading.new(asked.answer) if asked&.done? && !asked.discarded? && asked.about_file?(:receipt, receipt.blob)
   end
 
   def reading_to_confirm = (reading if reading_asked&.decision.nil?)
@@ -233,12 +251,21 @@ class Expense < ApplicationRecord
   end
 
   def settle_grant_year
-    if (purpose = @purpose || activity&.purpose)
-      self.grant_year = GrantYear.covering(issued_on) if !grant_year_id_changed? && (issued_on_changed? || purpose != activity&.purpose)
-      self.activity = grant_year.standing_activities.find_by!(purpose:)
-    elsif activity && activity_id_changed? && !grant_year_id_changed?
-      self.grant_year = GrantYear.covering(activity.starts_at.to_date)
-    end
+    purpose = @purpose || activity&.purpose
+    return unless purpose || activity
+
+    self.grant_year = GrantYear.covering(purpose ? issued_on : activity.starts_at.to_date) if grant_year_to_follow?(purpose)
+    self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose
+  end
+
+  def grant_year_to_follow?(purpose)
+    return false if grant_year_id_changed?
+
+    before = Activity.find_by(id: activity_id_was)
+    return true if grant_year_id.nil? || before.nil?
+    return false unless issued_on_changed? || activity_id_changed? || purpose != before.purpose
+
+    GrantYear.of(before.purpose ? issued_on_was : before.starts_at.to_date)&.id == grant_year_id
   end
 
   # Others, such as those of companies abroad, have another shape.

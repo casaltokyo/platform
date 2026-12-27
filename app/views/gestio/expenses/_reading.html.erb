@@ -1,6 +1,6 @@
 <%# locals: (fields:) -%>
 <%# How far the assistant is with the receipt. fields are for a page that was open before it had read it. %>
-<% stage = reading_stage(@expense) %>
+<% stage = @expense.reading_stage %>
 <% case stage %>
 <% when "working" %>
   <p class="border-l-4 border-yellow bg-line px-4 py-3" data-controller="wait" data-wait-url-value="<%= gestio_expense_reading_path(@expense) %>"><%= t ".working" %></p>
