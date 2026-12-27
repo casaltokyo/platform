@@ -52,6 +52,35 @@ The private list of names is a file outside the repository, one name per line. I
 - **The server refuses to start without a database.** An empty one would replace the good copies. Only the workflow `first_boot.yml` creates it.
 - **`config/deploy.yml` names no host, port or path of the server.** They come from the environment of the deploy.
 
+## What the parts share
+
+**Switching a part on and off.** `Part::KEYS` is the whole list of parts, each with the keys it needs. `Part.on?(:newsletter)` asks, and the board switches them in the workspace.
+- In a routes file, `part(:newsletter) { ... }` holds the public addresses of the part. While it is off they answer "not found". Workspace routes and hooks stay outside the block: the board prepares a part before it is on, and a payment can still arrive after it is off.
+- A link to a part sits behind `part_on?(:newsletter)`.
+- A part stays off while a key is missing, and the workspace names the key. The server refuses to start when a part is on and its key is gone. The console, `db:prepare` and `assets:precompile` work without keys.
+- In tests every part is on, from `test/fixtures/parts.yml`. In development `bin/rails db:seed` switches them all on.
+
+**Outside services.** `class StripeGateway < ApplicationGateway` lists its `keys`, which are names in the encrypted credentials. `StripeGateway.current(part: :card_payments)` gives the object to call. `part: nil` is for what belongs to no part, such as the mail for signing in.
+- A call for a part that is off is refused. On the server, so is one whose key is missing: a stand-in there would say that something was sent when it was not.
+- Everywhere else `Fake::StripeGateway` answers, in `app/gateways/fake/`. It inherits from the real class, so its rules hold, and replaces only what talks to the service. With `Fake::Recorder` it lists its calls in `sent` and fails after `fail_with(error)`. Every test starts with empty fakes.
+- `exchange(request)` sends the request and raises `Unavailable` when another try can help and `Refused` when it cannot. Call a gateway only from a job or a `Claimable` row, which handle both.
+- `on_the_server(stripe_secret_key: "x") { ... }` tests the real class. WebMock stops every call without a prepared answer.
+
+**Mail.** A mailer inherits from `ApplicationMailer` and names its part with `self.part = :newsletter`. Until the public site is on, and always outside the server, mail leaves only to `MAIL_ALLOW_LIST`: addresses, or `@example.com` for a whole domain, with commas between them.
+
+**Work that must happen.** A model that includes `Claimable` has `state`, `attempts`, `due_at` and `claimed_at` (copy the columns of `webhook_events`) and defines `work`, which can run twice without a second effect.
+- Saving the row starts the work. `UnfinishedWorkJob` looks every minute for rows that are due, and for rows claimed more than 10 minutes ago by a worker that died.
+- An error means another try after 1, 4, 9 and 16 minutes. The fifth, or a `Refused` at once, makes the row `failed` and leaves an incident.
+- `due_at` in the future makes a row wait.
+- To send many rows in one request, override `carry_out_unfinished` and use `claim(limit:)`, then `finish` or `give_back(error)` on each row.
+- If work must not be repeated after a crash, override the scope `unfinished` with `due` alone, and handle the `abandoned` rows.
+
+**Incidents.** A job that fails five times, or once with `Refused`, leaves an incident. So does a failed row. The same failure again adds to the open one, and the incident closes when a new try works. Give every job and every `Claimable` model a name for the board in your part's own file, under `gestio.incidents.what`. Pass records to jobs, not texts: an open incident keeps the arguments. `BoardNotice` records what is worth telling the board.
+
+**Webhooks.** A controller in `app/controllers/hooks/` inherits from `Hooks::BaseController`, is named after the service and defines `authentic?`, with `password?`, `stripe_signature?` or `discord_signature?`, and `outside_id`. A failed check answers 401 and stores nothing. `WebhookEvent` is `Claimable`, and `StripeWebhook.process(event)` works on the source `stripe`. It only writes rows, in one transaction with the end of the event. The content goes when the work is done, or 30 days after it failed.
+
+**Invented data.** A table that can hold invented people, or bookings and payments made with test keys, has `t.boolean :test_data, null: false, default: false`. Everything with that mark is deleted before the platform opens.
+
 ## How a part is laid out
 
 Several people build parts at the same time, so a part has files of its own instead of lines in shared ones:
@@ -60,6 +89,7 @@ Several people build parts at the same time, so a part has files of its own inst
 |---|---|
 | Routes | `config/routes/<part>.rb`, loaded by itself |
 | Translations | `config/locales/<part>.ca.yml` and `<part>.ja.yml` |
+| Texts of the workspace | The same files, under `gestio.`, in Catalan only |
 | Entry in the workspace's menu | `app/views/gestio/menu/_<part>.html.erb` |
 | Fixtures | `test/fixtures/<table>.yml`, or `test/fixtures/<table>/<part>.yml` when several parts add rows to one table |
 
