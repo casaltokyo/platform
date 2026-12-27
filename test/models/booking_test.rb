@@ -317,6 +317,19 @@ class BookingTest < ActiveSupport::TestCase
     assert_equal ["Nil"], booking.contact.photo_refusals.map(&:name)
   end
 
+  test "what people are allergic to is deleted 30 days after the activity, and the rest stays" do
+    bookings = [held, confirmed, waiting(adults: 25)].each { |booking| booking.attendees.first.update! name: "Quim Prova", allergies: "Cacauets" }
+    allergies = -> { bookings.map { |booking| booking.attendees.reload.sort_by(&:id).filter_map(&:allergies) } }
+    travel_to activities(:chestnuts).ends_at + 29.days
+    RetentionJob.perform_now
+    assert_equal [["Cacauets"]] * 3, allergies.call
+
+    travel 2.days
+    RetentionJob.perform_now
+    assert_equal [[]] * 3, allergies.call
+    assert(bookings.all? { |booking| booking.attendees.any? { it.name == "Quim Prova" } })
+  end
+
   test "names, phones and allergies cannot be read in the database" do
     booking = held(name: "Dolors Prova", phone: "090-0000-0000", people: [{category: "adult", name: "Quim Prova", allergies: "Cacauets"}])
     connection = Booking.connection

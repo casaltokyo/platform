@@ -135,6 +135,7 @@ ca:
         change_numbers: Canvia
         email_help: Hi enviarem la confirmació.
         next: Continua
+        not_enough: 'No queden prou places per a tothom. Et pots apuntar a la llista d''espera: si se n''alliberen prou, t''escriurem i te les guardarem 24 hores com a màxim.'
         photos: Fotos
         photos_accepted: Accepto que es publiquin fotos
         photos_intro_html: A les activitats del Casal fem fotos i les podem publicar. Si no hi ha resposta per a un menor, no fem servir fotos seves. %{link}
@@ -160,6 +161,7 @@ ca:
           lapsed: Les places ja no estan guardades.
           offered: Te les guardem fins al %{time}. Si les vols, prem el botó de sota.
           waiting: Si s'allibera lloc, t'escriurem a %{email} i te'l guardarem 24 hores com a màxim.
+        list_closed: La inscripció s'ha tancat i ja no oferirem més places.
         leave_list: Surt de la llista d'espera
         titles:
           cancelled: Inscripció cancel·lada
@@ -176,6 +178,7 @@ ca:
         left:
           one: Queda 1 plaça.
           other: Queden %{count} places.
+        more_can_wait: Si sou més, us podeu apuntar a la llista d'espera.
         next: Continua
         next_to_wait: Apunta'm a la llista d'espera
         sold_out: Esgotat

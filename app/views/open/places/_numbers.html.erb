@@ -1,4 +1,7 @@
-<%# locals: (activity:, capacity:, numbers:) -%>
+<%# locals: (activity:, numbers:, stock: nil) -%>
+<%# More people than there are places left can ask for the list. %>
+<% whole = Activity::Capacity.whole(activity) %>
+<% stock ||= whole %>
 <%# The first age begins with one person, so whoever comes alone only has to go on. %>
 <% first = activity.bands_on_offer.first if numbers.values.all?(&:empty?) %>
 <fieldset>
@@ -10,7 +13,7 @@
           <%= t band, scope: "public.activities.rates" %>
           <% if activity.rates.any? %><span class="block text-sm text-quiet"><%= yen activity.price_of(band) %></span><% end %>
         <% end %>
-        <%= select_tag "places[#{band}]", options_for_select(places_to_choose([capacity.left_of(band), (capacity.places_left unless band.in?(activity.bands_without_place))].compact.min), numbers[:places][band]&.to_i || (1 if band == first)), id: "places-#{band}", class: "field w-20" %>
+        <%= select_tag "places[#{band}]", options_for_select(places_to_choose([whole.left_of(band), (whole.places_left unless band.in?(activity.bands_without_place))].compact.min), numbers[:places][band]&.to_i || (1 if band == first)), id: "places-#{band}", class: "field w-20" %>
       </div>
     <% end %>
     <% activity.rates.select(&:product?).each do |rate| %>
@@ -19,10 +22,10 @@
           <%= rate.name %>
           <span class="block text-sm text-quiet"><%= yen rate.price %></span>
         <% end %>
-        <% if capacity.stock_left(rate.id) == 0 %>
+        <% if stock.stock_left(rate.id) == 0 %>
           <span class="text-sm"><%= t "open.places.form.sold_out" %></span>
         <% else %>
-          <%= select_tag "products[#{rate.id}]", options_for_select(places_to_choose(capacity.stock_left(rate.id)), numbers[:products][rate.id].to_i), id: "products-#{rate.id}", class: "field w-20" %>
+          <%= select_tag "products[#{rate.id}]", options_for_select(places_to_choose(stock.stock_left(rate.id)), numbers[:products][rate.id].to_i), id: "products-#{rate.id}", class: "field w-20" %>
         <% end %>
       </div>
     <% end %>

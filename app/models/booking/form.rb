@@ -39,8 +39,14 @@ module Booking::Form
   # For whoever began when it cost nothing, and pays now.
   def mail_question = (Consent.question(:confirmation_by_email) if !agreed_to_mail && price_now&.positive?)
 
-  # The board can take away the ways to pay, or put a price before it publishes the sentence that goes with it.
-  def can_be_finished? = !price_now&.positive? || (activity.pay_later.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email)))
+  # Why what was offered or held cannot be confirmed now, or nil. The board can take away an age or the ways to pay,
+  # or put a price before it publishes the sentence that goes with it.
+  def obstacle
+    return :not_on_offer unless price_now
+
+    can_pay = activity.pay_later.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email))
+    :closed if price_now.positive? && !can_pay
+  end
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
