@@ -24,9 +24,9 @@ class PrivateFilesController < ApplicationController
   # a Photo. A part whose files somebody else may open too adds its rule here.
   def may_open?(attachment) = Current.member.present? || sent_with_this_link?(attachment)
 
-  # Whoever sent a receipt with a personal link sees it again with the same one.
+  # Whoever sent a receipt with a personal link sees it again with the same one, while the page of the link is there.
   def sent_with_this_link?(attachment)
-    return false unless attachment.record.is_a?(Expense) && attachment.name.in?(%w[receipt picture])
+    return false unless Part.on?(:expenses) && attachment.record.is_a?(Expense) && attachment.name.in?(%w[receipt picture])
 
     link = PersonalLink.open(params[:secret], task: OutsideEntity::LINK_TASK)
     link.present? && attachment.record.personal_link == link

@@ -256,10 +256,16 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     [@link.secret, "Botiga de prova"].each { assert_not_includes log.string.lines.grep(/Parameters|Started|Redirected/).join, it }
   end
 
-  test "it is not there while the part is off" do
+  test "neither the page nor its receipts are there while the part is off, and the board still opens them" do
+    receipt = sent_from_outside(personal_link: @link).receipt.attachment
     Part[:expenses].switch_off
-    get outside_expenses_path(secret: @link.secret)
-    assert_response :not_found
+    [outside_expenses_path(secret: @link.secret), private_file_path(id: receipt, secret: @link.secret)].each do |address|
+      get address
+      assert_response :not_found, address
+    end
+    sign_in members(:anna)
+    get private_file_path(id: receipt)
+    assert_response :success
   end
 
   test "whoever sends too many has to wait" do
