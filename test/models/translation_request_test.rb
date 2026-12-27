@@ -177,6 +177,14 @@ class TranslationRequestTest < ActiveSupport::TestCase
     assert_nil fresh.draft_edition("ja")
   end
 
+  test "a title is plain text, and an address that it shows inside a tag is seen" do
+    ["<script>https://example.org</script>訳", "訳 <https://example.org>"].each do |title|
+      answers { |text| (text["name"] == "title") ? title : "<p>訳</p>" }
+      assert_equal "failed", answered(ask).state, title
+      assert_match(/algun enllaç/, request.incident.reason)
+    end
+  end
+
   test "an address beside another paragraph, a bracket or a second mention is still the same one" do
     write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com (Tòquio) i www.example.com</p><p>Escriu a hola@example.com</p><p>Vine. O escriu a hola@example.com</p>"}]
     good = "<p>https://example.com(東京)とwww.example.com</p><p>hola@example.com</p><p>Kite</p>"
@@ -215,7 +223,7 @@ class TranslationRequestTest < ActiveSupport::TestCase
   test "a text without words is not asked about, and one that is gone when its turn comes is refused" do
     write_catalan nil, [{kind: "gallery", photo_ids: [photos(:hill).id]}]
     assert_not ask
-    assert_empty Proposal.all
+    assert_empty TranslationRequest.all
 
     @post = posts(:only_catalan)
     proposal = ask

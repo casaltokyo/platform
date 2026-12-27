@@ -18,11 +18,9 @@ class TranslationRequest < ApplicationRecord
   # Without a source it asks for nothing, which is refused.
   def given_for(_purpose) = {into: language, texts: source&.texts || {}}
 
-  # seen is the mark of the text that the answer may take the place of. False when there is nothing to translate.
+  # seen is the mark of the text that the answer may take the place of.
   def ask(seen:, by:)
     with_lock do
-      next false if given_for(:translation)[:texts].empty?
-
       update! seen:, asked_by: by
       give_up_earlier by
       propose :translation

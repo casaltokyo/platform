@@ -68,6 +68,8 @@ module Editioned
   def ask_for_translation(language, seen:, by:)
     transaction do
       newest = newest_as_seen(language, seen:)
+      next false if source_in_other_language(language)&.texts.blank?
+
       translation_requests.create_with(asked_by: by).find_or_create_by!(language:).ask(seen: newest&.mark, by:)
     end
   end

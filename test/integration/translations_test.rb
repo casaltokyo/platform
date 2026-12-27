@@ -22,6 +22,10 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=translation-ja] a[href='#{gestio_post_text_path(@post, "ja")}']", "Obre-la"
     assert_select "turbo-stream[target=translate-ja]", 0
 
+    patch gestio_post_text_path(@post, "ca"), params: {seen: editions(:calcotada_ca).mark, title: "Calçotada nova"}
+    assert_select "turbo-stream[target=states-ja]"
+    assert_select "turbo-stream[target=translate-ja]", 0
+
     get gestio_post_text_path(@post, "ja")
     assert_select "#translation-ja", /ja és a l'esborrany/
     assert_select "#translation-ja a", 0

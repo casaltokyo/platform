@@ -18,6 +18,8 @@ class Assistant::Translation < Assistant::Task
 
   ADDRESS = %r{(?:https?://|www\.)[\w\-.~:/?#@!$&'()*+,;=%]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+}
 
+  Reading = Data.define(:words, :links)
+
   # The texts of a proposal's answer, by name.
   def self.texts_in(answer) = answer.fetch("texts").to_h { it.values_at("name", "text") }
 
@@ -44,20 +46,23 @@ class Assistant::Translation < Assistant::Task
     given = @fields[:texts].stringify_keys
     return :ai_wrong_structure unless answer[:texts].pluck(:name).sort == given.keys.sort
 
-    pairs = answer[:texts].map { [read(given[it[:name]]), read(it[:text])] }
-    return :ai_wrong_structure unless pairs.all? { |source, translation| source.text.blank? == translation.text.blank? }
+    pairs = answer[:texts].map { [read(it[:name], given[it[:name]]), read(it[:name], it[:text])] }
+    return :ai_wrong_structure unless pairs.all? { |source, translation| source.words.blank? == translation.words.blank? }
     return :ai_wrong_structure if answer[:texts].any? { it[:name] == "title" && it[:text].length > Edition::LONGEST_TITLE }
 
-    :ai_other_links unless pairs.all? { |source, translation| links(source) == links(translation) && addresses(source) == addresses(translation) }
+    :ai_other_links unless pairs.all? { |source, translation| source.links == translation.links && addresses(source) == addresses(translation) }
   end
 
-  # What is left once it is cleaned, as in the draft. An address at the end of a paragraph does not run
-  # into the next one.
-  def read(html) = Nokogiri::HTML5.fragment(Block::Text.as_written(html).gsub(Block::Text::BLOCK_TAGS) { " #{it}" })
+  # As it will be kept: a body is cleaned HTML, and all the others are plain text, where a tag is shown as
+  # it was written. An address at the end of a paragraph does not run into the next one.
+  def read(name, text)
+    return Reading.new(words: text.to_s, links: []) unless name.end_with?("body")
 
-  # In any order, because the order of the words changes with the language.
-  def links(text) = text.css("[href]").map { it["href"].strip }.sort
+    html = Nokogiri::HTML5.fragment(Block::Text.as_written(text).gsub(Block::Text::BLOCK_TAGS) { " #{it}" })
+    # In any order, because the order of the words changes with the language.
+    Reading.new(words: html.text, links: html.css("[href]").map { it["href"].strip }.sort)
+  end
 
   # Those that a visitor reads. One can be said once where it was said twice.
-  def addresses(text) = text.text.scan(ADDRESS).map { it.sub(/[.,:;!?()]+\z/, "") }.uniq.sort
+  def addresses(reading) = reading.words.scan(ADDRESS).map { it.sub(/[.,:;!?()]+\z/, "") }.uniq.sort
 end
