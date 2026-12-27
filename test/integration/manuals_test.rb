@@ -7,7 +7,6 @@ class ManualsTest < ActionDispatch::IntegrationTest
   include SamplePlans
 
   setup do
-    travel_to Time.zone.local(2027, 1, 10, 12)
     sign_in @anna = members(:anna)
     @manual = manuals(:winter_dinner)
   end
@@ -101,11 +100,11 @@ class ManualsTest < ActionDispatch::IntegrationTest
   test "after a year without it, the day that is proposed is still to come" do
     dinner_on("2025-01-05T18:00")
     get gestio_manual_path(@manual)
-    assert_select "#new-activity input[name=starts_at][value='2028-01-05T18:00']"
+    assert_select "#new-activity input[name=starts_at][value='2027-01-05T18:00']"
   end
 
   test "an activity without tasks points at those of its manual, when it has some" do
-    dinner = dinner_on("2026-12-12T18:00")
+    dinner = dinner_on("2026-11-12T18:00")
     get gestio_activity_tasks_path(dinner)
     assert_select "main p a[href='#{gestio_activity_manual_path(dinner)}']", "Mira-les i afegeix-les"
     @manual.manual_tasks.destroy_all

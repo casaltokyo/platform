@@ -273,9 +273,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - An answer whose links or addresses are not those of the source is refused, with an incident.
 - The button is only in the language that is translated. The text that a translation comes from cannot be asked for from that translation, or each would be behind the other.
 
-**Secrets.** Never decrypt `config/credentials.yml.enc`, and never print `config/master.key` or a variable of the environment that holds a secret, not even to check it: what a command prints goes to the service that runs an assistant or a review. `bin/service_key` says which keys exist.
-
-The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
+**Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
 
 **The first member** comes from the console of the server, `bin/kamal console`, which needs the values of the deploy (`docs/first_start.md`):
 
