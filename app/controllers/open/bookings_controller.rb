@@ -8,8 +8,8 @@ class Open::BookingsController < Open::BaseController
   # A form that stayed open is refused here, and the first step says how the sign-up is now.
   before_action(only: %i[new create]) { back_to_places(alert: (Booking.new.errors.generate_message(:base, :closed) if request.post?)) unless Booking.open_for?(@activity) }
   guarded_against_spam only: :create
-  # So that nobody fills somebody's mail.
-  rate_limit to: 10, within: 1.hour, only: :create, name: "signing up", by: -> { Digest::SHA256.hexdigest(asked.email_address.to_s) }, with: :too_many_tries
+  # So that nobody fills somebody's mail. Without an address everybody would share one count.
+  rate_limit to: 10, within: 1.hour, only: :create, if: -> { asked.email_address && !params[:update_numbers] }, name: "signing up", by: -> { Digest::SHA256.hexdigest(asked.email_address.to_s) }, with: :too_many_tries
 
   def show
     @booking = Booking.from_link(params[:secret])
@@ -28,6 +28,8 @@ class Open::BookingsController < Open::BaseController
 
   def create
     return try_again if params[:update_numbers]
+    # Other numbers than those that the form was drawn with: only the person knows who does not come after all.
+    return try_again(t("open.bookings.form.check_people")) unless @everybody_answered
 
     if params[:wait] ? asked.wait : asked.take_places
       redirect_to booking_path(secret: @booking.secret), status: :see_other
@@ -42,15 +44,12 @@ class Open::BookingsController < Open::BaseController
 
   def begin_booking
     @booking = Booking.asked_for(@activity, **numbers, language: I18n.locale, browser:, contact: Current.identity&.contact)
-    @booking.questions = Consent.missing(*Booking.sentences(priced: @booking.price_now.positive?), contact: Current.identity&.contact)
-    @booking
   end
 
-  # Each person is found by its place in the form, which begins with the oldest.
   def answers
-    sent = params.expect(booking: [:email_address, :language, :name, :phone, attendees_attributes: [%i[age allergies name photos_allowed]]])
+    sent = params.expect(booking: [:email_address, :language, :name, :phone, attendees_attributes: [%i[age allergies category name photos_allowed]]])
     people = sent.delete(:attendees_attributes)&.values || []
-    @booking.attendees.zip(people) { |attendee, answers| attendee.assign_attributes answers if answers }
+    @everybody_answered = @booking.fill_in_people(people)
     sent
   end
 

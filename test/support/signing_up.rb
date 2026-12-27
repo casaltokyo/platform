@@ -8,13 +8,20 @@ module SigningUp
 
   private
 
-  def send_answers(places: {adult: 1}, products: {}, people: [], consent: nil, language: nil, **others)
+  def send_answers(places: {adult: 1}, products: {}, people: [], consent: nil, language: nil, then_places: places, place: nil, **others)
     path = "#{"/ja" if language == "ja"}#{FORM}"
     get path, params: {places:, products:}
     consent ||= css_select("input[name=consent]").first&.[]("value")
     booking = {name: "Nora Prova", email_address: "nora@example.com", **others.except(:wait, :update_numbers)}
-    booking[:attendees_attributes] = people.each_with_index.to_h { |answers, index| [index.to_s, answers] } if people.any?
-    post_guarded path, {places:, products:, consent:, booking:, **others.slice(:wait, :update_numbers)}.compact
+    booking[:attendees_attributes] = answers_in_the_form(people)
+    post_guarded path, {places: then_places, products:, consent:, booking:, **others.slice(:wait, :update_numbers)}.compact, **{place:}.compact
+  end
+
+  # In the fields that the page shows, which begin with the oldest of those who are asked something.
+  def answers_in_the_form(people)
+    css_select("fieldset input[type=hidden][name$='[category]']").zip(people).to_h do |field, answers|
+      [field["name"][/attendees_attributes\]\[(\d+)/, 1], {category: field["value"], **answers.to_h}]
+    end
   end
 
   # The hidden fields that the page of the booking sends again.

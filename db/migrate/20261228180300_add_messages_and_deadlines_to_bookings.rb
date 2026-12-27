@@ -4,7 +4,10 @@ class AddMessagesAndDeadlinesToBookings < ActiveRecord::Migration[8.1]
       t.datetime :pay_until
       t.datetime :refund_until
     end
-    add_column :bookings, :browser, :string
+    change_table :bookings do |t|
+      t.string :browser
+      t.boolean :agreed_to_mail, null: false, default: false
+    end
     add_column :consents, :proven, :boolean, null: false, default: true
 
     create_table :booking_messages, id: :string do |t|

@@ -66,10 +66,9 @@ class Booking < ApplicationRecord
     answered_change do
       # Nothing runs when a sign-up opens, and those who wait already come first.
       activity.follow_bookings
-      begun = begun_before
-      next refuse(:full) unless Activity::Capacity.of(activity, without: begun).fits?(self)
+      next refuse(:full) unless fits?
 
-      begun&.destroy!
+      begun_before&.destroy!
       keep_contact
       charge
       update! state: "held"
@@ -79,12 +78,13 @@ class Booking < ApplicationRecord
 
   # way_to_pay is for what is paid later, and seen the total that the person read. The same click twice is not
   # refused.
-  def confirm(way_to_pay: nil, seen: total)
+  def confirm(way_to_pay: nil, seen: total, consent: nil)
     change do
       next true if confirmed?
       next refuse(:too_late) unless held? && !hold.over?
       next refuse(:other_total) unless seen.to_i == total
       next refuse(:way_to_pay) unless free? || activity.pay_later.include?(way_to_pay)
+      next refuse(:mail_not_accepted) unless agree_to_mail(consent)
 
       update! state: "confirmed", confirmed_at: Time.current, way_to_pay: (way_to_pay unless free?)
       hold.destroy!
@@ -135,13 +135,14 @@ class Booking < ApplicationRecord
 
   # Until the places are taken it costs what the activity asks today: nil when it no longer offers all of it.
   def price_now
-    return total if charged?
-
-    pieces.sum(&:price) if on_offer?
+    pieces.sum { cost_of it } if charged? || on_offer?
   end
 
-  # Whoever signs up when the date has passed has until the activity begins.
-  def pay_by = [activity.pay_ends_at, activity.starts_at].find { it.after?(confirmed_at || Time.current) }
+  def cost_of(piece) = charged? ? piece.amount : piece.price
+
+  # Whoever signs up when the date has passed has until the activity begins, and for one that has begun, until it
+  # ends.
+  def pay_by = [activity.pay_ends_at, activity.starts_at].find { it.after?(confirmed_at || Time.current) } || activity.ends_at
 
   # The person was deleted. How many came and what they paid stays, and nobody waits any more: the activity
   # can get another date.
@@ -185,9 +186,17 @@ class Booking < ApplicationRecord
 
   # The form sets the contact only of somebody who is signed in.
   def keep_contact
+    self.agreed_to_mail = price_now.positive?
     signed_in = contact.present?
     self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
     Consent.give contact, questions, answer: consent, form: "sign_up", proven: signed_in
+  end
+
+  # Whoever has the link can have typed the address of somebody else.
+  def agree_to_mail(answer)
+    return true unless (question = mail_question)
+
+    Consent.give(contact, [question], answer:, form: "sign_up", proven: false) && update!(agreed_to_mail: true)
   end
 
   def on_offer?

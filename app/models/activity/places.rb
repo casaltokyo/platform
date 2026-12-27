@@ -49,9 +49,10 @@ module Activity::Places
   def price_of(band) = rates.any? ? rates.find { it.category == band }.price : 0
 
   # After every change of a booking or of the activity, in the same transaction: the free places go to those who
-  # wait for them, and the page says whether there are any left. It is purged only when that changes.
+  # wait for them, as long as they can answer, and the page says whether there are any left. It is purged only when
+  # that changes.
   def follow_bookings
-    offer_free_places if sign_up_state == :open
+    offer_free_places if Booking.open_for?(self)
     note_availability if takes_sign_ups?
   end
 

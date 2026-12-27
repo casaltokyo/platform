@@ -91,6 +91,18 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal 5, Booking::Message.count
   end
 
+  test "nobody is offered a place that cannot be paid, until it can" do
+    @activity.update! places: 1
+    first = confirmed
+    in_line = waiting
+    @activity.reload.update! pay_later: []
+    first.cancel
+    assert_equal "waiting", in_line.reload.state
+
+    @activity.reload.update! pay_later: %w[cash]
+    assert_equal "offered", in_line.reload.state
+  end
+
   test "whoever is offered a place at once gets the offer, and not that they wait" do
     booking = waiting
     assert_equal "offered", booking.state

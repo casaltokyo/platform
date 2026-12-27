@@ -6,7 +6,6 @@ module Booking::Form
   MOST_OF_ONE = 10
 
   included do
-    attr_writer :questions
     attr_accessor :consent
 
     validate -> { errors.add :base, :not_accepted unless Consent.accepted?(questions, consent) }, on: :answers
@@ -34,7 +33,11 @@ module Booking::Form
     def begun_in(browser, activity:) = held.find_by(activity:, browser:, offer_ends_at: nil)
   end
 
-  def questions = @questions || []
+  # What the form asks, chosen before a contact is found by the address that somebody types.
+  def questions = @_questions ||= Consent.missing(*self.class.sentences(priced: price_now&.positive?), contact:)
+
+  # For whoever began when it cost nothing, and pays now.
+  def mail_question = (Consent.question(:confirmation_by_email) if !agreed_to_mail && price_now&.positive?)
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
@@ -42,11 +45,15 @@ module Booking::Form
 
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)
-    theirs = other.pieces.grep(Attendee).group_by(&:category)
-    attendees.each do |attendee|
-      same = theirs[attendee.category]&.shift or next
-      attendee.assign_attributes same.slice(:name, :age, :allergies, :photos_allowed)
-    end
+    fill_in_people other.pieces.grep(Attendee).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
+  end
+
+  # By age, because the numbers can be others than when they answered. False when they are.
+  def fill_in_people(answers)
+    theirs = answers.group_by { it[:category] }
+    asked = attendees.select(&:asked?).group_by(&:category)
+    asked.each { |category, people| people.zip(theirs.fetch(category, [])) { |attendee, answer| attendee.assign_attributes answer if answer } }
+    asked.transform_values(&:size) == theirs.transform_values(&:size)
   end
 
   private

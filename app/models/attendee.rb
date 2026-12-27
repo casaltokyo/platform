@@ -25,6 +25,7 @@ class Attendee < ApplicationRecord
   def child? = category != "adult"
   def asked_age? = child? && activity.asks?(:children)
   def asked_name? = activity.asks?(:photos) || asked_age?
+  def asked? = asked_name? || activity.asks?(:allergies)
   def price = activity.price_of(category)
 
   # For a child, no answer is a no.
