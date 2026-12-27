@@ -1,0 +1,35 @@
+require "test_helper"
+require "rake"
+
+class CalendarsTaskTest < ActiveSupport::TestCase
+  setup { Rails.application.load_tasks unless Rake::Task.task_defined?("calendars:try") }
+
+  test "the trial goes through every step in both calendars and leaves nothing" do
+    output = StringIO.new
+
+    assert CalendarTrial.run(output:, pause: 0)
+    assert_equal 18, output.string.scan("ok:").size
+    assert_equal %w[board public], Fake::GoogleCalendarGateway.calendars.keys.sort
+    assert_empty %w[public board].flat_map { Fake::GoogleCalendarGateway.shown it }
+  end
+
+  test "a trial that fails says why, and removes its event" do
+    keep = Fake::GoogleCalendarGateway.instance_method(:keep)
+    Fake::GoogleCalendarGateway.define_method(:keep) { |events, body| keep.bind_call(self, events, body.merge("summary" => "x")) }
+    output = StringIO.new
+
+    assert_not CalendarTrial.run(output:, pause: 0)
+    assert_equal 2, output.string.scan("FAILED: Google has").size
+    assert_empty Fake::GoogleCalendarGateway.shown("public")
+  ensure
+    Fake::GoogleCalendarGateway.define_method :keep, keep
+  end
+
+  test "without the keys nothing is asked, and never the stand-in" do
+    output = with_keys { capture_io { assert_raises(SystemExit) { Rake::Task["calendars:try"].execute } } }
+
+    assert_includes output.last, "google_public_calendar_id"
+    assert_empty Fake::GoogleCalendarGateway.sent
+    assert_not Rails.configuration.x.live_services
+  end
+end
