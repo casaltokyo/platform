@@ -3,6 +3,7 @@ class Series < ApplicationRecord
   has_settings :name
 
   has_many :activities, dependent: :nullify
+  has_many :recaps, through: :activities
   has_one :manual, dependent: :restrict_with_error
 
   normalizes :name, with: -> { it.squish }

@@ -135,6 +135,11 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - A line of the budget and the expenses are joined by the name, `Expense#budget_line`, without capitals or accents. Renaming the line renames it in the expenses. `Activity::Budget` puts what was planned next to what was spent.
 - `bin/rails "manuals:load[FILE]"` writes a manual from a YAML file, whose form is in `app/models/manual/file_loader.rb`. It adds only what is missing, so it can run again. Such a file is of the board and stays out of the repository.
 
+**How an activity went.** A `Recap` holds how many people came, a report of 400 to 3,000 characters and what to change next time. It is for the board and for the report of the grant, and never for a public page.
+- `RecapRequestsJob` asks for it each morning with a `Task` of the kind `recap`, once for each activity that was announced and has just finished. `recap` in `Activity::Kind` says of which kinds.
+- What to change next time shows in the manual of the series and in the next activity. It is read from the recaps, and nothing copies it.
+- `recap.begin_post(by:)` begins the draft of a post with the report.
+
 **Expenses.** An `Expense` is one receipt: a `draft` when its photo arrives, then `sent`, then `approved` or `refused`. Only approved ones count.
 - `submit(seen:, **fields)`, `approve(by:, seen:, **fields)`, `refuse(by:, seen:, reason:)`, `correct(by:, seen:, **fields)`, `replace_receipt(arrival, by:, seen:)` and `delete_unsent(seen:)` are the only ways to change one, also from another service. `seen` is the `version` that the person had read: another one by now raises `Expense::Conflict`. Each says false when it was not done, so a button that is pressed twice approves once. `Expense.rename_budget_line` is for a line of the budget that changes its name.
 - A change in one of `Expense::APPROVED_FIELDS`, or another receipt, sends an approved expense back to `sent`.

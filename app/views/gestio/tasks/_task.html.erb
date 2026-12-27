@@ -11,6 +11,9 @@
     <% if with_subject && task.subject %>
       <p class="text-sm wrap-anywhere"><%= render "gestio/tasks/#{task.subject.model_name.element}", subject: task.subject %></p>
     <% end %>
+    <% if task.kind == Recap::TASK && !task.done? %>
+      <p class="mt-1"><%= link_to t("gestio.recaps.write"), gestio_activity_recap_path(task.subject), class: "font-bold underline" %></p>
+    <% end %>
     <% if task.details && !task.done? %>
       <div class="mt-1 text-sm whitespace-pre-line wrap-anywhere"><%= task.details %></div>
     <% end %>

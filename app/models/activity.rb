@@ -13,6 +13,7 @@ class Activity < ApplicationRecord
   include SignUp
   include Places
   include Plan
+  include Reported
   include Duplication
   include InGoogleCalendars
 

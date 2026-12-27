@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_210300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_210400) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -730,6 +730,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_210300) do
     t.index ["activity_id"], name: "index_rates_on_activity_id"
   end
 
+  create_table "recaps", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.integer "adults", null: false
+    t.integer "minors", null: false
+    t.integer "infants", null: false
+    t.text "report", null: false
+    t.text "next_time"
+    t.string "post_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_recaps_on_activity_id", unique: true
+    t.index ["post_id"], name: "index_recaps_on_post_id"
+  end
+
   create_table "reimbursements", id: :string, force: :cascade do |t|
     t.string "contact_id"
     t.string "state", default: "pending", null: false
@@ -975,6 +990,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_210300) do
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "rates", "activities"
+  add_foreign_key "recaps", "activities"
+  add_foreign_key "recaps", "posts"
   add_foreign_key "reimbursements", "contacts"
   add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"
