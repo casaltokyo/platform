@@ -1,0 +1,63 @@
+<%# The same for everybody: a stored page cannot know who is signed in. %>
+<header data-controller="menu" data-action="resize@window->menu#closeWhenWide turbo:before-cache@document->menu#close" class="bg-white">
+  <div class="relative mx-auto flex h-18 max-w-site items-start justify-center wide:h-27.5 wide:justify-between">
+    <%= link_to address_in(I18n.locale, "/"), class: "block" do %>
+      <%= image_tag "logo.svg", alt: t("public.name"), width: 196, height: 98, class: "h-18 w-auto wide:h-24.5" %>
+    <% end %>
+
+    <button type="button" data-menu-target="button" data-action="menu#open" aria-haspopup="dialog" aria-label="<%= t "public.header.open_menu" %>" class="absolute top-3 right-2 cursor-pointer p-3 wide:hidden">
+      <svg viewBox="0 0 24 24" class="size-6 stroke-black stroke-2" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20" /></svg>
+    </button>
+
+    <nav aria-label="<%= t "public.header.menu" %>" class="hidden items-center gap-6 pt-1 wide:flex">
+      <ul class="flex gap-6 font-bold text-quiet uppercase">
+        <% SiteMenu::MAIN.each do |entry| %>
+          <% if entry.entries.any? %>
+            <li class="relative" data-controller="disclosure" data-action="pointerenter->disclosure#enter pointerleave->disclosure#leave keydown.esc->disclosure#dismiss focusout->disclosure#closeOutside click@window->disclosure#closeOutside">
+              <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" class="<%= class_names "peer cursor-pointer py-2 font-bold uppercase hover:text-black", "text-black": open_page?(entry) %>"><%= t entry.name, scope: "public.menu" %></button>
+              <ul class="absolute top-full left-1/2 z-10 hidden -translate-x-1/2 bg-white px-3 py-1 text-center whitespace-nowrap normal-case shadow-[0_0_4px_rgb(0_0_0/0.6)] peer-aria-expanded:block">
+                <% entry.entries.each do |page| %>
+                  <li><%= menu_link page, class: "block py-1 hover:text-black aria-[current=page]:text-black" %></li>
+                <% end %>
+              </ul>
+            </li>
+          <% else %>
+            <li><%= menu_link entry, class: "block py-2 hover:text-black aria-[current=page]:text-black" %></li>
+          <% end %>
+        <% end %>
+      </ul>
+      <%= render "shared/languages" %>
+    </nav>
+  </div>
+
+  <dialog data-menu-target="panel" data-action="click->menu#close:self" aria-label="<%= t "public.header.menu" %>" class="mr-0 ml-auto h-dvh max-h-none w-81/100 max-w-md bg-white px-6 pb-8 backdrop:bg-black/60 wide:hidden">
+    <div class="flex h-20 items-center justify-end gap-6">
+      <%= render "shared/languages" %>
+      <button type="button" data-action="menu#close" aria-label="<%= t "public.header.close_menu" %>" class="-mr-3 cursor-pointer p-3">
+        <svg viewBox="0 0 24 24" class="size-6 stroke-black stroke-2" aria-hidden="true"><path d="M3 3l18 18M21 3L3 21" /></svg>
+      </button>
+    </div>
+
+    <nav aria-label="<%= t "public.header.menu" %>">
+      <ul class="pl-6 text-xl uppercase">
+        <% SiteMenu::MAIN.each do |entry| %>
+          <% if entry.entries.any? %>
+            <li data-controller="disclosure" data-disclosure-open-value="<%= open_page? entry %>">
+              <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" class="group peer flex w-full cursor-pointer items-center justify-between py-5 uppercase">
+                <%= t entry.name, scope: "public.menu" %>
+                <%= render "shared/arrow" %>
+              </button>
+              <ul class="hidden pl-5 normal-case peer-aria-expanded:block">
+                <% entry.entries.each do |page| %>
+                  <li><%= menu_link page, class: "block py-5 aria-[current=page]:text-burgundy" %></li>
+                <% end %>
+              </ul>
+            </li>
+          <% else %>
+            <li><%= menu_link entry, class: "block py-5 aria-[current=page]:text-burgundy" %></li>
+          <% end %>
+        <% end %>
+      </ul>
+    </nav>
+  </dialog>
+</header>

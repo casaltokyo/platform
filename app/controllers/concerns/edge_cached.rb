@@ -16,8 +16,6 @@ module EdgeCached
 
   private
 
-  def publicly_cached? = true
-
   # Reading finds nothing, and writing is an error. Without a session Rails also leaves out the token
   # of a form, which in a stored page would be one visitor's token for everybody.
   def close_session = request.session = ActionDispatch::Request::Session.disabled(request)

@@ -1,0 +1,19 @@
+<footer class="bg-footer px-5 py-10 text-sm text-white">
+  <div class="mx-auto grid max-w-site gap-8 text-center wide:grid-cols-3">
+    <p class="wide:text-left"><%= menu_link SiteMenu::ABOUT, class: "hover:underline" %></p>
+    <p>© <%= Time.current.year %><br><span lang="ca">Casal Català Tokyo</span><br><span lang="ja">カザル・東京カタルーニャ会</span></p>
+    <div class="wide:text-right">
+      <p><%= t "public.footer.follow" %></p>
+      <ul class="mt-2 flex justify-center gap-5 wide:justify-end">
+        <% MenuHelper::SOCIAL.each do |name, address| %>
+          <li><%= link_to name, address, class: "block py-1 hover:underline" %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+  <ul class="mx-auto mt-8 flex max-w-site flex-wrap justify-center gap-x-6 gap-y-1">
+    <% SiteMenu::LEGAL.each do |entry| %>
+      <li><%= menu_link entry, class: "block py-1 hover:underline" %></li>
+    <% end %>
+  </ul>
+</footer>

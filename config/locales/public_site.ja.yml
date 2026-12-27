@@ -1,3 +1,35 @@
 ja:
   public:
     name: カザル・東京カタルーニャ会
+    footer:
+      follow: SNSでフォローをお願いします
+    header:
+      close_menu: メニューを閉じる
+      language: "言語：%{name}"
+      menu: メニュー
+      open_menu: メニューを開く
+      skip: 本文へ移動
+    home:
+      show:
+        community: カザル
+        place: 東京カタルーニャ会
+    languages:
+      ca: Català
+      ja: 日本語
+    menu:
+      about: 私たちについて
+      activities: イベント
+      classes: カタルーニャ語コース
+      contact: 連絡先
+      donations: 寄付
+      home: ホーム
+      news: お知らせ
+      patufets: 子供のカザル
+      patufets_about: 子供のカザルとは？
+      patufets_archive: 過去のセッション
+      patufets_booking: 予約と支払い
+      patufets_programme: プログラム
+      photos: 写真の撮影と掲載について
+      privacy: プライバシーポリシー
+      refunds: キャンセルと返金について
+      seller: 特定商取引法に基づく表記

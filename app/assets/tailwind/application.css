@@ -1,1 +1,86 @@
 @import "tailwindcss";
+
+@font-face {
+  font-display: swap;
+  font-family: Raleway;
+  font-weight: 100 900;
+  src: url("/raleway.woff2") format("woff2");
+}
+
+@theme {
+  /* Raleway has no Japanese letters, so the reader's own system gives them. */
+  --font-sans: Raleway, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo, sans-serif;
+
+  /* The seven entries of the menu, the logo and the languages fit in one line from here on. */
+  --breakpoint-wide: 74rem;
+  --container-site: 71.25rem;
+
+  --color-red: #e21c21;
+  --color-yellow: #f8b62d;
+  --color-navy: #002e5d;
+  --color-burgundy: #9f2747;
+  --color-ink: #231916;
+  --color-quiet: #666;
+  --color-footer: #2f2e2e;
+  --color-line: #eeecec;
+}
+
+@layer base {
+  /* Raleway's usual figures go below the line, which is hard to read in dates and prices. */
+  body {
+    font-variant-numeric: lining-nums;
+  }
+
+  /* The page behind the open menu stays where it is. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+}
+
+/* A large heading with the short bar above it. Another bar: heading before:bg-yellow. */
+@utility heading {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+
+  &::before {
+    background-color: var(--color-red);
+    content: "";
+    display: block;
+    height: 0.75rem;
+    margin-bottom: 1rem;
+    width: 3.1875rem;
+  }
+
+  @variant wide {
+    font-size: 3.125rem;
+  }
+}
+
+@utility button {
+  background-color: black;
+  color: white;
+  cursor: pointer;
+  display: inline-block;
+  padding: 0.625rem 1.25rem;
+
+  &:hover {
+    background-color: var(--color-footer);
+  }
+}
+
+@utility button-quiet {
+  background-color: white;
+  border: 1px solid var(--color-quiet);
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+
+  &:hover {
+    background-color: var(--color-line);
+  }
+}

@@ -22,6 +22,9 @@ module ChromeStorageReset
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend ChromeStorageReset
 
+# Finds a button that shows only a drawing by its name.
+Capybara.enable_aria_label = true
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1280, 900]
 end
