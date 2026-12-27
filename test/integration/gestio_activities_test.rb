@@ -124,6 +124,38 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "/activitats/una-sorpresa-2126", secret.reload.path
   end
 
+  test "settings that were read before the activity was announced do not turn it internal" do
+    secret = activities(:secret)
+    secret.rates.destroy_all
+    secret.update! kind_name: "free"
+    read_before = Activity.find(secret.id)
+    assert secret.enter("save_the_date", by: members(:anna))
+
+    Activity.define_singleton_method(:find) { |*| read_before }
+    patch gestio_activity_path(secret), params: {text_language: "ca", record: {kind_name: "internal"}}
+    assert_response :unprocessable_content
+    assert_select "#kind-errors [role=alert]", /ja s'ha anunciat/
+    assert_predicate secret.reload, :visible?
+  ensure
+    Activity.singleton_class.remove_method :find
+  end
+
+  test "an internal activity can move to a day before its old sign-up closed" do
+    activities(:secret).rates.destroy_all
+    activities(:secret).update! kind_name: "internal", sign_up_closes_at: activities(:secret).starts_at
+    patch gestio_activity_path(activities(:secret)), params: {text_language: "ca", record: {starts_at: "2027-06-01T10:00", ends_at: "2027-06-01T12:00"}}
+    assert_redirected_to gestio_activity_text_path(activities(:secret), "ca")
+  end
+
+  test "a text that was open when its activity turned internal is not published" do
+    activities(:secret).rates.destroy_all
+    activities(:secret).update! kind_name: "internal"
+    put gestio_activity_text_publication_path(activities(:secret), "ca"), params: {title: "Una altra"}
+    assert_response :unprocessable_content
+    assert_match(/no té pàgina a la web/, response.body)
+    assert_equal "Una sorpresa", activities(:secret).reload.newest_edition("ca").title
+  end
+
   test "the settings name a holiday, and say when nobody knows yet" do
     {"2027-05-03T10:00" => /El 3 de maig de 2027 és festiu al Japó \(憲法記念日\)/, "2027-05-06T10:00" => nil, "2099-05-03T10:00" => /Encara no se sap quins dies del 2099/}.each do |time, words|
       activities(:secret).update! starts_at: time, ends_at: Time.zone.parse(time) + 1.hour

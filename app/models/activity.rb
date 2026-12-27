@@ -35,8 +35,8 @@ class Activity < ApplicationRecord
 
   validates :starts_at, :ends_at, presence: true, if: :dated?
   validates :ends_at, comparison: {greater_than: :starts_at, message: refusal(:before_start)}, if: -> { starts_at && ends_at }
-  validates :sign_up_closes_at, comparison: {greater_than: :sign_up_opens_at, message: refusal(:before_opening)}, if: -> { sign_up_opens_at && sign_up_closes_at }
-  validates :sign_up_closes_at, comparison: {less_than_or_equal_to: :ends_at, message: refusal(:after_end)}, if: -> { sign_up_closes_at && ends_at }
+  validates :sign_up_closes_at, comparison: {greater_than: :sign_up_opens_at, message: refusal(:before_opening)}, if: -> { kind.sign_up != :never && sign_up_opens_at && sign_up_closes_at }
+  validates :sign_up_closes_at, comparison: {less_than_or_equal_to: :ends_at, message: refusal(:after_end)}, if: -> { kind.sign_up != :never && sign_up_closes_at && ends_at }
   validates :places, numericality: {only_integer: true, greater_than: 0}, allow_nil: true
   validates :grant_year, :purpose, presence: true, unless: :dated?
   validates :grant_year, :purpose, absence: true, if: :dated?

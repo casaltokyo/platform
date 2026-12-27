@@ -1,4 +1,4 @@
-# What pages and posts have in common in the workspace. Each has a controller of its own that says
+# What the records with texts have in common in the workspace. Each kind has a controller of its own that says
 # which fields it has besides its texts.
 class Gestio::RecordsController < Gestio::BaseController
   include RecordWithTexts
@@ -62,6 +62,8 @@ class Gestio::RecordsController < Gestio::BaseController
 
   def save_settings
     model.transaction do
+      # Somebody may have announced it since it was read, and what can be changed depends on that.
+      @record.lock!
       @record.assign_attributes params.expect(record: fields) if fields.any?
       saved = @record.save && move
       saved || raise(ActiveRecord::Rollback)

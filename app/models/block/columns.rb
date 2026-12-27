@@ -12,4 +12,5 @@ class Block::Columns < Block
   def held_and_shown = shown_columns.flatten
   def leaves_out?(block) = super || block.column >= count.to_i
   def nothing_to_show? = shown_columns.all?(&:empty?)
+  def waits_for_part? = nothing_to_show? && count.to_i.times.any? { |column| inside(column).any? { !it.hidden && it.waits_for_part? } }
 end

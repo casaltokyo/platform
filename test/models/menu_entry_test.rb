@@ -19,6 +19,15 @@ class MenuEntryTest < ActiveSupport::TestCase
     assert_not entry.reload.leads_somewhere?
   end
 
+  test "an entry of an activity leads nowhere while their part is off, and one of a page does" do
+    entry = MenuEntry.create!(area: "menu", name_ca: "x", name_ja: "x", link: activities(:chestnuts).path)
+    assert entry.leads_somewhere?
+
+    parts(:activities).switch_off
+    assert_not entry.leads_somewhere?
+    assert menu_entries(:footer_qui_som).leads_somewhere?
+  end
+
   test "an entry follows its page to another address" do
     pages(:about).move_to "/nosaltres"
 

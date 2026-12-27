@@ -14,6 +14,11 @@ module Editioned
     scope :with_live_edition, ->(language = Edition::LANGUAGES) { where(id: Edition.live.where(owner_type: polymorphic_name, language:).select(:owner_id)) }
   end
 
+  class_methods do
+    # What a member says when making a copy, as arguments of duplicate.
+    def asked_to_duplicate = []
+  end
+
   # For a visitor who reads in this language: the text in it, or in the other one. Nil when nothing
   # was published.
   def edition_for(language) = live_edition(language) || live_editions.first
@@ -29,10 +34,10 @@ module Editioned
   # language does not count, or each would be behind the other for ever.
   def source_in_other_language(language) = newest_editions.find { ![it.language, it.source&.language].include?(language.to_s) }
 
-  # Those that still open the draft, for every member: whoever made one can have left.
   # That of its first text, or the one a new text begins with.
   def language_written = newest_editions.first&.language || Edition::LANGUAGES.first
 
+  # Those that still open the draft, for every member: whoever made one can have left.
   def preview_links = personal_links.usable.where(task: "preview").order(:expires_at)
 
   def published_editions(language) = editions.published.where(language:)

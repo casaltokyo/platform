@@ -21,6 +21,14 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "main", {text: /25/, count: 0}
   end
 
+  test "an activity of several days says both, in each language" do
+    @activity.update! ends_at: "2126-11-03T13:00"
+    {"" => "divendres, 1 de novembre de 2126, 16:00 – diumenge, 3 de novembre de 2126, 13:00", "/ja" => "2126年11月1日(金) 16:00〜2126年11月3日(日) 13:00"}.each do |language, words|
+      get "#{language}/activitats/castanyada-2126"
+      assert_select "main p", words
+    end
+  end
+
   test "the page says how the sign-up is, and has a place for its form" do
     {nil => "La inscripció està oberta. Es tanca el dimarts, 29 d'octubre de 2126, 23:59.", {sign_up_opens_at: "2126-10-01T10:00"} => "La inscripció s'obre el dimarts, 1 d'octubre de 2126, 10:00.",
      {sign_up_opens_at: nil} => "La data d'inscripció encara no està decidida.", {sign_up_closes_at: 1.day.ago} => "La inscripció està tancada."}.each do |change, words|
@@ -168,10 +176,13 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "while the part is off, its pages are not there and nothing leads to them" do
+    @activity.add_short_address "/castanyes"
+    get "/castanyes"
+    assert_redirected_to "/activitats/castanyada-2126"
     get "/"
     assert_select "header a[href='/activitats']"
     parts(:activities).switch_off
-    %w[/activitats /activitats/castanyada-2126].each do |path|
+    %w[/activitats /activitats/castanyada-2126 /castanyes].each do |path|
       get path
       assert_response :not_found
     end

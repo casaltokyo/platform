@@ -14,5 +14,5 @@ class Block::Band < Block
   def photo_ids = [photo_id].compact
   def held_and_shown = shown_inside.flat_map { [it, *it.held_and_shown] }
   # A section made for a list of a part that is off would be a heading with a link to nowhere.
-  def nothing_to_show? = (title.nil? && shown_inside.empty?) || inside.any?(&:waits_for_part?)
+  def nothing_to_show? = (title.nil? && shown_inside.empty?) || inside.any? { !it.hidden && it.waits_for_part? }
 end

@@ -64,7 +64,7 @@ class Address < ApplicationRecord
   def edge_tags = owner_id ? [owner_type.constantize.edge_tag_of(owner_id)] : []
 
   # The Catalan path of the page it leads to, or nil while visitors may not see that.
-  def destination = place || (owner.path if owner.visible?)
+  def destination = place || (owner.path if owner.class.on_site? && owner.visible?)
 
   private
 

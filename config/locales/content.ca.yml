@@ -65,6 +65,7 @@ ca:
       refused:
         changed: "No s'ha retirat: %{name} ha canviat o publicat aquest text mentre el tenies obert. Mira la versió nova abans de retirar-la."
         conflict: "No s'ha desat: %{name} ha canviat o publicat aquest text mentre l'escrivies. El que has escrit continua en aquesta pantalla. Obre la versió nova en una altra pestanya i copia-hi el que hi falti."
+        no_page: "No s'ha publicat: ara això no té pàgina a la web. El text continua en aquesta pantalla."
         open: Obre la versió nova
         sign_in: Entra
         signed_out: "No s'ha pogut fer: la sessió s'ha tancat. El text continua en aquesta pantalla. Entra en una altra pestanya, i torna aquí."

@@ -37,10 +37,37 @@ class Activity::DuplicationTest < ActiveSupport::TestCase
   test "the year in a title is the new one" do
     walk = activities(:walk)
     walk.save_draft("ca", seen: walk.newest_edition("ca").mark, by: nil, title: "Passejada 2026, km 12026", blocks: [])
+    walk.save_draft("ja", seen: walk.newest_edition("ja")&.mark, by: nil, title: "2026年の散歩", blocks: [])
     copy = walk.duplicate(by: nil, starts_at: "2027-02-09T10:00")
 
     assert_equal "Passejada 2027, km 12026", copy.newest_edition("ca").title
+    assert_equal "2027年の散歩", copy.newest_edition("ja").title
     assert_equal "/activitats/passejada-2027-km-12026", copy.path
+  end
+
+  test "the sign-up of a copy closes at the latest when the copy ends" do
+    @original.update! sign_up_closes_at: @original.ends_at
+    copy = @original.duplicate(by: nil, starts_at: "2128-10-31T10:00")
+
+    assert_equal [Time.zone.local(2128, 10, 31, 16)] * 2, [copy.ends_at, copy.sign_up_closes_at]
+  end
+
+  test "a sign-up of the same day keeps its distance when the copy is earlier in the day" do
+    @original.update! sign_up_opens_at: "2126-11-01T14:00", sign_up_closes_at: "2126-11-01T15:30"
+    copy = @original.duplicate(by: nil, starts_at: "2128-10-31T10:00")
+    assert_equal [Time.zone.local(2128, 10, 31, 8), Time.zone.local(2128, 10, 31, 9, 30)], copy.values_at(:sign_up_opens_at, :sign_up_closes_at)
+
+    @original.update! sign_up_closes_at: nil
+    copy = @original.duplicate(by: nil, starts_at: "2128-10-31T10:00")
+    assert_equal [Time.zone.local(2128, 10, 31, 8), nil], copy.values_at(:sign_up_opens_at, :sign_up_closes_at)
+  end
+
+  test "the years of a course move together, and another year stays" do
+    {"Curs 2026-2027" => "Curs 2027-2028", "Curs 2025/2026" => "Curs 2026/2027", "Revista 2025" => "Revista 2025", "2026, com el 2019" => "2027, com el 2019"}.each do |title, moved|
+      walk = activities(:walk)
+      walk.save_draft("ca", seen: walk.reload.newest_edition("ca").mark, by: nil, title:, blocks: [])
+      assert_equal moved, walk.duplicate(by: nil, starts_at: "2027-02-09T10:00").newest_edition("ca").title
+    end
   end
 
   test "somebody who has left the board is not responsible for it" do
