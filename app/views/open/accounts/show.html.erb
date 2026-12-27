@@ -9,7 +9,7 @@
   <h2 class="mb-3 mt-10 text-xl font-bold"><%= t ".passkeys" %></h2>
   <p class="mb-4"><%= t ".passkeys_intro" %></p>
 
-  <% if @passkeys.any? %>
+  <% if @passkeys.present? %>
     <ul class="mb-6 divide-y divide-gray-300 border-y border-gray-300">
       <% @passkeys.each do |passkey| %>
         <li id="<%= dom_id passkey %>" class="flex items-center justify-between gap-4 py-3">

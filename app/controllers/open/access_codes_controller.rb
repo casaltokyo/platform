@@ -1,4 +1,3 @@
-# Signing in by email: the form for the address, and the one for the code that the mail brings.
 class Open::AccessCodesController < Open::BaseController
   # Many families can share one address of the network, at school or at an event.
   rate_limit to: 30, within: 15.minutes, only: :create, name: "asking", with: :too_many_tries

@@ -29,6 +29,10 @@ class PasskeyTest < ActiveSupport::TestCase
     assert_empty Passkey.all
   end
 
+  test "a challenge that nobody answers leaves no row" do
+    assert_no_difference(-> { PasskeyChallenge.count }) { Passkey.request }
+  end
+
   # A counter that stays at 0, because one that goes up would refuse the second answer by itself.
   test "the same answer sent twice works once" do
     add

@@ -1,7 +1,6 @@
 class Open::PasskeySessionsController < Open::BaseController
   rate_limit to: 30, within: 15.minutes, only: :create, with: :too_many_tries
 
-  # A new challenge, for a page that has been open for a while.
   def new = render(json: Passkey.request)
 
   def create

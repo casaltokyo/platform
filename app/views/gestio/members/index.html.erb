@@ -34,17 +34,17 @@
     <% end %>
     <div>
       <%= form.label :name, class: "mb-1 block font-semibold" %>
-      <%= form.text_field :name, required: true, autocomplete: "off", class: "w-full rounded border border-gray-500 bg-white px-3 py-2" %>
+      <%= form.text_field :name, required: true, autocomplete: "off", class: GestioHelper::FIELD %>
     </div>
     <div>
       <%= form.label :email_address, class: "mb-1 block font-semibold" %>
-      <%= form.email_field :email_address, required: true, autocomplete: "off", class: "w-full rounded border border-gray-500 bg-white px-3 py-2" %>
+      <%= form.email_field :email_address, required: true, autocomplete: "off", class: GestioHelper::FIELD %>
     </div>
-    <%= form.submit t(".add"), class: "cursor-pointer self-start rounded border border-gray-400 bg-white px-4 py-2 hover:bg-gray-100" %>
+    <%= form.submit t(".add"), class: "#{GestioHelper::BUTTON} self-start bg-white" %>
   <% end %>
 </section>
 
-<% if @removed.any? %>
+<% if @removed.present? %>
   <section class="mt-10">
     <h2 class="mb-4 text-xl font-bold"><%= t ".removed_title" %></h2>
     <ul class="divide-y divide-gray-200 rounded border border-gray-200 bg-white">

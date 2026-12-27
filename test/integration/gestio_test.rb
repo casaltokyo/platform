@@ -15,7 +15,7 @@ class GestioTest < ActionDispatch::IntegrationTest
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/controllers/gestio").to_s
     controllers = ActionController::Base.descendants.select { it.name.to_s.start_with? "Gestio::" }
 
-    assert_operator controllers.size, :>=, 5
+    assert_operator controllers.size, :>=, 6
     assert controllers.all? { it <= Gestio::BaseController }
   end
 

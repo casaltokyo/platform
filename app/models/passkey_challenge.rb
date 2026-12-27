@@ -6,7 +6,6 @@ class PasskeyChallenge < ApplicationRecord
 
   def self.sign(challenge, purpose:) = verifier.generate(challenge, purpose:, expires_in: LIFETIME)
 
-  # The challenge, the first time and in time.
   def self.spend(token, purpose:)
     verifier.verified(token, purpose:)&.tap { create!(challenge: it) }
   rescue ActiveRecord::RecordNotUnique

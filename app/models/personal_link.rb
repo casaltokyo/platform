@@ -7,7 +7,7 @@ class PersonalLink < ApplicationRecord
 
   validates :person, :task, presence: true
 
-  scope :usable, -> { where(cancelled_at: nil).merge(where(expires_at: nil).or(where(expires_at: Time.current..))) }
+  scope :usable, -> { where(cancelled_at: nil, expires_at: [nil, Time.current..]) }
 
   generates_token_for :opening
 

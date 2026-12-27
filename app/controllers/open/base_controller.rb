@@ -1,11 +1,9 @@
-# Forms, personal links and pages of one person, in Catalan or Japanese.
 class Open::BaseController < ApplicationController
   include Authentication
 
   around_action :speak_the_language_of_the_address
   before_action :resume_session
 
-  # For a page of a participant.
   def self.signed_in_only(...) = before_action(-> { ask_to_sign_in unless Current.identity }, ...)
 
   # For the page of a task that a personal link opens. Every form of the page sends the secret again.

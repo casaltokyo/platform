@@ -26,7 +26,6 @@ class AccessCode < ApplicationRecord
 
   def secret = generate_token_for(:link)
 
-  # The identity, once.
   def use = with_lock { identity.tap { update! used_at: Time.current } if usable? }
 
   # A Japanese keyboard can write the digits in full width.

@@ -12,7 +12,6 @@ class Identity < ApplicationRecord
 
   def self.for(email_address) = create_or_find_by!(email_address:)
 
-  # Says whether it is the first time.
   def offer_passkey
     passkeys.none? && self.class.where(id:, passkey_offered_at: nil).update_all(passkey_offered_at: Time.current) == 1
   end

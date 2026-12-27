@@ -12,7 +12,6 @@ class Passkey < ApplicationRecord
       Request.new(options:, challenge_token: PasskeyChallenge.sign(options.challenge, purpose: :sign_in))
     end
 
-    # The passkey that gave the answer, or nil.
     def authenticate(answer, challenge_token)
       challenge = PasskeyChallenge.spend(challenge_token, purpose: :sign_in) or return
       credential = WebAuthn::Credential.from_get(answer)
@@ -30,7 +29,6 @@ class Passkey < ApplicationRecord
       Request.new(options:, challenge_token: PasskeyChallenge.sign(options.challenge, purpose: purpose_for(identity)))
     end
 
-    # The new passkey, or nil.
     def add(identity, answer, challenge_token, user_agent:)
       challenge = PasskeyChallenge.spend(challenge_token, purpose: purpose_for(identity)) or return
       credential = WebAuthn::Credential.from_create(answer)
