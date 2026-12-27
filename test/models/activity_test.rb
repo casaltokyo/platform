@@ -79,6 +79,17 @@ class ActivityTest < ActiveSupport::TestCase
     end
   end
 
+  test "a translation that was published after its original draft was given up is the first text from then on" do
+    activity = new_activity
+    activity.save_draft("ja", seen: nil, by: @anna, title: "焼き栗", blocks: [])
+    activity.discard_draft "ca", seen: activity.newest_edition("ca").mark
+    activity.draft_edition("ja").publish by: @anna
+    activity.reload.save_draft "ca", seen: nil, by: @anna, title: "Castanyes", blocks: []
+
+    assert activity.reload.enter("save_the_date", by: @anna)
+    assert activity.reload.draft_edition("ca")
+  end
+
   test "what has a recap does not get a date in the future, and one in the past can be corrected" do
     activity = Activity.recap.sole
     assert_not activity.update(starts_at: 1.day.from_now, ends_at: 2.days.from_now)

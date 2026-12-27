@@ -37,8 +37,8 @@ module Editioned
   # What the assistant may translate from. A record whose texts are not for the site gives nothing.
   def source_to_translate(language) = source_in_other_language(language)
 
-  # The one that is not a translation, or the only one.
-  def first_text = newest_editions.find { !it.translation? } || newest_editions.first
+  # The one that comes from no other text here, or the only one.
+  def first_text = newest_editions.find { !it.source_id } || newest_editions.first
 
   # That of its first text, or the one a new text begins with.
   def language_written = first_text&.language || Edition::LANGUAGES.first
