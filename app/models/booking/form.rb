@@ -32,7 +32,7 @@ module Booking::Form
       [*(:way_to_pay if activity.priced? && activity.pay_later.none? && !activity.pays_online?), *texts.reject { LegalText.published? it }]
     end
 
-    def texts_to_pay(activity) = [*(:bank_account if activity.pay_later.include?("transfer")), *(:places_full if activity.pays_online?)]
+    def texts_to_pay(activity) = [:issuer, *(:bank_account if activity.pay_later.include?("transfer")), *(:places_full if activity.pays_online?)]
 
     # The law asks for a confirmation on paper of what is paid in advance, unless the person agrees to a mail.
     def sentences(priced:) = [:data_abroad, *(:confirmation_by_email if priced)]

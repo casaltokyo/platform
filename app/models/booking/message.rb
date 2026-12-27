@@ -4,8 +4,9 @@ class Booking::Message < ApplicationRecord
   include Sensitive
 
   belongs_to :booking, inverse_of: :messages
+  belongs_to :payment, optional: true
 
-  enum :kind, %w[confirmation change waiting offer cancellation payment_returned].index_by(&:itself), validate: true
+  enum :kind, %w[confirmation change waiting offer cancellation money_received payment_returned].index_by(&:itself), validate: true
 
   # What it says can be over before it leaves: a place in the list that was offered at once, or an offer that ended.
   def current?
@@ -14,6 +15,7 @@ class Booking::Message < ApplicationRecord
 
     case kind
     when "confirmation" then booking.confirmed?
+    when "money_received" then booking.confirmed? && payment.money_succeeded?
     when "change" then !booking.over?
     when "waiting" then booking.waiting?
     when "offer" then (booking.offered? || booking.held?) && booking.offer_open?
@@ -24,6 +26,6 @@ class Booking::Message < ApplicationRecord
   private
 
   def work
-    BookingMailer.with(booking:).public_send(kind).deliver_now if current?
+    BookingMailer.with(booking:, payment:).public_send(kind).deliver_now if current?
   end
 end

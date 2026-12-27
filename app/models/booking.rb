@@ -155,6 +155,8 @@ class Booking < ApplicationRecord
     give_up pieces, by: nil unless confirmed? || over?
     update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
     attendees.update_all name: nil, allergies: nil
+    # Their name is in it. The amounts stay in the rows.
+    payments.each { it.order_details_attachment&.destroy! }
   end
 
   private
@@ -163,11 +165,11 @@ class Booking < ApplicationRecord
     offer_open? ? offer_until_its_end : update!(state: "lapsed")
   end
 
-  def confirm_with(way_to_pay)
+  def confirm_with(way_to_pay, payment: nil)
     update!(state: "confirmed", confirmed_at: Time.current, way_to_pay:)
     hold&.destroy!
     keep_photo_refusals
-    messages.create! kind: "confirmation"
+    messages.create!(kind: "confirmation", payment:)
   end
 
   # One that was never saved holds nothing to give up.

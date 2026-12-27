@@ -7,5 +7,6 @@
 <%= t ".amount" %>: <%= yen @payment.amount %>
 <%= t ".received" %>: <%= @received %>
 
-<%= on_lines LegalText.words_of("contact_phone") %>
+<%= on_lines @issuer %>
+<%= t "booking_mailer.attached" %>
 <% end %>

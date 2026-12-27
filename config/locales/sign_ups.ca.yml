@@ -122,7 +122,7 @@ ca:
         contact_phone: Telèfon de contacte
     parts:
       explanations:
-        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat», «Formularis d''inscripció i de contacte» i «Telèfon de contacte». Si l''activitat té preu, també cal «Formulari d''inscripció, si es paga per avançat», i si es pot pagar per transferència, «Compte per a transferències». Mentre en falti algun, la pàgina dona l''adreça de correu, i la configuració de l''activitat diu què falta.'
+        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat», «Formularis d''inscripció i de contacte» i «Telèfon de contacte». Si l''activitat té preu, també calen «Formulari d''inscripció, si es paga per avançat» i «Nom, adreça i telèfon del Casal als documents de pagament», i si es pot pagar per transferència, «Compte per a transferències». Mentre en falti algun, la pàgina dona l''adreça de correu, i la configuració de l''activitat diu què falta.'
   open:
     booking_changes:
       update:

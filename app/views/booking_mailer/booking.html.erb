@@ -13,10 +13,14 @@
           <%= link_to "Google Maps", venue.google_maps_url %> · <%= link_to "Apple Maps", venue.apple_maps_url %>
         </p>
       <% end %>
-      <% if @booking.way_to_pay == "transfer" %>
+      <% if @booking.way_to_pay == "transfer" && @booking.unpaid? %>
         <%= LegalText.words_of("bank_account") %>
       <% end %>
       <%= LegalText.words_of("contact_phone") %>
+      <% if @payment %>
+        <%= @issuer %>
+        <p style="margin:0 0 12px"><%= t "booking_mailer.attached" %></p>
+      <% end %>
     <% end %>
     <p style="margin:24px 0">
       <%= link_to t(action_name, scope: "booking_mailer.buttons"), booking_url(secret: @booking.secret), style: "display:inline-block;padding:12px 24px;border-radius:4px;background:#002E5D;color:#FFFFFF;font-weight:bold;text-decoration:none" %>

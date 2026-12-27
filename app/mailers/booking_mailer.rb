@@ -4,9 +4,11 @@ class BookingMailer < ApplicationMailer
   self.part = nil
 
   helper ActivitiesHelper, BookingsHelper, LanguageHelper, ApplicationHelper
+  include ActionView::Helpers::NumberHelper
+  include ActivitiesHelper
   include BookingsHelper
 
-  before_action { @booking = params[:booking] }
+  before_action { @booking, @payment = params.values_at(:booking, :payment) }
   around_action(prepend: true) { |mailer, action| I18n.with_locale(mailer.params[:booking].language, &action) }
 
   def confirmation = write
@@ -14,13 +16,13 @@ class BookingMailer < ApplicationMailer
   def waiting = write
   def offer = write
   def cancellation = write
+  def money_received = write
 
   # The places were gone, or nobody expected the money any more. It goes back without anybody asking.
   def payment_returned
-    @payment = @booking.returned_payments.max_by(&:received_at)
     @refund = @payment.refunds.first
     @way = t(".ways.#{@payment.way}")
-    @what = what_was_paid
+    @what = [name_of_activity(@booking.activity), *pieces_in_words(@booking.pieces_of(@payment))].join(", ")
     @received = l(@payment.received_at.to_date, format: :long)
     @gaps = [@way, @what, @payment.amount.to_fs(:delimited), @received]
     write template_name: action_name
@@ -28,12 +30,34 @@ class BookingMailer < ApplicationMailer
 
   private
 
-  def what_was_paid = [name_of_activity(@booking.activity), *pieces_by_kind(@booking).map { |label, alike| "#{label} × #{alike.size}" }].join(", ")
-
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
   def write(template_name: "booking")
+    attach_order_details if @payment
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 
     mail to: @booking.email_address, subject: default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:
+  end
+
+  # The file is kept also when the mail does not leave, for the page of the booking and the workspace.
+  def attach_order_details
+    @issuer = LegalText.words_of("issuer") or raise ApplicationGateway::Unavailable.because(:issuer_missing)
+    file = @payment.order_details_once(filename: "#{t "order_details.file"}.pdf") { Payment::OrderDetails.new(**order_details).pdf }
+    attachments[file.filename.to_s] = file.download
+  end
+
+  def order_details
+    rows = {
+      "bookings.details.who" => [@booking.name].compact,
+      "booking_mailer.payment_returned.what" => [name_of_activity(@booking.activity), *pieces_in_words(@booking.pieces_of(@payment), &:amount)],
+      "bookings.details.when" => (when_and_where(@booking.activity) unless @refund),
+      "order_details.amount" => [yen(@payment.amount)],
+      "order_details.received" => [l(@payment.received_at.to_date, format: :long)],
+      "order_details.way" => [t(@payment.way, scope: "bookings.details.paid_with")],
+      "order_details.issuer" => on_lines(@issuer).lines(chomp: true)
+    }.compact_blank.transform_keys { t it }
+
+    if @refund then {title: t("order_details.not_accepted"), statement: t(@refund.reason, scope: "order_details", way: @way), rows:}
+    else {title: t("order_details.title"), statement: t("order_details.accepted"), rows:}
+    end
   end
 end

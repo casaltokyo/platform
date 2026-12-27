@@ -1,4 +1,4 @@
-# Money that somebody pays online. A row is one payment of Stripe for a card, Apple Pay, Google Pay and PayPay
+# Money that somebody pays. Online, a row is one payment of Stripe for a card, Apple Pay, Google Pay and PayPay
 # alike, so whatever the person tries, it can succeed only once. status says how it is:
 #
 #   starting   saved before Stripe is asked, so that a payment whose answer was lost is not forgotten
@@ -8,6 +8,9 @@
 #
 # Its work is to end it at Stripe: from due_at on nobody should pay any more. What it is for, the payable, keeps
 # what it holds until then. The payable defines paid(payment) and payment_cancelled(payment).
+#
+# Money in cash or by transfer has a row when a member says that it came. It is succeeded from the beginning, and
+# cancelled when that was a mistake.
 class Payment < ApplicationRecord
   include Claimable
   include Sensitive
@@ -18,20 +21,29 @@ class Payment < ApplicationRecord
     "card" => {part: :card_payments, ways: ["card", *WALLETS], amounts: 50..99_999_999},
     "paypay" => {part: :paypay, ways: %w[paypay], amounts: 50..1_000_000}
   }
+  BY_HAND = Activity::Places::WAYS_TO_PAY_LATER
   UNDER_WAY = %w[starting open]
   WAYS = KINDS.values.flat_map { it[:ways] }
   # Whoever tries cards that are not theirs needs many tries.
   MOST_REFUSED_CARDS = 5
 
   belongs_to :payable, polymorphic: true
+  belongs_to :received_by, class_name: "Member", optional: true
   has_one :fee, class_name: "Payment::Fee", dependent: :destroy, inverse_of: :payment
   has_many :refunds, dependent: :restrict_with_exception
   has_many :board_notices, as: :subject, dependent: :delete_all
 
+  # What the person got when it was paid. It is never made again: the activity can change later.
+  has_one_attached :order_details
+
   enum :status, %w[starting open succeeded cancelled].index_by(&:itself), default: "starting", prefix: :money
 
   validates :amount, numericality: {only_integer: true, greater_than: 0}
-  validates :way, inclusion: WAYS, allow_nil: true
+  validates :way, inclusion: [*WAYS, *BY_HAND], allow_nil: true
+  with_options if: :by_hand? do
+    validates :received_by, presence: true
+    validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: :in_the_future, allow_nil: true}
+  end
 
   scope :under_way, -> { where(status: UNDER_WAY) }
 
@@ -42,6 +54,7 @@ class Payment < ApplicationRecord
     def kinds_on = KINDS.keys.select { Part.on? KINDS[it][:part] }
   end
 
+  def by_hand? = way.in?(BY_HAND)
   def under_way? = status.in?(UNDER_WAY)
   # Stripe is being asked to end it, or was asked and did not answer.
   def ending? = !pending? || !due_at.future?
@@ -83,6 +96,15 @@ class Payment < ApplicationRecord
       increment! :refused_cards
       end_now if too_many_cards?
     end
+  end
+
+  # A member took one booking for another, or the wrong day.
+  def undoable? = by_hand? && money_succeeded? && refunds.none?
+  def undo_receipt = with_lock { undoable? && update!(status: "cancelled") }
+
+  def order_details_once(filename:)
+    order_details.attach(io: StringIO.new(yield), filename:, content_type: "application/pdf") unless order_details.attached?
+    order_details
   end
 
   def return_money(reason) = refunds.create!(amount: amount - refunded, reason:, test_data:)

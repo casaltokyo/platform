@@ -8,6 +8,7 @@ welcome:
   confirmation_by_email_ca: "Accepto rebre la confirmació per correu.", confirmation_by_email_ja: "確認をメールで受け取ることに同意します。",
   contact_phone_ca: "Telèfon de contacte 03-0000-0000", contact_phone_ja: "連絡先の電話番号：03-0000-0000",
   bank_account_ca: "Compte per a la transferència, Banc Prova, 0000000", bank_account_ja: "振込先：見本銀行 0000000",
+  issuer_ca: "カザル見本 (Casal de Prova), Carrer Inventat 1, telèfon 03-0000-0000", issuer_ja: "カザル見本、見本県見本市1、電話 03-0000-0000",
   places_full_ca: "No queden places. Us ho tornem per [mitjà de devolució]. Inscripció, [activitat, persones i productes]. Import, [import] ¥. Data, [data].",
   places_full_ja: "定員に達していました。[mitjà de devolució]で返金します。内容：[activitat, persones i productes] 金額：[import]円 日付：[data]",
   newsletter_ca: "Si us hi apunteu, accepteu la <a href='/privacitat'>política de privacitat</a>.", newsletter_ja: "登録すると、<a href='/privacitat'>「プライバシーポリシー」</a>に同意したことになります。"}.each do |block, text| %>

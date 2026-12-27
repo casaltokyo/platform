@@ -26,6 +26,9 @@ gem "rails-i18n"
 # The calendar that people subscribe to.
 gem "icalendar"
 
+# The confirmation of a payment, as a PDF.
+gem "prawn", require: false
+
 # Outside services. aws-sigv4 signs the requests to R2, which speaks the language of S3.
 gem "aws-sigv4"
 gem "postmark"
@@ -57,6 +60,8 @@ end
 
 group :test do
   gem "capybara"
+  # Reads the text of the PDFs back.
+  gem "pdf-reader", require: false
   gem "selenium-webdriver"
   # No test reaches a real service: a call without a prepared answer fails.
   gem "webmock"

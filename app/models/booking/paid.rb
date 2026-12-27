@@ -6,6 +6,8 @@ module Booking::Paid
   included do
     has_many :payments, as: :payable, dependent: :restrict_with_exception
 
+    scope :unpaid, -> { confirmed.where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.missing(:refunds).where(payable_type: name).select(:payable_id)) }
+
     # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
     # lasts less than the link of the booking.
     generates_token_for :paying, expires_in: 1.hour
@@ -52,9 +54,26 @@ module Booking::Paid
   # A payment that comes too late takes a place that is still free. Nobody has to ask for the money of the others.
   def paid(payment)
     change do
-      if payment.amount == total && (expects_payment? || takes_place_after_all?) then confirm_with Activity::Places::ONLINE
+      if payment.amount == total && (expects_payment?(payment) || takes_place_after_all?) then confirm_with(Activity::Places::ONLINE, payment:)
       else return_payment payment
       end
+    end
+  end
+
+  # Money that a member was given, or saw in the account. Whoever paid before the activity gets the order details.
+  def money_came(way:, received_at:, seen:, by:)
+    change do
+      next refuse(:changed_meanwhile) unless unpaid? && seen.to_i == total
+      next refuse(:way_to_pay) unless way.in?(Payment::BY_HAND)
+
+      payment = payments.new(amount: total, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data:)
+      unless payment.save
+        errors.merge! payment.errors
+        next false
+      end
+
+      messages.create!(kind: "money_received", payment:) if payment.received_at.to_date < activity.starts_at.to_date
+      true
     end
   end
 
@@ -66,8 +85,14 @@ module Booking::Paid
   # The places go to the new booking, so nobody else is offered them first.
   def make_way = payments.any? ? give_up(pieces, by: nil) : destroy!
 
+  def unpaid? = confirmed? && !free? && way_to_pay != Activity::Places::ONLINE && last_payment.nil?
+
+  # Also those that were taken out after it was paid.
+  def pieces_of(payment) = [*attendees, *products].select { it.cancelled_at.nil? || it.cancelled_at.after?(payment.created_at) }
+
   def returned_payments = payments.select { it.refunds.any? }
-  def last_payment = (payments.select(&:money_succeeded?) - returned_payments).max_by(&:received_at)
+  def kept_payments = payments.select(&:money_succeeded?) - returned_payments
+  def last_payment = kept_payments.max_by(&:received_at)
 
   private
 
@@ -79,7 +104,7 @@ module Booking::Paid
   def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.
-  def expects_payment? = held? || offered? || (confirmed? && way_to_pay != Activity::Places::ONLINE)
+  def expects_payment?(payment) = held? || offered? || (confirmed? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
 
   # Those who wait have been offered what was free already.
   def takes_place_after_all? = missed_the_places? && contact.present? && Activity::Capacity.of(activity).fits?(self)
@@ -92,7 +117,7 @@ module Booking::Paid
   def return_payment(payment)
     full = missed_the_places? && payment.amount == total
     payment.return_money(full ? "places_full" : "not_expected")
-    messages.create! kind: "payment_returned"
+    messages.create!(kind: "payment_returned", payment:)
     payment.board_notices.create! kind: "payment_returned"
   end
 end

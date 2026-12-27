@@ -6,6 +6,7 @@
     <p style="margin:0 0 12px"><%= t ".what" %>: <%= @what %></p>
     <p style="margin:0 0 12px"><%= t ".amount" %>: <%= yen @payment.amount %></p>
     <p style="margin:0 0 12px"><%= t ".received" %>: <%= @received %></p>
-    <%= LegalText.words_of("contact_phone") %>
+    <%= @issuer %>
+    <p style="margin:0 0 12px"><%= t "booking_mailer.attached" %></p>
   <% end %>
 </div>

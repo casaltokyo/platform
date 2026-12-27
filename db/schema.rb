@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_220100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -210,7 +210,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220100) do
     t.datetime "claimed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_id"
     t.index ["booking_id"], name: "index_booking_messages_on_booking_id"
+    t.index ["payment_id"], name: "index_booking_messages_on_payment_id"
     t.index ["state", "due_at"], name: "index_booking_messages_on_state_and_due_at"
   end
 
@@ -598,7 +600,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220100) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "received_by_id"
     t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"
+    t.index ["received_by_id"], name: "index_payments_on_received_by_id"
     t.index ["state", "due_at"], name: "index_payments_on_state_and_due_at"
     t.index ["stripe_id"], name: "index_payments_on_stripe_id", unique: true
   end
@@ -880,6 +884,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220100) do
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"
   add_foreign_key "booking_messages", "bookings"
+  add_foreign_key "booking_messages", "payments"
   add_foreign_key "booking_products", "bookings"
   add_foreign_key "booking_products", "rates"
   add_foreign_key "bookings", "activities"
@@ -910,6 +915,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220100) do
   add_foreign_key "menu_entries", "menu_entries", column: "parent_id"
   add_foreign_key "passkeys", "identities"
   add_foreign_key "payment_fees", "payments"
+  add_foreign_key "payments", "members", column: "received_by_id"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
   add_foreign_key "photo_refusals", "contacts"

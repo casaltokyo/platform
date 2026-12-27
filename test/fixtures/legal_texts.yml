@@ -1,4 +1,4 @@
-<% %w[privacy data_abroad confirmation_by_email newsletter contact_phone bank_account places_full].each do |purpose| %>
+<% %w[privacy data_abroad confirmation_by_email newsletter contact_phone bank_account issuer places_full].each do |purpose| %>
 <%= purpose %>:
   purpose: <%= purpose %>
 <% end %>
