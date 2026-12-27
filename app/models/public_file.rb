@@ -36,11 +36,12 @@ class PublicFile < ApplicationRecord
     end
   end
 
-  # The incident of the copies names one row for all that failed. Without this one the board could not
-  # try the others again.
+  # The incident of the copies names one row for all that failed. When this one is no longer among them,
+  # the board needs another to try again, or no incident.
   def hand_over_incident
+    incident = incidents.unsolved.find_by(key: "#{model_name.name}/copy") or return
     other = self.class.failed.where(failed_for: "copy").first
-    incidents.unsolved.where(key: "#{model_name.name}/copy").update_all(record_id: other.id, retried_at: nil) if other
+    other ? incident.update!(record: other, retried_at: nil) : incident.close
   end
 
   def give_back(error)
@@ -48,6 +49,7 @@ class PublicFile < ApplicationRecord
     transaction do
       super
       update_columns failed_for: @reason if failed?
+      hand_over_incident if failed? && @reason == "damage"
     end
   end
 

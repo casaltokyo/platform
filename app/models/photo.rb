@@ -56,7 +56,7 @@ class Photo < ApplicationRecord
     return if @arrival.refusal
 
     assign_attributes width: @arrival.width, height: @arrival.height
-    self.original = {io: File.open(upload.path, "rb"), filename: upload.original_filename, content_type: @arrival.content_type,
+    self.original = {io: upload.tempfile, filename: upload.original_filename, content_type: @arrival.content_type,
                      identify: false, metadata: {analyzed: true}}
   end
 

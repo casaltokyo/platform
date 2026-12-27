@@ -75,15 +75,17 @@ class PhotosSystemTest < ApplicationSystemTestCase
   test "a refusal is not said again on the next page, and a picture that does not arrive after leaving is named" do
     visit gestio_album_path(albums(:castanyada))
     slow_down
-    attach_file "Puja fotos", [with_ending(".NEF", "MM\x00*NIKON".b), named("segona.jpg"), named("tercera.jpg"), named("quarta.jpg")]
+    attach_file "Puja fotos", [with_ending(".NEF", "MM\x00*NIKON".b), *Array.new(8) { named("foto-#{it}.jpg") }]
     click_on "Puja-les"
     assert_selector "[role=alert] li", text: "és un fitxer RAW de la càmera"
     click_on "Fotos", match: :first
     assert_selector "h1", text: "Fotos", exact_text: true
     Session.destroy_all
 
-    assert_selector "main > [role=alert] li", text: "quarta.jpg no ha arribat"
+    assert_selector "main > [role=alert] li", text: "no ha arribat", minimum: 1
     assert_no_text "és un fitxer RAW de la càmera"
+    page.document.synchronize(10) { !closing_warns? || raise(Capybara::ElementNotFound) }
+    assert_text "foto-7.jpg no ha arribat", count: 1
   ensure
     page.driver.browser.delete_network_conditions
   end

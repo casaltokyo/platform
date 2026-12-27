@@ -52,7 +52,8 @@ export default class extends Controller {
   }
 
   #show (answer, picture) {
-    // What was said before the page was left is not said again.
+    // What was said before the page was left is not said again. What comes later goes along from page to
+    // page, because somebody who goes on quickly would miss it.
     if (!this.element.isConnected && this.#refused === this.refusedTarget) {
       this.#refused = this.refusedTarget.cloneNode()
       this.#refused.removeAttribute('id')

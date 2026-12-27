@@ -198,9 +198,11 @@ class PublicFileTest < ActiveSupport::TestCase
   end
 
   test "the incident of the copies stays when the file it names is deleted" do
+    gone = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
+    perform_enqueued_jobs { gone.destroy! }
     first, last = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
-    incident = Incident.unsolved.sole
+    incident = Incident.unsolved.find_by!(key: "PublicFile/copy")
     assert_equal last.poster.key, incident.record.key
 
     incident.update! retried_at: Time.current
@@ -210,17 +212,27 @@ class PublicFileTest < ActiveSupport::TestCase
 
     Fake::R2Gateway.fail_with nil
     perform_enqueued_jobs { incident.try_again }
-    assert_equal [first.poster.key], r2.keys
+    assert_includes r2.keys, first.poster.key
     assert_equal ["PublicFile/removal"], Incident.unsolved.pluck(:key)
+  end
+
+  test "the incident of the copies ends when the last file that failed is deleted" do
+    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
+    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
+    assert_equal ["PublicFile/copy"], Incident.unsolved.pluck(:key)
+
+    sample.destroy!
+    assert_empty Incident.unsolved
   end
 
   test "the incident of a damaged file is not given to another" do
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
-    damaged, = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
+    other, damaged = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
     row = PublicFile.find_by!(key: damaged.poster.key)
     File.delete public_disk.path_for(row.key)
     row.try_again
     perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    assert_equal other.poster.key, Incident.unsolved.find_by!(key: "PublicFile/copy").record.key
     incident = Incident.unsolved.find_by!(key: "PublicFile/#{row.id}")
     perform_enqueued_jobs { damaged.destroy! }
 
