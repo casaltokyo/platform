@@ -4,4 +4,4 @@
 <%= render "gestio/pieces/text", form:, name: :phone, type: :telephone_field %>
 <%= render "gestio/pieces/text", form:, name: :email_address, type: :email_field %>
 <%= render "gestio/pieces/text", form:, name: :link, type: :url_field, maxlength: 500 %>
-<%= render "gestio/pieces/area", form:, name: :note %>
+<%= render "gestio/pieces/text", form:, name: :note, type: :text_area, rows: 3 %>

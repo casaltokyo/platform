@@ -1,5 +1,5 @@
 <%# locals: (form:) -%>
 <%= render "gestio/pieces/text", form:, name: :name, required: true, maxlength: PlanPiece::LONGEST_NAME %>
 <%= render "gestio/pieces/days", form: %>
-<%= render "gestio/pieces/area", form:, name: :body_ca, rows: 8, lang: "ca" %>
-<%= render "gestio/pieces/area", form:, name: :body_ja, rows: 8, lang: "ja" %>
+<%= render "gestio/pieces/text", form:, name: :body_ca, type: :text_area, rows: 8, lang: "ca" %>
+<%= render "gestio/pieces/text", form:, name: :body_ja, type: :text_area, rows: 8, lang: "ja" %>

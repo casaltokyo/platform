@@ -31,13 +31,11 @@ class Manual::FileLoader
     Manual.transaction do
       @manual = Manual.create_or_find_by!(series: Series.find_or_create_by!(name: @content.fetch("series")))
       @manual.update! notes: @content["notes"] unless @manual.notes
-      LISTS.transform_values { |list| add @content.fetch(list_name(list), []), @manual.public_send(list) }
+      LISTS.to_h { |name, list| [name, add(@content.fetch(name, []), @manual.public_send(list))] }
     end
   end
 
   private
-
-  def list_name(list) = LISTS.key(list)
 
   def add(rows, list)
     before = list.to_a

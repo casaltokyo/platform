@@ -1,5 +1,5 @@
-# How an activity is prepared: its tasks, its budget, what to buy and who supplies it. One of a series that has
-# a manual takes them from there when it is created.
+# How an activity is prepared: its tasks, its budget, what to buy and who supplies it. A new one takes
+# them from the manual of its series, unless its day has passed.
 module Activity::Plan
   extend ActiveSupport::Concern
 
@@ -25,8 +25,10 @@ module Activity::Plan
     end
   end
 
-  # Those who have a place once nobody else can sign up, and until then as many as can come. Nil when nobody
-  # knows.
+  # The day of what has to be done so many days before.
+  def day_before(days) = starts_at.to_date - days
+
+  # Those who have a place once nobody else can sign up. Before that, or when nobody has one, as many as fit.
   def people_expected
     coming = Attendee.taking_places_in(self).count if takes_sign_ups? && (finished? || sign_up_state == :closed)
     coming&.nonzero? || places

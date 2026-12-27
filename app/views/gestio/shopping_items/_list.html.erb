@@ -1,6 +1,6 @@
 <%# locals: (owner:, people: nil) -%>
 <ul class="divide-y divide-line border border-line empty:hidden">
-  <% owner.shopping_items.select(&:persisted?).each do |item| %>
+  <% owner.shopping_items.each do |item| %>
     <li id="<%= dom_id item %>" class="flex items-start justify-between gap-4 px-4 py-3">
       <div class="min-w-0">
         <h3 class="font-bold wrap-anywhere"><%= [item.name, amount_to_buy(item, people)].compact.join(": ") %></h3>

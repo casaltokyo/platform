@@ -5,4 +5,4 @@
   <%= render "gestio/pieces/text", form:, name: :unit, maxlength: 30, placeholder: "kg" %>
 </div>
 <%= render "gestio/pieces/text", form:, name: :people, hint: t("gestio.shopping_items.people_hint"), type: :number_field, min: 1 %>
-<%= render "gestio/pieces/area", form:, name: :note %>
+<%= render "gestio/pieces/text", form:, name: :note, type: :text_area, rows: 3 %>

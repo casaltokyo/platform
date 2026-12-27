@@ -1,5 +1,5 @@
 class Gestio::Activities::TasksController < Gestio::BaseController
-  before_action -> { @activity = Activity.dated.find(params[:activity_id]) }
+  include OneActivity
 
   def index
     @task = Task.new

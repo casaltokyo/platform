@@ -41,7 +41,8 @@ class Gestio::TasksController < Gestio::BaseController
     @everybody = params[:de] == "tothom"
     tasks = with_subjects(Task.waiting).select { @everybody || it.nobody? || it.people.include?(Current.member) }
     @list = Task::List.new(tasks)
-    @done = with_subjects(Task.done.order(done_at: :desc).limit(LAST_DONE)).select { @everybody || it.done_by == Current.member }
+    done = @everybody ? Task.done : Task.done.where(done_by: Current.member)
+    @done = with_subjects(done.order(done_at: :desc).limit(LAST_DONE))
     render(:index, **)
   end
 

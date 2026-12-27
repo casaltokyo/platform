@@ -1,5 +1,5 @@
 <%# locals: (activity:) -%>
-<% late = activity.tasks.waiting.count { it.late? } %>
+<% late = activity.tasks.waiting.where(due_on: ...Date.current).count %>
 <nav aria-label="<%= t ".title" %>" class="mb-6">
   <ul class="flex flex-wrap gap-2">
     <% { ".text" => gestio_activity_text_path(activity, activity.language_written), ".tasks" => gestio_activity_tasks_path(activity), ".budget" => gestio_activity_budget_path(activity),

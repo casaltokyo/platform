@@ -18,7 +18,13 @@ class Activity::Budget
   end
 
   def planned = rows.sum { it.planned.to_i }
-  def spent = rows.sum(&:spent) + unplaced.sum(&:cost_to_activity)
+  def spent = rows.sum(&:spent) + spent_unplaced
+  def spent_unplaced = unplaced.sum(&:cost_to_activity)
+
+  # What was sent and nobody has approved yet.
+  def amount_waiting = waiting.sum(&:cost_to_activity)
+
+  def to_place = unplaced + waiting.reject(&:budget_line)
 
   def unpriced? = rows.any? { it.line && it.planned.nil? }
 

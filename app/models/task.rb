@@ -62,7 +62,7 @@ class Task < ApplicationRecord
   # For one that nobody has yet. False when somebody was faster.
   def give_to(member) = with_lock { nobody? && update!(responsible: member) }
 
-  def follow_activity = update!(due_on: activity.starts_at.to_date - days_before)
+  def follow_activity = update!(due_on: activity.day_before(days_before))
 
   # Into the same activity on another day, or into its manual. A task of the manual is taken from there. What
   # the application asked for was for this activity alone.
@@ -70,6 +70,6 @@ class Task < ApplicationRecord
     return if asked_by_application? || owner.has?(self)
     return owner.manual_tasks.create!(**work, days_before:).tap { update! manual_task_id: it.id } if owner.is_a?(Manual)
 
-    owner.tasks.create!(**work, manual_task_id:, due_on: owner.starts_at.to_date - days_before)
+    owner.tasks.create!(**work, manual_task_id:, due_on: owner.day_before(days_before))
   end
 end

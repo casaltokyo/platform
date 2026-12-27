@@ -1,5 +1,5 @@
 # How an activity of every year is prepared: what to do and how many days before, the budget, what to buy and
-# where, and the mails. A new activity takes it all with its own dates.
+# where, and the mails.
 class Manual < ApplicationRecord
   include Planned
 
@@ -19,10 +19,10 @@ class Manual < ApplicationRecord
 
   delegate :name, to: :series
 
-  # Begins with what the last activity had. Asked for twice, it is the same one.
-  def self.of(series)
+  # A new one begins with what that activity had.
+  def self.of(series, from: series.last_activity)
     transaction do
-      create_or_find_by!(series:).tap { |manual| series.last_activity&.then { manual.take manual.lacking(it) } if manual.previously_new_record? }
+      create_or_find_by!(series:).tap { |manual| manual.take manual.lacking(from) if from && manual.previously_new_record? }
     end
   end
 

@@ -1,6 +1,7 @@
 class Gestio::Activities::SuppliesController < Gestio::BaseController
+  include OneActivity
+
   def show
-    @activity = Activity.dated.find(params[:activity_id])
     @people = @activity.people_expected
   end
 end

@@ -1,6 +1,6 @@
 <%# locals: (owner:) -%>
 <ul class="divide-y divide-line border border-line empty:hidden">
-  <% owner.suppliers.select(&:persisted?).each do |supplier| %>
+  <% owner.suppliers.each do |supplier| %>
     <li id="<%= dom_id supplier %>" class="flex items-start justify-between gap-4 px-4 py-3">
       <div class="min-w-0 wrap-anywhere">
         <h3 class="font-bold"><%= [supplier.name, supplier.supplies].compact.join(": ") %></h3>

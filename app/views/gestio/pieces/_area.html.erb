@@ -1,6 +1,0 @@
-<%# locals: (form:, name:, rows: 3, lang: nil) -%>
-<div>
-  <%= form.label name, t(name, scope: "gestio.#{form.object.model_name.plural}.fields"), class: "mb-1 block font-bold" %>
-  <%= form.text_area name, rows:, lang:, class: "field", aria: { describedby: "#{name}-errors" } %>
-  <%= render "gestio/texts/errors", id: "#{name}-errors", messages: form.object.errors[name] %>
-</div>

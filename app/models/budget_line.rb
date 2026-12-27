@@ -7,7 +7,6 @@ class BudgetLine < ApplicationRecord
 
   validates :price, numericality: {only_integer: true, greater_than_or_equal_to: 0}, allow_nil: true
   validates :quantity, numericality: {only_integer: true, greater_than: 0}
-  # It is that of an expense too.
   validates :name, length: {maximum: Expense::LONGEST_TEXT}
 
   after_update :rename_in_expenses, if: -> { saved_change_to_name? && owner.is_a?(Activity) }

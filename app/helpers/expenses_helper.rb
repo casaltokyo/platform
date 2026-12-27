@@ -42,7 +42,7 @@ module ExpensesHelper
 
   # Those of the budget of its activity come first.
   def budget_lines_for(expense)
-    expense.activity.then { it ? it.budget_lines.map(&:name) : [] } | Expense.where.not(budget_line: nil).distinct.order(:budget_line).pluck(:budget_line)
+    expense.activity&.budget_lines.to_a.map(&:name) | Expense.where.not(budget_line: nil).distinct.order(:budget_line).pluck(:budget_line)
   end
 
   # What another person saved where this one has typed something else.

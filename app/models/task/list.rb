@@ -1,4 +1,3 @@
-# Tasks in the order in which somebody looks at them.
 class Task::List
   SOON = 7.days
 

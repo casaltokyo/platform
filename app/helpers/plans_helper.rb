@@ -25,8 +25,6 @@ module PlansHelper
     [number_with_precision(quantity, precision: 2, strip_insignificant_zeros: true), item.unit].compact.join(" ")
   end
 
-  def owner_name(owner) = owner.is_a?(Manual) ? owner.name : record_name(owner)
-
   # One line about what a manual or an activity has, for the page that compares them.
   def piece_in_words(piece)
     kind = piece.is_a?(ManualTask) ? "task" : piece.model_name.element

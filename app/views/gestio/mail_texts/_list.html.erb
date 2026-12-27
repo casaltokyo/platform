@@ -1,6 +1,6 @@
 <%# locals: (manual:, editable: true) -%>
 <ul class="divide-y divide-line border border-line empty:hidden">
-  <% manual.mail_texts.select(&:persisted?).each do |mail| %>
+  <% manual.mail_texts.each do |mail| %>
     <li id="<%= dom_id mail %>" class="px-4 py-3">
       <div class="flex items-start justify-between gap-4">
         <h3 class="min-w-0 font-bold wrap-anywhere"><%= [mail.name, days_before_in_words(mail.days_before)].compact.join(" · ") %></h3>

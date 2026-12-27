@@ -49,8 +49,13 @@ class TasksTest < ActionDispatch::IntegrationTest
     assert_equal [@task, free].map(&:name), css_select("main li h3").map(&:text)
     assert_select "#late li a[href='#{gestio_activity_tasks_path(@activity)}']", "Castanyada"
 
+    10.times { Task.create!(name: "Feta #{it}", due_on: Date.current).finish by: @bernat }
+    Task.create!(name: "Feta per mi", due_on: Date.current).tap { it.update! done_at: 1.day.ago, done_by: @anna }
+    get gestio_tasks_path
+    assert_equal ["Feta per mi"], css_select("#done li h3").map(&:text)
+
     get gestio_tasks_path(de: "tothom")
-    assert_equal [@task, others, free].map(&:name).sort, css_select("main li h3").map(&:text).sort
+    assert_equal [@task, others, free].map(&:name).sort, css_select("main section li h3").map(&:text).sort
 
     post gestio_task_assignment_path(free)
     assert_equal @anna, free.reload.responsible
@@ -95,7 +100,7 @@ class TasksTest < ActionDispatch::IntegrationTest
     assert_equal ["Treu la foto d'Instagram", @bernat], task.reload.values_at(:name, :responsible)
     delete gestio_task_path(task)
     follow_redirect!
-    assert_select "[role=alert]", /creada per la plataforma|creada la plataforma/
+    assert_select "[role=alert]", /creada la plataforma/
     assert Task.exists?(task.id)
   end
 

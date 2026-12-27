@@ -8,4 +8,4 @@
   <% end %>
 </div>
 <%= render "gestio/pieces/text", form:, name: :role, hint: t("gestio.tasks.role_hint"), maxlength: 100 %>
-<%= render "gestio/pieces/area", form:, name: :details %>
+<%= render "gestio/pieces/text", form:, name: :details, type: :text_area, rows: 3 %>

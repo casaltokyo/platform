@@ -105,7 +105,7 @@ class InventedContent
       manual series, members
     end
 
-    # The one that comes takes what it says, and one of its tasks is late.
+    # The one that comes takes what it says, and two of its tasks are late.
     def manual(series, members)
       manual = Manual.create!(series:, notes: "El foc s'encén una hora abans.\nL'any passat van faltar guants.")
       [["Reservar el parc", 60, members.first, nil, "Per telèfon, al matí."], ["Demanar voluntaris", 30, members.last, nil, nil], ["Comprar les castanyes", 18, members.first, nil, "Les més grosses."], ["Encendre el foc", 0, nil, "Voluntaris", nil], ["Donar les gràcies i enviar les fotos", -2, nil, nil, nil]]

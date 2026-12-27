@@ -1,6 +1,6 @@
 <% content_for :title, @piece.persisted? ? @piece.name_in_database : t("gestio.#{@piece.model_name.plural}.add") %>
 
-<p class="mb-6"><%= link_to t("gestio.pieces.back", name: owner_name(@owner)), list_path, class: "underline" %></p>
+<p class="mb-6"><%= link_to t("gestio.pieces.back", name: record_name(@owner)), list_path, class: "underline" %></p>
 <%= render "gestio/pieces/form", piece: @piece, owner: @owner, submit: t(@piece.persisted? ? "gestio.pieces.save" : "gestio.pieces.add") %>
 
 <% if @piece.persisted? %>

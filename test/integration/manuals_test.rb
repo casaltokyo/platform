@@ -1,10 +1,8 @@
 require "test_helper"
-require "support/query_count"
 require "support/sample_expenses"
 require "support/sample_plans"
 
 class ManualsTest < ActionDispatch::IntegrationTest
-  include QueryCount
   include SampleExpenses
   include SamplePlans
 
@@ -134,6 +132,11 @@ class ManualsTest < ActionDispatch::IntegrationTest
     activity = activities(:chestnuts)
     get gestio_activity_manual_path(activity)
     assert_select "main", /encara no té manual/
+    post gestio_activity_manual_path(activity)
+    assert_equal ["Comprar les castanyes"], activity.reload.manual.manual_tasks.map(&:name)
+
+    activity.manual.destroy!
+    dinner_on("2127-10-30T18:00", series: activity.series).tasks.create! name: "D'un altre any", due_on: "2127-10-30"
     post gestio_activity_manual_path(activity)
     assert_equal ["Comprar les castanyes"], activity.reload.manual.manual_tasks.map(&:name)
 
