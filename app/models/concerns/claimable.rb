@@ -68,11 +68,17 @@ module Claimable
     false
   end
 
-  def finish(**changes)
-    transaction do
-      settle(state: "done", **changes)
-      Incident.solve key: incident_key
-    end
+  def finish
+    finish!
+  rescue ClaimLost
+    # As above.
+  end
+
+  # Raises ClaimLost, to undo what was written in one transaction with the end of the work.
+  def finish!(**changes)
+    settle(state: "done", **changes)
+    # An error here must not repeat work that is done.
+    Rails.error.handle { Incident.solve key: incident_key }
   end
 
   # Another try later, or an incident when no more tries would help.
@@ -103,7 +109,7 @@ module Claimable
 
   def work_and_finish
     work
-    finish
+    finish!
   end
 
   def settle(**changes)

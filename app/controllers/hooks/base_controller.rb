@@ -1,5 +1,5 @@
 # Receives the messages of an outside service. A subclass is named after the service and defines
-# authentic?, with one of the checks below, and outside_id, the service's identifier of the message.
+# authentic?, with one of the checks below, and outside_id, the service's number of the event.
 class Hooks::BaseController < ApplicationController
   STRIPE_TOLERANCE = 5.minutes
 
@@ -10,6 +10,10 @@ class Hooks::BaseController < ApplicationController
     WebhookEvent.receive source: controller_name, outside_id:, payload: request.raw_post.force_encoding("UTF-8")
     head :ok
   end
+
+  # Only what is in the body, because nobody signs the address: with another number there, an old
+  # message would count as new.
+  def params = @_params ||= ActionController::Parameters.new(request.request_parameters)
 
   private
 

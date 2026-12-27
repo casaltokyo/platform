@@ -93,15 +93,34 @@ class WebhookEventTest < ActiveJob::TestCase
     Batch.define_singleton_method(:give_up_abandoned) { raise ActiveRecord::StatementTimeout }
 
     [Batch, WebhookEvent].permutation.each do |models|
-      ApplicationRecord.define_singleton_method(:descendants) { models }
+      job = UnfinishedWorkJob.new
+      job.define_singleton_method(:models) { models }
       assert_enqueued_with(job: CarryOutJob, args: [event]) do
-        assert_error_reported(ArgumentError) { assert_raises(ActiveRecord::StatementTimeout) { UnfinishedWorkJob.new.perform } }
+        assert_error_reported(ArgumentError) { assert_raises(ActiveRecord::StatementTimeout) { job.perform } }
       end
     end
   ensure
-    ApplicationRecord.singleton_class.remove_method :descendants
     Batch.singleton_class.remove_method :give_up_abandoned
     Batch.define_singleton_method :carry_out_unfinished, sending
+  end
+
+  test "a row of a batch that another worker took does not stop the end of the others" do
+    rows = %w[1 2].map { Batch.create! outside_id: it }.each(&:claim)
+    Batch.where(id: rows.first.id).update_all claimed_at: 1.minute.from_now
+    rows.each(&:finish)
+
+    assert_equal %w[in_progress done], rows.map { it.reload.state }
+  end
+
+  test "work that is done stays done when its incident cannot be closed" do
+    event = receive
+    solve = Incident.method(:solve)
+    Incident.define_singleton_method(:solve) { |**| raise ActiveRecord::StatementTimeout }
+    assert_error_reported(ActiveRecord::StatementTimeout) { event.carry_out }
+
+    assert_predicate event.reload, :done?
+  ensure
+    Incident.define_singleton_method :solve, solve
   end
 
   test "a model that sends its rows together does not send them one by one" do
@@ -129,7 +148,7 @@ class WebhookEventTest < ActiveJob::TestCase
     travel 11.minutes
     WebhookEvent.find(slow.id).claim
 
-    assert_raises(Claimable::ClaimLost) { slow.finish }
+    assert_raises(Claimable::ClaimLost) { slow.finish! }
     slow.give_back ApplicationGateway::Refused.new("no")
     assert_predicate slow.reload, :in_progress?
     assert_empty Incident.all
@@ -201,7 +220,7 @@ class WebhookEventTest < ActiveJob::TestCase
     Batch.repeatable = false
     row = Batch.create! outside_id: "1"
     row.define_singleton_method(:work) {}
-    row.define_singleton_method(:finish) { raise ActiveRecord::StatementTimeout }
+    row.define_singleton_method(:finish!) { raise ActiveRecord::StatementTimeout }
     row.carry_out
 
     assert_predicate row.reload, :failed?

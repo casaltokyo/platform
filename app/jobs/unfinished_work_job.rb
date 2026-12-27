@@ -1,7 +1,5 @@
 class UnfinishedWorkJob < ApplicationJob
   def perform
-    Rails.autoloaders.main.eager_load_dir Rails.root.join("app/models").to_s
-    models = ApplicationRecord.descendants.select { it.include? Claimable }
     first, *others = models.product(%i[give_up_abandoned carry_out_unfinished]).filter_map { |model, step| error_in model, step }
 
     others.each { Rails.error.report it, handled: true }
@@ -9,6 +7,11 @@ class UnfinishedWorkJob < ApplicationJob
   end
 
   private
+
+  def models
+    Rails.autoloaders.main.eager_load_dir Rails.root.join("app/models").to_s
+    ApplicationRecord.descendants.select { it.include? Claimable }
+  end
 
   # The rows of one part must not stop those of the others.
   def error_in(model, step)

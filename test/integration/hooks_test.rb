@@ -68,6 +68,12 @@ class HooksTest < ActionDispatch::IntegrationTest
     refuses :discord_style, discord, keys: {}
   end
 
+  test "a signed message that arrives again with another number in the address is the same one" do
+    2.times { |number| deliver :discord_style, discord, query: "?id=#{number}" }
+
+    assert_equal "message-1", WebhookEvent.sole.outside_id
+  end
+
   test "the log keeps nothing of the message" do
     log = StringIO.new
     logger = ActiveSupport::Logger.new(log)
@@ -83,11 +89,11 @@ class HooksTest < ActionDispatch::IntegrationTest
   private
 
   # With the protection of forms on, as on the server.
-  def deliver(hook, headers, keys: KEYS)
+  def deliver(hook, headers, keys: KEYS, query: "")
     ActionController::Base.allow_forgery_protection = true
     with_routing do |routes|
       routes.draw { post "hook", to: "hooks_test/#{hook}#create" }
-      with_keys(**keys) { post "/hook", params: BODY.dup, headers: {"Content-Type" => "application/json", **headers} }
+      with_keys(**keys) { post "/hook#{query}", params: BODY.dup, headers: {"Content-Type" => "application/json", **headers} }
     end
   ensure
     ActionController::Base.allow_forgery_protection = false
