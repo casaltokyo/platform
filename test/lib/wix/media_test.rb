@@ -236,6 +236,16 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_equal ["GIF89a", FILM], [ArchivedFile.find_by!(outside_id: "a~mv2.gif").file.download, SiteFile.find(ours("film")).file.download]
   end
 
+  test "what never came from the old site stops with its name, and the one of the folder takes its place" do
+    video = node("VIDEO", videoData: {video: {src: {id: "video/film/720p/mp4/file.mp4"}}})
+    site = {posts: [old_post("una", "Una", video, picture("a~mv2.jpg"))]}
+    assert_equal "Una: film was not brought from the old site", assert_raises(Wix::Importer::Stopped) { import(**site) }.message
+
+    bring_all(**site, files: {"files/a~mv2.jpg" => Fake::WixGateway.drawn("a"), "files/film.mp4" => FILM})
+    assert_empty ArchivedFile.all
+    assert_equal [ours("film"), [ours("a~mv2.jpg")]], blocks_of("una").then { [it.first.site_file_id, it.last.photo_ids] }
+  end
+
   private
 
   def bring_all(**) = perform_enqueued_jobs { import(**) }
