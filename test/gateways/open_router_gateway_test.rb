@@ -156,6 +156,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     assert_failure REFUSED, /petició \(400\)/, status: 400, error: {code: 400, message: SECRET, metadata: {error_type: SECRET}}
     assert_failure REFUSED, /petició \(401\)/, status: 401, error: {code: 401, message: SECRET}
     assert_failure REFUSED, /petició \(401\)/, status: 401, error: SECRET
+    assert_failure REFUSED, /petició \(302\)/, status: 302, body: "<html>#{SECRET}"
   end
 
   test "a call that ends without an answer tells what it used too" do

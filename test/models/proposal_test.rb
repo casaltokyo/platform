@@ -184,8 +184,9 @@ class ProposalTest < ActiveSupport::TestCase
   end
 
   test "a text that is empty stays empty in the translation" do
-    prepare "translation", {texts: [{name: "title", text: "訳"}, {name: "body", text: ""}]}
-    ["", nil].each { |body| assert_predicate answered(new_receipt(body:).propose(:translation)), :done? }
+    ["", nil].each do |body|
+      assert_equal({"title" => "[Japanese] Castells a la plaça", "body" => ""}, Assistant::Translation.texts_in(answered(new_receipt(body:).propose(:translation)).answer))
+    end
 
     prepare "translation", {texts: [{name: "title", text: "訳"}, {name: "body", text: "訳"}]}
     assert_predicate answered(new_receipt(body: "").propose(:translation)), :failed?

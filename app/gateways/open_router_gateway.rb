@@ -124,7 +124,7 @@ class OpenRouterGateway < ApplicationGateway
     # A 503 also says that the company is busy, and then it says so or how long to wait.
     elsif code == 404 || (code == 503 && from_openrouter && type.nil? && wait.nil?)
       Refused.because(:ai_no_service)
-    elsif code == 429 || code >= 500 || code < 400
+    elsif code == 429 || code >= 500 || code.zero?
       Unavailable.because(:ai_unavailable, code:)
     else
       Refused.because(:ai_refused, code: [code, type].compact.join(" "))
