@@ -108,6 +108,15 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     assert_predicate earlier.reload, :archived?
   end
 
+  test "an earlier version shows its activity in its own language" do
+    days = %w[ca ja].to_h { [it, I18n.l(activities(:chestnuts).starts_at.to_date, format: :weekday, locale: it)] }
+    assert_equal 2, days.values.uniq.size
+    days.each do |language, day|
+      get gestio_newsletter_issue_text_edition_path(@issue, language, @issue.live_edition(language))
+      assert_select "article[lang=#{language}] p.text-sm", /\A#{Regexp.escape day}/
+    end
+  end
+
   test "to approve says that nothing was sent" do
     draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: members(:anna), title: "Nou", blocks: [])
     assert_no_enqueued_emails do

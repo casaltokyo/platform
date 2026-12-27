@@ -14,5 +14,5 @@
 
 <article lang="<%= language %>" class="max-w-185 border border-line p-5">
   <h2 class="mb-6 text-2xl font-bold wrap-anywhere"><%= @edition.title %></h2>
-  <%= render "public/editions/edition", edition: @edition %>
+  <%= I18n.with_locale(@edition.language) { render "public/editions/edition", edition: @edition } %>
 </article>
