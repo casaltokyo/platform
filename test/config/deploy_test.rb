@@ -96,6 +96,10 @@ class DeployTest < ActiveSupport::TestCase
     assert_match(/apt-get install .* sqlite3\b/, Rails.root.join("Dockerfile").read[/ AS base$.*?(?=^FROM)/m])
   end
 
+  test "the proxy in the container keeps no pages, because no purge reaches it" do
+    assert_equal 0, configuration.raw_config.env["clear"]["CACHE_SIZE"]
+  end
+
   test "the first start asks for every value the deploy needs" do
     workflow = YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot")
     values = SETTINGS.keys + %w[DEPLOY_HOST_KEY MAIL_ALLOW_LIST RAILS_MASTER_KEY]

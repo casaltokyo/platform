@@ -126,6 +126,15 @@ class EdgeTaskTest < ActiveSupport::TestCase
     assert_raises(RuntimeError) { EdgeCheck.new(HOST, pause: 0).problems [] }
   end
 
+  test "verify fails with what it found, and says so when all is well" do
+    SiteAddresses.list.each { |address| answer address.path, address.public? ? hit : private_page }
+    assert_equal "Cloudflare stores the public pages and nothing else.\n", run_task("edge:verify")
+
+    answer "/gestio", hit
+    output = capture_io { assert_raises(SystemExit) { Rake::Task["edge:verify"].execute } }
+    assert_equal ["", "#{HOST}/gestio: is stored\n"], output
+  end
+
   test "verify without a host is not a success" do
     Rails.configuration.x.site_hosts = []
 
