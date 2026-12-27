@@ -20,6 +20,16 @@ class Wix::RichText
 
   def note(reason, detail) = @notes << Note.new(reason:, detail:)
 
+  # What is in a node that holds only one kind.
+  def inside(node, type)
+    other = node["nodes"].find { it["type"] != type }
+    @refuse.call "a #{other["type"]} in a #{node["type"]}" if other
+    node["nodes"]
+  end
+
+  # Where the address of an old link leads now, or nil.
+  def lead(url, words: nil) = @links.lead(url, words:) { |reason, detail| note reason, detail }
+
   def takes?(node) = node["type"].in?(KINDS)
 
   # On the old site a paragraph had no space around it, and writers left an empty one to make some. So those
@@ -64,7 +74,7 @@ class Wix::RichText
 
   def element(node)
     case node["type"]
-    when "DIVIDER" then "<hr>"
+    when "DIVIDER" then divider(node)
     when "HEADING" then heading(node)
     when "BLOCKQUOTE" then "<blockquote>#{html node["nodes"]}</blockquote>"
     when "BULLETED_LIST" then "<ul>#{items node}</ul>"
@@ -73,20 +83,20 @@ class Wix::RichText
     end
   end
 
+  def divider(node)
+    @refuse.call "a DIVIDER with something inside" if node["nodes"].present?
+    "<hr>"
+  end
+
   # The editor of the workspace has two levels.
   def heading(node)
     level = (node["headingData"]["level"] > 2) ? 3 : 2
     line(node).then { it.empty? ? "" : "<h#{level}>#{it}</h#{level}>" }
   end
 
-  def items(list) = list["nodes"].map { "<li>#{item it}</li>" }.join
+  def items(list) = inside(list, "LIST_ITEM").map { "<li>#{item it}</li>" }.join
 
-  def item(node)
-    other = node["nodes"].find { it["type"] != "PARAGRAPH" }
-    @refuse.call "a #{other["type"]} in a list" if other
-
-    node["nodes"].map { line it }.compact_blank.join("<br>")
-  end
+  def item(node) = inside(node, "PARAGRAPH").map { line it }.compact_blank.join("<br>")
 
   def start(list)
     first = list.dig("orderedListData", "start").to_i
@@ -117,7 +127,7 @@ class Wix::RichText
     data = node["textData"]
     decorations = data.fetch("decorations", [])
     styles = decorations.filter_map { style it, data["text"] }
-    link = decorations.find { it["type"] == "LINK" }&.then { @links.lead it.dig("linkData", "link", "url"), words: data["text"] }
+    link = decorations.find { it["type"] == "LINK" }&.then { lead it.dig("linkData", "link", "url"), words: data["text"] }
     styles -= %i[highlight underline] if link
     Run.new(text: data["text"].delete(INVISIBLE), styles: TAGS.keys & styles, link:)
   end

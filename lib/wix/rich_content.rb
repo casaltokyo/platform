@@ -18,7 +18,7 @@ class Wix::RichContent
   def self.nodes_in(node) = node.fetch("nodes", []).flat_map { [it, *nodes_in(it)] }
 
   def initialize(document, name:, photos:, files:, links:)
-    @document, @name, @photos, @files, @links = document, name, photos, files, links
+    @document, @name, @photos, @files = document, name, photos, files
     @text = Wix::RichText.new(refuse: method(:refuse), links:)
   end
 
@@ -30,7 +30,7 @@ class Wix::RichContent
   end
 
   # What a person has to look at, each with its reason.
-  def notes = blocks && [*@text.notes, *@links.notes].uniq
+  def notes = blocks && @text.notes.uniq
 
   def counts
     @_counts ||= self.class.nodes_in(@document).then do |nodes|
@@ -58,7 +58,7 @@ class Wix::RichContent
     when "VIDEO" then [video(node)]
     when "FILE" then [file(node)]
     when "BUTTON" then button(node)
-    when "LAYOUT" then columns(node["nodes"], inside:)
+    when "LAYOUT" then columns(@text.inside(node, "LAYOUT_CELL"), inside:)
     when "TABLE" then table(node, inside:)
     else refuse "a #{node["type"]}, which nobody has seen in this site"
     end
@@ -87,7 +87,7 @@ class Wix::RichContent
   def note_words_of(picture) = picture.values_at("altText", "title").compact_blank.each { @text.note :words_of_picture, it }
 
   def video(node)
-    source = node.dig("videoData", "video", "src")
+    source = node.dig("videoData", "video", "src").to_h
     return {kind: "video", site_file_id: brought(@files, source["id"]), caption: caption(node)} if source["id"]
 
     refuse "a video of a site that the player does not know" unless Block::Video.new(link: source["url"]).player
@@ -128,7 +128,7 @@ class Wix::RichContent
 
   # A cell of ours holds only text. A table with pictures was made to put them beside the words.
   def table(node, inside:)
-    rows = node["nodes"].pluck("nodes")
+    rows = @text.inside(node, "TABLE_ROW").map { @text.inside it, "TABLE_CELL" }
     return text(@text.table(rows)) if rows.flatten.all? { |cell| cell["nodes"].all? { @text.takes? it } }
 
     rows.flat_map { columns it, inside: }
@@ -147,15 +147,16 @@ class Wix::RichContent
 
   def address(link)
     return unless link
-    return @links.lead(link["url"]) if link["url"].present?
+    return @text.lead(link["url"]) if link["url"].present?
 
     @text.note_link link
     nil
   end
 
-  def photo(picture) = brought(@photos, picture["src"].values_at("id", "url").compact.first)
+  def photo(picture) = brought(@photos, picture.to_h["src"].to_h.values_at("id", "url").compact.first)
 
   def brought(ours, old)
+    refuse "a picture, video or file without its identifier" unless old
     id = self.class.media_id(old)
     ours.fetch(id) { refuse "#{id} was not brought from the old site" }
   end

@@ -7,6 +7,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
   setup do
     @photos = {"sun.jpg" => photos(:sun).id, "hill.jpg" => photos(:hill).id}
     @files = {"film" => site_files(:film).id, "programme.pdf" => site_files(:programme).id}
+    @links = Wix::Links.new
   end
 
   test "words keep what was chosen for them, and not what a paste brought" do
@@ -93,8 +94,11 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     gallery = gallery("sun.jpg").merge("nodes" => [paragraph("x")])
     video = {videoData: {video: {src: {url: "https://example.com/film"}}}}
     {node("POLL") => "a POLL", node("BLOCKQUOTE", node("BUTTON")) => "a BUTTON among paragraphs", node("GALLERY", galleryData: {items: [{video: {}}]}) => "a gallery with something that is not a picture", paragraph(node("EMOJI")) => "a EMOJI among words", paragraph(words("x", {type: "SPOILER"})) => "words with SPOILER",
-     node("BULLETED_LIST", item(node("BULLETED_LIST"))) => "a BULLETED_LIST in a list", node("VIDEO", **video) => "a video of a site", picture("sun.jpg", paragraph("x")) => "a IMAGE with something inside", gallery => "a GALLERY with something inside",
+     node("BULLETED_LIST", item(node("BULLETED_LIST"))) => "a BULLETED_LIST in a LIST_ITEM", node("BULLETED_LIST", node("DIVIDER")) => "a DIVIDER in a BULLETED_LIST",
+     node("LAYOUT", cell, node("BUTTON", buttonData: {text: "x"})) => "a BUTTON in a LAYOUT", node("TABLE", node("BUTTON")) => "a BUTTON in a TABLE", node("TABLE", node("TABLE_ROW", node("BUTTON"))) => "a BUTTON in a TABLE_ROW", node("VIDEO", **video) => "a video of a site", picture("sun.jpg", paragraph("x")) => "a IMAGE with something inside", gallery => "a GALLERY with something inside",
      node("BUTTON", paragraph("x"), buttonData: {text: "x"}) => "a BUTTON with something inside", node("FILE", paragraph("x"), fileData: {src: {id: "x"}}) => "a FILE with something inside",
+     node("DIVIDER", paragraph("x")) => "a DIVIDER with something inside", picture(nil) => "without its identifier", node("IMAGE", imageData: {}) => "without its identifier",
+     node("FILE", fileData: {name: "x"}) => "without its identifier", node("VIDEO", videoData: {}) => "a video of a site",
      picture("sun.jpg", node("CAPTION", node("EMOJI"))) => "a EMOJI in a CAPTION",
      node("LAYOUT", *Array.new(5) { cell }) => "5 columns", node("LAYOUT", cell(node("LAYOUT", cell, cell)), cell) => "columns inside others",
      node("LAYOUT", cell(node("TABLE", row(picture("sun.jpg"), paragraph("x")))), cell) => "columns inside others"}.each do |node, reason|
@@ -122,6 +126,12 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     content = content(centred, paragraph, paragraph(words("aquí", {type: "ANCHOR", anchorData: {anchor: "a"}})), paragraph(words("mapa", link("地図：http:"))), paragraph("i"), paragraph(words("mapa", link("地図：http:"))))
 
     assert_equal [[:alignment, "Al mig"], [:anchor, "aquí"], [:link_dropped, "mapa: 地図：http:"]], reasons(content)
+  end
+
+  test "each text has its own notes, also when they share the list of addresses" do
+    one, other = content(paragraph(words("mapa", link("http:")))), content(paragraph("a"))
+
+    assert_equal [[[:link_dropped, "mapa: http:"]], []], [one, other].map { reasons it }
   end
 
   test "the words of a picture that no block can hold are told" do
@@ -158,7 +168,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
 
   private
 
-  def content(*nodes) = Wix::RichContent.new(document(*nodes), name: "Sant Joan 2024", photos: @photos, files: @files, links: Wix::Links.new)
+  def content(*nodes) = Wix::RichContent.new(document(*nodes), name: "Sant Joan 2024", photos: @photos, files: @files, links: @links)
   def blocks(*nodes) = content(*nodes).blocks
   def text(body) = {kind: "text", body:}
   def reasons(content) = content.notes.map { [it.reason, it.detail] }
