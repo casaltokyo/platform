@@ -29,6 +29,9 @@ class RecapsTest < ActionDispatch::IntegrationTest
     assert_redirected_to gestio_activity_recap_path(@dinner)
     assert_equal [14, "Comprar més torró"], @dinner.reload_recap.then { [it.adults, it.next_time] }
     assert_predicate @dinner.tasks.where(kind: "recap").sole, :done?
+    get gestio_activity_tasks_path(@dinner)
+    assert_select "main li", /Explica com ha anat/
+    assert_select "main li a", {text: "Escriu-ho", count: 0}
   end
 
   test "what to change is in the manual the next year, and in the activity of that year" do

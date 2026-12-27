@@ -61,6 +61,19 @@ class RecapTest < ActiveSupport::TestCase
     assert_equal course, Task.where(kind: "recap").sole.subject
   end
 
+  test "one that is put off after it was asked about is asked about again when it has been held" do
+    activity = finished
+    Recap.ask_for_missing
+    activity.tasks.sole.finish by: @anna
+    activity.update! starts_at: "2026-12-19T18:00", ends_at: "2026-12-19T21:00"
+    assert_empty activity.tasks.reload
+    travel_to Time.zone.local(2026, 12, 20, 9)
+    Recap.ask_for_missing
+    assert_not activity.tasks.reload.sole.done?
+    activity.update! ends_at: "2026-12-19T20:00"
+    assert_equal 1, activity.tasks.reload.count
+  end
+
   test "writing it ends the task, which then cannot be taken back" do
     activity = finished
     Recap.ask_for_missing
@@ -78,6 +91,12 @@ class RecapTest < ActiveSupport::TestCase
     recap = Recap.begin_for(activities(:chestnuts))
     assert_equal [2, 0, 1], [recap.adults, recap.minors, recap.infants]
     assert_nil Recap.begin_for(finished).adults
+  end
+
+  test "the newest of what to change comes first" do
+    older = recap_of(finished(starts_at: "2025-12-13T18:00"), next_time: "Primer").tap(&:save!)
+    newer = recap_of(finished, next_time: "Segon").tap(&:save!)
+    assert_equal [newer, older], series(:winter_dinner).recaps.with_lesson.to_a
   end
 
   test "a post begins with the report, once, and its text is only text" do

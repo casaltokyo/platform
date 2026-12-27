@@ -9,6 +9,9 @@ module Activity::Reported
       where(kind_name: Activity::Kind.names(&:recap?), ends_at: Recap::ASKED_WITHIN.ago..Time.current).not_cancelled.where.not(announced_at: nil)
         .where.missing(:recap).where.not(id: Task.where(subject_type: "Activity", kind: Recap::TASK).select(:subject_id))
     }
+
+    # One that is put off is asked about again when it has been held.
+    after_update -> { tasks.where(kind: Recap::TASK).destroy_all }, if: -> { saved_change_to_ends_at? && !over? && recap.nil? }
   end
 
   # Something happened, and there is something to say of it.
