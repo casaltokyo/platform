@@ -21,7 +21,8 @@ class Wix::Importer
   def read(name, kind)
     list = @gateway.public_send(name)
     there = list.items.pluck("id").uniq.size
-    raise Stopped, "The old site has #{list.total} #{name} and gave #{there}" unless there == list.total
+    again = list.items.size - there
+    raise Stopped, "The old site has #{list.total} #{name} and gave #{there}#{", #{again} of them twice" if again > 0}" unless there == list.total && again.zero?
 
     @counts[name] = there
     list.items.map { kind.new(it, old_addresses:) }
@@ -113,11 +114,10 @@ class Wix::Importer
     theirs = text.content(@media)
     agreed = row.edition&.says?(**theirs)
     @counts[agreed ? :same : :changed_on_both_sides] += 1
-    save text, row, **(agreed ? {reading: row.edition.reading, theirs: nil} : {theirs:})
+    agreed ? save(text, row, reading: row.edition.reading, theirs: nil) : save(text, row, theirs:, kept: row.notes.to_a)
   end
 
-  def save(text, row, **)
-    kept = row.notes.to_a.select { it["reason"].in? NOTES_OF_RECORD }
+  def save(text, row, kept: row.notes.to_a.select { it["reason"].in? NOTES_OF_RECORD }, **)
     row.update!(text_digest: text.text_digest, notes: [*kept, *text.notes].uniq.presence, **)
   end
 

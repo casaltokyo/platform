@@ -18,7 +18,11 @@ class Wix::OldEvent < Wix::OldText
      announced_at: @data.fetch("createdDate"), cancelled_at: (@data.fetch("updatedDate") if cancelled?), venue_id: (media.venue(**place) if place), poster_id: poster(media)}
   end
 
+  def counts = super.merge(without_description: nodes.empty? ? 1 : 0)
+
   private
+
+  def nodes = @data["description"].to_h.fetch("nodes", [])
 
   def starts_at = @data.dig("dateAndTimeSettings", "startDate")
   def ends_at = @data.dig("dateAndTimeSettings", "endDate")
@@ -36,9 +40,7 @@ class Wix::OldEvent < Wix::OldText
 
   # The page of the old site showed the short description above the long one.
   def document
-    @_document ||= @data["description"].to_h.fetch("nodes", []).then do |nodes|
-      {"nodes" => (short && !words_of(nodes).include?(short.squish)) ? [paragraph(short), paragraph, *nodes] : nodes}
-    end
+    {"nodes" => (short && !words_of(nodes).include?(short.squish)) ? [paragraph(short), paragraph, *nodes] : nodes}
   end
 
   def short = @data["shortDescription"].presence

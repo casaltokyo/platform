@@ -249,6 +249,10 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal Time.utc(2021, 12, 4, 12), here("sopar").record.ends_at
     assert_equal [%w[settings_changed Sopar]], reasons("sopar")
 
+    assert here("sopar").looked_at(digest: here("sopar").notes_digest)
+    import events: [old_event("sopar", "Sopar", ends: "2021-12-04T13:00:00Z")]
+    assert_nil here("sopar").notes
+
     import events: [old_event("sopar", "Sopar", ends: "2021-12-04T14:00:00Z")]
     assert_equal [%w[settings_changed Sopar]], reasons("sopar")
 
@@ -268,6 +272,10 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
     Fake::WixGateway.totals = {}
     assert_stops("The old site has 2 posts and gave 1") { import posts: [old_post("una", "Una")] * 2 }
+
+    # One was added at the front between two pages: the last of a page came again, and the new one never did.
+    Fake::WixGateway.totals = {posts: 2}
+    assert_stops("The old site has 2 posts and gave 2, 1 of them twice") { import posts: %w[una una dues].map { old_post(it, "Una") } }
   end
 
   test "a text that cannot come stops everything, with its title" do
@@ -388,8 +396,9 @@ class Wix::ImporterTest < ActiveSupport::TestCase
   end
 
   test "an activity without a text comes, and a person is told" do
-    import events: [old_event("buida", "Buida", description: nil)]
-    assert_equal [%w[without_text Buida]], reasons("buida")
+    counts = import events: [old_event("buida", "Buida", description: nil), old_event("curta", "Curta", description: nil, shortDescription: "Vine!"), old_event("sopar", "Sopar")]
+    assert_equal [[%w[without_text Buida]], []], %w[buida curta].map { reasons it }
+    assert_equal 2, counts[:without_description]
   end
 
   test "a page or a file that was deleted here does not come back" do
@@ -405,6 +414,15 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
   test "a page of two languages with a text in one of them stops" do
     assert_no_difference(-> { Page.count }) { assert_raises(KeyError) { import files: {"pages/x.yml" => "{address: /x, title: {ca: X, ja: 頁}, blocks: [{kind: text, body: {ca: <p>Hola</p>}}]}"} } }
+  end
+
+  test "what is told about our text stays while somebody has to choose" do
+    import posts: [old_post("una", "Una", paragraph(words("mapa", link("mapa:"))))]
+    edit here("una").record, "La nostra"
+    import posts: [old_post("una", "La seva")]
+
+    assert here("una").undecided?
+    assert_equal %w[link_dropped], reasons("una").map(&:first)
   end
 
   test "a place that the board has already is the one of the activity" do

@@ -56,6 +56,10 @@ class ImportedRecordsTest < ActionDispatch::IntegrationTest
     delete gestio_imported_record_choice_path(here("una")), params: {digest: here("una").text_digest}
     assert_redirected_to gestio_imported_records_path
     assert_not here("una").undecided?
+    delete gestio_imported_record_choice_path(here("una")), params: {digest: here("una").text_digest}
+    assert_match(/Mentrestant/, flash[:alert])
+    post gestio_imported_record_choice_path(here("una")), params: {seen: @post.reload.newest_edition("ca").mark, digest: here("una").text_digest}
+    assert_match(/Mentrestant/, flash[:alert])
     assert_equal "La nostra", @post.reload.live_edition("ca").title
     get gestio_imported_record_path(here("una"))
     assert_response :not_found
