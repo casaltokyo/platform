@@ -8,13 +8,15 @@ module Activity::PhotoRefusals
     def name = record.name
   end
 
+  WHO_CAME = [:attendees, contact: {family: %i[children contacts]}]
+
   # Only its own bookings say who can be in a photo of the activity. A poster, or a photo of another year, can show
   # anybody, and so can a photo of an activity without bookings.
   def photo_refusals(photo)
-    came = bookings.confirmed.includes(:attendees, contact: {family: %i[children contacts]}).to_a
+    came = bookings.confirmed.includes(WHO_CAME).to_a
     here = came.flat_map { refusals_in it }
 
-    ((photo_of_it?(photo) && came.any?) ? here : here + refusals_anywhere).uniq(&:key)
+    ((photo_of_it?(photo) && came.any?) ? here : here + refusals_anywhere(photo)).uniq(&:key)
   end
 
   private
@@ -22,13 +24,18 @@ module Activity::PhotoRefusals
   # No photo says where it was taken, but one that was uploaded before the activity began is of something else.
   def photo_of_it?(photo) = !starts_at.nil? && photo.created_at >= starts_at
 
-  def refusals_anywhere
+  def refusals_anywhere(photo)
+    before = Booking.confirmed.joins(:activity).where.not(activity: self).where(activities: {starts_at: ..photo.created_at}).includes(WHO_CAME)
+
     PhotoRefusal.standing.newest_first.map { Person.new(it, :refused) } +
-      Child.where(photos_allowed: [nil, false]).order(:id).map { Person.new(it, :child) }
+      Child.where(photos_allowed: [nil, false]).order(:id).map { Person.new(it, :child) } +
+      before.flat_map { without_permission(attendees_of(it), it.contact&.family&.children.to_a) }
   end
 
+  def attendees_of(booking) = booking.attendees.reject(&:cancelled_at)
+
   def refusals_in(booking)
-    attendees = booking.attendees.reject(&:cancelled_at)
+    attendees = attendees_of(booking)
     family = booking.contact&.family
     children = family&.children.to_a
     adults = [booking.contact, *family&.contacts].compact.uniq

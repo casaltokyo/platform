@@ -274,6 +274,20 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_not_includes refusals(photos(:hill)), ["Laia Inventada", :child]
   end
 
+  test "a child who came to an earlier activity without a yes can be in a photo from after it" do
+    everybody_allows_photos
+    walk = activities(:walk)
+    walk.update_columns starts_at: 1.month.from_now, ends_at: 1.month.from_now + 2.hours
+    booking = confirmed(people: [{category: "minor", name: "Nil"}, {category: "adult", name: "Dolors"}])
+    booking.update_columns activity_id: walk.id
+    assert_empty refusals
+
+    photos(:poster).update_columns created_at: walk.starts_at + 1.day
+    assert_equal [["Nil", :child]], refusals
+    booking.attendees.first.update! photos_allowed: true
+    assert_empty refusals
+  end
+
   test "the list holds what there is to post now" do
     walk, dinner = activities(:walk, :dinner)
     [walk, dinner].each(&:prepare_social_post)
