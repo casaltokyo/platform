@@ -20,16 +20,19 @@ class Gestio::Texts::TranslationsController < Gestio::BaseController
 
   # An answer that found another text than the one it was asked for takes its place all the same.
   def update
-    done = @asked.put_in_draft(@asked.latest, seen: params[:seen], by: Current.member)
+    done = @asked.put_in_draft(answer_on_screen, seen: params[:seen], by: Current.member)
     redirect_to editor_path, status: :see_other, **(done ? {} : {alert: t(".impossible")})
   end
 
   def destroy
-    @asked.latest.discard(by: Current.member)
+    answer_on_screen.discard(by: Current.member)
     redirect_to editor_path, status: :see_other
   end
 
   private
 
   def find_asked = @asked = @record.translation_requests.find_by!(language:)
+
+  # Somebody can have asked again since the page was opened: that answer is not decided from here.
+  def answer_on_screen = @asked.proposals.find(params[:proposal])
 end

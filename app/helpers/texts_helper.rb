@@ -16,7 +16,7 @@ module TextsHelper
   end
 
   def translation_asked(language) = @record.translation_requests.find { it.language == language }
-  def translation_path_of(language) = polymorphic_path([:gestio, @record, :text, :translation], text_language: language)
+  def translation_path_of(language, **) = polymorphic_path([:gestio, @record, :text, :translation], text_language: language, **)
 
   # Without its key it would only leave incidents.
   def assistant_ready? = ServiceKeys.missing(OpenRouterGateway.keys).empty?

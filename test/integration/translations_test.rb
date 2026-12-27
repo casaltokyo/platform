@@ -70,24 +70,41 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [])
     work
     get gestio_post_text_path(@post, "ja")
-    assert_select "#translation-ja #replace-ja[data-turbo-confirm]"
+    asked_first = Proposal.sole.id
+    assert_select "#translation-ja #replace-ja[data-turbo-confirm][formaction$='proposal=#{asked_first}']"
     assert_select "#text-ja input[name=title][value='ベルナット']"
 
-    patch translation_path, params: {seen: "another"}
+    patch translation_path, params: {proposal: asked_first, seen: "another"}
     assert_response :conflict
-    patch translation_path, params: {seen: record.newest_edition("ja").mark}
+    patch translation_path, params: {proposal: asked_first, seen: record.newest_edition("ja").mark}
     assert_redirected_to gestio_post_text_path(@post, "ja")
     assert_equal ["[Japanese] Calçotada", members(:anna)], record.draft_edition("ja").then { [it.title, it.saved_by] }
 
-    patch translation_path, params: {seen: record.newest_edition("ja").mark}
+    patch translation_path, params: {proposal: asked_first, seen: record.newest_edition("ja").mark}
     assert_equal "No s'ha pogut fer: l'altre text ha canviat, o algú ja ha decidit què fer amb aquesta traducció.", flash[:alert]
+  end
+
+  test "a page opened before the translation was asked for again does not decide about the new one" do
+    ask
+    record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [])
+    work
+    on_screen = Proposal.sole.id
+    seen = record.newest_edition("ja").mark
+    ask seen: seen
+    record.save_draft("ja", seen:, by: members(:bernat), title: "二度目", blocks: [])
+    work
+
+    delete translation_path, params: {proposal: on_screen}
+    patch translation_path, params: {proposal: on_screen, seen: record.newest_edition("ja").mark}
+    assert_equal [2, "waiting"], [Proposal.count, TranslationRequest.sole.stage]
+    assert_equal "二度目", record.draft_edition("ja").title
   end
 
   test "a translation is given up, and what was written stays" do
     ask
     record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [])
     work
-    delete translation_path
+    delete translation_path, params: {proposal: Proposal.sole.id}
 
     assert_equal ["discarded", "ベルナット"], [Proposal.sole.decision, record.draft_edition("ja").title]
     follow_redirect!
