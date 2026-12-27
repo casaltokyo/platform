@@ -9,6 +9,9 @@ class GoogleTabsGateway < GoogleGateway
   TABS_OF_DOCUMENT = "title,tabs(#{TAB},childTabs(#{TAB},childTabs(#{TAB})))"
   TABS_OF_SPREADSHEET = "properties.title,sheets.properties(sheetId,title,sheetType,hidden)"
 
+  # Where a piece of a paragraph keeps what a reader sees. A person who is mentioned is left out on purpose.
+  WORDS = [%w[textRun content], %w[dateElement dateElementProperties displayText], %w[richLink richLinkProperties title]]
+
   self.scope = GoogleDriveGateway.scope
 
   Tab = Data.define(:id, :title, :hidden)
@@ -58,7 +61,7 @@ class GoogleTabsGateway < GoogleGateway
   def content_in_words(content)
     content.to_a.filter_map { |piece|
       if piece["paragraph"]
-        piece["paragraph"]["elements"].to_a.filter_map { it.dig("textRun", "content") }.join.strip.presence
+        piece["paragraph"]["elements"].to_a.filter_map { |element| WORDS.filter_map { element.dig(*it) }.first }.join.strip.presence
       elsif piece["table"]
         rows_in_words(piece["table"]["tableRows"].map { |row| row["tableCells"].map { content_in_words it["content"] } }).presence
       end
@@ -66,7 +69,7 @@ class GoogleTabsGateway < GoogleGateway
   end
 
   def failure_in(response, host)
-    return super if temporary?(response)
+    return super if temporary?(response) || host == TOKEN_URI.host
 
     error = error_in(response)
     case response.code

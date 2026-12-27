@@ -90,9 +90,10 @@ class ManualSourceTest < ActiveSupport::TestCase
   test "what the manual has already stays, and what cannot be kept is left out" do
     kept = @manual.budget_lines.first
     source = answered(
-      tasks: [{name: "Avisar", days_before: 5, role: nil, details: nil}, {name: "avisar", days_before: 5, role: nil, details: "Dos cops"}, {name: "Impossible", days_before: 9_000, role: nil, details: nil}],
-      budget: [{name: kept.name.upcase, price: 1, quantity: 1, note: nil}, {name: "Gots", price: -5, quantity: 0, note: "De paper"}],
-      suppliers: [{name: "Botiga", supplies: nil, phone: "no en té", email_address: "cap", link: "javascript:alert(1)", note: nil}]
+      tasks: [{name: "Avisar", days_before: 5, role: "", details: ""}, {name: "avisar", days_before: 5, role: "", details: "Dos cops"}, {name: "Impossible", days_before: 9_000, role: "", details: ""}],
+      budget: [{name: kept.name.upcase, price: 1, quantity: 1, note: ""}, {name: "Gots", price: -5, quantity: 0, note: "De paper"}],
+      shopping: [{name: "Gots", quantity: nil, unit: "", people: 40, note: ""}],
+      suppliers: [{name: "Botiga", supplies: "", phone: "no en té", email_address: "cap", link: "javascript:alert(1)", note: ""}]
     )
     contents = source.contents
     assert_equal %w[tasks-0 tasks-1 budget-0 budget-1 shopping-0 suppliers-0], contents.pieces.keys
@@ -102,6 +103,7 @@ class ManualSourceTest < ActiveSupport::TestCase
     assert_equal 1, @manual.manual_tasks.where(name: %w[Avisar avisar]).count
     assert_equal kept.price, kept.reload.price
     assert_equal [nil, 1, "De paper"], @manual.budget_lines.find_by!(name: "Gots").then { [it.price, it.quantity, it.note] }
+    assert_equal [nil, nil, nil, nil], @manual.shopping_items.find_by!(name: "Gots").then { [it.quantity, it.people, it.unit, it.note] }
     assert_equal [nil, nil, nil], @manual.suppliers.find_by!(name: "Botiga").then { [it.phone, it.email_address, it.link] }
   end
 

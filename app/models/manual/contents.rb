@@ -56,6 +56,8 @@ class Manual::Contents
     piece = association(list).klass.new(**row, owner => @manual)
     return piece if piece.valid? || !new?(piece)
 
+    # A number of people says nothing without a quantity.
+    piece.people = nil if piece.is_a?(ShoppingItem) && piece.errors.include?(:quantity)
     (piece.errors.attribute_names - %i[name]).each { piece[it] = piece.class.column_defaults[it.to_s] }
     piece if piece.valid?
   end

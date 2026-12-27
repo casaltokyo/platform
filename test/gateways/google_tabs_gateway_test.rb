@@ -35,10 +35,11 @@ class GoogleTabsGatewayTest < ActiveSupport::TestCase
     assert_equal ["Manual", [["t.0", "Tasques"], ["t.1", "Convidats"]]], [listing.name, listing.tabs.map { [it.id, it.title] }]
 
     paragraph = ->(*texts) { {paragraph: {elements: texts.map { {textRun: {content: it}} }}} }
-    tasks = [{sectionBreak: {}}, paragraph["Reservar ", "el local\n"], paragraph["\n"], {table: {tableRows: [{tableCells: [{content: [paragraph["Pa\n"]]}, {content: [paragraph["3 kg\n"]]}]}]}}]
+    chips = {paragraph: {elements: [{dateElement: {dateElementProperties: {displayText: "3 d'oct."}}}, {textRun: {content: ": "}}, {richLink: {richLinkProperties: {title: "Llista"}}}, {person: {personProperties: {name: "Persona Inventada"}}}, {textRun: {content: "\n"}}]}}
+    tasks = [{sectionBreak: {}}, chips, paragraph["Reservar ", "el local\n"], paragraph["\n"], {table: {tableRows: [{tableCells: [{content: [paragraph["Pa\n"]]}, {content: [paragraph["3 kg\n"]]}]}]}}]
     full = {tabs: [{tabProperties: {tabId: "t.0"}, documentTab: {body: {content: tasks}}, childTabs: [{tabProperties: {tabId: "t.1"}, documentTab: {body: {content: [paragraph["Persona Inventada\n"]]}}}]}]}
     stub_request(:get, DOCUMENT).with(query: {includeTabsContent: true}).to_return(body: full.to_json)
-    assert_equal({"t.0" => "Reservar el local\nPa | 3 kg"}, google { it.read "document", "abc", ["t.0"] })
+    assert_equal({"t.0" => "3 d'oct.: Llista\nReservar el local\nPa | 3 kg"}, google { it.read "document", "abc", ["t.0"] })
   end
 
   test "a file that Google does not open is refused with what a member can do about it" do
@@ -49,6 +50,11 @@ class GoogleTabsGatewayTest < ActiveSupport::TestCase
     end
     stub_request(:get, /#{SHEET}/o).to_return(status: 403, body: {error: {errors: [{reason: "rateLimitExceeded"}]}}.to_json)
     assert_raises(ApplicationGateway::Unavailable) { google { it.list "spreadsheet", "abc" } }
+  end
+
+  test "a key that Google does not accept is not taken for a file that it cannot read" do
+    stub_request(:post, "https://oauth2.googleapis.com/token").to_return status: 400, body: {error: "invalid_grant", error_description: "Invalid JWT Signature."}.to_json
+    assert_match(/Invalid JWT Signature/, assert_raises(ApplicationGateway::Refused) { google { it.list "spreadsheet", "abc" } }.message)
   end
 
   test "it says which address a file is shared with" do

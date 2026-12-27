@@ -5,7 +5,8 @@ class Assistant::ManualDraft < Assistant::Task
   self.fields = %i[activity text]
   self.longest_answer = 20_000
 
-  text = ->(description) { {type: %w[string null], description:} }
+  # Empty and not null when there is none: a model takes only so many fields that can be null.
+  text = ->(description) { {type: "string", description: "#{description} Empty if there is none."} }
   number = ->(description) { {type: %w[integer null], description:} }
   name = ->(description) { {type: "string", description: "#{description} At most 100 characters."} }
   list = ->(description, **properties) { {type: "array", description:, items: {type: "object", properties:}} }
@@ -19,7 +20,7 @@ class Assistant::ManualDraft < Assistant::Task
       details: text["How, in one or two sentences."]],
     budget: list["What costs money.",
       name: name["What is paid."],
-      price: number["Price of one, in whole yen."],
+      price: number["Price of one, in whole yen, or null."],
       quantity: {type: "integer", description: "How many. 1 if the text does not say."},
       note: text["Anything else about it."]],
     shopping: list["What has to be bought.",
@@ -37,8 +38,8 @@ class Assistant::ManualDraft < Assistant::Task
       note: text["Anything else about it."]],
     mails: list["Texts of mails that are sent every year.",
       name: name["What the mail is for."],
-      days_before: number["How many days before the activity it is sent, or null."],
-      body_ca: text["The text in Catalan, if there is one."],
-      body_ja: text["The text in Japanese, if there is one."]]
+      days_before: number["How many days before the activity it is sent, or null if it is not said."],
+      body_ca: text["The text in Catalan."],
+      body_ja: text["The text in Japanese."]]
   )
 end
