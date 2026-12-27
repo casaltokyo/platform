@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/sample_bookings"
 require "support/sample_expenses"
 
 class ReimbursementTest < ActiveSupport::TestCase
