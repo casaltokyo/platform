@@ -123,6 +123,22 @@ class LeavesIncidentTest < ActiveJob::TestCase
     Rails.logger = before
   end
 
+  test "the log of a job that fails names the error without its message" do
+    CalendarJob.failure = ArgumentError.new("anna@example.com")
+    log = StringIO.new
+    before, ActiveJob::Base.logger = ActiveJob::Base.logger, ActiveSupport::Logger.new(log)
+    perform_enqueued_jobs { CalendarJob.perform_later "2027-03-14" }
+    CalendarJob.failure = ApplicationGateway::Refused.new("no")
+    perform_enqueued_jobs { CalendarJob.perform_later "2027-03-14" }
+
+    assert_equal 4, log.string.scan(/^.*Retrying .*ArgumentError, test/).size
+    assert_match(/Stopped retrying .*ArgumentError, test/, log.string)
+    assert_match(/Discarded .*: no$/, log.string)
+    assert_not_includes log.string, "anna"
+  ensure
+    ActiveJob::Base.logger = before
+  end
+
   test "a retry whose record was deleted meanwhile closes the incident" do
     part = Part[:newsletter]
     perform_enqueued_jobs { CalendarJob.perform_later part }

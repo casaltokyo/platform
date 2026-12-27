@@ -171,6 +171,19 @@ class WebhookEventTest < ActiveJob::TestCase
     Batch.repeatable = true
   end
 
+  test "work that must not be repeated is not tried again when its end cannot be written" do
+    Batch.repeatable = false
+    row = Batch.create! outside_id: "1"
+    row.define_singleton_method(:work) {}
+    row.define_singleton_method(:finish) { raise ActiveRecord::StatementTimeout }
+    row.carry_out
+
+    assert_predicate row.reload, :failed?
+    assert_equal row, Incident.sole.record
+  ensure
+    Batch.repeatable = true
+  end
+
   test "a retry that arrives when the content has just gone starts nothing" do
     event = fail_for_good
     WebhookEvent.update_all payload: nil

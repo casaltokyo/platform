@@ -22,8 +22,8 @@ module Claimable
     scope :unfinished, -> { repeatable ? due.or(abandoned) : due }
     scope :retryable, -> { failed }
 
-    # Set to false when nobody can know after a crash whether the work was done, and it must not
-    # happen twice. The board then decides.
+    # Set to false when the work must not happen twice. After a crash or an error nobody can know
+    # whether it was done, so the board decides.
     class_attribute :repeatable, default: true
 
     after_create_commit :carry_out_later, if: -> { due_at <= Time.current }
@@ -77,7 +77,7 @@ module Claimable
 
   # Another try later, or an incident when no more tries would help.
   def give_back(error)
-    if error.is_a?(ApplicationGateway::Refused) || attempts >= ATTEMPTS
+    if error.is_a?(ApplicationGateway::Refused) || attempts >= ATTEMPTS || !repeatable
       transaction do
         settle state: "failed"
         Incident.leave error, key: incident_key, kind: model_name.singular, record: self
