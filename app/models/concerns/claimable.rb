@@ -26,13 +26,18 @@ module Claimable
     # whether it was done, so the board decides.
     class_attribute :repeatable, default: true
 
+    # For rows whose jobs wait for each other: those behind the one that is being worked on are not late.
+    class_attribute :one_at_a_time, default: false
+
     after_create_commit :carry_out_later, if: -> { due_at <= Time.current }
   end
 
   class_methods do
     # Called every minute. A model that sends many rows in one request overrides this, with claim,
     # finish and give_back, and carry_out_later, which would send each new row by itself.
-    def carry_out_unfinished = unfinished.find_each(&:carry_out_later)
+    def carry_out_unfinished
+      unfinished.find_each(&:carry_out_later) unless one_at_a_time && in_progress.where(claimed_at: ABANDONED_AFTER.ago..).exists?
+    end
 
     def give_up_abandoned
       abandoned.find_each { it.give_back ApplicationGateway::Refused.because(:abandoned) } unless repeatable
@@ -88,7 +93,7 @@ module Claimable
     if error.is_a?(ApplicationGateway::Refused) || attempts >= ATTEMPTS || !repeatable
       transaction do
         settle state: "failed"
-        Incident.leave error, key: incident_key, kind: model_name.singular, record: self
+        Incident.leave error, key: incident_key, kind: incident_kind, record: self
       end
     else
       settle state: "pending", due_at: (attempts**2).minutes.from_now
@@ -121,4 +126,7 @@ module Claimable
   end
 
   def incident_key = "#{model_name.name}/#{id}"
+
+  # Its name for the board is in gestio.incidents.what.
+  def incident_kind = model_name.singular
 end

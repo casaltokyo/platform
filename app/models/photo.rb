@@ -7,6 +7,8 @@ class Photo < ApplicationRecord
   include Claimable
   include PubliclyShown
 
+  self.one_at_a_time = true
+
   shown_as "fo"
 
   # Holding back does not take away what is public already.
@@ -43,11 +45,6 @@ class Photo < ApplicationRecord
   class << self
     # The photos behind the identifiers that the picker gives back, in the same order.
     def chosen(ids) = choosable.in_order_of(:id, Array(ids))
-
-    # The jobs of the others are waiting for their turn behind the one that is being worked on.
-    def carry_out_unfinished
-      super if in_progress.where(claimed_at: Claimable::ABANDONED_AFTER.ago..).none?
-    end
   end
 
   # Takes an uploaded file. A file that is refused leaves the reason in the errors.

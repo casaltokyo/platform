@@ -1,0 +1,70 @@
+ca:
+  activerecord:
+    attributes:
+      glossary_entry:
+        catalan: Paraula en català
+        japanese: En japonès
+        note: Nota
+    errors:
+      models:
+        glossary_entry:
+          attributes:
+            catalan:
+              taken: ja és al glossari
+  gestio:
+    menu:
+      glossary: Glossari
+    glossary_entries:
+      create:
+        added: "«%{word}» és al glossari."
+      destroy:
+        deleted: "«%{word}» ja no és al glossari."
+      edit:
+        title: Paraula del glossari
+        back: Torna al glossari
+        confirm_deletion: "Vols esborrar «%{word}» del glossari? L'assistent la traduirà com li sembli."
+        delete: Esborra la paraula
+        save: Desa
+      form:
+        note_hint: Quan o com s'ha de fer servir. L'assistent també la llegeix.
+      index:
+        title: Glossari
+        add: Afegeix-la
+        add_title: Afegeix una paraula
+        all: Mostra-les totes
+        cost:
+          zero: Aquest mes l'assistent encara no ha fet cap petició.
+          one: "Aquest mes l'assistent ha costat %{cost}, en 1 petició."
+          other: "Aquest mes l'assistent ha costat %{cost}, en %{count} peticions."
+        edit: Canvia
+        edit_word: "Canvia «%{word}»"
+        empty: Encara no hi ha cap paraula.
+        found:
+          zero: "No hi ha cap paraula amb «%{query}»."
+          one: "1 paraula amb «%{query}»."
+          other: "%{count} paraules amb «%{query}»."
+        intro: Com es diuen en japonès les paraules del Casal. Quan l'assistent tradueix un text, fa servir aquestes traduccions, també si la paraula hi surt en plural.
+        search: Cerca
+        search_label: Cerca una paraula
+      update:
+        saved: "«%{word}» està desada."
+    incidents:
+      what:
+        proposal: Una petició a l'assistent
+        proposal_job: Una petició a l'assistent que no s'ha pogut començar
+        proposal_receipt_reading: Un rebut que l'assistent no ha pogut llegir
+        proposal_translation: Una traducció que l'assistent no ha pogut fer
+    refusals:
+      ai_broken_file: La imatge està malmesa i l'assistent no la pot obrir. Torna-la a pujar.
+      ai_cut_short: La resposta de l'assistent ha quedat tallada perquè era massa llarga. Prova-ho amb un text més curt.
+      ai_declined: L'assistent no ha volgut respondre a aquest contingut. Ho ha de fer una persona.
+      ai_heavy_file: El fitxer és massa gran per a l'assistent. Puja'n un de més petit.
+      ai_month_spent: "S'ha arribat al límit de despesa de l'assistent per a aquest mes. Es podrà tornar a provar quan comenci el mes o quan s'apugi el límit a OpenRouter."
+      ai_no_credit: No queda prou crèdit a OpenRouter, el servei de l'assistent. Cal afegir-n'hi.
+      ai_no_file: El fitxer que l'assistent havia de llegir ja no hi és.
+      ai_no_service: Ara mateix cap empresa ofereix el model de l'assistent amb les condicions de privacitat que demanem. No s'ha enviat a cap altre lloc.
+      ai_other_file: L'assistent només pot llegir fotos i PDF.
+      ai_refused: "OpenRouter, el servei de l'assistent, ha rebutjat la petició (%{code})."
+      ai_timeout: L'assistent no ha respost a temps.
+      ai_unavailable: "L'assistent no estava disponible (%{code})."
+      ai_wrong_structure: La resposta de l'assistent era incompleta o no tenia la forma demanada, i no s'ha guardat.

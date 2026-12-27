@@ -14,6 +14,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   ALBUM = ActiveRecord::FixtureSet.identify(:castanyada, :string)
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
+    "edit_gestio_glossary_entry" => {id: "none"},
     "gestio_album" => {id: ALBUM},
     "gestio_photo_choice" => {id: ALBUM},
     "private_file" => {id: "none"},

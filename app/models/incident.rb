@@ -26,7 +26,7 @@ class Incident < ApplicationRecord
   # The message of any other error can quote the data it failed on, and an incident outlives that data.
   def self.describe(error)
     case error
-    when ApplicationGateway::Refused, ApplicationGateway::Unavailable then error.message.truncate(500)
+    when ApplicationGateway::Failure then error.message.truncate(500)
     else [error.class, *Rails.backtrace_cleaner.clean(error.backtrace.to_a).first].join(", ")
     end
   end

@@ -112,6 +112,17 @@ The private list of names is a file outside the repository, one name per line. I
 - A photo with `held_at` waits for a member to look at it: it has no sizes and nobody can choose it until `release`. Only a new photo can be held back: delete one that is public.
 - `test/support/sample_photos.rb` draws pictures for tests. Never add a photograph.
 
+**The assistant.** The AI answers what a task asks about a record, and the answer is a `Proposal`: never content. The part that asked reads one that a member accepted, and decides what to do with it.
+- A task is a class in `app/models/assistant/` with `kind`, `part`, `fields`, `files` and `structure`, and its instructions in English in `config/assistant/<purpose>.md`. Copy `ReceiptReading` or `Translation`. Give it a name for the board: `gestio.incidents.what.proposal_<purpose>`.
+- `kind` has no default. `:private` is for what somebody sent us, such as a receipt or a message: it goes only to a company that keeps nothing, as long as the account on OpenRouter says "ZDR only" for every group of models, and has no logging of inputs and outputs, no Broadcast, no use of them by OpenRouter and no plugin that is always on. Set that before the key is stored: no check here can see it. `:public` is for what will be on the site.
+- A record includes `HasProposals`, defines `given_for(purpose)`, and asks with `expense.propose(:receipt_reading)`. Show `proposal.answer` when it is `done?` and not `discarded?` (one that was asked for again before its next try ends so, without an answer), then call `accept(by:)` or `discard(by:)`: each says false when it was not done. An answer about what the record no longer says is `outdated?` and cannot be accepted. `Proposal.to_decide` lists what waits.
+- A `failed?` proposal has no answer and an incident: the page goes on without it.
+- **Families, children and people who sign up never go to the AI.** Their models never include `HasProposals`, and the names in `Assistant::OFF_LIMITS` raise if one does: add yours there with the model. A field takes plain values, and a record in it raises. A name copied into a text is not seen, so give a task only the fields it needs.
+- Deleting the record deletes what was asked and answered. Delete it with `destroy`.
+- A test prepares an answer with `Fake::OpenRouterGateway.answers["receipt_reading"] = {...}`, a failure with `fail_with`, and reads what would leave in `sent`.
+- `GlossaryEntry.in_text(text, language: "ca")` gives the words of the glossary that a text has. `bin/rails assistant:load_glossary` adds those of `config/glossary.yml`.
+- `bin/rails assistant:try` asks the real models with invented texts. It needs the key and costs a few cents.
+
 **Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
 
 **The first member** comes from the console of the server, `bin/kamal console`:
