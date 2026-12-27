@@ -9,11 +9,15 @@ class NoStoreByDefault
 
   def call(env)
     status, headers, body = @app.call(env)
-    headers["cache-control"] = "no-store" unless storable? status, headers
+    headers["cache-control"] = "no-store" if two_addresses?(env) || !storable?(status, headers)
     [status, headers, body]
   end
 
   private
+
+  # Cloudflare takes %2F for a letter and the server of files takes it for a slash. The answer could be
+  # stored as that of another page.
+  def two_addresses?(env) = env["PATH_INFO"].match?(/%2f/i)
 
   def storable?(status, headers)
     STORABLE.include?(status) && headers["cache-control"].to_s.split(/,\s*/).include?("public") && !headers.key?("set-cookie")

@@ -26,7 +26,13 @@ class StoringTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a file asked for by an address that Cloudflare reads as another page is not stored" do
+    %w[/404.html%2Fx/.. /404.html%2fx/..].each do |path|
+      assert_equal "no-store", header_after(200, {"cache-control" => "public, max-age=60"}, path:), path
+    end
+  end
+
   private
 
-  def header_after(status, headers) = NoStoreByDefault.new(->(_) { [status, headers.dup, []] }).call({}).second["cache-control"]
+  def header_after(status, headers, path: "/") = NoStoreByDefault.new(->(_) { [status, headers.dup, []] }).call({"PATH_INFO" => path}).second["cache-control"]
 end

@@ -6,6 +6,7 @@ module EdgeCached
   # A purge can get lost, and then this ends the old copy.
   KEPT_FOR = 1.day
   # Cloudflare ignores the rest, and a purge of an ignored tag would not find the page.
+  # It has no smaller limit for this header: only all headers together may not pass 128 KB.
   MOST_TAGS = 1000
 
   included do
@@ -25,7 +26,10 @@ module EdgeCached
   end
 
   # A frame arrives without the layout, and Cloudflare would give it to whoever opens the address.
-  def storable? = response.status == 200 && !turbo_frame_request? && EdgeTags.shown.size <= MOST_TAGS
+  # The body of a GET also changes the parameters, and is not in the key of the copy.
+  def storable?
+    response.status == 200 && !turbo_frame_request? && request.request_parameters.empty? && EdgeTags.shown.size <= MOST_TAGS
+  end
 
   def store_at_edge
     expires_in 0, public: true, "s-maxage": KEPT_FOR.to_i

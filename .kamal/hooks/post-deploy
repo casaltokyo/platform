@@ -1,6 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
+# The stored pages name the styles and scripts of the version before.
+kamal app exec --primary --reuse "bin/rails edge:purge"
+
 # A deploy leaves accessories alone, and this one runs the application's image. Left on an old
 # version, it would keep that image in use, and the deploy that prunes it would fail.
 # Not `accessory reboot`, which pulls from a registry that is gone by now.
@@ -8,6 +11,5 @@ kamal accessory stop prometheus-exporter
 kamal accessory remove_container prometheus-exporter
 kamal accessory boot prometheus-exporter
 
-# The stored pages name the styles and scripts of the version before. The purge comes first, because a
-# setting that Cloudflare refuses ends the command.
-kamal app exec --primary --reuse "bin/rails edge:purge edge:apply"
+# Last, because a setting that Cloudflare refuses ends this file.
+kamal app exec --primary --reuse "bin/rails edge:apply"

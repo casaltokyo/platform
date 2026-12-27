@@ -37,6 +37,7 @@ class EdgeCheck
     elsif response["set-cookie"] then "sets a cookie"
     elsif response["cache-control"].to_s.exclude?("max-age=0") then "browsers may keep it: #{response["cache-control"].inspect}"
     elsif response["cf-cache-status"] != "HIT" then "is not stored: #{response["cf-cache-status"].inspect}"
+    elsif get(path, "Turbo-Frame" => "check")["cf-cache-status"].in? STORED then "gives its stored copy to a Turbo Frame"
     end
   end
 
@@ -48,7 +49,7 @@ class EdgeCheck
     end
   end
 
-  def get(path)
-    Net::HTTP.start(@host, 443, use_ssl: true, open_timeout: 10, read_timeout: 30) { it.get path }
+  def get(path, headers = {})
+    Net::HTTP.start(@host, 443, use_ssl: true, open_timeout: 10, read_timeout: 30) { it.get path, headers }
   end
 end

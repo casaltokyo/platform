@@ -16,9 +16,10 @@ class EdgeTaskTest < ActiveSupport::TestCase
     stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
     output = on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" }
 
-    assert_equal "Sent 10 settings to Cloudflare.\n", output
+    assert_equal "Sent 11 settings to Cloudflare.\n", output
     assert_requested :patch, "#{ZONE}/settings/browser_cache_ttl", body: {value: 0}
     assert_requested :put, "#{ZONE}/bot_management", body: {fight_mode: false}
+    assert_requested :put, "#{ZONE}/url_normalization", body: {type: "cloudflare", scope: "both"}
     assert_requested(:put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint") do |request|
       store, *never = JSON.parse(request.body).fetch("rules")
       assert_equal "(http.host in {\"#{HOST}\"})", store["expression"]
@@ -42,7 +43,10 @@ class EdgeTaskTest < ActiveSupport::TestCase
   end
 
   test "every deploy purges the site, and then applies the settings" do
-    assert_match(/^kamal app exec .*edge:purge edge:apply"$/, Rails.root.join(".kamal/hooks/post-deploy").read)
+    commands = Rails.root.join(".kamal/hooks/post-deploy").readlines(chomp: true).grep(/^kamal/)
+
+    assert_match(/app exec .*edge:purge"$/, commands.first)
+    assert_match(/app exec .*edge:apply"$/, commands.last)
   end
 
   test "verify is content when public pages are stored and the others are not" do
@@ -54,6 +58,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
   test "verify gives a page that was just purged another chance" do
     stub_request(:get, "https://#{HOST}/").to_return({headers: hit.merge("CF-Cache-Status" => "MISS")}, {headers: hit})
+    answer_frame "/", private_page
     answer "/gestio", private_page
 
     assert_empty problems
@@ -74,6 +79,13 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
       assert_match(/\A#{HOST}#{path}: #{problem}/, problems.sole)
     end
+  end
+
+  test "verify notices a stored page that a Turbo Frame gets" do
+    answer "/", hit, frame: hit
+    answer "/gestio", private_page
+
+    assert_equal ["#{HOST}/: gives its stored copy to a Turbo Frame"], problems
   end
 
   test "verify does not take a list without public pages for a success" do
@@ -103,7 +115,15 @@ class EdgeTaskTest < ActiveSupport::TestCase
     EdgeCheck.new(HOST, pause: 0).problems addresses
   end
 
-  def answer(path, headers) = stub_request(:get, "https://#{HOST}#{path}").to_return(headers:)
+  def answer(path, headers, frame: private_page)
+    stub_request(:get, "https://#{HOST}#{path}").to_return(headers:)
+    answer_frame path, frame
+  end
+
+  def answer_frame(path, headers)
+    stub_request(:get, "https://#{HOST}#{path}").with(headers: {"Turbo-Frame" => "check"}).to_return(headers:)
+  end
+
   def hit = {"Cache-Control" => "max-age=0, public, s-maxage=86400", "CF-Cache-Status" => "HIT"}
   def private_page = {"Cache-Control" => "no-store", "CF-Cache-Status" => "BYPASS"}
 end

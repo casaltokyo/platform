@@ -16,6 +16,11 @@ shared:
     # The application reads the visitor's true address.
     - path: settings/pseudo_ipv4
       body: { value: "off" }
+    # The key of a copy is the cleaned address, so the application has to answer the cleaned one too.
+    # Otherwise /404.html%2Fx/.. puts the error page in the place of the home page.
+    - path: url_normalization
+      method: PUT
+      body: { type: cloudflare, scope: both }
     # A copy in one city serves the others.
     - path: argo/tiered_caching
       body: { value: "on" }
