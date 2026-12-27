@@ -17,6 +17,8 @@ permissions:
 concurrency:
   group: deploy
   cancel-in-progress: false
+  # Without this, the next run that waits would cancel the one that waits already.
+  queue: max
 
 jobs:
   first_boot:
