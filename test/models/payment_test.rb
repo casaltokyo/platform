@@ -31,6 +31,7 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal 1, mails.size
     assert_match(/Pagat: 6\.000 ¥/, mails.sole.text_part.body.decoded)
     assert_empty Refund.all
+    assert_equal %w[done], WebhookEvent.distinct.pluck(:state)
   end
 
   test "Stripe gets the amount and the number of our row, and nothing about the people" do
@@ -163,10 +164,18 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal "cancelled", payment.payable.reload.state
     stripe_says "payment_intent.succeeded", payment
 
-    assert_equal "not_expected", payment.refunds.sole.reason
+    assert_equal "not_expected", payment.reload.refunds.sole.reason
     words = mails.sole.text_part.body.decoded
     assert_no_match(/No queden places/, words)
     assert_match(/3\.000 ¥/, words)
+  end
+
+  test "a booking that is given up while it is being paid ends the payment too" do
+    payment = paying
+    assert payment.payable.cancel
+    carry_out_all
+
+    assert_equal ["cancelled", "canceled"], [payment.reload.status, STRIPE.intents.each_value.sole.status]
   end
 
   test "whoever pays online after choosing cash has paid, and learns it" do
