@@ -21,19 +21,6 @@ shared:
     - path: url_normalization
       method: PUT
       body: { type: cloudflare, scope: both }
-    # A copy in one city serves the others.
-    - path: argo/tiered_caching
-      body: { value: "on" }
-    - path: cache/tiered_cache_smart_topology_enable
-      body: { value: "on" }
-    # It challenges the browsers inside LINE and Instagram, and the button of a form then does nothing.
-    - path: bot_management
-      method: PUT
-      body: { fight_mode: false }
-    # Counts visits without cookies.
-    - path: settings/rum
-      body: { value: "on" }
-
     # This replaces all the cache rules of the zone. When two match, the last one wins.
     - path: rulesets/phases/http_request_cache_settings/entrypoint
       method: PUT
@@ -58,3 +45,17 @@ shared:
             action: set_cache_settings
             action_parameters:
               cache: false
+
+    # The site is right without these, so they come last: one that Cloudflare refuses ends the task.
+    # A copy in one city serves the others.
+    - path: argo/tiered_caching
+      body: { value: "on" }
+    - path: cache/tiered_cache_smart_topology_enable
+      body: { value: "on" }
+    # It challenges the browsers inside LINE and Instagram, and the button of a form then does nothing.
+    - path: bot_management
+      method: PUT
+      body: { fight_mode: false }
+    # Counts visits without cookies.
+    - path: settings/rum
+      body: { value: "on" }

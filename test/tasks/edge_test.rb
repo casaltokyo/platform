@@ -36,6 +36,22 @@ class EdgeTaskTest < ActiveSupport::TestCase
     assert_equal "Nothing sent to Cloudflare. Missing keys: cloudflare_api_token, cloudflare_zone_id\n", output
   end
 
+  test "a setting that the site can do without does not keep the rules from being sent" do
+    stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
+    %w[argo/tiered_caching bot_management settings/rum].each { stub_request(:any, "#{ZONE}/#{it}").to_return status: 403, body: "{}" }
+
+    assert_raises(ApplicationGateway::Refused) { on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" } }
+    assert_requested :put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint"
+  end
+
+  test "apply fails when Cloudflare refuses or does not answer" do
+    {403 => ApplicationGateway::Refused, 503 => ApplicationGateway::Unavailable}.each do |status, error|
+      stub_request(:any, /#{Regexp.escape ZONE}/o).to_return(status:, body: "{}")
+
+      assert_raises(error) { on_the_server(cloudflare_api_token: "token", cloudflare_zone_id: "zone") { run_task "edge:apply" } }
+    end
+  end
+
   test "purge asks for the whole site" do
     run_task "edge:purge"
 
@@ -82,10 +98,20 @@ class EdgeTaskTest < ActiveSupport::TestCase
   end
 
   test "verify notices a stored page that a Turbo Frame gets" do
-    answer "/", hit, frame: hit
     answer "/gestio", private_page
 
-    assert_equal ["#{HOST}/: gives its stored copy to a Turbo Frame"], problems
+    {hit => "is stored", hit.merge("CF-Cache-Status" => "BYPASS") => "does not forbid storing it"}.each do |frame, problem|
+      answer "/", hit, frame: frame
+      assert_equal ["#{HOST}/: in a Turbo Frame, #{problem}"], problems
+    end
+  end
+
+  test "verify notices a stored error in the place of a page" do
+    answer "/", hit
+    answer "/gestio", private_page
+    stub_request(:get, "https://#{HOST}/").to_return(status: 404, headers: hit)
+
+    assert_equal ["#{HOST}/: answers 404"], problems
   end
 
   test "verify does not take a list without public pages for a success" do
@@ -96,6 +122,14 @@ class EdgeTaskTest < ActiveSupport::TestCase
     Rails.configuration.x.site_hosts = []
 
     capture_io { assert_raises(SystemExit) { Rake::Task["edge:verify"].execute } }
+  end
+
+  test "verify does not ask for the pages of a part that is off" do
+    assert_includes SiteAddresses.list.map(&:path), "/"
+    Part[:public_site].switch_off
+
+    assert_not_includes SiteAddresses.list.map(&:path), "/"
+    assert_includes SiteAddresses.list.map(&:path), "/gestio"
   end
 
   test "verify has nothing to look at while the public site is off" do

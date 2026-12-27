@@ -37,12 +37,12 @@ class EdgeCheck
     elsif response["set-cookie"] then "sets a cookie"
     elsif response["cache-control"].to_s.exclude?("max-age=0") then "browsers may keep it: #{response["cache-control"].inspect}"
     elsif response["cf-cache-status"] != "HIT" then "is not stored: #{response["cf-cache-status"].inspect}"
-    elsif get(path, "Turbo-Frame" => "check")["cf-cache-status"].in? STORED then "gives its stored copy to a Turbo Frame"
+    elsif (problem = problem_when_private(path, "Turbo-Frame" => "check")) then "in a Turbo Frame, #{problem}"
     end
   end
 
-  def problem_when_private(path)
-    responses = Array.new(2) { get path }
+  def problem_when_private(path, headers = {})
+    responses = Array.new(2) { get path, headers }
 
     if responses.any? { it["cf-cache-status"].in? STORED } then "is stored"
     elsif responses.any? { it["cache-control"].to_s.exclude? "no-store" } then "does not forbid storing it"

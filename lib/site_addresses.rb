@@ -1,4 +1,4 @@
-# Every address of the application that answers to a GET.
+# Every address of the application that answers to a GET, without those of a part that is off.
 module SiteAddresses
   Address = Data.define(:path, :controller) do
     def public? = controller.start_with?("public/")
@@ -8,6 +8,7 @@ module SiteAddresses
   # those routes are left out.
   def self.list(samples: nil)
     routes = Rails.application.routes.routes.select { it.verb.match?(/GET|\A\z/) && !it.internal && it.defaults[:controller] }
+      .select { it.app.matches? ActionDispatch::Request.empty }
 
     routes.flat_map do |route|
       needed = route.required_parts.any?
