@@ -66,6 +66,9 @@ module Editioned
 
   # Asks the assistant, which writes a draft. seen is as for save_draft. False when there is nothing to translate.
   def ask_for_translation(language, seen:, by:)
+    # HasProposals looks at the request, which is not the record that the words are of.
+    raise ArgumentError, "A #{self.class.name} never goes to the assistant" if Assistant.off_limits? self.class
+
     transaction do
       newest = newest_as_seen(language, seen:)
       next false if source_in_other_language(language)&.texts.blank?

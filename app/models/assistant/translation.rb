@@ -59,10 +59,11 @@ class Assistant::Translation < Assistant::Task
     return Reading.new(words: text.to_s, links: []) unless name.end_with?("body")
 
     html = Nokogiri::HTML5.fragment(Block::Text.as_written(text).gsub(Block::Text::BLOCK_TAGS) { " #{it}" })
-    # In any order, because the order of the words changes with the language.
-    Reading.new(words: html.text, links: html.css("[href]").map { it["href"].strip }.sort)
+    # Those that a visitor can click. In any order, because the order of the words changes with the language.
+    links = html.css("a[href]").reject { it.text.blank? }
+    Reading.new(words: html.text, links: links.map { it["href"].strip }.sort)
   end
 
   # Those that a visitor reads. One can be said once where it was said twice.
-  def addresses(reading) = reading.words.scan(ADDRESS).map { it.sub(/[.,:;!?()]+\z/, "") }.uniq.sort
+  def addresses(reading) = reading.words.scan(ADDRESS).map { it.sub(/[.,:;!?()']+\z/, "") }.uniq.sort
 end

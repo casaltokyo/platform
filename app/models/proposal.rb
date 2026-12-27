@@ -48,11 +48,16 @@ class Proposal < ApplicationRecord
     task = transaction do
       self.task.tap { settle version: it.version, sent: it.sent } unless superseded?
     end
-    return @received = {decision: "discarded", decided_at: Time.current} unless task
+    return give_way unless task
 
     answer = task.ask
     @received = {answer: answer.content, model: answer.model, provider: answer.provider}
+  rescue ApplicationGateway::Refused
+    # Nobody waits for this one any more, so the board does not have to hear that it failed.
+    superseded? ? give_way : raise
   end
+
+  def give_way = @received = {decision: "discarded", decided_at: Time.current}
 
   # Asked again after this one left: a new try would pay for the same answer twice.
   def superseded? = self.class.where(record_type:, record_id:, purpose:).where("id > ?", id).exists?

@@ -159,7 +159,8 @@ class TranslationRequestTest < ActiveSupport::TestCase
     write_catalan "Títol", [{kind: "text", body: html}]
     good = %(<p><a href="https://example.com/a">これ</a>か<a href="/qui-som">団体</a>、https://example.com/bをご覧ください。hola@example.comまで。</p>)
     [good.sub("/qui-som", "/altra"), good.sub("com/a", "org/a"), good.sub(%(<a href="/qui-som">団体</a>), "団体"), good.sub("hola@", "adeu@"), good.sub("com/b", "com/c"), good.sub("</p>", %( <a href="https://example.org">x</a></p>)),
-      good.sub(%(<a href="/qui-som">団体</a>), %(団体<noscript><a href="/qui-som">団体</a></noscript>))].each do |bad|
+      good.sub(%(<a href="/qui-som">団体</a>), %(団体<noscript><a href="/qui-som">団体</a></noscript>)),
+      good.sub(%(<a href="/qui-som">団体</a>), %(<strong href="/qui-som">団体</strong>)), good.sub(%(<a href="/qui-som">団体</a>), %(団体<a href="/qui-som"></a>))].each do |bad|
       answers { |text| (text["name"] == "title") ? "訳" : bad }
       assert_equal "failed", answered(ask).state, bad
       assert_match(/algun enllaç/, request.incident.reason)
@@ -191,8 +192,8 @@ class TranslationRequestTest < ActiveSupport::TestCase
   end
 
   test "an address beside another paragraph, a bracket or a second mention is still the same one" do
-    write_catalan "Títol", [{kind: "text", body: "<p>Mira https://example.com (Tòquio) i www.example.com</p><p>Escriu a hola@example.com</p><p>Vine. O escriu a hola@example.com</p>"}]
-    good = "<p>https://example.com(東京)とwww.example.com</p><p>hola@example.com</p><p>Kite</p>"
+    write_catalan "Títol", [{kind: "text", body: "<p>Mira 'https://example.com' (Tòquio) i www.example.com</p><p>Escriu a hola@example.com</p><p>Vine. O escriu a hola@example.com</p>"}]
+    good = "<p>「https://example.com」(東京)とwww.example.com</p><p>hola@example.com</p><p>Kite</p>"
     answers { |text| (text["name"] == "title") ? "訳" : good.sub("www.example.com", "www.example.org") }
     assert_equal "failed", answered(ask).state
 
@@ -253,6 +254,25 @@ class TranslationRequestTest < ActiveSupport::TestCase
 
     assert request.put_in_draft(proposal, seen: fresh.newest_edition("ja").mark, by: @anna)
     assert_equal "in_draft", request.stage
+  end
+
+  test "one that was asked for again and is then refused leaves no incident" do
+    first = ask
+    Fake::OpenRouterGateway.answers["translation"] = ->(_) {
+      save "ca", "Un altre", []
+      ask
+      raise ApplicationGateway::Refused.because(:ai_declined)
+    }
+    assert_predicate answered(first), :discarded?
+    assert_empty Incident.all
+    assert_equal "working", request.stage
+  end
+
+  test "a record that is off limits for the assistant is not translated either" do
+    stub_const Assistant, :OFF_LIMITS, [@post.class.name] do
+      assert_raises(ArgumentError) { ask }
+    end
+    assert_empty TranslationRequest.all
   end
 
   test "one that was asked for again does not write, even when the source is again what it was" do
