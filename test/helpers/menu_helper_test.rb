@@ -32,5 +32,8 @@ class MenuHelperTest < ActionView::TestCase
       assert_equal other, this_page_in(path.match?(%r{\A/ja(/|\z)}) ? :ca : :ja)
       assert_equal path, this_page_in(path.match?(%r{\A/ja(/|\z)}) ? :ja : :ca)
     end
+
+    request.path = "/ja.html"
+    assert_equal %w[/ /ja], %i[ca ja].map { this_page_in it }
   end
 end

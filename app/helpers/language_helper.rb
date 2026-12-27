@@ -11,5 +11,6 @@ module LanguageHelper
 
   private
 
-  def catalan_path = request.path.sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=/|\z)}, "").presence || "/"
+  # The home page also answers at /ja.html.
+  def catalan_path = request.path.delete_suffix(".html").sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=/|\z)}, "").presence || "/"
 end
