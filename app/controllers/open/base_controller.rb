@@ -10,7 +10,7 @@ class Open::BaseController < ApplicationController
   # For the page of a task that a personal link opens. Every form of the page sends the secret again.
   def self.opened_by_personal_link(task, **)
     before_action(**) do
-      @personal_link = PersonalLink.open(params[:secret], task:) or raise ActionController::RoutingError, "Not Found"
+      @personal_link = PersonalLink.open(params[:secret], task:) or not_found
     end
   end
 

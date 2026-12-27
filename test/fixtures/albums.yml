@@ -1,3 +1,6 @@
 castanyada:
   name: Castanyada de prova
   test_data: true
+dibuixos:
+  name: Dibuixos de prova
+  test_data: true

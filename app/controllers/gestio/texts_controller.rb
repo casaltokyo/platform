@@ -1,5 +1,5 @@
-# The editor of a text in one language. It saves by itself some seconds after each change, so its
-# answers change only the line that says so, and what is being written stays on the screen.
+# The editor of the texts of a record, one in each language. Each saves by itself, so
+# its answers replace no field: what is being written stays on the screen.
 class Gestio::TextsController < Gestio::BaseController
   include RecordWithTexts
   include SavesTexts
@@ -10,12 +10,15 @@ class Gestio::TextsController < Gestio::BaseController
   # The text that was live is shown again by the first edition of a draft, which exists only once
   # something is saved.
   def show
-    newest = @record.newest_edition(language)&.tap(&:load_texts)
-    @edition = newest&.live? ? newest.copy : newest || first_text
-    @seen = newest&.mark
+    @texts = Edition::LANGUAGES.index_with do |language|
+      newest = @record.newest_edition(language)&.tap(&:load_texts)
+      {newest:, edition: newest&.live? ? newest.copy : newest || first_text(language)}
+    end
   end
 
   def update
+    return render :unchanged, formats: :turbo_stream if params[:unchanged]
+
     @edition = save_text
     render :saved, formats: :turbo_stream
   end
@@ -27,7 +30,7 @@ class Gestio::TextsController < Gestio::BaseController
 
   private
 
-  def first_text
+  def first_text(language)
     @record.source_in_other_language(language)&.copy_to_translate(language) || Edition.new(owner: @record, language:)
   end
 end

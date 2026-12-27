@@ -39,6 +39,9 @@ module Addressed
 
   def home? = false
 
+  # The photo that stands for it in a list or in a social network, if somebody chose one.
+  def picture = nil
+
   def visible? = visible_from.present? && !visible_from.future?
 
   def suggested_path
@@ -50,14 +53,20 @@ module Addressed
   # that only leads to another record is free with take: true, and then no longer leads there.
   def move_to(new_path, take: false)
     claim Address.new(path: new_path, kind: "current", owner: self), take: do |address|
-      old = path
+      old = addresses.current.pick(:path)
       leave_address
       address.save!
       MenuEntry.repoint old, address.path if old
     end
   end
 
-  def add_short_address(new_path) = claim(Address.new(path: new_path, kind: "short", owner: self), take: false, &:save!)
+  # An entry of the menu that waited for a page there leads to this one.
+  def add_short_address(new_path)
+    claim Address.new(path: new_path, kind: "short", owner: self), take: false do |address|
+      address.save!
+      MenuEntry.repoint address.path, path if path
+    end
+  end
 
   def in_menu? = path.present? && MenuEntry.exists?(link: path)
 
@@ -66,12 +75,12 @@ module Addressed
   private
 
   def claim(address, take:)
-    other = Address.find_by(path: address.path)
-    return true if other&.current? && other.owner == self
-    return refuse(address.path, :taken, other) if other&.current?
-    return refuse(address.path, :leads_elsewhere, other) if other && other.owner != self && !take
-
     transaction(requires_new: true) do
+      other = Address.find_by(path: address.path)
+      next true if other&.current? && other.owner == self
+      next refuse(address.path, :taken, other) if other&.current?
+      next refuse(address.path, :leads_elsewhere, other) if other && other.owner != self && !take
+
       other&.destroy!
       if address.invalid?
         refuse address.path, address.errors.first.type

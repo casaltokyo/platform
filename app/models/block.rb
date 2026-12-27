@@ -1,9 +1,11 @@
 # A piece of an edition. Each kind is a class in app/models/block, with a view for visitors in
-# app/views/blocks and one for the editor in app/views/gestio/blocks. FIELDS are those that the editor sends.
+# app/views/blocks and one for the editor in app/views/gestio/blocks. FIELDS are those that the editor
+# sends, and setting keeps one in the settings of the row.
 class Block < ApplicationRecord
   include PubliclyShown
 
-  KINDS = %w[text]
+  KINDS = %w[text picture gallery video file button list columns band]
+  LEAVES = KINDS - %w[columns band]
 
   belongs_to :edition, inverse_of: :blocks
 
@@ -15,12 +17,47 @@ class Block < ApplicationRecord
 
   before_save -> { raise ActiveRecord::ReadOnlyRecord, "What was published does not change" }, unless: -> { edition.draft? }
 
-  scope :shown, -> { where(hidden: false) }
-
   class << self
     def of_kind(kind) = const_get(KINDS.fetch(KINDS.index(kind.to_s)).camelize, false)
     def kind = name.demodulize.underscore
     def new_id = SecureRandom.uuid_v7(extra_timestamp_bits: 12)
+
+    # The names of the fields, also of one that holds a list.
+    def field_names = self::FIELDS.flat_map { it.is_a?(Hash) ? it.keys : it }
+
+    def holds = []
+
+    # How many lists of them.
+    def places = 0
+
+    private
+
+    def setting(*names, &tidy)
+      tidy ||= -> { it.to_s.squish.presence }
+      store_accessor :settings, *names
+      names.each { |name| define_method(:"#{name}=") { |value| super(tidy.call(value)) } }
+    end
+
+    # Somebody who types www.example.com or an address of email means a link.
+    def link_setting
+      setting(:link) { tidy_link it.to_s.strip }
+      validate -> { errors.add :link, I18n.t("gestio.refusals.link") }, on: :publication, if: -> { link && !left_out? && !SafeText.link?(link) }
+    end
+
+    def one_of(name, values)
+      setting(name) { values.include?(it.to_s) ? it.to_s : values.first }
+      define_method(name) { super() || values.first }
+    end
+
+    def tidy_link(link)
+      return link.presence if SafeText.link?(link)
+
+      case link
+      when /\A[^@\s\/]+@[^@\s\/]+\.[^@\s\/]+\z/ then "mailto:#{link}"
+      when %r{\A[[:alnum:]-]+(\.[[:alnum:]-]+)*\.[[:alpha:]]{2,}([/?#]\S*)?\z} then "https://#{link}"
+      else link.presence
+      end
+    end
   end
 
   delegate :kind, to: :class
@@ -28,8 +65,30 @@ class Block < ApplicationRecord
   # It changes only in a draft, which no page shows. Publishing purges the pages of the owner.
   def edge_tags = []
 
-  def copy_to(edition) = dup.tap { it.assign_attributes id: self.class.new_id, edition: }
+  def copy_to(edition, **) = dup.tap { it.assign_attributes edition:, ** }
+
+  # What two texts are compared by.
+  def content = [kind, hidden, column, self.class.field_names.excluding(:body).to_h { [it, public_send(it)] }.compact_blank, body.body&.to_html.presence]
+
+  # The blocks inside. The columns are counted from 0, and a band has one.
+  def inside(column = 0) = edition.blocks_in(id, column)
+  def shown_inside(column = 0) = inside(column).select(&:shown?)
+
+  def held_and_shown = []
 
   # Visitors do not get an empty place.
+  def shown? = !hidden && !nothing_to_show?
   def nothing_to_show? = false
+
+  # Hidden, or in something that does not show it. Then it may be unfinished.
+  def left_out? = hidden || !!edition&.blocks&.find { it.id == parent_id }&.leaves_out?(self)
+  def leaves_out?(_block) = left_out?
+
+  # Those that exist, in order. A page leaves out one that is not ready.
+  def photo_ids = []
+  def photos = photo_ids.filter_map { edition.photos[it] }
+  def ready_photos = photos.select(&:ready?)
+
+  def site_file_id = nil
+  def site_file = edition.site_files[site_file_id]
 end

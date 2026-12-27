@@ -1,6 +1,8 @@
 class Gestio::BaseController < ApplicationController
   include Authentication
 
+  IN_A_LIST = 50
+
   layout "gestio"
 
   # Before the check of the form, which would answer that something is here.
@@ -13,6 +15,12 @@ class Gestio::BaseController < ApplicationController
   # nothing is here. Somebody who is not signed in can be a member, and gets the form.
   def members_only
     return ask_to_sign_in unless resume_session
-    raise ActionController::RoutingError, "Not Found" unless Current.member
+    not_found unless Current.member
+  end
+
+  def one_page(records, total:)
+    @page = [params[:page].to_i, 1].max
+    @pages = [total.ceildiv(IN_A_LIST), 1].max
+    records.limit(IN_A_LIST).offset((@page - 1) * IN_A_LIST)
   end
 end

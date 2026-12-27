@@ -1,0 +1,9 @@
+<%# locals: (columns:) -%>
+<% places = columns.shown_columns %>
+<%# Pictures stay two in a row on a phone, also those of a last column that is alone. %>
+<% pictures = places.flatten.all? { it.kind == "picture" } %>
+<div class="<%= class_names "grid sm:grid-cols-2", { "3" => "wide:grid-cols-3", "4" => "wide:grid-cols-4" }[columns.count], pictures ? "grid-cols-2 gap-4" : "gap-8" %>">
+  <% places.each do |blocks| %>
+    <%= render "blocks/stack", blocks:, gap: class_names("gap-4", "max-sm:last:odd:col-span-2 max-sm:last:odd:flex-row": pictures) %>
+  <% end %>
+</div>

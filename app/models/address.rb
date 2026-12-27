@@ -7,9 +7,9 @@
 class Address < ApplicationRecord
   include PubliclyShown
 
-  # First words that belong to the server or to Cloudflare, that would be read as a language, or that
-  # wait for a part of the application.
-  RESERVED = %w[activitats assets ca cdn-cgi gestio ja]
+  # First words that belong to the server or to Cloudflare, that would be read as a language, that wait
+  # for a part of the application, or that come before the addresses of one kind of record.
+  RESERVED = %w[activitats assets blog ca cdn-cgi gestio ja]
 
   belongs_to :owner, polymorphic: true, optional: true
 
@@ -38,10 +38,16 @@ class Address < ApplicationRecord
     def decode(request_path) = Rack::Utils.unescape_path(request_path).force_encoding("UTF-8")
 
     def in_language(locale, path)
-      return path if locale == I18n.default_locale || catalan(path) != path
+      # A file has one address for both.
+      return path if locale == I18n.default_locale || catalan(path) != path || path.start_with?(StoredFile.address_of(""))
 
       "/#{locale}#{path unless path == "/"}"
     end
+
+    # A link that a member wrote: one to our own site is in the language of the page.
+    def link_in(locale, link) = of_site?(link) ? in_language(locale, link) : link
+
+    def of_site?(link) = link.match?(%r{\A/(?!/)})
 
     def catalan(path) = path.sub(%r{\A/(?:#{(I18n.available_locales - [I18n.default_locale]).join "|"})(?=[/?#]|\z)/?}, "/")
 
@@ -64,9 +70,9 @@ class Address < ApplicationRecord
 
   def application_leaves_it_free
     free = current? ? routes_there.first == owner.class.shown_at : routes_there == [Addressed::GENERAL]
-    in_own_folder = current? && owner.class.shown_at != Addressed::GENERAL
-    reserved = path.split("/").second.in?(RESERVED) && !in_own_folder
-    errors.add :path, :used_by_application if reserved || !free
+    folder = current? ? owner.class.folder : ""
+    in_place = folder.empty? ? !path.split("/").second.in?(RESERVED) : path.start_with?("#{folder}/")
+    errors.add :path, :used_by_application unless free && in_place
   end
 
   # The controllers that would answer, in order. Also those of a part that is off, which will need

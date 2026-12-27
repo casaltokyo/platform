@@ -1,5 +1,5 @@
-<%= turbo_stream.replace "status" do %>
-  <div id="status" role="alert" class="bg-red-100 px-3 py-2 text-red-900">
+<%= turbo_stream.replace "status-#{language}" do %>
+  <div id="status-<%= language %>" role="alert" class="bg-red-100 px-3 py-2 text-red-900">
     <p><%= t "gestio.texts.refused.#{reason}", name: edition&.then { it.saved_by || it.published_by }&.name || t("gestio.texts.refused.somebody") %></p>
     <p class="mt-1">
       <% if reason == "signed_out" %>

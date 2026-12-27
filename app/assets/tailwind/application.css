@@ -40,7 +40,8 @@
     outline-offset: 2px;
   }
 
-  footer :focus-visible {
+  footer :focus-visible,
+  :is(.band-burgundy, .band-dark, .band-navy) :focus-visible {
     outline-color: white;
   }
 }
@@ -104,6 +105,78 @@
   display: block;
   padding: 0.625rem 0.75rem;
   width: 100%;
+}
+
+/* A section of a page, with its colour from side to side. What is written in a dark one is white. */
+@utility band {
+  isolation: isolate;
+  padding-block: 2.5rem;
+  position: relative;
+
+  &::before {
+    background-color: var(--band, white);
+    content: "";
+    inset: 0 calc(50% - 50vw);
+    position: absolute;
+    z-index: -2;
+  }
+
+  & + .band {
+    margin-top: -2rem;
+  }
+}
+
+.band-grey {
+  --band: var(--color-line);
+}
+
+.band-yellow {
+  --band: var(--color-yellow);
+
+  & .rich-text blockquote {
+    border-color: black;
+  }
+}
+
+.band-burgundy,
+.band-navy,
+.band-dark {
+  color: white;
+}
+
+.band-burgundy,
+.band-dark,
+.band-navy,
+.band-yellow {
+  & .rich-text a,
+  & .text-quiet {
+    color: inherit;
+  }
+}
+
+.band-burgundy {
+  --band: #350d18;
+}
+
+.band-navy {
+  --band: var(--color-navy);
+}
+
+.band-dark {
+  --band: var(--color-footer);
+}
+
+/* Faint over the colour, so that the text can be read on any of them. */
+.band-picture {
+  height: 100%;
+  left: calc(50% - 50vw);
+  max-width: none;
+  object-fit: cover;
+  opacity: 0.25;
+  position: absolute;
+  top: 0;
+  width: 100vw;
+  z-index: -1;
 }
 
 @utility rich-text {
@@ -177,6 +250,25 @@
 
   th {
     background-color: var(--color-line);
+    color: black;
+  }
+}
+
+/* A column with something in it stays in the editor when the block has fewer, and says so. */
+.columns-editor {
+  & [data-left-out] {
+    display: none;
+  }
+
+  &:has(> div option[value="2"]:checked) > :nth-child(n + 4),
+  &:has(> div option[value="3"]:checked) > :nth-child(n + 5) {
+    &:not(:has(section)) {
+      display: none;
+    }
+
+    & > [data-left-out] {
+      display: block;
+    }
   }
 }
 

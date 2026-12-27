@@ -1,0 +1,5 @@
+<%# locals: (block:, form:, language:) -%>
+<%= render "gestio/blocks/line", form:, field: :title, language: %>
+<%= render "gestio/blocks/choice", form:, block:, setting: :colour, values: Block::Band::COLOURS %>
+<%= photo_picker form, :photo_id, label: t("gestio.blocks.band.photo"), multiple: false %>
+<div class="border-l-4 border-line pl-3"><%= render "gestio/blocks/inside", block:, language: %></div>

@@ -30,6 +30,25 @@ class EditionTest < ActiveSupport::TestCase
     assert_equal "archived", editions(:about_ca).reload.state
   end
 
+  test "publishing what is live already leaves it, and its translation up to date" do
+    blocks = [{kind: "text", body: "<p>Nou</p>"}, {kind: "columns", count: "2", columns: [[{kind: "text", body: "<p>Dins</p>"}], []]}]
+    write("Calçotada nova", blocks:).publish(by: @anna)
+    live = post.live_edition("ca")
+    post.confirm_translation("ja", seen: post.newest_edition("ja").mark, source: live.reading)
+    EdgePurge.delete_all
+
+    again = write("Calçotada nova", blocks:)
+    assert_equal live, again
+    assert again.publish(by: @anna)
+    assert_equal [live.mark, live.published_at], post.live_edition("ca").then { [it.mark, it.published_at] }
+    assert_not post.live_edition("ja").outdated?
+    assert_empty EdgePurge.all
+
+    # The same words in the other column.
+    blocks.last[:columns].reverse!
+    assert_predicate write("Calçotada nova", blocks:), :draft?
+  end
+
   test "an earlier edition comes back as it was, and the draft stays" do
     write("Calçotada nova").publish(by: @anna)
     draft = write("A mig escriure")
@@ -259,6 +278,15 @@ class EditionTest < ActiveSupport::TestCase
     assert_nil post.live_edition("ja")
     assert_equal "Calçotada", post.edition_for("ja").title
     assert_includes EdgePurge.pluck(:tag), Post.edge_tag("list")
+  end
+
+  test "the first words are those that visitors see, wherever they are" do
+    edition = write("Amb seccions", blocks: [{kind: "text", body: "<p>Amagat</p>", hidden: true}, {kind: "columns", count: "2", columns: [[], [], [{kind: "text", body: "<p>Fora</p>"}]]},
+      {kind: "band", colour: "navy", columns: [[{kind: "text", body: "<h2>Hola</h2><p>#{"paraula " * 40}</p>"}]]}])
+
+    assert_match(/\AHola paraula .*paraula\.\.\.\z/, edition.summary)
+    assert_operator edition.summary.size, :<=, 160
+    assert_nil write("Sense text", blocks: []).summary
   end
 
   private

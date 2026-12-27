@@ -1,0 +1,8 @@
+ja:
+  open:
+    previews:
+      show:
+        back: 編集画面に戻る
+        draft: 下書き
+        explanation: 現在の下書きです。内容は今後変わることがあります。
+        until: "このリンクは%{day}まで有効です。"

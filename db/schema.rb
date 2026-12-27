@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_090100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -98,6 +98,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200100) do
     t.boolean "hidden", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "parent_id"
+    t.integer "column"
+    t.json "settings", default: {}, null: false
     t.index ["edition_id", "position"], name: "index_blocks_on_edition_id_and_position"
   end
 
@@ -309,6 +312,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200100) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "poster_id"
+    t.index ["poster_id"], name: "index_posts_on_poster_id"
     t.index ["published_at"], name: "index_posts_on_published_at"
   end
 
@@ -343,6 +348,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["identity_id"], name: "index_sessions_on_identity_id"
+  end
+
+  create_table "site_files", id: :string, force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "content_type", null: false
+    t.integer "byte_size", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "stored_files", id: :string, force: :cascade do |t|
@@ -390,6 +405,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200100) do
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
   add_foreign_key "photo_web_versions", "photos"
   add_foreign_key "photos", "albums"
+  add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "sessions", "identities"
 end

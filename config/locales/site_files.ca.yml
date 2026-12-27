@@ -1,0 +1,21 @@
+ca:
+  gestio:
+    menu:
+      site_files: Fitxers
+    site_files:
+      index:
+        title: Fitxers i vídeos
+        confirm_deletion: "Vols esborrar «%{name}»? Desapareixerà de totes les pàgines que el fan servir, i no es podrà recuperar."
+        delete: Esborra
+        intro: "Són els documents i els vídeos que es poden baixar o mirar a la web. Es pugen des de l'editor, dins d'un bloc de fitxer o de vídeo."
+        none: Encara no hi ha cap fitxer.
+      destroy:
+        deleted: "«%{name}» s'ha esborrat."
+      refusals:
+        size: "El fitxer pesa massa. El màxim són %{megabytes} MB. Si és un vídeo llarg, puja'l a YouTube i posa'n l'enllaç."
+        type: "Aquest tipus de fitxer no es pot fer servir. Els documents han de ser PDF, Word, Excel o PowerPoint, i els vídeos, MP4."
+      upload:
+        busy: S'està pujant. No tanquis aquesta pestanya…
+        failed: No s'ha pogut pujar. Torna-ho a provar.
+        new: "O puja'n un de nou:"
+        none: Cap

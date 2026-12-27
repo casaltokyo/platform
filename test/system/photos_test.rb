@@ -18,7 +18,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
       assert_selector "[role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
       assert_field "Puja fotos", disabled: false
     end
-    assert_equal 2, Photo.count
+    assert_equal 2, albums(:castanyada).photos.count
     # The page asks for the pictures by itself.
     assert_selector "#photos img[alt='castanyes.jpg']", wait: 10
   end
@@ -44,7 +44,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
     click_on "Fotos", match: :first
     assert_selector "h1", text: "Fotos", exact_text: true
 
-    page.document.synchronize(10) { Photo.count == 4 || raise(Capybara::ElementNotFound) }
+    page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 4 || raise(Capybara::ElementNotFound) }
     page.go_back
     assert_field "Puja fotos", disabled: false
     assert_not closing_warns?
@@ -65,7 +65,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Calçotada"
 
     assert_selector "main > [role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
-    page.document.synchronize(10) { Photo.count == 4 && !closing_warns? || raise(Capybara::ElementNotFound) }
+    page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 4 && !closing_warns? || raise(Capybara::ElementNotFound) }
     assert_selector "#photos > li", count: 1
     assert_equal 3, albums(:castanyada).photos.count
   ensure

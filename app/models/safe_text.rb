@@ -40,6 +40,6 @@ class SafeText < Rails::HTML::PermitScrubber
     return unless attribute.name == "href"
     return node.remove_attribute("href") unless self.class.link?(attribute.value)
 
-    node["href"] = Address.in_language(@locale, attribute.value) if attribute.value.match?(%r{\A/(?!/)})
+    node["href"] = Address.link_in(@locale, attribute.value)
   end
 end

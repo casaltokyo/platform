@@ -52,15 +52,15 @@ class Edition < ApplicationRecord
   # On one line. The title of the home page has two.
   def name = title&.squish
 
-  # Blocks as the editor sends them, in order: {id:, kind:, hidden:, and the fields of that kind}.
-  # Those that are missing are deleted.
+  # Blocks as the editor sends them, in order: {id:, kind:, hidden:, and the fields of that kind}. One
+  # that holds others has them in columns:, a list for each. Those that are missing are deleted.
   def write(title:, blocks:, by:, save_attempt: nil)
     raise ArgumentError, "Only a draft can be written" unless draft?
 
     transaction do
       load_texts
       assign_attributes(title:)
-      written = blocks.each_with_index.map { |fields, position| block_for(fields).tap { it.assign_attributes(**fields.except(:id, :kind), position:) } }
+      written = arrange(blocks)
       gone = self.blocks.reject { it.in? written }
       self.version += 1 if new_record? || changed? || gone.any? || written.any?(&:changed_for_autosave?)
       assign_attributes(saved_by: by, save_attempt:) if version_changed?
@@ -68,18 +68,47 @@ class Edition < ApplicationRecord
       gone.each(&:destroy!)
       written.each(&:save!)
       self.blocks.reset
+      @_photos = @_site_files = nil
     end
+  end
+
+  def says?(title:, blocks:)
+    load_texts
+    other = Edition.new(language:, title:)
+    other.title == self.title && outline(other.arrange(blocks)) == outline(self.blocks)
+  end
+
+  # Those of the page itself, or of one column of another block.
+  def blocks_in(parent_id = nil, column = nil) = blocks.select { it.parent_id == parent_id && it.column == column }
+
+  # Of all the blocks at once, by identifier. A page is purged when one of them changes.
+  def photos = @_photos ||= blocks.flat_map(&:photo_ids).uniq.then { it.any? ? Photo.listed.with_web_versions.chosen(it).index_by(&:id) : {} }
+  def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
+
+  def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
+
+  # The first words of the page, for search engines and social networks.
+  def summary
+    load_texts
+    shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
   end
 
   # Of all the blocks at once.
   def load_texts = ActiveRecord::Associations::Preloader.new(records: blocks.to_a, associations: :rich_text_body).call
 
   def publish(by:)
-    return false unless valid?(:publication)
+    return false unless ready_to_publish?
+    # Nothing was changed, and going live again would only move its date.
+    return true if live?
 
     go_live(published_by: by)
     true
   end
+
+  # The title and every block, so that all that is missing is said at once.
+  def ready_to_publish? = [self, *blocks].map { it.valid? :publication }.all?
+
+  def publishable_so_far? = [self, *blocks].none? { it.errors.any? }
 
   # Brings back an earlier one. The draft, if there is one, stays as it is.
   def publish_again(by:)
@@ -105,7 +134,11 @@ class Edition < ApplicationRecord
   # A draft with the same content, not saved. Its blocks have identifiers already, so that the editor
   # can send them back.
   def copy(**)
-    Edition.new(owner:, language:, title:, source:, source_version:, **).tap { |copy| blocks.each { it.copy_to copy } }
+    load_texts
+    Edition.new(owner:, language:, title:, source:, source_version:, **).tap do |copy|
+      ids = blocks.to_h { [it.id, Block.new_id] }
+      blocks.each { it.copy_to copy, id: ids[it.id], parent_id: ids[it.parent_id] }
+    end
   end
 
   def copy_to_translate(language) = copy(language:, source: self, source_version: version)
@@ -127,10 +160,36 @@ class Edition < ApplicationRecord
     update! source: newest, source_version: newest.version
   end
 
+  protected
+
+  # The blocks with what was sent, not saved: each one before those that it holds.
+  def arrange(contents)
+    place(contents).each_with_index { |block, position| block.position = position }
+  end
+
   private
 
+  def place(contents, parent: nil, column: nil)
+    contents.flat_map do |fields|
+      block = block_for(fields)
+      raise ArgumentError, "A #{parent.kind} does not hold a #{block.kind}" unless parent.nil? || block.kind.in?(parent.class.holds)
+
+      columns = fields.fetch(:columns, [])
+      # The editor would not show the others, and the next save would delete what is in them.
+      raise ArgumentError, "A #{block.kind} has #{block.class.places} columns" if columns.size > block.class.places
+
+      block.assign_attributes(**fields.except(:id, :kind, :columns), parent_id: parent&.id, column:)
+      [block, *columns.each_with_index.flat_map { |inside, number| place(inside, parent: block, column: number) }]
+    end
+  end
+
   def block_for(fields)
-    (fields[:id] && blocks.find { it.id == fields[:id] }) || Block.of_kind(fields[:kind]).new(id: fields[:id], edition: self)
+    (fields[:id] && blocks.find { it.id == fields[:id] }) || Block.of_kind(fields[:kind]).new(id: fields[:id] || Block.new_id, edition: self)
+  end
+
+  def outline(blocks)
+    places = blocks.each_with_index.to_h { |block, place| [block.id, place] }
+    blocks.map { [places[it.parent_id], *it.content] }
   end
 
   def go_live(published_by:)

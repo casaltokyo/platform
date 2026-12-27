@@ -4,6 +4,8 @@ require "support/sample_photos"
 class PhotoTest < ActiveSupport::TestCase
   include SamplePhotos
 
+  setup { without_other_photos }
+
   test "the sizes are made in the background and are public, and the original stays private" do
     photo = new_photo draw(3000, 2000)
     assert_empty photo.web_versions

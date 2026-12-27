@@ -1,0 +1,18 @@
+<%# locals: (picture:) -%>
+<% photo = picture.photos.first %>
+<%# With a link it is a tile: the caption is a bar that says where it leads. %>
+<% if SafeText.link?(picture.link) %>
+  <%= link_to block_link(picture.link), class: "group block w-full" do %>
+    <%= photo_tag photo, sizes: "(min-width: 74rem) 740px, 100vw", class: "aspect-square w-full object-cover" %>
+    <% if picture.caption %>
+      <span class="block bg-red px-4 py-3 text-center font-bold text-white group-hover:underline"><%= picture.caption %></span>
+    <% end %>
+  <% end %>
+<% else %>
+  <figure class="max-w-185">
+    <%= photo_tag photo, sizes: "(min-width: 74rem) 740px, 100vw", class: "h-auto max-w-full" %>
+    <% if picture.caption %>
+      <figcaption class="mt-2 text-sm"><%= picture.caption %></figcaption>
+    <% end %>
+  </figure>
+<% end %>

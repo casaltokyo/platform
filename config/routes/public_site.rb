@@ -7,6 +7,9 @@ part :public_site do
     get "blog/pagina/:page", to: "public/posts#index", as: :posts_page, page: /[2-9]|[1-9]\d{1,3}/
     get "blog/:slug", to: "public/posts#show", as: :post
   end
+
+  get "robots.txt", to: "public/robots#show", as: :robots, format: false, defaults: {format: :text}
+  get "sitemap.xml", to: "public/sitemaps#show", as: :sitemap, format: false, defaults: {format: :xml}
 end
 
 namespace :gestio do
@@ -15,6 +18,7 @@ namespace :gestio do
   concern :with_texts do
     resource :duplicate, path: "duplicat", only: :create
     resource :visibility, path: "visibilitat", only: %i[create destroy]
+    resources :preview_links, path: "enllacos-de-prova", only: %i[create destroy]
     resources :short_addresses, path: "adreces-curtes", only: %i[create destroy]
     resources :texts, path: "textos", only: %i[show update destroy], param: :language, language: Regexp.union(Edition::LANGUAGES) do
       scope module: :texts do

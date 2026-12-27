@@ -125,8 +125,7 @@ class WebhookEventTest < ActiveJob::TestCase
 
   test "a model that sends its rows together does not send them one by one" do
     Batch.requests = []
-    %w[1 2].each { Batch.create! outside_id: it }
-    assert_no_enqueued_jobs
+    assert_no_enqueued_jobs { %w[1 2].each { Batch.create! outside_id: it } }
 
     Batch.carry_out_unfinished
     assert_equal [%w[1 2]], Batch.requests
@@ -155,8 +154,8 @@ class WebhookEventTest < ActiveJob::TestCase
   end
 
   test "a row that is due later waits" do
-    event = WebhookEvent.create!(source: "sample", outside_id: "later", payload: {text: "bon dia"}.to_json, due_at: 5.minutes.from_now)
-    assert_no_enqueued_jobs
+    event = WebhookEvent.new(source: "sample", outside_id: "later", payload: {text: "bon dia"}.to_json, due_at: 5.minutes.from_now)
+    assert_no_enqueued_jobs { event.save! }
     perform_enqueued_jobs { UnfinishedWorkJob.perform_later }
     assert_predicate event.reload, :pending?
 

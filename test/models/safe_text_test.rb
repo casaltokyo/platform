@@ -37,6 +37,8 @@ class SafeTextTest < ActiveSupport::TestCase
     text = '<a href="/qui-som">a</a><a href="/ja/blog">b</a><a href="//example.com">c</a>'
 
     assert_equal text, SafeText.clean(text, locale: :ca)
+    file = %(<a href="#{site_files(:programme).address}">d</a>)
+    assert_equal file, SafeText.clean(file, locale: :ja)
     assert_equal '<a href="/ja/qui-som">a</a><a href="/ja/blog">b</a><a href="//example.com">c</a>', SafeText.clean(text, locale: :ja)
   end
 end

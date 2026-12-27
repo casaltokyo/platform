@@ -35,7 +35,7 @@ class MenuEntry < ApplicationRecord
 
     def as_an_address(link)
       link = Address.catalan(link)
-      link.match?(%r{\A/(?!/)}) ? Address.normalize_value_for(:path, link) : link
+      Address.of_site?(link) ? Address.normalize_value_for(:path, link) : link
     end
 
     def repoint(old, new) = where(link: old).find_each { it.update! link: new }

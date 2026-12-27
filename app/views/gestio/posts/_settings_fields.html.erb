@@ -10,4 +10,5 @@
     <%= fields.label :author, t("gestio.texts.settings.author"), class: "mb-1 block font-bold" %>
     <%= fields.text_field :author, maxlength: 100, autocomplete: "off", class: "field" %>
   </div>
+  <%= photo_picker fields, :poster_id, label: t("gestio.texts.settings.poster"), multiple: false %>
 <% end %>

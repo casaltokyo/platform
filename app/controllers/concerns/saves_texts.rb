@@ -17,15 +17,30 @@ module SavesTexts
       by: Current.member, title: params[:title], blocks:).tap { response.set_header "Text-Mark", it.mark }
   end
 
-  # In the order of the page, which is the order of the fields.
+  # In the order of the page, which is the order of the fields. Those between "opens" and "closes" are in
+  # a column of the block before.
   def blocks
-    params.fetch(:blocks, ActionController::Parameters.new).each_pair.map do |id, fields|
-      kind = fields.expect(:kind)
-      names = Block.of_kind(kind)::FIELDS
-      # A field that is missing belongs to an editor that has not started yet. It is not an empty one.
-      names.each { fields.fetch it }
-      {id:, kind:, hidden: fields[:hidden] == "1", **fields.permit(*names).to_h.symbolize_keys}
+    open = [[]]
+    params.fetch(:blocks, ActionController::Parameters.new).each_pair do |id, fields|
+      if fields.key?(:opens)
+        open.last.last.fetch(:columns) << []
+        open << open.last.last[:columns].last
+      elsif fields.key?(:closes)
+        open.pop
+      else
+        open.last << block(id, fields)
+      end
     end
+    open.sole
+  end
+
+  def block(id, fields)
+    kind = fields.expect(:kind)
+    model = Block.of_kind(kind)
+    contents = fields.permit(*model::FIELDS)
+    # A field that is missing belongs to an editor that has not started yet. It is not an empty one.
+    model.field_names.each { contents.fetch it }
+    {id:, kind:, hidden: fields[:hidden] == "1", columns: [], **contents.to_h.symbolize_keys}
   end
 
   def refuse_text(reason, status:, edition: nil)

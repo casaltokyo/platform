@@ -55,6 +55,8 @@
     <%= form.submit t(".add"), class: "button-quiet" %>
   <% end %>
 
+  <%= render "gestio/texts/preview_links", preview_link: @preview_link %>
+
   <div class="mt-8 flex flex-wrap gap-2">
     <%= gestio_button_to t(".duplicate"), polymorphic_path([:gestio, @record, :duplicate]), form: { data: { turbo_frame: "_top" } } %>
     <% unless @record.home? %>

@@ -24,7 +24,7 @@
       </nav>
     </header>
 
-    <main class="mx-auto max-w-4xl px-5 py-8">
+    <main class="mx-auto <%= content_for(:width) || "max-w-4xl" %> px-5 py-8">
       <%= render "shared/flash" %>
 
       <h1 class="heading mb-6 wide:text-3xl"><%= content_for :title %></h1>

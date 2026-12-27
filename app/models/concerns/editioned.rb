@@ -6,6 +6,8 @@ module Editioned
     has_many :editions, as: :owner, dependent: :destroy, inverse_of: :owner
     # What visitors may see. Public pages read only these.
     has_many :live_editions, -> { live }, as: :owner, class_name: "Edition", inverse_of: :owner
+    # Those that were given to somebody to look at its draft, and others about it.
+    has_many :personal_links, as: :subject, dependent: :destroy
     has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
 
     scope :with_live_edition, ->(language = Edition::LANGUAGES) { where(id: Edition.live.where(owner_type: polymorphic_name, language:).select(:owner_id)) }
@@ -26,6 +28,9 @@ module Editioned
   # language does not count, or each would be behind the other for ever.
   def source_in_other_language(language) = newest_editions.find { it.source&.language != language.to_s }
 
+  # Those that still open the draft, for every member: whoever made one can have left.
+  def preview_links = personal_links.usable.where(task: "preview").order(:expires_at)
+
   def published_editions(language) = editions.published.where(language:)
 
   def name = newest_editions.filter_map(&:name).first
@@ -34,12 +39,16 @@ module Editioned
   # by now means that somebody else has saved or published, and raises Edition::Conflict.
   #
   # attempt is the same when a save is repeated because its answer was lost, which is no conflict.
+  # Content that is live already is not written again: its translation would be behind for nothing.
+  #
   # translated_from is the reading of the text that a first text in this language was made from.
   def save_draft(language, seen:, by:, attempt: nil, translated_from: nil, **content)
     transaction do
       current_editions.reset
       newest = newest_edition(language)
       raise Edition::Conflict.new(newest) unless newest&.mark.to_s == seen.to_s || newest&.saved_by_attempt?(attempt)
+
+      next newest if newest&.live? && newest.says?(**content)
 
       draft = newest&.draft? ? newest : editions.build(language:, **source_for(newest, language, translated_from))
       draft.write(by:, save_attempt: attempt, **content)

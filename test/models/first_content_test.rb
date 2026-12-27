@@ -9,9 +9,43 @@ class FirstContentTest < ActiveSupport::TestCase
 
     home = Page.home.sole
     assert_equal ["/", "La comunitat catalana\na Tòquio", "カザル\n東京カタルーニャ会"], [home.path, *%w[ca ja].map { home.live_edition(it).title }]
+    assert_equal 10, home.live_edition("ca").blocks_in.size
+    assert_equal home.live_edition("ca").blocks.map { [it.kind, it.hidden, it.column] }, home.live_edition("ja").blocks.map { [it.kind, it.hidden, it.column] }
     assert_equal @before, MenuEntry.all.map { [it.area, it.position, it.name_ca, it.name_ja, it.link] }.sort_by(&:to_s)
     assert_equal ["Patufets"], MenuEntry.where.not(parent_id: nil).map { it.parent.name_ca }.uniq
     assert MenuEntry.find_by!(link: "/").leads_somewhere?
+  end
+
+  test "what leads to a page of the site is hidden until that page exists" do
+    empty
+    FirstContent.create
+
+    outside, ours = Block::Button.all.partition { it.link.start_with?("http") }
+    assert_equal [6, 14], [outside, ours].map(&:size)
+    assert_equal [[false], [true]], [outside, ours].map { |buttons| buttons.map(&:hidden).uniq }
+    texts = Page.home.sole.live_editions.flat_map(&:shown_blocks).grep(Block::Text)
+    assert_equal 20, texts.size
+    assert_empty texts.flat_map { Nokogiri::HTML5.fragment(it.body.to_s).css("a[href^='/']").to_a }
+  end
+
+  test "the home page of the file can be put in the place of the one there is" do
+    before = %w[ca ja].map { pages(:home).live_edition(it) }
+    2.times { FirstContent.write_home }
+
+    home = Page.home.sole
+    after = %w[ca ja].map { home.live_edition(it) }
+    assert_equal [10, 10], after.map { it.blocks_in.size }
+    assert_equal %w[archived archived], before.map { it.reload.state }
+    assert_equal 4, home.editions.count
+    assert_not after.last.outdated?
+  end
+
+  test "the home page is not replaced while somebody has a draft of it" do
+    home = pages(:home)
+    home.save_draft("ja", seen: home.newest_edition("ja").mark, by: members(:anna), title: "下書き", blocks: [])
+
+    assert_no_difference(-> { Edition.count }) { assert_raises(RuntimeError) { FirstContent.write_home } }
+    assert_equal "下書き", home.reload.draft_edition("ja").title
   end
 
   test "what the board changed or took out stays so" do
