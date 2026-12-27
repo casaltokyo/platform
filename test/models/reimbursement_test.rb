@@ -96,6 +96,9 @@ class ReimbursementTest < ActiveSupport::TestCase
     pending = read.reimbursement
     seen = pending.mark
     later = approved total: 50
+    # Its note no longer fits, as when its activity gets a longer name.
+    later.update_columns note: "a" * 2_000
+    assert_not later.valid?
 
     assert pay(pending, seen:)
     assert_equal ["paid", 1_100, [read]], [pending.state, pending.amount, pending.items]
@@ -145,6 +148,7 @@ class ReimbursementTest < ActiveSupport::TestCase
     assert pay(paid)
     assert withdrawn.reload.refuse(by: @bernat, seen: withdrawn.version, reason: "Repetida")
     approved total: 3
+    kept.update_columns note: "a" * 2_000
 
     assert paid.undo_payment
     assert_not Reimbursement.exists?(paid.id)

@@ -18,6 +18,12 @@ module Reimbursable
 
   def reimbursed? = !!reimbursement&.paid?
 
+  # What else is wrong with it is no reason to refuse a payment that was already made.
+  def wait_again
+    self.reimbursement = nil
+    save! validate: false
+  end
+
   private
 
   def find_reimbursement

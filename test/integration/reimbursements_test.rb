@@ -67,6 +67,12 @@ class ReimbursementsTest < ActionDispatch::IntegrationTest
     assert_equal 50, Reimbursement.pending.sole.owed
   end
 
+  test "the log does not say how much somebody is owed" do
+    pending = approved.reimbursement
+    get gestio_reimbursement_path(pending)
+    assert_match(/\A\h{64}\z/, mark_on_page)
+  end
+
   test "what is missing is asked for, and what was typed stays" do
     pending = approved.reimbursement
     pay pending, paid_on: "2026-12-24"

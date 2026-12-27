@@ -67,7 +67,7 @@ class Reimbursement < ApplicationRecord
       later = items - read
       next false unless update(**fields, state: "paid", amount: read.sum(&:owed), person: contact.label)
 
-      later.each { it.update! reimbursement: nil }
+      later.each(&:wait_again)
       reload
       true
     end
@@ -81,7 +81,7 @@ class Reimbursement < ApplicationRecord
       next false unless paid?
 
       # In memory they would still see this one.
-      items.each { it.update! reimbursement: nil }
+      items.each(&:wait_again)
       reload.destroy!
       true
     end
@@ -97,5 +97,6 @@ class Reimbursement < ApplicationRecord
 
   private
 
-  def mark_of(item) = "#{item.id}:#{item.owed}"
+  # A digest, because the form sends it and the log keeps what forms send.
+  def mark_of(item) = Digest::SHA256.hexdigest("#{item.id}:#{item.owed}")
 end
