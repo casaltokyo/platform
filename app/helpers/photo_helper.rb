@@ -28,4 +28,5 @@ module PhotoHelper
   end
 
   def photo_name(photo) = photo.description_ca || photo.original.filename.to_s
+  def poster_in_words(photo) = (photo_name(photo) if photo)
 end

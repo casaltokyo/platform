@@ -14,17 +14,14 @@ class Gestio::ContactsController < Gestio::BaseController
 
   def create
     @contact = Contact.new(contact_params)
-    save_or_show :new, t(".added")
+    save_or_show :new, @contact.save, t(".added")
   end
 
   def edit
   end
 
   def update
-    @contact.assign_attributes contact_params
-    save_or_show :edit, t(".saved")
-  rescue ActiveRecord::StaleObjectError
-    redirect_to edit_gestio_contact_path(@contact), status: :see_other, alert: t("gestio.contacts.changed_meanwhile")
+    save_or_show :edit, @contact.save_settings(contact_params, read: params[:settings_read], by: Current.member), t(".saved")
   end
 
   def destroy
@@ -40,10 +37,10 @@ class Gestio::ContactsController < Gestio::BaseController
 
   def find_contact = @contact = Contact.find(params[:id])
 
-  def contact_params = params.expect(contact: [:email_address, :language, :lock_version, :name, :phone, roles: []])
+  def contact_params = params.expect(contact: [:email_address, :language, :name, :phone, roles: []])
 
-  def save_or_show(form, notice)
-    return render(form, status: :unprocessable_content) unless @contact.save
+  def save_or_show(form, saved, notice)
+    return render(form, status: :unprocessable_content) unless saved
 
     redirect_to gestio_contact_path(@contact), status: :see_other, notice:
   end

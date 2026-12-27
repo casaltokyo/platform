@@ -39,9 +39,18 @@ module ActivitiesHelper
 
   def kind_label(name) = t(name, scope: "gestio.activities.kinds")
 
+  def kind_name_in_words(name) = kind_label(name)
+
+  def rates_in_words(rates)
+    rates.map do |rate|
+      name = rate.product? ? "#{rate.name_ca} / #{rate.name_ja}" : rate_name(rate)
+      "#{name}: #{yen rate.price}#{" (#{rate.stock})" if rate.stock}"
+    end.to_sentence
+  end
+
   # A standing one comes with its grant year.
   def kinds_to_choose(activity)
-    Activity::Kind.names { it.dated? && (it.page? || !activity.announced_at) }.map { [kind_label(it), it] }
+    Activity::Kind.names { it.dated? && (it.page? || !activity.announced_at || it.name == activity.kind_name) }.map { [kind_label(it), it] }
   end
 
   def activity_state(activity) = t(state_of(activity), scope: "gestio.activities.states")
@@ -53,11 +62,10 @@ module ActivitiesHelper
     t state, scope: "gestio.activities.states_explained"
   end
 
-  # One field for each age, and one empty product more than there are. When somebody else gave that age a
-  # price meanwhile, the last is the one that was just written and refused.
+  # One field for each age, and one empty product more than there are.
   def rates_to_fill_in(activity)
     products, bands = activity.rates.partition(&:product?)
-    [*Rate::AGE_BANDS.map { |band| bands.rfind { it.category == band } || Rate.new(category: band) }, *products, Rate.new(category: "product")]
+    [*Rate::AGE_BANDS.map { |band| bands.find { it.category == band } || Rate.new(category: band) }, *products, Rate.new(category: "product")]
   end
 
   def holiday_note(activity)

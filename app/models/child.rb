@@ -2,6 +2,11 @@
 class Child < ApplicationRecord
   include Sensitive
 
+  has_settings :name, :birth_date, :allergies, :photos_allowed
+
+  # Nothing uses it any more, and a later version can take the column away.
+  self.ignored_columns += ["lock_version"]
+
   belongs_to :family
   has_many :access_records, dependent: :delete_all
 

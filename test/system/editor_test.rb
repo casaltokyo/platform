@@ -20,6 +20,20 @@ class EditorTest < ApplicationSystemTestCase
     resize 1280
   end
 
+  test "whoever moves to another field while the answer of a save comes in stays there" do
+    visit gestio_post_text_path(posts(:calcotada), "ca")
+    find("#title-ca")
+    focused = evaluate_async_script <<~JS
+      const done = arguments[0]
+      document.querySelector("[name='record[author]']").focus()
+      Turbo.renderStreamMessage('<turbo-stream action="update" target="tab-states-ca"><template>Arribat</template></turbo-stream>')
+      document.querySelector("#title-ca").focus()
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => done(document.activeElement.id))))
+    JS
+    assert_equal "title-ca", focused
+    assert_selector "#tab-states-ca", text: "Arribat", visible: :all
+  end
+
   test "a member writes a post, publishes it in both languages, and finds it on the site" do
     visit gestio_posts_path
     fill_in "Títol d'una notícia nova", with: "Festa de tardor"

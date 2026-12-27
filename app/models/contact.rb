@@ -3,6 +3,11 @@
 class Contact < ApplicationRecord
   include Sensitive
 
+  has_settings :name, :email_address, :phone, :language, :roles
+
+  # Nothing uses it any more, and a later version can take the column away.
+  self.ignored_columns += ["lock_version"]
+
   ROLES = %w[creator institution pupil speaker teacher volunteer]
 
   belongs_to :family, optional: true

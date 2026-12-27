@@ -62,7 +62,6 @@ ca:
       photo_refusals: Qui no vol sortir a les fotos
     contacts:
       back: Torna als contactes
-      changed_meanwhile: "Algú ha canviat aquestes dades mentre les tenies obertes, i les teves no s'han desat. Aquí tens les d'ara."
       index:
         title: Contactes
         new: Afegeix un contacte

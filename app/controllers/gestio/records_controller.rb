@@ -61,15 +61,12 @@ class Gestio::RecordsController < Gestio::BaseController
   def first_fields = {}
 
   def save_settings
-    model.transaction do
-      # Somebody may have announced it since it was read, and what can be changed depends on that.
-      @record.lock!
-      @record.assign_attributes params.expect(record: fields) if fields.any?
-      saved = @record.save && move
-      saved || raise(ActiveRecord::Rollback)
+    attributes = fields.any? ? params.expect(record: fields) : {}
+    # The form of a record without a page has no address, and a change of kind can give it a page just now.
+    path = Address.normalize_value_for(:path, "#{model.folder}/#{params.expect(:path)}") if params.key?(:path)
+
+    @record.save_settings attributes, read: params[:settings_read], by: Current.member, typed: {path:}.compact do
+      !(path && @record.has_page?) || @record.move_to(path, take: params[:take] == "1")
     end
   end
-
-  # The form of a record without a page has no address, and a change of kind can give it a page just now.
-  def move = !(@record.has_page? && params.key?(:path)) || @record.move_to("#{model.folder}/#{params.expect(:path)}", take: params[:take] == "1")
 end

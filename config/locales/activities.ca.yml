@@ -81,12 +81,12 @@ ca:
         nobody: Ningú
         places: Places
         poster: Cartell
-        prices: Preus
         product:
           name_ca: Producte, en català
           name_ja: Producte, en japonès
           price: Preu (¥)
           stock: Quants n'hi ha
+        rates: Preus
         responsible: Responsable
         second_responsible: Segona persona responsable
         series: Activitat de cada any
@@ -132,11 +132,10 @@ ca:
       refusals:
         after_end: ha de ser abans que acabi l'activitat
         after_start: "ha de ser abans que comenci l'activitat, si no dius quan es tanca"
-        already_priced: "algú hi ha posat preu mentrestant. Torna a obrir la pàgina per veure'l."
         already_announced: "ja s'ha anunciat: no pot passar a ser interna. Amaga-la o anul·la-la."
         before_opening: ha de ser després que s'obri
         before_start: ha de ser després que comenci
-        deleted_meanwhile: Algú ha esborrat mentrestant un d'aquests preus. Mira els que queden i torna a desar.
+        gone: algú l'ha esborrat mentrestant. Tria'n un altre.
         no_price: "Falta el preu. Posa'l a l'apartat «Preus» i torna-ho a provar."
         not_next: "No s'ha fet: l'activitat ja és en una altra fase. Mira com està ara."
         of_free: Aquest tipus d'activitat no té preu. Esborra els preus o canvia el tipus.
@@ -171,16 +170,17 @@ ca:
         title: Canvia el lloc
         confirm_deletion: "Vols esborrar «%{name}»?"
         delete: Esborra
-      form:
+      fields:
         address: Adreça, en japonès
-        cancel: Deixa-ho estar
         meeting_point_ca: Punt de trobada, en català (no cal)
         meeting_point_ja: Punt de trobada, en japonès (no cal)
         name_ca: Nom en català
         name_ja: Nom en japonès
-        save: Desa
         station_ca: Estació més propera, en català (no cal)
         station_ja: Estació més propera, en japonès (no cal)
+      form:
+        cancel: Deixa-ho estar
+        save: Desa
       index:
         title: Llocs
         add: Afegeix un lloc
@@ -190,7 +190,6 @@ ca:
       new:
         title: Un lloc nou
     series:
-      name: Nom
       saved: "«%{name}» s'ha desat."
       destroy:
         deleted: "«%{name}» s'ha esborrat. Les seves activitats continuen existint."
@@ -200,6 +199,8 @@ ca:
         confirm_deletion: "Vols esborrar «%{name}»? Les seves activitats continuen existint."
         delete: Esborra
         save: Desa
+      fields:
+        name: Nom
       index:
         title: Activitats de cada any
         add: Afegeix

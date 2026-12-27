@@ -1,5 +1,7 @@
 # An activity that comes back every year, such as the calçotada. It holds the one of each year together.
 class Series < ApplicationRecord
+  has_settings :name
+
   has_many :activities, dependent: :nullify
 
   normalizes :name, with: -> { it.squish }
