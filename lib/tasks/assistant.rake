@@ -1,5 +1,5 @@
 namespace :assistant do
-  desc "Ask the real models once for each kind of text, with invented material (needs the key, costs a few cents)"
+  desc "Ask the real models for a translation and to read a receipt, with invented material (needs the key, costs a few cents)"
   task try: :environment do
     # Also away from the server: the stand-in would prove nothing.
     before = Rails.configuration.x.live_services

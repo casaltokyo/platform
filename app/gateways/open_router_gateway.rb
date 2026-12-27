@@ -19,7 +19,7 @@ class OpenRouterGateway < ApplicationGateway
   # that waits for the answer loses its claim after Claimable::ABANDONED_AFTER.
   LONGEST_WAIT = 5.minutes
 
-  # The key has a limit of its own for each month.
+  # The limits that the account or the key sets for a time. The credit is still there.
   SPENT = %w[openrouter_guardrail_budget openrouter_key_limit openrouter_workspace_budget]
   DECLINED = %w[content_policy_violation refusal]
 

@@ -1,4 +1,4 @@
-# Asks the real models once for each kind of text, with invented material only, and tells what came
+# Asks the real models for a translation and to read a receipt, as a picture and as a PDF, with invented material only, and tells what came
 # back. It needs the key and costs a few cents.
 class AssistantTrial
   TEXTS = {
@@ -45,15 +45,15 @@ class AssistantTrial
   # Gives whether all three worked. For no part, because the expenses may still be off.
   def self.run(output: $stdout)
     tasks.map { |title, task|
-      calls = AssistantCall.count
+      calls = []
       output.puts "== #{title}"
       begin
-        answer = task.ask(part: nil)
+        answer = task.ask(part: nil) { calls << it }
         output.puts "#{answer.model}, by #{answer.provider}"
       rescue ApplicationGateway::Failure => error
         output.puts "FAILED: #{error.message}"
       end
-      AssistantCall.order(:id).offset(calls).each { output.puts "#{it.input_tokens} tokens in, #{it.output_tokens} out, $#{it.cost.to_s("F")}" }
+      calls.each { output.puts "#{it.input_tokens} tokens in, #{it.output_tokens} out, $#{it.cost.to_s("F")}" }
       output.puts JSON.pretty_generate(answer.content), "" if answer
       answer.present?
     }.all?

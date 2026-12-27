@@ -6,6 +6,8 @@
 class Proposal < ApplicationRecord
   include Claimable
 
+  self.one_at_a_time = true
+
   belongs_to :record, polymorphic: true
   belongs_to :decided_by, class_name: "Member", optional: true
 
@@ -15,13 +17,6 @@ class Proposal < ApplicationRecord
   scope :to_decide, -> { done.where(decision: nil) }
 
   before_validation -> { self.test_data = record.has_attribute?(:test_data) && record.test_data }, on: :create
-
-  class << self
-    # As with the photos: the jobs of the others are waiting for their turn.
-    def carry_out_unfinished
-      super if in_progress.where(claimed_at: Claimable::ABANDONED_AFTER.ago..).none?
-    end
-  end
 
   def carry_out_later = ProposalJob.perform_later(self)
 

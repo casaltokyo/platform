@@ -1,6 +1,6 @@
 require "support/sample_photos"
 
-# A record with a file and with texts, as the parts that ask the assistant will have.
+# A record with a file and with texts that asks the assistant.
 module SampleReceipts
   include SamplePhotos
 

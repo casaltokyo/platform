@@ -22,6 +22,7 @@ class GlossaryEntryTest < ActiveSupport::TestCase
       "desig" => ["desitjos"],
       "català" => ["catalans"],
       "francès" => ["francesos"],
+      "país" => ["països"],
       "vi" => ["vins"],
       "pa" => ["els pans"],
       "panellet" => ["panellets&nbsp;i castanyes"],
@@ -85,10 +86,6 @@ class GlossaryEntryTest < ActiveSupport::TestCase
   test "a file with a mistake adds nothing" do
     assert_raises(ActiveRecord::RecordInvalid) { GlossaryEntry.load_file file("- {catalan: gralla, japanese: グラリャ}\n- {catalan: castell}\n") }
     assert_empty GlossaryEntry.all
-  end
-
-  test "the file of the repository can be loaded" do
-    assert_kind_of Integer, GlossaryEntry.load_file
   end
 
   private

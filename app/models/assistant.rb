@@ -12,7 +12,6 @@ module Assistant
 
     def off_limits?(model) = model.ancestors.grep(Class).any? { it.name.to_s.split("::").intersect? OFF_LIMITS }
 
-    # A record would bring along everything it holds.
     def check_plain(value)
       case value
       when Hash then value.each_value { check_plain it }

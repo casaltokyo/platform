@@ -15,7 +15,6 @@ class GlossaryEntry < ApplicationRecord
     # In the order of the alphabet, which a database without Catalan does not know.
     def in_order = all.sort_by { [I18n.transliterate(it.key), it.key] }
 
-    # Accents do not matter: a member types the word to find it.
     def search(text)
       wanted = fold(text)
       in_order.select { |entry| [entry.catalan, entry.japanese, entry.note].any? { fold(it.to_s).include? wanted } }
@@ -37,8 +36,7 @@ class GlossaryEntry < ApplicationRecord
       transaction do
         rows.count do |row|
           entry = new(row)
-          entry.validate
-          next if where(key: entry.key).exists?
+          next if entry.invalid? && entry.errors.of_kind?(:catalan, :taken)
 
           entry.save!
         end

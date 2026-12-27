@@ -171,11 +171,13 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
 
     WebMock.allow_net_connect!
     dripping do |address|
-      with_constants(ADDRESS: URI(address), LONGEST_WAIT: 0.5) do
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        error = assert_raises(UNAVAILABLE) { ask }
-        assert_match(/no ha respost a temps/, error.message)
-        assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2
+      stub_const(OpenRouterGateway, :ADDRESS, URI(address)) do
+        stub_const(OpenRouterGateway, :LONGEST_WAIT, 0.5) do
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          error = assert_raises(UNAVAILABLE) { ask }
+          assert_match(/no ha respost a temps/, error.message)
+          assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2
+        end
       end
     end
   ensure
@@ -245,15 +247,6 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
   def sent_picture(path)
     part = Assistant::Document.new(AssistantTrial::Sample.new(File.binread(path))).to_part
     Vips::Image.new_from_buffer(Base64.decode64(part.dig(:image_url, :url).delete_prefix("data:image/jpeg;base64,")), "")
-  end
-
-  def with_constants(**values)
-    before = values.to_h { |name, _| [name, OpenRouterGateway.const_get(name)] }
-    replace = ->(name, value) { OpenRouterGateway.send(:remove_const, name) && OpenRouterGateway.const_set(name, value) }
-    values.each { |name, value| replace.call name, value }
-    yield
-  ensure
-    before.each { |name, value| replace.call name, value }
   end
 
   # A server that sends a space now and then and never ends.

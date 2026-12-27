@@ -7,13 +7,13 @@ class CatalanWords
 
   def self.split(text) = text.downcase.scan(/[\p{L}\p{M}\p{N}·]+/)
 
-  # Every form a word can have in the plural. One that does not exist does no harm.
+  # The forms that a word may have in the plural. One that does not exist does no harm.
   def self.plurals(word)
     case word
     when /\A[^aeiou]{1,2}[aeiou]\z/ then ["#{word}ns", "#{word}s"]
     when /\A(.*?)(qu|gu|[cgjç])?a\z/ then ["#{$1}#{BEFORE_ES[$2]}es"]
     when /\A(.+)([àèéíïòóú])\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}ns", "#{word}s"]
-    when /\A(.+)([àèéíïòóú])s\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}sos", "#{$1}#{WITHOUT_ACCENT[$2]}ssos"]
+    when /\A(.+)([àèéíïòóú])s\z/ then ["#{$1}#{WITHOUT_ACCENT[$2]}sos", "#{$1}#{WITHOUT_ACCENT[$2]}ssos", "#{$1}ïsos"]
     when /\A(.+)ig\z/ then ["#{word}s", "#{$1}jos", "#{$1}itjos"]
     when /[sçxz]\z/ then ["#{word}os", "#{word}sos"]
     when /(sc|st|xt)\z/ then ["#{word}s", "#{word}os"]

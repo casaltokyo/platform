@@ -1,7 +1,7 @@
 # The one door to an outside service. Call it from a job or a Claimable row, which turn its two
 # errors into another try or an incident, or from a task of the deploy, which has to fail.
 class ApplicationGateway
-  # What goes wrong at an outside service. Its message is a sentence for the board.
+  # What goes wrong at an outside service. The board reads its message.
   class Failure < StandardError
     def self.because(reason, **) = new(I18n.t(reason, scope: "gestio.refusals", locale: :ca, **))
   end

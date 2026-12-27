@@ -22,7 +22,7 @@ class Assistant::Task
 
   class_attribute :structure
 
-  # In tokens, of which a Japanese page takes about 4,000. What the model thinks counts too.
+  # In tokens. What the model thinks counts too.
   class_attribute :longest_answer, default: 8_000
 
   def self.purpose = name.demodulize.underscore
@@ -36,16 +36,16 @@ class Assistant::Task
     @files = given.slice(*files)
   end
 
-  # Another one when anything that is sent changes.
+  # Another one when what the record says changes. A change in the glossary does not make an answer outdated.
   def version = Digest::SHA256.hexdigest([@fields, checksums].to_json)
 
   # What is kept of the question. A file stays where it is.
-  def sent = {fields: question, files: checksums}
+  def sent = {fields: whole_question, files: checksums}
 
-  # Every call is counted, also one that ends without an answer.
+  # The block gets the AssistantCall, also of a call that cost money and ends without an answer.
   def ask(part: self.part)
-    answer = OpenRouterGateway.current(part:).ask(kind:, name: self.class.purpose, instructions:, fields: question, documents:, structure:, longest_answer:) do |usage|
-      AssistantCall.count_in self, usage
+    answer = OpenRouterGateway.current(part:).ask(kind:, name: self.class.purpose, instructions:, fields: whole_question, documents:, structure:, longest_answer:) do |usage|
+      AssistantCall.count_in(self, usage).then { |call| yield call if block_given? }
     end
     raise ApplicationGateway::Refused.because(:ai_wrong_structure) unless complete?(answer.content)
 
@@ -54,13 +54,15 @@ class Assistant::Task
 
   private
 
-  # What a task adds to its fields, such as the words of the glossary.
+  # A task overrides it to send its fields in another shape, or with words of the glossary.
   def question = @fields
+
+  # Once, so that what is kept is what was sent: somebody can change the glossary in between.
+  def whole_question = @_whole_question ||= question
 
   # For what the structure cannot say.
   def complete?(answer) = true
 
-  # A file that was taken away since is a change like any other.
   def checksums = @files.transform_values { it.checksum if it.attached? }
 
   def documents

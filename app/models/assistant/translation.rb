@@ -16,7 +16,7 @@ class Assistant::Translation < Assistant::Task
 
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
 
-  # The answer as it was asked for, by name.
+  # The texts of a proposal's answer, by name.
   def self.texts_in(answer) = answer.fetch("texts").to_h { it.values_at("name", "text") }
 
   private
@@ -29,7 +29,7 @@ class Assistant::Translation < Assistant::Task
   def glossary = GlossaryEntry.in_text(@fields[:texts].values.join("\n"), language: (LANGUAGES.keys - [@fields[:into]]).sole)
 
   def complete?(answer)
-    answer[:texts].pluck(:name).sort == @fields[:texts].keys.map(&:to_s).sort &&
-      answer[:texts].all? { it[:text].present? || @fields[:texts].stringify_keys[it[:name]].blank? }
+    given = @fields[:texts].stringify_keys
+    answer[:texts].pluck(:name).sort == given.keys.sort && answer[:texts].all? { it[:text].present? || given[it[:name]].blank? }
   end
 end
