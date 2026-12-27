@@ -75,7 +75,7 @@ class HooksTest < ActionDispatch::IntegrationTest
     deliver :password, password("secret")
 
     assert_includes log.string, "[FILTERED]"
-    assert_not_includes log.string, "bon dia"
+    assert_no_match(/fas|message-1/, log.string)
   ensure
     ActionController::Base.logger = before
   end

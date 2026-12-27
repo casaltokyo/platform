@@ -20,8 +20,9 @@ class GoogleGateway < ApplicationGateway
 
     request = Net::HTTP::Post.new(TOKEN_URI)
     request.set_form_data grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: assertion
-    @token_renewed_at = Time.current
     @token = JSON.parse(exchange(request).body).fetch("access_token")
+    @token_renewed_at = Time.current
+    @token
   end
 
   def assertion

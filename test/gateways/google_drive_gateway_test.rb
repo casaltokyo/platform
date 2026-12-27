@@ -60,6 +60,16 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
     assert_requested :post, "https://oauth2.googleapis.com/token", times: 2
   end
 
+  test "after a failed sign in, the next call signs in again" do
+    stub_request(:post, "https://oauth2.googleapis.com/token").to_return({status: 503}, {body: {access_token: "token"}.to_json})
+    stub_request(:get, "#{FILES}/1").with(query: hash_including("alt" => "media"), headers: {"Authorization" => "Bearer token"}).to_return(body: "bytes")
+
+    drive do |gateway|
+      assert_raises(ApplicationGateway::Unavailable) { gateway.read "1" }
+      assert_equal "bytes", gateway.read("1")
+    end
+  end
+
   test "a file is uploaded in the session that Drive opens" do
     session = "https://www.googleapis.com/upload/session"
     start = stub_request(:post, "https://www.googleapis.com/upload/drive/v3/files").with(query: hash_including("uploadType" => "resumable"),

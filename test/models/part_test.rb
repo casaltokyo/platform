@@ -31,6 +31,7 @@ class PartTest < ActiveSupport::TestCase
 
       assert_not part.switch_on
       assert_equal ["claus que falten: stripe_secret_key"], part.errors.full_messages
+      assert_not part.switch_on
       assert_not Part.on?(:card_payments)
     end
   end

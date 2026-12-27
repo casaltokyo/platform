@@ -15,7 +15,7 @@ class Part < ApplicationRecord
 
   scope :switched_on, -> { where.not(switched_on_at: nil) }
 
-  validate(if: :on?) { errors.add :base, I18n.t("gestio.parts.keys_missing", keys: missing_keys.join(", "), locale: :ca) if missing_keys.any? }
+  validate(if: :switched_on_at) { errors.add :base, I18n.t("gestio.parts.keys_missing", keys: missing_keys.join(", "), locale: :ca) if missing_keys.any? }
 
   class << self
     def [](name)
@@ -36,7 +36,8 @@ class Part < ApplicationRecord
     end
   end
 
-  def on? = switched_on_at.present?
+  # As saved: a part that was refused keeps the new value in memory.
+  def on? = switched_on_at_in_database.present?
   def switch_on = on? || update(switched_on_at: Time.current)
   def switch_off = update!(switched_on_at: nil)
   def missing_keys = ServiceKeys.missing(KEYS.fetch(name.to_sym))
