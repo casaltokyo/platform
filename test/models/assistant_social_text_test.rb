@@ -11,6 +11,7 @@ class AssistantSocialTextTest < ActiveSupport::TestCase
 
     assert_equal :public, Assistant::SocialText.kind
     assert_equal ["X", "Japanese", "details", "焼き栗の会", "公園ホール"], fields.values_at("network", "write_in", "phase", "title", "place")
+    assert_equal 114, fields["longest"]
     assert_operator SocialDraft::NETWORKS["x"].length_of("#{"栗" * fields["longest"]}\n\n#{@draft.activity.page_url("ja")}"), :<=, 280
     assert_not_includes fields.to_s, @draft.activity.page_url("ja")
   end

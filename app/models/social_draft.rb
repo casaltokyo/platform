@@ -95,8 +95,7 @@ class SocialDraft < ApplicationRecord
       lock!
       next if posted?
 
-      discard_undecided_proposals(by:)
-      close_incidents_of_failed_proposals
+      give_up_earlier_proposals(by:)
       propose :social_text
     end
   end

@@ -30,6 +30,8 @@ class SocialDraft::NetworkTest < ActiveSupport::TestCase
     assert_equal "Una tarda", X.shorten("Una tarda", to: 9)
     assert_equal "Una tarda…", X.shorten("Una tarda, plegats i contents", to: 14)
     assert_equal "みんなで…", X.shorten("みんなで料理をして楽しむ", to: 11)
+    long = "Mira https://example.com/#{"a" * 100} i vine amb tothom"
+    assert_equal "Mira https://example.com/#{"a" * 100} i vine…", X.shorten(long, to: 37)
     assert_nil X.shorten("Electroencefalograma", to: 1)
     text = "Paraules i més paraules d'una tarda 焼き栗の会 " * 9
     (10..280).step(7) { |most| assert_operator X.length_of(X.shorten(text, to: most)), :<=, most }

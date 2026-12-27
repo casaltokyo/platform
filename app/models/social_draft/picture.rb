@@ -8,8 +8,6 @@ class SocialDraft::Picture
     @network = network
   end
 
-  def filename = "#{@network.name}.jpg"
-
   def to_jpeg
     picture = framed
     contents = QUALITIES.lazy.map { picture.jpegsave_buffer(Q: it, keep: :icc) }

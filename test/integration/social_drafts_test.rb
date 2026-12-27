@@ -218,7 +218,9 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     seen = @draft.settings_mark
     proposal = propose
     @draft.update! text: "Escrit mentrestant", written_from: @draft.mark_of_activity
-    assert_not @draft.use(proposal, seen:, by: @anna)
+    patch proposal_path, params: {proposal: proposal.id, seen:}
+    follow_redirect!
+    assert_select "[role=alert]", /No s'ha fet/
     assert_equal ["Escrit mentrestant", nil], [@draft.reload.text, proposal.reload.decision]
 
     delete proposal_path, params: {proposal: proposal.id}

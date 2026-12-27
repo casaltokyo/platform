@@ -5,7 +5,7 @@
 <% end %>
 
 <% check = post.photo_check %>
-<% ready = post.picture&.ready? && !check.needed? %>
+<% ready = post.picture_ready?(check) %>
 <% if check&.needed? %>
   <section id="photo-check" aria-labelledby="photo-check-title" class="mb-6 border-l-4 border-red bg-line px-5 py-4">
     <h3 id="photo-check-title" class="font-bold"><%= t ".check.title" %></h3>
@@ -54,9 +54,9 @@
       <div class="flex flex-col items-start gap-3">
         <% if ready %>
           <%= tag.img src: social_picture_path(post, network), alt: photo_name(post.picture), loading: "lazy", class: "max-h-96 w-auto max-w-full border border-line" %>
-          <div class="flex flex-wrap gap-2" data-controller="share" data-share-url-value="<%= social_picture_path(post, network) %>" data-share-filename-value="<%= network.name %>.jpg">
+          <div class="flex flex-wrap gap-2" data-controller="share" data-share-url-value="<%= social_picture_path(post, network) %>" data-share-filename-value="<%= network.filename %>">
             <button type="button" hidden class="button" data-share-target="button" data-action="share#share"><%= t ".share_picture" %></button>
-            <%= link_to t(".download"), social_picture_path(post, network, download: 1), download: "#{network.name}.jpg", class: "button-quiet" %>
+            <%= link_to t(".download"), social_picture_path(post, network, download: 1), download: network.filename, class: "button-quiet" %>
           </div>
         <% end %>
         <%= link_to t(".open", network: network.label), network.app, target: "_blank", rel: "noopener noreferrer", class: "underline" %>

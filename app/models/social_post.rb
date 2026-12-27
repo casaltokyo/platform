@@ -27,19 +27,15 @@ class SocialPost < ApplicationRecord
   end
 
   # The one that a member chose. Until then, the poster, and for a recap the first photo of its text.
-  def picture = photo || (recap? ? activity.edition_for("ca")&.then { first_photo_of it } : activity.poster)
+  def picture = photo || (recap? ? activity.edition_for("ca")&.shown_blocks&.flat_map(&:photos)&.first : activity.poster)
 
   def photo_check = picture && PhotoCheck.of(activity, picture)
 
-  # Whether the picture can leave: its sizes are made, and nobody has to look at who is in it.
-  def picture_ready? = !!picture&.ready? && !photo_check.needed?
+  def picture_ready?(check = photo_check) = !!picture&.ready? && !check.needed?
 
-  # What the texts lead to can be opened.
   def page_open? = Activity.on_site? && activity.visible?
 
   private
-
-  def first_photo_of(edition) = edition.shown_blocks.flat_map(&:photo_ids).filter_map { edition.photos[it] }.first
 
   def write_drafts
     SocialDraft::NETWORKS.each_key { |network| Edition::LANGUAGES.each { drafts.create! network:, language: it } }

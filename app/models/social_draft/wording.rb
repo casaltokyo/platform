@@ -43,9 +43,10 @@ class SocialDraft::Wording
     return unless @phase == "details"
 
     say do |helpers|
-      # Products are on the page.
+      next I18n.t("public.activities.prices.free_of_charge") if @activity.rates.none?
+
       bands = @activity.rates.reject(&:product?)
-      next (I18n.t("public.activities.prices.free_of_charge") if @activity.rates.none?) if bands.none? || bands.all? { it.price.zero? }
+      next if bands.all? { it.price.zero? }
 
       prices = bands.map { "#{helpers.rate_name it} #{helpers.yen it.price}" }
       I18n.t "social_drafts.price", prices: prices.join(I18n.t("social_drafts.between_prices"))
@@ -63,8 +64,7 @@ class SocialDraft::Wording
   def opening_for(parts)
     return unless @edition&.language == @draft.language
 
-    @edition.load_texts
-    words = @edition.shown_blocks.grep(Block::Text).filter_map { it.words.presence }.first or return
+    words = @edition.first_words or return
     room = [LONGEST_OPENING, @network.left_in(join(parts.merge(opening: "")))].compact.min
     @network.shorten(words, to: room) if room >= SHORTEST_OPENING
   end
@@ -74,7 +74,7 @@ class SocialDraft::Wording
 
     room = @network.left_in("\n\n#{address}")
     # Half of what is left for Japanese on X, and some margin, because a model does not count well.
-    room /= 2 if @network.name == "x" && @draft.language == "ja"
+    room /= 2 if @network.weighted && @draft.language == "ja"
     [room * 9 / 10, 1_000].min
   end
 

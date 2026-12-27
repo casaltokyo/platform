@@ -18,8 +18,8 @@ class Assistant::SocialText < Assistant::Task
   def wrong_with(answer)
     return :ai_wrong_structure if answer[:text].blank? || answer[:text].length > SocialDraft::LONGEST_TEXT - 500
 
-    :ai_other_links unless addresses(answer[:text]).all? { it.in? addresses(@fields.values.join("\n")) }
+    :ai_other_links unless addresses_in(answer[:text]).all? { it.in? addresses_in(@fields.values.join("\n")) }
   end
 
-  def addresses(text) = text.scan(Assistant::Translation::ADDRESS).map { it.sub(/[.,:;!?()']+\z/, "") }
+  def addresses_in(text) = Assistant::Translation.addresses_in(text)
 end
