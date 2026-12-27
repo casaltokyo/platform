@@ -108,6 +108,15 @@ class ContactTest < ActiveSupport::TestCase
     assert Contact.for("merce@example.com", name: "Mercè").refuses_photos?
   end
 
+  test "every address that leaves keeps the refusal" do
+    @merce.photo_refusals.create! name: "Mercè Prova", source: "sign_up"
+    @merce.remove_address identities(:merce_work).id
+    %w[merce.nova@example.com merce.prova@example.com].each { @merce.update! email_address: it }
+
+    assert @merce.refuses_photos?
+    %w[merce@work.example.com merce@example.com merce.nova@example.com].each { assert Contact.for(it, name: "Mercè").refuses_photos?, it }
+  end
+
   test "a refusal kept under an address that the person no longer has is found by the new one" do
     @merce.photo_refusals.create! name: "Mercè Prova", email_address: "before@example.com", source: "message"
     @merce.destroy!
