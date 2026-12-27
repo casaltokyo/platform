@@ -4,6 +4,16 @@ module ActivitiesHelper
     t "public.activities.from_to", from: l(from, format: from_format), to: l(to, format: (from.to_date == to.to_date) ? :hour : :default)
   end
 
+  def activity_in_one_line(activity)
+    from, to = activity.starts_at, activity.ends_at
+    several_days = from.to_date != to.to_date
+    day = l(from.to_date, format: :weekday)
+    day = t("public.activities.from_to", from: day, to: l(to.to_date, format: :weekday)) if several_days
+    hours = several_days ? l(from, format: :hour) : t("public.activities.from_to", from: l(from, format: :hour), to: l(to, format: :hour))
+
+    [day, (hours unless activity.save_the_date?), activity.venue&.name].compact.join(" | ")
+  end
+
   # One sentence about how it is. The page may have been stored hours ago, so it says no "today" and no
   # "in 3 days".
   def activity_status(activity)

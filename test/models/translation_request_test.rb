@@ -26,13 +26,21 @@ class TranslationRequestTest < ActiveSupport::TestCase
     answered ask
     source, draft = fresh.newest_edition("ca"), fresh.draft_edition("ja")
 
-    assert_equal Block::KINDS.sort, source.blocks.map(&:kind).uniq.sort
+    assert_equal Block::OF_PAGES.sort, source.blocks.map(&:kind).uniq.sort
     assert_equal source.texts.transform_values { it.sub(/\A(<p>)?/, "\\1[Japanese] ") }, draft.texts
     words = source.texts.transform_values { "x" }
     assert_equal source.contents_with(words), draft.contents_with(words)
     settings = ->(edition) { edition.blocks.map { |block| [block.kind, block.hidden, block.column, block.class.field_names.excluding(block.worded).index_with { block.public_send it }] } }
     assert_equal settings[source], settings[draft]
     assert_empty source.blocks.map(&:id) & draft.blocks.map(&:id)
+  end
+
+  test "an issue of the newsletter keeps its activities, and the sentences that somebody wrote are translated" do
+    @post, card = newsletter_issues(:autumn), {kind: "activity_card", activity_id: activities(:chestnuts).id}
+    write_catalan "Butlletí", [card.merge(sentences: "Vine!"), card]
+    answered ask
+
+    assert_equal [[card[:activity_id], "[Japanese] Vine!"], [card[:activity_id], nil]], fresh.draft_edition("ja").blocks.map { [it.activity_id, it.sentences] }
   end
 
   test "it works for every record with texts, from any of the two languages" do
@@ -47,7 +55,7 @@ class TranslationRequestTest < ActiveSupport::TestCase
   end
 
   test "each kind of block says which of its fields hold words" do
-    worded = {"text" => %i[body], "picture" => %i[caption], "gallery" => [], "video" => %i[caption], "file" => %i[label], "button" => %i[label], "list" => [], "columns" => [], "band" => %i[title]}
+    worded = {"text" => %i[body], "picture" => %i[caption], "gallery" => [], "video" => %i[caption], "file" => %i[label], "button" => %i[label], "list" => [], "columns" => [], "band" => %i[title], "activity_card" => %i[sentences]}
     assert_equal worded, Block::KINDS.index_with { Block.of_kind(it).worded }
   end
 

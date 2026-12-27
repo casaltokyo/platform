@@ -39,6 +39,11 @@ namespace :gestio do
 
   resources :legal_texts, path: "textos-legals", only: :index, concerns: :texts
 
+  resources :newsletter_issues, path: "butlletins", only: %i[index create update destroy], concerns: :texts do
+    resource :duplicate, path: "duplicat", only: :create
+    resource :preview, path: "mostra", only: :show, module: :newsletter_issues
+  end
+
   with_options only: %i[index create update destroy], concerns: :with_texts do
     resources :pages, path: "pagines"
     resources :posts, path: "noticies"

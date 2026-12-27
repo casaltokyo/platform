@@ -1,4 +1,6 @@
 module GestioHelper
+  def subject_in_words(subject) = Subscription.name_of(subject, locale: :ca)
+
   def gestio_button_to(label, url, **) = button_to(label, url, class: "button-quiet", **)
 
   def workspace_menu = @_workspace_menu ||= WorkspaceMenu.groups

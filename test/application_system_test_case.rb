@@ -38,6 +38,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   private
 
+  def within_language(name, &) = within("section[aria-label='#{name}']", &)
+
   # In the menu of the workspace.
   def open_from_menu(group, entry)
     within "header" do

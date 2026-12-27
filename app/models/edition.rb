@@ -17,6 +17,9 @@ class Edition < ApplicationRecord
 
   LANGUAGES = I18n.available_locales.map(&:to_s)
   LONGEST_TITLE = 200
+  LONGEST_OPENING = 400
+  SENTENCE = /.+?(?:[.!?…]+(?=\s|\z)|[。！？]+|\z)/
+  GAP = /[\[［]([^\]］]+)[\]］]/
 
   belongs_to :owner, polymorphic: true
   # The one that this was translated from, and the version of it that was read.
@@ -72,7 +75,7 @@ class Edition < ApplicationRecord
       gone.each(&:destroy!)
       written.each(&:save!)
       self.blocks.reset
-      @_photos = @_site_files = nil
+      @_activities = @_photos = @_site_files = nil
     end
   end
 
@@ -96,6 +99,7 @@ class Edition < ApplicationRecord
 
   # Of all the blocks at once, by identifier. A page is purged when one of them changes.
   def photos = @_photos ||= blocks.flat_map(&:photo_ids).uniq.then { it.any? ? Photo.listed.with_web_versions.chosen(it).index_by(&:id) : {} }
+  def activities = @_activities ||= Activity.includes(:current_address, :live_editions, :venue).where(id: blocks.filter_map(&:activity_id).uniq).index_by(&:id)
   def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
 
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
@@ -104,6 +108,12 @@ class Edition < ApplicationRecord
   def summary
     load_texts
     shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
+  end
+
+  def first_sentences(count)
+    load_texts
+    text = shown_blocks.grep(Block::Text).lazy.filter_map(&:first_paragraph).first
+    text.to_s.scan(SENTENCE).first(count).join.strip.truncate(LONGEST_OPENING, separator: " ").presence
   end
 
   def words
@@ -116,6 +126,8 @@ class Edition < ApplicationRecord
     load_texts
     [title, *blocks.reject(&:left_out?).map(&:words)].compact.join(" ").squish
   end
+
+  def in_brackets = words_to_approve.scan(GAP).flatten.map(&:squish).uniq
 
   # Of all the blocks at once.
   def load_texts = ActiveRecord::Associations::Preloader.new(records: blocks.to_a, associations: :rich_text_body).call
@@ -134,11 +146,14 @@ class Edition < ApplicationRecord
 
   def publishable_so_far? = [self, *blocks].none? { it.errors.any? }
 
-  # Brings back an earlier one. The draft, if there is one, stays as it is.
+  # Brings back an earlier one, unless what it shows has changed so that it could not be published today.
+  # The draft, if there is one, stays as it is.
   def publish_again(by:)
     raise ArgumentError, "It was never published" unless archived?
+    return false unless ready_to_publish?
 
     go_live(published_by: by)
+    true
   end
 
   # Also when the text that it came from is gone.

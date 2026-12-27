@@ -8,10 +8,17 @@ class Block::Text < Block
   def self.as_written(html) = SafeText.clean(html, locale: I18n.default_locale).to_str
 
   def html = SafeText.clean(body.body&.to_html)
+  def links = Nokogiri::HTML5.fragment(html).css("a[href]").pluck("href")
+  def checked? = true
   # On one line. Two paragraphs do not become one word.
-  def words = Nokogiri::HTML5.fragment(html.gsub(BLOCK_TAGS) { " #{it}" }).text.squish
+  def words = spaced.text.squish
+  def first_paragraph = spaced.css("p").lazy.map { it.text.squish }.find(&:present?)
   def copy_to(edition, **) = super.tap { it.body = body.body&.to_html }
   def texts = words.empty? ? {} : {body: self.class.as_written(body.body.to_html)}
   def with_words(words) = {**super, body: body.body&.to_html, **words.transform_values { self.class.as_written it }}
   def nothing_to_show? = body.blank? && !body.body&.to_html.to_s.match?(/<(hr|table)\b/)
+
+  private
+
+  def spaced = Nokogiri::HTML5.fragment(html.gsub(BLOCK_TAGS) { " #{it}" })
 end

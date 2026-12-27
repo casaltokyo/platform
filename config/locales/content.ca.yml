@@ -6,6 +6,7 @@ ca:
       posts: Notícies
     refusals:
       link: "Aquest enllaç no funciona. Fes servir una adreça com https://example.com, o d'aquesta web, com /contacte."
+      link_in_page: "Un enllaç que comença amb # només funciona dins d'una pàgina. Escriu l'adreça sencera, com /contacte#on-som."
       video: "Aquest enllaç no és d'un vídeo de YouTube ni de Vimeo."
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
       needed:
@@ -138,7 +139,8 @@ ca:
         delete: Esborra
         duplicate: Duplica
         hide: Amaga
-        home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
+        needed:
+          page: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
         new_short_address: Una adreça curta nova
         path: Adreça
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
@@ -181,6 +183,7 @@ ca:
       returns:
         create:
           done: S'ha tornat a publicar aquella versió. Si hi havia un esborrany, continua igual.
+          refused: Aquella versió ja no es pot publicar, i no ha canviat res.
       destroy:
         done: S'ha descartat l'esborrany.
     blocks:

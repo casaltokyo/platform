@@ -17,7 +17,7 @@
     <%= hidden_field_tag :text_language, language, id: nil %>
     <%= hidden_field_tag :opened_with_page, opened_with_page, id: nil %>
     <% if @record.needed? %>
-      <p class="text-quiet"><%= t ".home" %></p>
+      <p class="text-quiet"><%= t ".needed.#{@record.model_name.param_key}" %></p>
     <% elsif @record.has_page? %>
       <div>
         <%= form.label :path, t(".path"), class: "mb-1 block font-bold" %>
@@ -74,12 +74,12 @@
       <%= gestio_button_to t(".duplicate"), polymorphic_path([:gestio, @record, :duplicate]), form: { data: { turbo_frame: "_top" } } %>
     <% end %>
     <% unless @record.needed? %>
-      <% if @record.hidden_at %>
+      <% if @record.is_a?(Addressed) && @record.hidden_at %>
         <%= gestio_button_to t(".show"), polymorphic_path([:gestio, @record, :visibility], text_language: language), form: { data: { turbo_frame: "_top" } } %>
       <% elsif @record.has_page? %>
         <%= gestio_button_to t(".hide"), polymorphic_path([:gestio, @record, :visibility], text_language: language), method: :delete, form: { data: { turbo_frame: "_top" } } %>
       <% end %>
-      <%= gestio_button_to t(".delete"), url_for([:gestio, @record]), method: :delete, form: { data: { turbo_frame: "_top", turbo_confirm: t(".confirm_deletion", name: record_name(@record)) } } %>
+      <%= gestio_button_to t(".delete"), url_for([:gestio, @record]), method: :delete, form: { data: { turbo_frame: "_top", turbo_confirm: text_words("settings.confirm_deletion", name: record_name(@record)) } } %>
     <% end %>
   </div>
 <% end %>

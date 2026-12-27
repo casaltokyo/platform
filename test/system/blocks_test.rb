@@ -385,7 +385,6 @@ class BlocksTest < ApplicationSystemTestCase
 
   def button(label) = {kind: "button", label:, link: "/contacte"}
   def saved = Post.find(@post.id)
-  def within_language(name, &) = within("section[aria-label='#{name}']", &)
 
   def open_with(blocks)
     @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada", blocks:)

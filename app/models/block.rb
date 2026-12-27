@@ -4,8 +4,9 @@
 class Block < ApplicationRecord
   include PubliclyShown
 
-  KINDS = %w[text picture gallery video file button list columns band]
-  LEAVES = KINDS - %w[columns band]
+  KINDS = %w[text picture gallery video file button list columns band activity_card]
+  OF_PAGES = KINDS - %w[activity_card]
+  LEAVES = OF_PAGES - %w[columns band]
 
   belongs_to :edition, inverse_of: :blocks
 
@@ -17,6 +18,9 @@ class Block < ApplicationRecord
 
   # Here and not in Block::Text, so that all the blocks of a page are loaded together.
   has_rich_text :body
+
+  # Such as #inscripcio. In a mail or beside a box of a form there is no page around the text.
+  validate -> { errors.add :base, I18n.t("gestio.refusals.link_in_page") }, on: :publication, if: -> { !left_out? && !edition.owner.has_page? && links.any? { it.start_with? "#" } }
 
   before_save -> { raise ActiveRecord::ReadOnlyRecord, "What was published does not change" }, unless: -> { edition.draft? }
 
@@ -44,6 +48,8 @@ class Block < ApplicationRecord
     # Somebody who types www.example.com or an address of email means a link.
     def link_setting
       setting(:link) { tidy_link it.to_s.strip }
+      define_method(:checked?) { true }
+      define_method(:links) { [link].compact }
       validate -> { errors.add :link, I18n.t("gestio.refusals.link") }, on: :publication, if: -> { link && !left_out? && !SafeText.link?(link) }
     end
 
@@ -86,6 +92,11 @@ class Block < ApplicationRecord
 
   def held_and_shown = []
 
+  # Whether publishing can find something missing in it.
+  def checked? = false
+
+  def links = []
+
   # Visitors do not get an empty place.
   def shown? = !hidden && !nothing_to_show?
   def nothing_to_show? = false
@@ -100,6 +111,7 @@ class Block < ApplicationRecord
   def photos = photo_ids.filter_map { edition.photos[it] }
   def ready_photos = photos.select(&:ready?)
 
+  def activity_id = nil
   def site_file_id = nil
   def site_file = edition.site_files[site_file_id]
 end

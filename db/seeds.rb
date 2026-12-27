@@ -1,5 +1,6 @@
 FirstContent.create
 LegalText.write_missing
+NewsletterIssue.write_welcome
 
 if Rails.env.local?
   Part.list.each(&:switch_on)

@@ -496,6 +496,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["parent_id"], name: "index_menu_entries_on_parent_id"
   end
 
+  create_table "newsletter_issues", id: :string, force: :cascade do |t|
+    t.string "subject", default: "general", null: false
+    t.string "purpose"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purpose"], name: "index_newsletter_issues_on_purpose", unique: true
+  end
+
   create_table "outside_entities", id: :string, force: :cascade do |t|
     t.string "name", null: false
     t.boolean "test_data", default: false, null: false
