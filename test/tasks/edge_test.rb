@@ -40,8 +40,8 @@ class EdgeTaskTest < ActiveSupport::TestCase
     assert_equal ["site"], EdgePurge.pluck(:tag)
   end
 
-  test "every deploy applies the settings and purges the site" do
-    assert_match(/^kamal app exec .*edge:apply edge:purge"$/, Rails.root.join(".kamal/hooks/post-deploy").read)
+  test "every deploy purges the site, and then applies the settings" do
+    assert_match(/^kamal app exec .*edge:purge edge:apply"$/, Rails.root.join(".kamal/hooks/post-deploy").read)
   end
 
   test "verify is content when public pages are stored and the others are not" do
@@ -64,6 +64,7 @@ class EdgeTaskTest < ActiveSupport::TestCase
       ["/", hit.merge("Set-Cookie" => "a=1")] => "sets a cookie",
       ["/", hit.merge("Cache-Control" => "public, max-age=14400")] => "browsers may keep it",
       ["/gestio", private_page.merge("CF-Cache-Status" => "HIT")] => "is stored",
+      ["/gestio", private_page.merge("CF-Cache-Status" => "REVALIDATED")] => "is stored",
       ["/gestio", {}] => "does not forbid storing it"
     }.each do |(path, headers), problem|
       answer "/", hit
@@ -76,6 +77,12 @@ class EdgeTaskTest < ActiveSupport::TestCase
 
   test "verify does not take a list without public pages for a success" do
     assert_raises(RuntimeError) { EdgeCheck.new(HOST, pause: 0).problems [] }
+  end
+
+  test "verify without a host is not a success" do
+    Rails.configuration.x.site_hosts = []
+
+    capture_io { assert_raises(SystemExit) { Rake::Task["edge:verify"].execute } }
   end
 
   test "verify has nothing to look at while the public site is off" do

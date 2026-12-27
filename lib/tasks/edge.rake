@@ -19,6 +19,8 @@ namespace :edge do
   task verify: :environment do
     next puts "The public site is off, so nothing is stored." unless Part.on?(:public_site)
 
+    abort "No host to check: APP_HOSTS is empty." if Rails.configuration.x.site_hosts.empty?
+
     problems = Rails.configuration.x.site_hosts.flat_map { EdgeCheck.new(it).problems }
     abort problems.join("\n") if problems.any?
     puts "Cloudflare stores the public pages and nothing else."

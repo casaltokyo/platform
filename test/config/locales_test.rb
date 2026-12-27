@@ -19,11 +19,13 @@ class LocalesTest < ActiveSupport::TestCase
   end
 
   test "an error page links to every main page, in both languages" do
-    paths = SiteMenu::MAIN.map { it.path || it.entries.first.path }
-    links = paths + paths.map { "/ja#{it}".chomp("/") }
+    links = SiteMenu::MAIN.flat_map do |entry|
+      path = entry.path || entry.entries.first.path
+      {ca: path, ja: "/ja#{path}".chomp("/")}.map { |locale, address| [address, I18n.t(entry.name, scope: "public.menu", locale:)] }
+    end
 
     Rails.root.glob("public/*.html").each do |page|
-      assert_equal links.sort, page.read.scan(/<li><a href="([^"]+)"/).flatten.sort, page.to_s
+      assert_equal links.sort, page.read.scan(/<li><a href="([^"]+)"[^>]*>([^<]+)/).sort, page.to_s
     end
   end
 

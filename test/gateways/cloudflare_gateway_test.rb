@@ -19,10 +19,12 @@ class CloudflareGatewayTest < ActiveSupport::TestCase
     end
   end
 
-  test "an answer that is not JSON is told apart by its status" do
-    stub_request(:post, "#{ZONE}/purge_cache").to_return status: 502, body: "<html>"
+  test "an answer without an explanation is told apart by its status" do
+    ["<html>", "", "{}", {errors: nil}.to_json].each do |body|
+      stub_request(:post, "#{ZONE}/purge_cache").to_return(status: 502, body:)
 
-    assert_equal "api.cloudflare.com: 502", assert_raises(ApplicationGateway::Unavailable) { cloudflare { it.purge %w[site] } }.message
+      assert_equal "api.cloudflare.com: 502", assert_raises(ApplicationGateway::Unavailable) { cloudflare { it.purge %w[site] } }.message
+    end
   end
 
   private

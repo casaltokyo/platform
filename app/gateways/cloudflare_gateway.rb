@@ -20,7 +20,10 @@ class CloudflareGateway < ApplicationGateway
 
   # Nothing that is sent here is about a person.
   def explain(response)
-    JSON.parse(response.body).fetch("errors").map { it.values_at("code", "message").join(" ") }.join(", ")
+    case JSON.parse(response.body, symbolize_names: true)
+    in {errors: [Hash, *] => errors} then errors.map { it.values_at(:code, :message).join(" ") }.join(", ")
+    else nil
+    end
   rescue JSON::ParserError
     nil
   end

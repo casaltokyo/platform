@@ -7,7 +7,7 @@ module SiteAddresses
   # samples gives the parameters of the routes that need some, by the name of the route. Without it
   # those routes are left out.
   def self.list(samples: nil)
-    routes = Rails.application.routes.routes.select { it.verb == "GET" && !it.internal && it.defaults[:controller] }
+    routes = Rails.application.routes.routes.select { it.verb.match?(/GET|\A\z/) && !it.internal && it.defaults[:controller] }
 
     routes.flat_map do |route|
       needed = route.required_parts.any?

@@ -8,5 +8,6 @@ kamal accessory stop prometheus-exporter
 kamal accessory remove_container prometheus-exporter
 kamal accessory boot prometheus-exporter
 
-# The stored pages name the styles and scripts of the version before.
-kamal app exec --primary --reuse "bin/rails edge:apply edge:purge"
+# The stored pages name the styles and scripts of the version before. The purge comes first, because a
+# setting that Cloudflare refuses ends the command.
+kamal app exec --primary --reuse "bin/rails edge:purge edge:apply"

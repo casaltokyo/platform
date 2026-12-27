@@ -5,6 +5,9 @@ class EdgeCheck
   # A purge can come between two requests, so a page gets several chances to be a HIT.
   TRIES = 4
 
+  # An answer with one of these comes from a stored copy.
+  STORED = %w[EXPIRED HIT REVALIDATED STALE UPDATING]
+
   def initialize(host, pause: 2)
     @host = host
     @pause = pause
@@ -40,7 +43,7 @@ class EdgeCheck
   def problem_when_private(path)
     responses = Array.new(2) { get path }
 
-    if responses.any? { it["cf-cache-status"] == "HIT" } then "is stored"
+    if responses.any? { it["cf-cache-status"].in? STORED } then "is stored"
     elsif responses.any? { it["cache-control"].to_s.exclude? "no-store" } then "does not forbid storing it"
     end
   end
