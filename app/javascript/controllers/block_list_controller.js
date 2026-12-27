@@ -120,10 +120,10 @@ export default class extends Controller {
     return this.blockTargets.findLast(block => block.contains(element))
   }
 
-  // The block that holds this one, its lists, and which of them this one is in.
+  // The block that holds this one, its lists that can be seen, and which of them this one is in.
   #around (block) {
     const outer = this.#blockAround(block.parentElement)
-    const lists = this.listTargets.filter(list => this.#blockAround(list) === outer)
+    const lists = this.listTargets.filter(list => this.#blockAround(list) === outer && list.checkVisibility())
     return { outer, lists, place: lists.indexOf(block.parentElement) }
   }
 }

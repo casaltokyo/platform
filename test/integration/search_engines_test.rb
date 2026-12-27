@@ -38,6 +38,9 @@ class SearchEnginesTest < ActionDispatch::IntegrationTest
     get "/ja/"
     assert_equal "http://#{SITE}/ja", css_select("link[rel=canonical]").sole["href"]
     assert_equal "http://#{SITE}/", translations["ca"]
+
+    get "/blog/"
+    assert_equal "http://#{SITE}/blog", css_select("link[rel=canonical]").sole["href"]
   end
 
   test "a text without a translation names none, and the page that shows it in its place is not listed" do

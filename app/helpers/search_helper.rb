@@ -1,7 +1,7 @@
 # What search engines and social networks read about a page.
 module SearchHelper
-  # A page has one address, whatever follows the question mark or a slash at its end.
-  def page_address(language = I18n.locale) = site_address(language, catalan(request.path).chomp("/").presence || "/")
+  # A page has one address, whatever follows the question mark.
+  def page_address(language = I18n.locale) = site_address(language, catalan(request.path))
 
   def site_address(language, path) = request.base_url + address_in(language, path)
 

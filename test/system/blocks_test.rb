@@ -83,8 +83,8 @@ class BlocksTest < ApplicationSystemTestCase
     open_with [{kind: "columns", count: "2", columns: [[button("Dins")], []]}, button("Fora")]
     within(block("Dins")) { find_button("Baixa el bloc").send_keys :enter }
     wait_until { places == [["columns", [[], ["Dins"], [], []]], "Fora"] }
-    # Past the two columns that are not shown.
-    3.times { within(block("Dins")) { find_button("Baixa el bloc").send_keys :enter } }
+    # Not into one of the two columns that are not shown.
+    within(block("Dins")) { find_button("Baixa el bloc").send_keys :enter }
     wait_until { places == [["columns", [[], [], [], []]], "Dins", "Fora"] }
     assert_equal "Baixa el bloc", page.active_element["aria-label"]
   end
@@ -164,6 +164,9 @@ class BlocksTest < ApplicationSystemTestCase
 
   test "the preview shows what was just written, and a link to it is copied" do
     open_with []
+    # A pointer over a link makes Turbo fetch its page.
+    within_language("Català") { find_link("Mira com queda").hover }
+    sleep 0.5
     find("#title-ca").set "Calçotada d'hivern"
     within_language("Català") { click_on "Mira com queda" }
     assert_selector "h1", text: "Calçotada d'hivern"

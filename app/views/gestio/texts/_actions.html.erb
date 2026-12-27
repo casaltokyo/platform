@@ -2,8 +2,7 @@
 <%# These buttons belong to the form of the text, so that what is on the screen is saved before. %>
 <div id="text-actions-<%= language %>" class="mt-8 flex flex-wrap gap-2">
   <% if newest %>
-    <%# Fetched before the click, it would be older than what the click saves. %>
-    <%= link_to t(".preview"), preview_path_of(@record, language), class: "button-quiet", data: { turbo_prefetch: false } %>
+    <%= link_to t(".preview"), preview_path_of(@record, language), class: "button-quiet" %>
   <% end %>
   <% if part_on?(:public_site) && @record.visible? && @record.live_edition(language) %>
     <%= link_to t(".open"), address_in(language.to_sym, @record.path), target: "_blank", rel: "noopener", class: "button-quiet" %>
