@@ -58,7 +58,28 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
     assert_nil @draft.reload.text
   end
 
-  test "a phone that can share gets the picture in a button" do
+  test "the picture that was on the page is the one that was posted, also after saving, and a proposal does not go over a text that came later" do
+    visit gestio_activity_social_post_path(@post.activity)
+    @post.update! photo_id: photos(:hill).id
+    within_draft do
+      fill_in "X en català", with: "Vine!"
+      click_on "Desa"
+      assert_text "5 de 280 caràcters"
+      click_on "Demana un text a l'assistent"
+      assert_text "L'assistent està escrivint el text"
+      SocialDraft.find(@draft.id).update! text: "El del Bernat"
+      perform_enqueued_jobs
+      assert_text "Proposta de l'assistent", wait: 8
+      click_on "Fes-lo servir"
+      assert_text "No s'ha fet"
+      assert_field "X en català", with: "El del Bernat"
+      click_on "Ja l'he publicat"
+      assert_text "Publicat per Anna Prova"
+    end
+    assert_equal ["El del Bernat", @photo], @draft.reload.then { [it.text, it.photo] }
+  end
+
+  test "a phone that can share gets the picture in a button, until somebody refuses" do
     page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
       navigator.canShare = () => true
       navigator.share = async ({ files }) => { document.title = `${files[0].name} ${files[0].type} ${files[0].size > 1000}` }
@@ -66,6 +87,11 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
     visit gestio_activity_social_post_path(@post.activity)
     within("#instagram") { click_on "Desa o comparteix la imatge" }
     assert_title "instagram.jpg image/jpeg true"
+
+    PhotoRefusal.create! name: "Dolors Prova", source: "message"
+    execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+    within("#instagram") { assert_no_button "Desa o comparteix la imatge" }
+    assert_link "Baixa la imatge", minimum: 1
   end
 
   test "the assistant writes a proposal while the page waits, and it goes into the text with one click" do

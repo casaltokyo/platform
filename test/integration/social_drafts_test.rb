@@ -83,6 +83,40 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_not @draft.reload.posted?
   end
 
+  test "what is kept as posted was on the screen, also when the activity changed after the page was opened" do
+    get gestio_social_draft_path(@draft)
+    copied = @draft.words
+    params = {settings_read:, photo_id: photos(:poster).id, social_draft: {text: copied.gsub("\n", "\r\n"), written_from: @draft.mark_of_activity}}
+    @activity.update! starts_at: @activity.starts_at + 1.day, ends_at: @activity.ends_at + 1.day
+    assert_not_equal copied, SocialDraft.find(@draft.id).words
+
+    post gestio_social_draft_posting_path(@draft), params: params
+    assert_equal [copied, true], @draft.reload.then { [it.text, it.posted?] }
+  end
+
+  test "a picture that somebody else has changed meanwhile is not saved over" do
+    open_post
+    form = css_select("form[action='#{gestio_social_post_path @post}'] input[name=settings_read]").sole["value"]
+    @post.update! photo_id: photos(:sun).id
+
+    patch gestio_social_post_path(@post), params: {settings_read: form, social_post: {photo_id: photos(:hill).id}}
+    follow_redirect!
+    assert_match(/algú ha canviat la imatge mentrestant/, response.body)
+    assert_equal photos(:sun), @post.reload.photo
+  end
+
+  test "the page opens when a proposal waits and the names of children were read for the check" do
+    family = families(:patufet)
+    family.children.update_all photos_allowed: nil
+    PhotoRefusal.create! name: "Dolors Prova", source: "message"
+    confirmed(people: [{category: "minor", name: "Pau"}], email_address: family.contacts.first.email_address)
+    propose
+
+    open_post
+    assert_select "#photo-check li", /Pau Inventat/
+    assert_select "p", /Proposta de l'assistent/
+  end
+
   test "a text that somebody else has changed is not saved over, nor marked as posted" do
     get gestio_social_draft_path(@draft)
     form = settings_read
@@ -107,7 +141,9 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
 
   test "the picture is a JPEG for its network, to see and to download, and only the one that the page shows" do
     photo = ready_photo(draw(1200, 1700))
-    patch gestio_social_post_path(@post), params: {social_post: {photo_id: photo.id}}
+    open_post
+    form = css_select("form[action='#{gestio_social_post_path @post}'] input[name=settings_read]").sole["value"]
+    patch gestio_social_post_path(@post), params: {settings_read: form, social_post: {photo_id: photo.id}}
     open_post
 
     download = css_select("#x a[download]").sole["href"]
@@ -205,7 +241,7 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_nil @draft.reload.text
 
     get gestio_social_draft_path(@draft)
-    form = css_select("form[action='#{proposal_path}'] input[name=seen]").sole["value"]
+    form = css_select("input[name=seen][form='#{css_select("form[action='#{proposal_path}']").first["id"]}']").sole["value"]
     patch proposal_path, params: {proposal: @draft.proposal.id, seen: form}
     assert_equal "Vine a menjar castanyes!\n\n#{@activity.page_url("ca")}", @draft.reload.text
     assert_not @draft.outdated?

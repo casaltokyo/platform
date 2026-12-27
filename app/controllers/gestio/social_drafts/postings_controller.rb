@@ -5,7 +5,7 @@ class Gestio::SocialDrafts::PostingsController < Gestio::BaseController
   def create
     return show_draft if @draft.posted?
 
-    saved = save_text { @draft.mark_posted(photo_id: params[:photo_id].presence, by: Current.member) }
+    saved = save_text { @draft.mark_posted(text: params.dig(:social_draft, :text), photo_id: params[:photo_id].presence, by: Current.member) }
     saved ? show_draft : show_refusal
   end
 

@@ -4,6 +4,8 @@
   <p role="note" class="mb-4 border-l-4 border-yellow bg-line px-4 py-3"><%= t ".page_closed" %></p>
 <% end %>
 
+<%# The assistant is not asked anything where the names of people were read, and the check below reads them. %>
+<% stages = post.drafts.index_with(&:proposal_stage) %>
 <% check = post.photo_check %>
 <% ready = post.picture_ready?(check) %>
 <% if check&.needed? %>
@@ -35,6 +37,7 @@
   <%= form_with model: [:gestio, post], class: "mt-4 flex flex-col items-start gap-4" do |form| %>
     <%= photo_picker form, :photo_id, label: t(".picture"), multiple: false %>
     <p class="text-sm text-quiet"><%= t post.recap? ? ".picture_help_recap" : ".picture_help" %></p>
+    <%= render "gestio/settings/guard", record: post, save: t(".save_picture") %>
     <%= form.submit t(".save_picture"), class: "button" %>
   <% end %>
 </details>
@@ -54,7 +57,7 @@
       <div class="flex flex-col items-start gap-3">
         <% if ready %>
           <%= tag.img src: social_picture_path(post, network), alt: photo_name(post.picture), loading: "lazy", class: "max-h-96 w-auto max-w-full border border-line" %>
-          <div class="flex flex-wrap gap-2" data-controller="share" data-share-url-value="<%= social_picture_path(post, network) %>" data-share-filename-value="<%= network.filename %>">
+          <div class="flex flex-wrap gap-2" data-controller="share" data-action="visibilitychange@document->share#refresh" data-share-url-value="<%= social_picture_path(post, network) %>" data-share-filename-value="<%= network.filename %>">
             <button type="button" hidden class="button" data-share-target="button" data-action="share#share"><%= t ".share_picture" %></button>
             <%= link_to t(".download"), social_picture_path(post, network, download: 1), download: network.filename, class: "button-quiet" %>
           </div>
@@ -62,7 +65,10 @@
         <%= link_to t(".open", network: network.label), network.app, target: "_blank", rel: "noopener noreferrer", class: "underline" %>
       </div>
       <% drafts.each do |draft| %>
-        <%= render "gestio/social_drafts/draft", draft: %>
+        <div class="min-w-0">
+          <%= render "gestio/social_drafts/picture_on_page", draft: %>
+          <%= render "gestio/social_drafts/draft", draft:, stage: stages[draft] %>
+        </div>
       <% end %>
     </div>
   </section>

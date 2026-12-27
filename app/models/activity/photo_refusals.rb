@@ -47,9 +47,7 @@ module Activity::PhotoRefusals
   # The same as Contact#all_photo_refusals, for many at once.
   def of_adults?(refusal, booking, family)
     adults = [booking.contact, *family&.contacts].compact
-    return refusal.contact_id.in?(adults.map(&:id)) if refusal.contact_id
-
-    refusal.email_address.present? && refusal.email_address.in?([booking.email_address, *adults.flat_map { it.identities.map(&:email_address) }])
+    refusal.of? contact_ids: adults.map(&:id), email_addresses: [booking.email_address, *adults.flat_map { it.identities.map(&:email_address) }]
   end
 
   # Somebody who came with the booking of another person.

@@ -6,7 +6,7 @@ module Activity::SocialPosts
     has_many :social_posts, -> { in_order }, dependent: :destroy, inverse_of: :activity
     has_many :photo_checks, dependent: :delete_all
 
-    before_destroy :stay_with_photos_to_take_down, prepend: true
+    before_destroy :stay_while_photos_are_out, prepend: true
 
     scope :with_social_drafts, -> { where(kind_name: Activity::Kind.names(&:social_drafts)) }
   end
@@ -23,10 +23,11 @@ module Activity::SocialPosts
 
   private
 
-  def stay_with_photos_to_take_down
-    return if SocialDraft.to_take_down.where(social_post: social_posts).none?
+  # Without its drafts nobody would know where a photo is when it has to go.
+  def stay_while_photos_are_out
+    return if SocialDraft.to_take_down.or(SocialDraft.with_photo_out).where(social_post: social_posts).none?
 
-    errors.add :base, :photos_to_take_down, message: self.class.refusal(:photos_to_take_down).call
+    errors.add :base, :photos_out, message: self.class.refusal(:photos_out).call
     throw :abort
   end
 end

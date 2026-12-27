@@ -28,6 +28,8 @@ class SocialDraft < ApplicationRecord
 
   scope :in_order, -> { in_order_of(:network, NETWORKS.keys).in_order_of(:language, Edition::LANGUAGES) }
   scope :posted, -> { where.not(posted_at: nil) }
+  # Where a photo of the site is, as far as the board has said.
+  scope :with_photo_out, -> { posted.where.not(photo_id: nil).where(taken_down_at: nil) }
   scope :to_take_down, -> { where.not(takedown_asked_at: nil).where(taken_down_at: nil) }
 
   delegate :activity, to: :social_post
@@ -58,14 +60,15 @@ class SocialDraft < ApplicationRecord
   def posted? = posted_at.present?
   def to_take_down? = takedown_asked_at.present? && taken_down_at.nil?
 
-  # photo_id is that of the picture on the page of whoever posted it. It can be gone by now.
-  def mark_posted(photo_id:, by:)
+  # text and photo_id are those on the page of whoever posted it. The activity can say something else by now, and
+  # the photo can be gone.
+  def mark_posted(photo_id:, by:, text: nil)
     transaction do
       lock!
       next true if posted?
 
       photo = Photo.find_by(id: photo_id)
-      update!(text: words, posted_at: Time.current, posted_by: by, photo:)
+      update!(text: text.presence || words, posted_at: Time.current, posted_by: by, photo:)
       ask_to_take_down if photo_id.present? && photo.nil?
       true
     end
@@ -73,7 +76,12 @@ class SocialDraft < ApplicationRecord
 
   # For a click by mistake. Not when its photo has to go: that ends only when somebody has taken it down.
   def unmark_posted
-    with_lock { posted? && takedown_asked_at.nil? && update!(posted_at: nil, posted_by: nil, photo: nil) }
+    with_lock do
+      next false unless posted? && takedown_asked_at.nil?
+
+      # A text that nobody wrote follows the activity again.
+      update! posted_at: nil, posted_by: nil, photo: nil, text: (text if written_from)
+    end
   end
 
   # Its photo is not on the site any more. It stays asked until somebody says that it is done.

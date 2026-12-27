@@ -1,8 +1,12 @@
 # What the Casal posts on the social networks when an activity enters a phase: one picture, and a text for each
 # network and language. The platform publishes nothing there. A member copies it, and says that it is posted.
 class SocialPost < ApplicationRecord
+  include HasSettings
+
   # How long a recap waits in the list to be posted.
   RECAP_WAITS = 2.months
+
+  has_settings :photo_id
 
   belongs_to :activity
   # Nil while nobody has chosen one: see picture.

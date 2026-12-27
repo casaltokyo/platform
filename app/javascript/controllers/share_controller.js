@@ -24,6 +24,15 @@ export default class extends Controller {
     this.#observer?.disconnect()
   }
 
+  // A page stays open for days on a phone, and somebody can refuse meanwhile.
+  refresh () {
+    if (document.hidden || !this.#file) return
+
+    this.buttonTarget.hidden = true
+    this.#file = null
+    this.#fetch()
+  }
+
   // Closing the window of the phone without choosing anything is no error.
   async share () {
     await navigator.share({ files: [this.#file] }).catch(error => { if (error.name !== 'AbortError') throw error })

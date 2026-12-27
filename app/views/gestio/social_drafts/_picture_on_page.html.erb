@@ -1,0 +1,4 @@
+<%# locals: (draft:) -%>
+<%# Outside the frame of the draft and still in its form: a frame that loads again would name the picture of that
+    moment, and not the one on the page, which is the one that gets posted. %>
+<%= hidden_field_tag :photo_id, draft.social_post.picture&.id, id: nil, form: dom_id(draft, :form), autocomplete: "off" %>

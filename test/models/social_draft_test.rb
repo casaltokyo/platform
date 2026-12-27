@@ -143,6 +143,17 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_equal [false, nil, nil], [draft.posted?, draft.photo, draft.posted_by]
   end
 
+  test "a text that nobody wrote follows the activity again when it was not posted, and one that somebody wrote stays" do
+    automatic, written = draft("x", "ca"), draft("x", "ja")
+    written.update! SocialDraft.typed("Escrit", mark: written.mark_of_activity)
+    [automatic, written].each { it.mark_posted(photo_id: nil, by: @anna) }
+    assert_equal automatic.from_activity, automatic.text
+
+    [automatic, written].each { assert it.unmark_posted }
+    assert_equal [nil, false], [automatic.text, automatic.outdated?]
+    assert_equal ["Escrit", false], [written.text, written.outdated?]
+  end
+
   test "a photo that is deleted has to be taken down from where it was posted, and only from there" do
     posted, other, never = draft("instagram", "ca"), draft("x", "ca"), draft("facebook", "ca")
     posted.mark_posted(photo_id: photos(:hill).id, by: @anna)
@@ -158,11 +169,14 @@ class SocialDraftTest < ActiveSupport::TestCase
 
     assert_not posted.reload.unmark_posted
     assert_not @activity.reload.destroy
-    assert_match(/treure'n una foto/, @activity.errors[:base].sole)
+    assert_match(/en una xarxa social/, @activity.errors[:base].sole)
     assert posted.take_down(by: @anna)
     assert_not posted.take_down(by: members(:bernat))
     assert_equal @anna, posted.reload.taken_down_by
     assert_empty SocialDraft.to_take_down
+
+    assert_not @activity.reload.destroy, "the photo of the other one is still out there"
+    assert other.unmark_posted
     assert @activity.reload.destroy
   end
 
@@ -214,11 +228,29 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert SocialPost.find(@post.id).picture_ready?
     second = refuse(name: "dolors  próva")
     assert_equal ["PhotoRefusal/#{second.id}"], fresh_check.missing.map(&:key)
+    PhotoCheck.pass(@activity, @post.picture, ["PhotoRefusal/#{second.id}"], by: @anna)
+    assert_equal [first, second].map { "PhotoRefusal/#{it.id}" }, PhotoCheck.sole.people
+    assert_not fresh_check.needed?
 
     @post.update! photo_id: photos(:hill).id
     assert_equal 2, fresh_check.missing.size
     PhotoRefusal.find_each { it.lift by: @anna }
     assert_not fresh_check.needed?
+  end
+
+  test "a refusal with only an address is found among those who booked and the adults of their family" do
+    everybody_allows_photos
+    taken_there photos(:poster)
+    family = families(:patufet)
+    contact = family.contacts.first
+    other = Contact.create!(name: "Mercè Prova", language: "ca", family:)
+    other.identities << Identity.for("merce@example.com")
+    confirmed(people: [{category: "adult", name: "Dolors"}], email_address: contact.email_address)
+    refuse name: "Un altre nom", email_address: contact.email_address
+    refuse name: "Encara un altre", email_address: "merce@example.com"
+    refuse name: "Algú que no ve", email_address: "ningu@example.com"
+
+    assert_equal [["Encara un altre", :refused], ["Un altre nom", :refused]], refusals.sort
   end
 
   test "the bookings say which children cannot appear" do
@@ -243,11 +275,10 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_equal contact, booking.contact
     assert_empty refusals
 
-    booking.attendees.first.dup.tap { it.name = "Convidat" }.save!
-    if family.children.one?
-      assert_equal [["Convidat", :child], ["Nil", :child]], refusals.sort
-      booking.attendees.last.destroy!
-    end
+    guests = (1..family.children.size).map { |number| booking.attendees.first.dup.tap { it.update! name: "Convidat #{number}" } }
+    assert_equal ["Nil", *guests.map(&:name)].map { [it, :child] }.sort, refusals.sort
+    guests.first.destroy!
+    assert_empty refusals
     child = family.children.first
     child.update! photos_allowed: nil
     assert_includes refusals, [child.name, :child]

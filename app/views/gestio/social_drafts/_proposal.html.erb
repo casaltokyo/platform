@@ -1,7 +1,6 @@
-<%# locals: (draft:) -%>
+<%# locals: (draft:, stage:) -%>
 <%# Below the text, and not in its form: asking the assistant leaves alone what somebody is writing. %>
 <% path = gestio_social_draft_proposal_path(draft) %>
-<% stage = draft.proposal_stage %>
 <% proposal = draft.proposal %>
 <% case stage %>
 <% when "working" %>
@@ -13,7 +12,7 @@
     <p lang="<%= draft.language %>" class="whitespace-pre-line wrap-anywhere"><%= words %></p>
     <p class="text-sm"><%= draft_length draft, words %></p>
     <div class="flex flex-wrap gap-2">
-      <%= button_to t("gestio.social_drafts.proposal.use"), path, method: :patch, params: { proposal: proposal.id, seen: draft.settings_mark }, class: "button" %>
+      <%= button_to t("gestio.social_drafts.proposal.use"), path, method: :patch, params: { proposal: proposal.id }, form: { id: dom_id(draft, :use) }, class: "button" %>
       <%= gestio_button_to t("gestio.social_drafts.proposal.discard"), path, method: :delete, params: { proposal: proposal.id } %>
     </div>
   </div>

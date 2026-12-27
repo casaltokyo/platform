@@ -1,4 +1,5 @@
 <% content_for :title, draft_name(@draft) %>
 
 <p class="mb-6"><%= link_to t(".back"), gestio_activity_social_post_path(@draft.activity, fase: @draft.social_post.phase), class: "underline" %></p>
-<%= render "gestio/social_drafts/draft", draft: @draft %>
+<%= render "gestio/social_drafts/picture_on_page", draft: @draft %>
+<%= render "gestio/social_drafts/draft", draft: @draft, stage: @draft.proposal_stage %>

@@ -34,7 +34,10 @@ class SocialDraft::PictureTest < ActiveSupport::TestCase
   test "it is a JPEG without the place where the photo was taken, and never too heavy" do
     photo = ready_photo(draw(900, 600, position: true))
     noise = Array.new(3) { |seed| Vips::Image.gaussnoise(2280, 2280, sigma: 120, mean: 128, seed:) }.reduce(:bandjoin).cast(:uchar).copy(interpretation: :srgb)
-    photo.page_versions.last.file.blob.service.path_for(photo.page_versions.last.key).then { File.binwrite it, noise.webpsave_buffer(Q: 95) }
+    noise = noise.mutate { it.set_type! GObject::GSTR_TYPE, "exif-ifd3-GPSLatitude", "1/1 2/1 3/1" }
+    path = photo.page_versions.last.then { it.file.blob.service.path_for(it.key) }
+    File.binwrite path, noise.webpsave_buffer(Q: 95)
+    assert_not_empty Vips::Image.new_from_file(path).get_fields.grep(/GPS/)
 
     SocialDraft::NETWORKS.each_value do |network|
       jpeg = SocialDraft::Picture.new(photo, network).to_jpeg
