@@ -978,6 +978,26 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_not_predicate offer.reload, :current?
   end
 
+  test "an offer ends when the board moves the opening of the sign-up to another day" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    offer = booked.messages.offer.sole
+    @activity.reload.update! sign_up_opens_at: 2.days.from_now
+    assert_not_predicate offer.reload, :current?
+    post booking_confirmation_path, params: {secret: booked.secret, seen: 3000, way_to_pay: "cash"}
+    assert_equal "offered", booked.state
+  end
+
+  test "nobody signs up while the pages of the activities are off" do
+    parts(:activities).switch_off
+    [FORM, "/activitats/castanyada-2126/inscripcio"].each do |path|
+      get path, params: {places: {adult: 1}}
+      assert_response :not_found
+    end
+  end
+
   test "an offer that was confirmed or declined is not sent any more" do
     @activity.update! places: 2
     first = held(adults: 2)
