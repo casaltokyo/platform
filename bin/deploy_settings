@@ -1,0 +1,84 @@
+#!/usr/bin/env ruby
+
+# Gives GitHub the values that the deploy needs, from a file outside this repository. It never prints a
+# value. Plain Ruby without gems. The steps around it are in docs/first_start.md.
+#
+# They are secrets of the repository: GitHub Free has no secrets of an environment while the
+# repository is private. Once it is public, they move to an environment `production` that only `main` can use.
+
+require "open3"
+require "yaml"
+
+USAGE = <<~TEXT
+  bin/deploy_settings FILE                give every value to GitHub
+  bin/deploy_settings --check FILE        only compare the names
+  bin/deploy_settings FILE -- COMMAND...  run a command with the values, such as bin/kamal console
+
+  FILE has one NAME=value per line. NAME=file:/some/path takes what is in that file, for a key of several lines.
+TEXT
+
+class DeploySettings
+  ROOT = File.expand_path("..", __dir__)
+  WORKFLOWS = %w[first_boot]
+
+  def initialize(path)
+    @path = File.realpath(path)
+    abort "Keep the file outside the repository." if @path.start_with? "#{ROOT}/"
+
+    @values = read
+    check
+  end
+
+  def names = @values.keys
+
+  def send_to_github
+    @values.each do |name, value|
+      output, status = Open3.capture2e("gh", "secret", "set", name, stdin_data: value, chdir: ROOT)
+      abort "GitHub did not take #{name}. Nothing after it was sent. Run this again.\n#{output}" unless status.success?
+      puts name
+    end
+    puts "GitHub has the #{@values.size} values."
+  end
+
+  # The key of the server stays out: whoever is at this machine has a login of their own.
+  def run(command)
+    exec @values.slice(*jobs.flat_map { it.fetch("env").keys }), *command, chdir: ROOT
+  end
+
+  private
+
+  def read
+    lines = File.readlines(@path, chomp: true).each.with_index(1).reject { |line, _| line.strip.empty? || line.start_with?("#") }
+    pairs = lines.map do |line, number|
+      name, value = line.split("=", 2)
+      abort "Line #{number} is not NAME=value." unless value && name.match?(/\A[A-Z][A-Z0-9_]*\z/)
+      abort "Line #{number}: the quotes around the value of #{name} would become part of it." if value.match?(/\A\s*(["']).*\1\s*\z/)
+      [name, content_of(value.strip)]
+    end
+    repeated = pairs.map(&:first).tally.select { |_, times| times > 1 }.keys
+    abort "More than once: #{repeated.join ", "}" if repeated.any?
+    pairs.to_h
+  end
+
+  def content_of(value) = value.start_with?("file:") ? File.read(File.expand_path(value.delete_prefix("file:"), ROOT)).strip : value
+
+  def check
+    problems = {
+      "Missing" => known - names,
+      "Empty" => names.select { @values[it].empty? },
+      "Unknown to the workflows" => names - known
+    }.reject { |_, wrong| wrong.empty? }
+    abort problems.map { |problem, wrong| "#{problem}: #{wrong.join ", "}" }.join("\n") if problems.any?
+  end
+
+  def known = @_known ||= workflows.flat_map { it.scan(/\bsecrets\.(\w+)/) }.flatten.uniq.sort
+  def jobs = workflows.flat_map { YAML.load(it).fetch("jobs").values }
+  def workflows = @_workflows ||= WORKFLOWS.map { File.read(File.join(ROOT, ".github/workflows/#{it}.yml")) }
+end
+
+case ARGV
+in ["--check", path] then puts "The #{DeploySettings.new(path).names.size} names are right."
+in [/\A[^-]/ => path] then DeploySettings.new(path).send_to_github
+in [/\A[^-]/ => path, "--", _, *] then DeploySettings.new(path).run ARGV.drop(2)
+else abort USAGE
+end
