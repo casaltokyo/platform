@@ -9,6 +9,8 @@ module Editioned
     # Those that were given to somebody to look at its draft, and others about it.
     has_many :personal_links, as: :subject, dependent: :destroy
     has_many :translation_requests, as: :owner, dependent: :destroy, inverse_of: :owner
+    has_many :corrections, as: :owner, dependent: :destroy, inverse_of: :owner
+    has_many :text_readings, as: :owner, dependent: :destroy, inverse_of: :owner
     has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
 
     before_destroy :stay_if_needed, prepend: true

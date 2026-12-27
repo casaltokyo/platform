@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -282,6 +282,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.datetime "updated_at", null: false
     t.index ["family_id"], name: "index_contacts_on_family_id"
     t.index ["identity_id"], name: "index_contacts_on_identity_id", unique: true
+  end
+
+  create_table "corrections", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "language", null: false
+    t.string "reading", null: false
+    t.string "place", null: false
+    t.string "kind", null: false
+    t.text "old_words", null: false
+    t.text "new_words", null: false
+    t.text "old_meaning"
+    t.text "new_meaning"
+    t.text "reason", null: false
+    t.string "state", default: "waiting", null: false
+    t.string "decided_by_id"
+    t.datetime "decided_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_corrections_on_decided_by_id"
+    t.index ["owner_type", "owner_id"], name: "index_corrections_on_owner"
+    t.index ["state", "decided_at"], name: "index_corrections_on_state_and_decided_at"
   end
 
   create_table "edge_purges", id: :string, force: :cascade do |t|
@@ -768,6 +791,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
   end
 
+  create_table "text_readings", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "language", null: false
+    t.string "reading", null: false
+    t.string "english_title"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id", "language"], name: "index_text_readings_on_owner_type_and_owner_id_and_language", unique: true
+  end
+
   create_table "translation_requests", id: :string, force: :cascade do |t|
     t.string "owner_type", null: false
     t.string "owner_id", null: false
@@ -839,6 +873,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "consents", "legal_texts", column: "sentence_id"
   add_foreign_key "contacts", "families"
   add_foreign_key "contacts", "identities"
+  add_foreign_key "corrections", "members", column: "decided_by_id"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
   add_foreign_key "editions", "members", column: "saved_by_id"
