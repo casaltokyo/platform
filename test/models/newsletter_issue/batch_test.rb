@@ -77,6 +77,17 @@ class NewsletterIssue::BatchTest < ActiveSupport::TestCase
     assert_equal [@jordi], NewsletterIssue.find(@issue.id).still_to_get
   end
 
+  test "mail that is turned off in the middle of a sending stops it, and nobody loses it" do
+    @issue.update! sent_at: Time.current, sent_by: members(:anna)
+    @batch.carry_out
+    assert_equal ["failed", %w[waiting waiting]], [@batch.reload.state, states]
+    assert_match "han deixat de sortir", Incident.unsolved.sole.reason
+
+    @batch.try_again
+    for_everybody { @batch.reload.carry_out }
+    assert_equal ["done", 2], [@batch.reload.state, mails.size]
+  end
+
   test "when Postmark refuses one address the others get it" do
     Fake::PostmarkGateway.refusals["jordi@example.com"] = 406
     @batch.carry_out

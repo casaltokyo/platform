@@ -243,6 +243,7 @@ ca:
       explanations:
         newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."
     refusals:
+      mail_turned_off: "El butlletí s'estava enviant a tothom i els correus han deixat de sortir per a tothom. Quan tornin a sortir, torna-ho a provar."
       suppression: "Postmark no ha volgut canviar si una adreça rep un tema. Passa quan la persona havia marcat un correu com a brossa: Postmark ja no li escriu més."
       unclear_deliveries:
         one: "No se sap si ha arribat 1 correu d'un butlletí. No es torna a enviar."

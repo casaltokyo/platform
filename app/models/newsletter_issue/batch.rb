@@ -16,6 +16,9 @@ class NewsletterIssue::Batch < ApplicationRecord
   def work = left_at ? look_up : send_out
 
   def send_out
+    # Whoever turns mail off to stop a sending has not decided that these people never get it.
+    raise ApplicationGateway::Refused.because(:mail_turned_off) if newsletter_issue.sent? && !PostmarkGateway.reaches_everybody?
+
     # Before the last look at who still wants it, because making the mails takes a while.
     mails = deliveries.waiting.includes(:newsletter_issue, :batch, :edition, :other_edition, contact: :identity).select(&:wanted?).to_h { [it, it.mail] }
     leaving = leave_with(mails.keys)
