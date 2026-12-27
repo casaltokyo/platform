@@ -2,6 +2,7 @@
 # again, so a copy that stopped goes on from where it was.
 class Wix::Archive
   TRIES = 4
+  FAILURES_IN_A_ROW = 3
   TOLD_EVERY = 100
 
   # On the disk before any row says so.
@@ -19,16 +20,21 @@ class Wix::Archive
     missing = listed.reject { it[:id].in? here }
     # Outside of the loop, which takes a refusal for a file that is gone.
     @folders = @gateway.folders if missing.any?
-    refused = 0
+    refused, failed, in_a_row = 0, [], 0
     missing.each.with_index(1) do |file, number|
-      keep file, "#{number} of #{missing.size}"
+      keep file
+      in_a_row = 0
+      @say.call "Originals: #{number} of #{missing.size}" if (number % TOLD_EVERY).zero?
     rescue ApplicationGateway::Refused => refusal
       refused += 1
       @say.call "Not there any more: #{file[:id]} (#{refusal.message})"
-    else
-      @say.call "Files: #{number} of #{missing.size}" if (number % TOLD_EVERY).zero?
+    rescue ApplicationGateway::Unavailable => failure
+      failed << "#{file[:id]} (#{failure.message})"
+      break if (in_a_row += 1) == FAILURES_IN_A_ROW
     end
-    {files: listed.size, files_copied: missing.size - refused, files_not_there_any_more: refused, megabytes: listed.sum { it[:byte_size] } / 1.megabyte, files_gone_from_there: (here - listed.pluck(:id)).size}
+    raise Wix::Importer::Stopped, "These originals did not arrive: #{failed.join(", ")}. What came stays: run this again" if failed.any?
+
+    {originals: listed.size, originals_copied: missing.size - refused, originals_not_there_any_more: refused, megabytes: listed.sum { it[:byte_size] } / 1.megabyte, originals_gone_from_there: (here - listed.pluck(:id)).size}
   end
 
   private
@@ -49,14 +55,14 @@ class Wix::Archive
     {id:, kind:, name: item.fetch("displayName"), folder: item["parentFolderId"], byte_size: Integer(item.fetch("sizeInBytes"))}
   end
 
-  def keep(file, place)
+  def keep(file)
     Tempfile.create("old-site", binmode: true) do |arriving|
-      download file, arriving, place
+      download file, arriving
       ArchivedFile.create!(outside_id: file[:id], name: file[:name], folder: @folders[file[:folder]], byte_size: file[:byte_size], file: self.class.store(arriving, file[:name]), test_data: @test_data)
     end
   end
 
-  def download(file, arriving, place)
+  def download(file, arriving)
     tries = 0
     begin
       arriving.truncate 0
@@ -65,9 +71,9 @@ class Wix::Archive
       arriving.flush
       raise ApplicationGateway::Unavailable, "it has #{arriving.size} bytes and not #{file[:byte_size]}" unless arriving.size == file[:byte_size]
       arriving.rewind
-    rescue ApplicationGateway::Unavailable => error
+    rescue ApplicationGateway::Unavailable
       tries += 1
-      raise Wix::Importer::Stopped, "File #{place}, #{file[:id]}, did not arrive: #{error.message}. What came before it stays: run this again" if tries == TRIES
+      raise if tries == TRIES
       @pause.call tries * 5
       retry
     end

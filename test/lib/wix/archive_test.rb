@@ -11,7 +11,7 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     Fake::WixGateway.old_files = Fake::WixGateway.originals.map { |id, content| Fake::WixGateway.described(id, content, **((id == "abc_1.pdf") ? {id: "other"} : {})) }
     result = bring
 
-    assert_equal({files: 3, files_copied: 3, files_not_there_any_more: 0, megabytes: 0, files_gone_from_there: 0}, result)
+    assert_equal({originals: 3, originals_copied: 3, originals_not_there_any_more: 0, megabytes: 0, originals_gone_from_there: 0}, result)
     assert_equal list, ArchivedFile.order(:outside_id).pluck(:outside_id)
     ArchivedFile.find_each do |archived|
       assert_equal Fake::WixGateway.originals.fetch(archived.outside_id), archived.file.download
@@ -21,23 +21,33 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     assert_equal %w[DOCUMENT IMAGE VIDEO], originals_asked.pluck(:kind).sort
   end
 
-  test "a copy that stops keeps what came, and the next one goes on from there and asks for nothing twice" do
+  test "an original that does not arrive whole stops the import after the others came, and the next one asks for nothing twice" do
     Fake::WixGateway.old_files = Fake::WixGateway.originals.map { |id, content| Fake::WixGateway.described(id, content, **((id == "film") ? {sizeInBytes: "999"} : {})) }
     pauses = []
-    error = assert_raises(Wix::Importer::Stopped) { bring(pause: ->(seconds) { pauses << seconds }) }
+    error = assert_raises(Wix::Importer::Stopped) { bring(pause: pauses.method(:<<)) }
 
-    assert_match(/\AFile 2 of 3, film, did not arrive: it has \d+ bytes and not 999\. .*run this again/, error.message)
-    assert_equal [[5, 10, 15], %w[sun~mv2.jpg film film film film]], [pauses, originals_asked.pluck(:id)]
-    assert_equal ["sun~mv2.jpg"], ArchivedFile.pluck(:outside_id)
+    assert_match(/\AThese originals did not arrive: film \(it has \d+ bytes and not 999\)\. .*run this again/, error.message)
+    assert_equal [[5, 10, 15], %w[sun~mv2.jpg film film film film abc_1.pdf]], [pauses, originals_asked.pluck(:id)]
+    assert_equal %w[abc_1.pdf sun~mv2.jpg], ArchivedFile.order(:outside_id).pluck(:outside_id)
 
     Fake::WixGateway.old_files = nil
     Fake::WixGateway.sent.clear
-    assert_equal [3, 2], bring.values_at(:files, :files_copied)
-    assert_equal %w[film abc_1.pdf], originals_asked.pluck(:id)
+    assert_equal [3, 1], bring.values_at(:originals, :originals_copied)
+    assert_equal %w[film], originals_asked.pluck(:id)
 
     Fake::WixGateway.sent.clear
-    assert_equal 0, bring[:files_copied]
+    assert_equal 0, bring[:originals_copied]
     assert_equal [:files], Fake::WixGateway.sent.pluck(:call)
+  end
+
+  test "three originals in a row that do not arrive stop the copy, and one between them does not" do
+    ids = %w[a b good c d e never]
+    Fake::WixGateway.originals = ids.index_with { it }
+    Fake::WixGateway.old_files = ids.map { |id| Fake::WixGateway.described(id, id, **((id == "good") ? {} : {sizeInBytes: "999"})) }
+
+    assert_match(/arrive: a \(.*b \(.*c \(.*d \(.*e \(/, assert_raises(Wix::Importer::Stopped) { bring }.message)
+    assert_equal ids - %w[never], originals_asked.pluck(:id).uniq
+    assert_equal ["good"], ArchivedFile.pluck(:outside_id)
   end
 
   test "an original that arrives at the second try is whole" do
@@ -63,7 +73,7 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     end
     said = []
 
-    assert_equal [3, 2, 1], bring(gateway:, say: said.method(:<<)).values_at(:files, :files_copied, :files_not_there_any_more)
+    assert_equal [3, 2, 1], bring(gateway:, say: said.method(:<<)).values_at(:originals, :originals_copied, :originals_not_there_any_more)
     assert_equal ["Not there any more: film (404)"], said
     assert_equal %w[sun~mv2.jpg film abc_1.pdf], asked
     assert_equal %w[abc_1.pdf sun~mv2.jpg], ArchivedFile.order(:outside_id).pluck(:outside_id)
@@ -80,7 +90,7 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
   test "a file that the list names twice comes once" do
     Fake::WixGateway.totals = {files: nil}
     Fake::WixGateway.old_files = [Fake::WixGateway.described("film", FILM)] * 2
-    assert_equal [1, 1], bring.values_at(:files, :files_copied)
+    assert_equal [1, 1], bring.values_at(:originals, :originals_copied)
   end
 
   test "a list that is not as long as the site says, or has a kind that nobody has seen, stops before anything comes" do
@@ -97,7 +107,7 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     bring
     Fake::WixGateway.originals = Fake::WixGateway.originals.except("film")
 
-    assert_equal [2, 0, 1], bring.values_at(:files, :files_copied, :files_gone_from_there)
+    assert_equal [2, 0, 1], bring.values_at(:originals, :originals_copied, :originals_gone_from_there)
     assert_equal FILM, ArchivedFile.find_by!(outside_id: "film").file.download
   end
 

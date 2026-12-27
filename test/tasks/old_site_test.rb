@@ -13,7 +13,7 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     assert_includes output, "Posts: 3\nEvents: 1\n"
     assert_includes output, "New: 4\n"
     Fake::WixGateway::POSTS.pluck("title").each { assert_not_includes output, it }
-    assert_includes output, "Files: 4\nFiles copied: 4\n"
+    assert_includes output, "Originals: 4\nOriginals copied: 4\n"
     assert_equal [true], [*ImportedRecord.all.map(&:record), *ArchivedFile.all].map(&:test_data).uniq
     assert_includes capture_io { import }.first, "Same: 4\n"
   end
