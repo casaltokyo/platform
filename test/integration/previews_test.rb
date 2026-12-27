@@ -53,8 +53,8 @@ class PreviewsTest < ActionDispatch::IntegrationTest
 
   test "a link works for 14 days, also before the site is open and after its maker has left" do
     sign_in members(:bernat)
-    post gestio_post_preview_links_path(@post, text_language: "ca"), params: {person: "Dolors"}
-    link = @post.preview_links.find_by!(person: "Dolors")
+    post gestio_post_preview_links_path(@post, text_language: "ca"), params: {person: "Mercè"}
+    link = @post.preview_links.find_by!(person: "Mercè")
     assert members(:bernat).remove(by: members(:anna))
     parts(:public_site).switch_off
     reset!
