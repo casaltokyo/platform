@@ -150,6 +150,21 @@ class BlocksTest < ApplicationSystemTestCase
     end
   end
 
+  test "a block that could not be added is told, and makes no translation of a copy that nobody has touched" do
+    @post = posts(:only_catalan)
+    visit gestio_post_text_path(@post, "ca")
+    assert_selector "section[aria-label='Japonès'] [contenteditable=true]"
+    execute_script <<~JS
+      const { fetch } = window
+      window.fetch = (address, options) => options?.method === 'POST' ? fetch(address, options) : Promise.reject(new TypeError())
+    JS
+    within_language("Japonès") do
+      click_on "Afegeix un botó"
+      assert_text "No s'ha pogut fer."
+    end
+    assert_nil saved.draft_edition("ja")
+  end
+
   test "a file that is sent signed out is not taken, and is after signing in again" do
     open_with []
     within_language("Català") do

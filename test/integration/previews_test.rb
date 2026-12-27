@@ -70,6 +70,18 @@ class PreviewsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a list of posts in a preview leads nowhere before the site is open" do
+    @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada", blocks: [{kind: "list", source: "posts", count: "4"}])
+    link = give
+    get preview_path(secret: link.secret)
+    assert_select "main li a[href*=blog]"
+
+    parts(:public_site).switch_off
+    get preview_path(secret: link.secret)
+    assert_select "main li", minimum: 1
+    assert_select "main li a[href]", count: 0
+  end
+
   test "nothing else opens a draft" do
     [{}, {secret: "x"}, {secret: give(task: "teacher_sheet").secret}].each do |params|
       get preview_path(params)

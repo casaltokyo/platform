@@ -1,6 +1,6 @@
 <%# locals: (language:, beside: nil) -%>
-<%# What somebody who translates has to know about the other text. It comes again when that one is saved
-    here, because from then on it is what the screen shows next to this one. %>
+<%# What somebody who translates has to know about the other text. `beside` is the reading of that text
+    on the screen, and without it the newest one is there. %>
 <div id="note-<%= language %>">
   <% newest = @record.newest_edition(language) %>
   <% source = newest ? newest.source : @record.source_in_other_language(language) %>

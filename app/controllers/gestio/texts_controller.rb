@@ -17,6 +17,8 @@ class Gestio::TextsController < Gestio::BaseController
   end
 
   def update
+    return render :unchanged, formats: :turbo_stream if params[:unchanged]
+
     @edition = save_text
     render :saved, formats: :turbo_stream
   end

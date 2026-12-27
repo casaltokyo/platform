@@ -396,7 +396,19 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=states-ja]", /Endarrerit/
     assert_select "turbo-stream[target=tab-states-ja]", /Endarrerit/
     assert_select "turbo-stream[target=beside-ja] input[value='#{@post.draft_edition("ca").reading}']"
-    assert_select "turbo-stream[target=note-ca]", count: 0
+    assert_select "turbo-stream[target=note-ca]"
+    assert_select "turbo-stream[target=note-ca] button", count: 0
+  end
+
+  test "saving a translation tells that somebody has changed the other text, and confirms only the one on the screen" do
+    get gestio_post_text_path(@post, "ja")
+    fields = css_select("#text-ja input[name=seen], #text-ja input[name=beside]").to_h { [it["name"], it["value"]] }
+    save "Calçotada nova", seen: seen_in_editor
+    patch gestio_post_text_path(@post, "ja"), params: {**fields, title: "新しい"}
+
+    assert_response :success
+    assert_not_equal @post.reload.draft_edition("ca").reading, fields["beside"]
+    assert_select "turbo-stream[target=note-ja] button[value='#{fields["beside"]}']", "Ja està al dia"
   end
 
   test "Publica without a change leaves the text as it is" do

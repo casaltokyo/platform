@@ -15,6 +15,4 @@
     <% end %>
   <% end %>
 <% end %>
-<% if params[:seen].blank? %>
-  <%= turbo_stream.replace "note-#{language}", partial: "gestio/texts/note", locals: { language:, beside: params[:beside].presence } %>
-<% end %>
+<%= turbo_stream.replace "note-#{language}", partial: "gestio/texts/note", locals: { language:, beside: params[:beside].presence } %>

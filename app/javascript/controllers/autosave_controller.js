@@ -48,14 +48,18 @@ export default class extends Controller {
     if (this.#changed) this.#saveIn(this.delayValue)
   }
 
-  // Something else could not be done. A save says why, and brings the token of a new session.
+  // Something else could not be done. The server says whether the session has ended.
   ask () {
-    this.#save()
+    this.#running || this.#changed ? this.#save() : this.#check('undone')
   }
 
   // Whoever had to sign in in another tab comes back to this one, and is told that all is well again.
   saveWhenSeenOrHidden () {
-    if (document.hidden ? this.#changed : this.stateValue === 'signedOut') this.#save()
+    if (this.#changed) {
+      if (document.hidden || this.stateValue === 'signedOut') this.#save()
+    } else if (!document.hidden && this.stateValue === 'signedOut') {
+      this.#check('idle')
+    }
   }
 
   // The button that saves needs no more than this. Any other waits until all is saved, and nothing can
@@ -172,6 +176,16 @@ export default class extends Controller {
     this.#timer = null
     this.#running ??= this.#send().finally(() => { this.#running = null })
     return this.#running
+  }
+
+  // Writes nothing: a copy of the other text that nobody has touched is no text yet.
+  async #check (state) {
+    const response = await this.#request('_method=patch&unchanged=1')
+    // A save that began meanwhile says how things are.
+    if (this.#running) return
+
+    if (response?.ok) this.stateValue = state
+    else this.#answered(response, 'undone')
   }
 
   async #send () {
