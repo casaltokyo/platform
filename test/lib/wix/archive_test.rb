@@ -69,6 +69,20 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     assert_equal %w[abc_1.pdf sun~mv2.jpg], ArchivedFile.order(:outside_id).pluck(:outside_id)
   end
 
+  test "a refusal of the folders is no file that is gone, and nothing is asked for" do
+    gateway = Fake::WixGateway.new
+    gateway.define_singleton_method(:folders) { raise ApplicationGateway::Refused, "403" }
+
+    assert_raises(ApplicationGateway::Refused) { bring(gateway:) }
+    assert_empty originals_asked
+  end
+
+  test "a file that the list names twice comes once" do
+    Fake::WixGateway.totals = {files: nil}
+    Fake::WixGateway.old_files = [Fake::WixGateway.described("film", FILM)] * 2
+    assert_equal [1, 1], bring.values_at(:files, :files_copied)
+  end
+
   test "a list that is not as long as the site says, or has a kind that nobody has seen, stops before anything comes" do
     Fake::WixGateway.totals = {files: 4}
     assert_match(/has 4 files and gave 3/, assert_raises(Wix::Importer::Stopped) { bring }.message)

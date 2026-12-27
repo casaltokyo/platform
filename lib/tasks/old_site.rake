@@ -1,6 +1,9 @@
 namespace :old_site do
   desc "Bring the files and texts of the old site, also again. The folder holds what somebody has prepared, or is - when it arrives as a tar: see Wix::Folder"
   task :import, [:folder] => :environment do |_, arguments|
+    # Without a terminal, Ruby would keep the progress to itself until the end.
+    $stdout.sync = true
+
     # A lost connection does not stop the import, so a second one could start. The lock is next to the
     # database, which two containers can share.
     File.open("#{ApplicationRecord.connection_db_config.database}.importing", "w") do |lock|

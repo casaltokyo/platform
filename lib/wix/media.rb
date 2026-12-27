@@ -47,8 +47,11 @@ class Wix::Media
   # One that is neither in the archive nor in the folder stops the text that shows it.
   def bring_photo(old, text, held:)
     return if photos.key? old
+    archived = ArchivedFile.find_by(outside_id: old)
+    return if archived && share_photo(old, archived)
+
     instead = @folder.instead_of(old)
-    blob = instead ? instead.open("rb") { Wix::Archive.store it, instead.basename.to_s } : ArchivedFile.find_by(outside_id: old)&.file&.blob
+    blob = instead ? instead.open("rb") { Wix::Archive.store it, instead.basename.to_s } : archived&.file&.blob
     return unless blob
 
     photo = Photo.new(held_at: (Time.current if held), blob:, test_data: @test_data)
@@ -61,6 +64,15 @@ class Wix::Media
     end
   rescue ActiveRecord::RecordInvalid => error
     refuse old, text, error
+  end
+
+  # A picture that was uploaded there twice is one photo here, so that it waits, or stays away, in every
+  # place where it was.
+  def share_photo(old, archived)
+    first = ImportedRecord.wix.find_by(record_type: "Photo", outside_id: archived.copies.select(:outside_id)) or return
+
+    row_of(old).update! first.slice(:record_type, :record_id, :deleted_at)
+    photos[old] = first.record_id
   end
 
   # Its file reaches the disk after the row is saved, so the row that says that it came is written last.

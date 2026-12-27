@@ -5,5 +5,8 @@ class ArchivedFile < ApplicationRecord
 
   validates :outside_id, :name, :byte_size, presence: true
 
+  # The same file, uploaded there more than once.
+  def copies = self.class.where.not(id:).joins(:file_blob).where(active_storage_blobs: {checksum: file.blob.checksum})
+
   def path = file.blob.service.path_for(file.key)
 end

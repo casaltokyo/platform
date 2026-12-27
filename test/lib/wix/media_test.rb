@@ -115,14 +115,33 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_predicate Photo.find(ours("a.jpg")).preview.download, :present?
   end
 
-  test "a picture that was uploaded twice there goes everywhere when a member refuses it" do
-    originals = pictures("a.jpg", "b.jpg").then { {**it, "again.jpg" => it["a.jpg"]} }
-    bring_all posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg")), old_post("dues", "Dues", picture("again.jpg"))], originals: originals
+  test "a picture that was uploaded twice there is one photo, which waits in both places and goes from both" do
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg", "b.jpg")), old_post("dues", "Dues", picture("again.jpg"))], originals: twice("a.jpg", "b.jpg")
+    photo = Photo.find(ours("a.jpg"))
+    assert_equal [photo.id, true], [ours("again.jpg"), photo.held_at?]
+
+    perform_enqueued_jobs { photo.album.look_through shown: photo.album.photo_ids, refused: [photo.id] }
+    assert_equal [true, false, true], %w[a.jpg b.jpg again.jpg].map { here(it).deleted? }
+    assert_equal keys_of(Photo.find(ours("b.jpg"))).sort, public_files.sort
+  end
+
+  test "a picture that a member refused does not come back as its copy" do
+    una = old_post("una", "Una", gallery("a.jpg", "b.jpg"))
+    bring_all posts: [una], originals: twice("a.jpg", "b.jpg")
     album = Photo.find(ours("a.jpg")).album
     perform_enqueued_jobs { album.look_through shown: album.photo_ids, refused: [ours("a.jpg")] }
 
-    assert_equal [true, false, true], %w[a.jpg b.jpg again.jpg].map { here(it).deleted? }
-    assert_equal keys_of(Photo.find(ours("b.jpg"))).sort, public_files.sort
+    assert_no_difference(-> { Photo.count }) { bring_all posts: [una, old_post("dues", "Dues", picture("again.jpg"))], originals: twice("a.jpg", "b.jpg") }
+    assert_predicate here("again.jpg"), :deleted?
+  end
+
+  test "a refused picture goes also where a member had uploaded it" do
+    own = ready_photo(in_file("own.jpg") { File.binwrite it, Fake::WixGateway.drawn("a.jpg") })
+    bring_all posts: [old_post("una", "Una", gallery("a.jpg"))], originals: pictures("a.jpg")
+    album = Photo.find(ours("a.jpg")).album
+    perform_enqueued_jobs { album.look_through shown: album.photo_ids, refused: [ours("a.jpg")] }
+
+    assert_not Photo.exists?(own.id)
   end
 
   test "a new picture for a deleted album makes it again" do
@@ -221,6 +240,7 @@ class Wix::MediaTest < ActiveSupport::TestCase
 
   def bring_all(**) = perform_enqueued_jobs { import(**) }
   def pictures(*ids) = ids.to_h { [it, Fake::WixGateway.drawn(it)] }
+  def twice(first, *others) = pictures(first, *others).then { {**it, "again.jpg" => it[first]} }
   def ours(old) = here(old).record_id
   def blocks_of(id) = here(id).record.reload.live_edition("ca").blocks
   def public_files = ActiveStorage::Blob.where(service_name: StoredFile::PUBLIC).pluck(:key)

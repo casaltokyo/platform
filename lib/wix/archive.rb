@@ -17,6 +17,8 @@ class Wix::Archive
     listed = files
     here = ArchivedFile.pluck(:outside_id).to_set
     missing = listed.reject { it[:id].in? here }
+    # Outside of the loop, which takes a refusal for a file that is gone.
+    @folders = @gateway.folders if missing.any?
     refused = 0
     missing.each.with_index(1) do |file, number|
       keep file, "#{number} of #{missing.size}"
@@ -50,7 +52,7 @@ class Wix::Archive
   def keep(file, place)
     Tempfile.create("old-site", binmode: true) do |arriving|
       download file, arriving, place
-      ArchivedFile.create!(outside_id: file[:id], name: file[:name], folder: folders[file[:folder]], byte_size: file[:byte_size], file: self.class.store(arriving, file[:name]), test_data: @test_data)
+      ArchivedFile.create!(outside_id: file[:id], name: file[:name], folder: @folders[file[:folder]], byte_size: file[:byte_size], file: self.class.store(arriving, file[:name]), test_data: @test_data)
     end
   end
 
@@ -70,6 +72,4 @@ class Wix::Archive
       retry
     end
   end
-
-  def folders = @_folders ||= @gateway.folders
 end
