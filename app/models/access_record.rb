@@ -6,6 +6,8 @@ class AccessRecord < ApplicationRecord
   belongs_to :member, optional: true
   belongs_to :identity, optional: true
   belongs_to :personal_link, optional: true
+  # Only when `person` is an address that this contact had, so that it goes with the contact.
+  belongs_to :contact, optional: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 

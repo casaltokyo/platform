@@ -1,0 +1,46 @@
+# What a contact receives of the newsletter.
+module Contact::Reader
+  extend ActiveSupport::Concern
+
+  included { has_many :subscriptions, dependent: :destroy }
+
+  def subjects = subscriptions.current.pluck(:subject).uniq
+
+  def subscribe(subjects, source:, **consented)
+    with_lock do
+      added = subjects - self.subjects
+      next if added.empty?
+
+      consent = consents.create!(form: "newsletter", **consented)
+      added.each { subscriptions.create! subject: it, source:, consent: }
+    end
+  end
+
+  def leave_newsletter(because:, subjects: Subscription::SUBJECTS)
+    with_lock { subscriptions.current.where(subject: subjects).find_each { it.leave because } }
+  end
+
+  # `shown` are those that the person had when the page was opened: what was ticked then and still is asks for
+  # nothing, because they can have left since. False when the new ones were not added, because the text is not
+  # the one that was read. Those that are no longer chosen are left all the same.
+  def choose_subjects(chosen, shown:, read:)
+    leave_newsletter because: :asked, subjects: shown - chosen
+    added = chosen - shown
+    return true if (added - subjects).empty?
+    return false unless Consent.published?(:newsletter)
+
+    question = Consent.question(:newsletter)
+    return false unless question.read == read
+
+    subscribe added, source: :preferences, **question.to_consent
+    true
+  end
+
+  # After two contacts became one: if either of them left a subject, it counts from then on.
+  def keep_last_word
+    subscriptions.current.find_each do |subscription|
+      last = subscriptions.where(subject: subscription.subject, left_because: Subscription::DECISIONS, left_at: subscription.created_at..).order(:left_at).last
+      subscription.leave last.left_because, at: last.left_at if last
+    end
+  end
+end

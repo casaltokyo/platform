@@ -77,6 +77,29 @@
   <% end %>
 </section>
 
+<section id="newsletter" class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".newsletter" %></h2>
+  <% subscriptions = @contact.subscriptions.newest_first.to_a %>
+  <% if subscriptions.empty? %>
+    <p><%= t ".no_subscriptions" %></p>
+  <% else %>
+    <ul class="divide-y divide-line border border-line">
+      <% subscriptions.each do |subscription| %>
+        <li id="<%= dom_id subscription %>" class="px-4 py-3">
+          <h3 class="font-bold"><%= Subscription.name_of subscription.subject, locale: :ca %></h3>
+          <p class="text-sm text-quiet"><%= t subscription.source, scope: "gestio.subscriptions.sources", time: l(subscription.created_at, format: :long) %></p>
+          <% unless subscription.current? %>
+            <p class="text-sm"><%= t subscription.left_because, scope: "gestio.subscriptions.left", time: l(subscription.left_at, format: :long) %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if subscriptions.any?(&:current?) %>
+      <%= gestio_button_to t(".leave_newsletter"), gestio_contact_subscription_path(@contact), method: :delete, form_class: "mt-4", form: { data: { turbo_confirm: t(".confirm_leaving_newsletter", name: @contact.label) } } %>
+    <% end %>
+  <% end %>
+</section>
+
 <div class="mt-12 flex flex-wrap gap-2 border-t border-line pt-6">
   <%= link_to t(".join"), new_gestio_contact_merge_path(@contact), class: "button-quiet" %>
   <%= gestio_button_to t(".delete"), gestio_contact_path(@contact), method: :delete, params: { with_family: @contact.last_of_family? || nil }.compact, form: { data: { turbo_confirm: t(@contact.last_of_family? ? ".confirm_deletion_with_family" : ".confirm_deletion", name: @contact.label) } } %>

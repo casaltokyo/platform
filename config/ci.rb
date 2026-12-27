@@ -14,4 +14,6 @@ CI.run do
   step "Tests: Rails", "bin/rails test"
   step "Tests: browser", "bin/rails test:system"
   step "Tests: seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
+  # The fixtures do not empty a table that has none, and what the seeds left in it would break the next test.
+  step "Tests: empty database again", "bin/rails db:test:prepare"
 end

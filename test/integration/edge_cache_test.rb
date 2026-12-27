@@ -51,6 +51,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   def self.addresses = SiteAddresses.list(samples: SAMPLES)
 
   test "a public page is stored for a day at the edge and never in the browser" do
+    parts(:newsletter).switch_off
     get root_path
 
     assert_response :success

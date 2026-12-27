@@ -66,7 +66,7 @@ class StoredFileTest < ActiveSupport::TestCase
 
     assert_equal [true], samples.flat_map { paths_of it }.map { File.exist? it }.uniq
     assert_match(/r2_bucket/, Incident.unsolved.sole.reason)
-    assert Part[:public_site].tap { it.switch_off }.then { |part| on_the_server(cloudflare_api_token: "a", cloudflare_zone_id: "b", postmark_api_token: "c") { part.switch_on } }
+    assert Part[:public_site].tap { it.switch_off }.then { |part| on_the_server(cloudflare_api_token: "a", cloudflare_zone_id: "b", postmark_api_token: "c", turnstile_secret_key: "d", turnstile_site_key: "e") { part.switch_on } }
 
     perform_enqueued_jobs { Incident.unsolved.sole.try_again }
     perform_enqueued_jobs { UnfinishedWorkJob.perform_now }

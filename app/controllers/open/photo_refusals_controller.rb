@@ -1,17 +1,18 @@
 # For whoever does not want to appear in photos. The page about photos shows the form in a frame. The answer
 # is the same for everybody: it says nothing about what is stored for an address.
 class Open::PhotoRefusalsController < Open::BaseController
-  rate_limit to: 20, within: 1.minute, only: :create, with: :too_many_tries
+  include SpamGuarded
+
+  guarded_against_spam only: :create
 
   def new
     @refusal = PhotoRefusal.new
   end
 
   def create
-    @refusal = PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(source: "photo_page"))
-    return render(:new, status: :unprocessable_content) if @refusal.invalid?
+    return try_again if asked.invalid?
 
-    @refusal.save! unless @refusal.repeated?
+    asked.save! unless asked.repeated?
     redirect_to photo_refusal_path, status: :see_other
   end
 
@@ -20,5 +21,5 @@ class Open::PhotoRefusalsController < Open::BaseController
 
   private
 
-  def too_many_tries = redirect_to(new_photo_refusal_path, status: :see_other, alert: t("open.too_many_tries"))
+  def asked = @refusal ||= PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(source: "photo_page"))
 end

@@ -2,6 +2,7 @@
 # where the mail goes.
 class Contact < ApplicationRecord
   include Sensitive
+  include Reader
 
   has_settings :name, :email_address, :phone, :language, :roles
 
@@ -15,6 +16,7 @@ class Contact < ApplicationRecord
   has_many :identities, inverse_of: :contact
   has_many :consents, dependent: :destroy
   has_many :photo_refusals
+  has_many :access_records
 
   encrypts :name, :phone
 
@@ -25,7 +27,7 @@ class Contact < ApplicationRecord
   delegate :email_address, to: :identity, allow_nil: true
 
   validates :name, length: {maximum: 100}
-  validates :name, presence: true, unless: :identity
+  validates :name, presence: true, unless: :address_left?
   validates :phone, format: /\A\+?[\d ()-]{6,30}\z/, allow_nil: true
   validates :language, inclusion: Edition::LANGUAGES, allow_nil: true
   validate -> { errors.add :roles, :inclusion if (roles - ROLES).any? }
@@ -94,6 +96,9 @@ class Contact < ApplicationRecord
 
   private
 
+  # Without the main one, the next takes its place.
+  def address_left? = identity || identities.without(@_left).any?
+
   def refuse_address(reason)
     errors.add :email_address, reason
     false
@@ -107,6 +112,8 @@ class Contact < ApplicationRecord
       ours, of_the_address = standing.select { it.email_address == identity.email_address }.partition(&:contact_id)
       of_the_address.each { it.copy contact: self } if ours.empty?
       standing.first&.copy contact: nil, email_address: identity.email_address if of_the_address.empty?
+      # The records of who opened a child's data keep the address that signed in, which can be of somebody else.
+      AccessRecord.where(identity:, person: nil).update_all person: identity.email_address, contact_id: id
       identity.leave_contact
     end
   end
@@ -119,10 +126,12 @@ class Contact < ApplicationRecord
     identities.reset
     # Whoever has an address can get mail.
     update! identity: identities.min_by(&:created_at) if identity.nil? && identities.any?
+    leave_newsletter because: :no_address if identity.nil?
   end
 
   def leave_behind
     @_addresses = identities.to_a
+    access_records.update_all person: nil
     standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)
     # The person can come back with any of the addresses.
     (@_addresses.map(&:email_address) - standing.map(&:email_address)).each { standing.first&.copy email_address: it }

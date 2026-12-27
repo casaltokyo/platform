@@ -1,0 +1,77 @@
+ca:
+  activerecord:
+    attributes:
+      subscription_request:
+        email_address: El correu
+  newsletter:
+    subjects:
+      activities: Activitats
+      classes: Classes de català
+      general: Butlletí general
+      patufets: Casal Patufet
+  newsletter_mailer:
+    confirmation:
+      subject: Confirma que vols rebre el butlletí del Casal
+      button: Vull rebre el butlletí
+      intro: "Bon dia! Hem rebut una petició per enviar el butlletí del Casal Català Tokyo a aquesta adreça. Per confirmar-la, obre aquest enllaç:"
+      not_you: Si no ho has demanat tu, no cal que facis res i no rebràs el butlletí.
+      valid: L'enllaç val 7 dies.
+  open:
+    preferences:
+      show:
+        title: Què vols rebre?
+        intro: Tria els temes que t'interessen i desa els canvis.
+        leave: No vull rebre res més
+        nothing: Ara no reps cap butlletí. Si en vols rebre algun, tria els temes i desa els canvis.
+        save: Desa els canvis
+        spent: Aquest enllaç no serveix
+        subjects: Temes
+        why: Obre l'enllaç de l'últim correu que has rebut. Si tampoc no funciona, escriu-nos a info@casal.tokyo i ho canviarem nosaltres.
+      update:
+        left: Fet. No rebràs cap més butlletí del Casal.
+        saved: Canvis desats.
+        text_changed: Hem canviat el text de privacitat. Llegeix-lo i torna a triar els temes nous que vols rebre. Els que has tret ja estan trets.
+    subscription_confirmations:
+      create:
+        done: Ja està! Rebràs el butlletí general. Si vols, tria també altres temes.
+      show:
+        title: Confirma la subscripció
+        again: Torna a demanar el butlletí
+        intro: "Prem el botó per rebre el butlletí del Casal a %{email}."
+        spent: Aquest enllaç ja no serveix
+        submit: Vull rebre el butlletí
+        why: Els enllaços valen 7 dies, o fins que canvia el text sobre les dades personals.
+    subscriptions:
+      create:
+        text_changed: Hem canviat el text de privacitat. Llegeix-lo i torna a enviar el formulari.
+      form:
+        title: "No t'ho perdis!\nSubscriu-te a les nostres notificacions"
+        email_address: Correu electrònic
+        submit: Enviar
+      show:
+        title: Mira el correu
+        explanation: T'hem enviat un correu amb un enllaç. Obre'l i confirma que vols rebre el butlletí. Fins llavors no t'hi apuntarem.
+        nothing_arrived: No t'ha arribat res? Mira el correu brossa i comprova que hagis escrit bé l'adreça.
+  gestio:
+    contacts:
+      show:
+        confirm_leaving_newsletter: "«%{name}» ha demanat no rebre cap més butlletí? Només s'hi podrà tornar a apuntar aquesta persona."
+        leave_newsletter: No vol rebre cap butlletí
+        newsletter: Butlletí
+        no_subscriptions: No s'hi ha apuntat mai.
+      subscriptions:
+        destroy:
+          done: Apuntat. No rebrà cap més butlletí.
+    parts:
+      explanations:
+        newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."
+    subscriptions:
+      left:
+        asked: "Se'n va donar de baixa el %{time}."
+        board: "La junta l'en va donar de baixa el %{time}."
+        complaint: "Va marcar un correu com a brossa el %{time}. No li enviem res més."
+        dead_address: "El correu va tornar el %{time} perquè l'adreça no existeix."
+        no_address: "Es va quedar sense adreça de correu el %{time}."
+      sources:
+        preferences: "Triat a la pàgina dels temes el %{time}"
+        site: "Confirmat des del web el %{time}"

@@ -1,7 +1,7 @@
 class RetentionJob < ApplicationJob
   def perform
     WebhookEvent.forget_failed_content
-    [AccessCode, PasskeyChallenge, Session].each(&:forget_old)
+    [AccessCode, PasskeyChallenge, Session, SubscriptionRequest].each(&:forget_old)
     EdgeRequest.forget_finished
     # What a deletion left behind when its job was lost.
     ActiveStorage::Blob.unattached.where(created_at: ..1.day.ago).find_each(&:purge)

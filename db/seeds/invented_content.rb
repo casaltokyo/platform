@@ -182,6 +182,10 @@ class InventedContent
       PhotoRefusal.create!(name: "Núria Prova", email_address: "nuria@example.com", source: "photo_page", test_data: true)
       questions = Consent.missing(:data_abroad, language: "ca")
       Consent.give Contact.for("merce@example.com"), questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up"
+      read = Consent.question(:newsletter, language: "ca").to_consent
+      Contact.for("merce@example.com").subscribe %w[general patufets], source: :site, **read
+      Contact.for("roger@example.com").tap { |reader| reader.subscribe %w[general classes], source: :site, **read }.leave_newsletter because: :asked, subjects: %w[classes]
+      Subscription.update_all test_data: true
     end
 
     def page(path, **texts)

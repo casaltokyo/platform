@@ -14,7 +14,12 @@ class Identity < ApplicationRecord
   normalizes :email_address, with: -> { it.unicode_normalize(:nfkc).strip.downcase }
   validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: LONGEST_ADDRESS}
 
+  generates_token_for :newsletter
+
   def self.for(email_address) = create_or_find_by!(email_address:)
+  def self.from_newsletter(secret) = find_by_token_for(:newsletter, secret)
+
+  def newsletter_secret = generate_token_for(:newsletter)
 
   def offer_passkey
     passkeys.none? && self.class.where(id:, passkey_offered_at: nil).update_all(passkey_offered_at: Time.current) == 1

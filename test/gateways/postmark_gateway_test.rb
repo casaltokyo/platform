@@ -91,10 +91,14 @@ class PostmarkGatewayTest < ActiveSupport::TestCase
 
   test "Postmark's refusals are told apart from what may work later" do
     on_the_server postmark_api_token: "token" do
-      {[401, 10] => "InvalidApiKeyError 401", [422, 300] => "InvalidEmailRequestError 300"}.each do |(status, code), name|
+      {
+        [401, 10] => ["InvalidApiKeyError 401", ApplicationGateway::Refused],
+        [422, 300] => ["InvalidEmailRequestError 300", PostmarkGateway::Undeliverable],
+        [422, 406] => ["InactiveRecipientError 406", PostmarkGateway::Undeliverable]
+      }.each do |(status, code), (name, kind)|
         answer status, ErrorCode: code, Message: "Invalid 'To' address: Anna Prova <anna@example.com>."
         error = assert_raises(ApplicationGateway::Refused) { deliver to: "anna@example.com" }
-        assert_equal "Postmark: #{name}", error.message
+        assert_equal ["Postmark: #{name}", kind], [error.message, error.class]
       end
       [429, 500, 503].each do |status|
         answer status, Message: "Later"

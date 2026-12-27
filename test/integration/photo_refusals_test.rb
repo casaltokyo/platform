@@ -1,7 +1,9 @@
 require "test_helper"
+require "support/guarded_forms"
 require "support/rate_limits"
 
 class PhotoRefusalsTest < ActionDispatch::IntegrationTest
+  include GuardedForms
   include RateLimits
 
   FRAME = {"Turbo-Frame" => "photo_refusal"}
@@ -57,6 +59,15 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a program is refused, and so is a form in another site" do
+    [{answer: nil}, {answer: "invented"}, {origin: "https://example.org"}, {origin: nil}].each do |wrong|
+      assert_no_difference(-> { PhotoRefusal.count }) { refuse "Mercè Prova", "merce@example.com", **wrong }
+      assert_response :unprocessable_content, wrong.inspect
+      assert_select "[role=alert]", /comprovar que ho enviï una persona/
+      assert_select "input[name='photo_refusal[name]'][value='Mercè Prova']"
+    end
+  end
+
   test "twenty in a minute from one place are the most" do
     with_rate_limits do
       20.times { |number| refuse "Persona #{number}", "persona#{number}@example.com" }
@@ -65,6 +76,15 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_select "[role=alert]", /massa intents/
     end
+  end
+
+  test "a refusal for a contact deleted meanwhile is not found" do
+    sign_in members(:anna)
+    contacts(:roger).destroy!
+    assert_no_difference -> { PhotoRefusal.count } do
+      post gestio_photo_refusals_path, params: {photo_refusal: {contact_id: contacts(:roger).id, name: "Roger Prova", email_address: ""}}
+    end
+    assert_response :not_found
   end
 
   test "a refusal without a name goes back to the board with what is missing" do
@@ -100,5 +120,5 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
 
   private
 
-  def refuse(name, email_address) = post(photo_refusal_path, params: {photo_refusal: {name:, email_address:}})
+  def refuse(name, email_address, **) = post_guarded(photo_refusal_path, {photo_refusal: {name:, email_address:}}, **)
 end

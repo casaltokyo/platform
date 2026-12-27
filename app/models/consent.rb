@@ -10,6 +10,7 @@ class Consent < ApplicationRecord
     def html = edition.shown_blocks.map(&:html).join.html_safe
     def editions = [edition, policy].compact
     def read = editions.map(&:id).join(" ")
+    def to_consent = {sentence:, edition:, policy_edition: policy}
   end
 
   # The board has not published the sentence or the policy, so nobody can accept it.
@@ -28,7 +29,15 @@ class Consent < ApplicationRecord
     # The questions for a form, without those that the contact has accepted already. Pass a contact only when
     # the person is signed in: whoever types an address must not learn what its owner accepted.
     def missing(*purposes, contact: nil, language: I18n.locale)
-      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question it, language }
+      purposes.map { LegalText.of it }.reject { |sentence| contact&.consents&.where(sentence:)&.includes(:edition, :policy_edition)&.any?(&:current?) }.map { question_of it, language }
+    end
+
+    # For a sentence that stands beside a button, without a box.
+    def question(purpose, language: I18n.locale) = question_of(LegalText.of(purpose), language)
+
+    def published?(purpose, language: I18n.locale)
+      sentence = LegalText.of(purpose)
+      [sentence, policy_of(sentence)].compact.all? { it.edition_for language }
     end
 
     # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
@@ -42,17 +51,19 @@ class Consent < ApplicationRecord
         read = questions.flat_map(&:editions).uniq
         next false unless Edition.live.where(id: read).count == read.size
 
-        questions.each { create! contact:, sentence: it.sentence, edition: it.edition, policy_edition: it.policy, form: }
+        questions.each { create! contact:, form:, **it.to_consent }
         true
       end
     end
 
     private
 
-    def question(sentence, language)
-      policy = LegalText.of "privacy" if sentence.about_privacy?
+    def question_of(sentence, language)
+      policy = policy_of(sentence)
       Question.new(sentence:, edition: edition_of(sentence, language), policy: policy && edition_of(policy, language))
     end
+
+    def policy_of(sentence) = (LegalText.of("privacy") if sentence.about_privacy?)
 
     def edition_of(text, language)
       text.edition_for(language) or raise NotPublished, "#{text.purpose} is not published"

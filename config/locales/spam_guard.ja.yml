@@ -1,0 +1,5 @@
+ja:
+  open:
+    spam_guard:
+      refused: 自動送信ではないことを確認できませんでした。もう一度お試しください。それでも送信できない場合は、info@casal.tokyo までご連絡ください。
+      without_javascript: このフォームの送信には JavaScript が必要です。お使いになれない場合は、info@casal.tokyo までご連絡ください。

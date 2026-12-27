@@ -5,13 +5,15 @@ class Gestio::PhotoRefusalsController < Gestio::BaseController
   end
 
   def create
-    @refusal = PhotoRefusal.new(params.expect(photo_refusal: %i[contact_id email_address name]).merge(source: "message", added_by: Current.member))
+    @refusal = PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(contact:, source: "message", added_by: Current.member))
     return show_list(status: :unprocessable_content) unless @refusal.save
 
     redirect_back_or_to gestio_photo_refusals_path, status: :see_other, notice: t(".added")
   end
 
   private
+
+  def contact = params.dig(:photo_refusal, :contact_id).presence&.then { Contact.find it }
 
   def show_list(**)
     @standing, @lifted = PhotoRefusal.newest_first.includes(:lifted_by).partition(&:standing?)

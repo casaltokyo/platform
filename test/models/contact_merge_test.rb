@@ -40,6 +40,32 @@ class ContactMergeTest < ActiveSupport::TestCase
     assert_equal ["roger@work.example.com"], kept.identities.map(&:email_address)
   end
 
+  test "the newsletter goes on to the address where it arrives" do
+    read = Consent.question(:newsletter).to_consent
+    @kept.subscribe %w[general], source: :site, **read
+    @kept.leave_newsletter because: :dead_address
+    @other.subscribe %w[general], source: :site, **read
+    join
+
+    assert_equal "roger@work.example.com", @kept.email_address
+    assert_equal %w[roger@example.com roger@work.example.com], @kept.identities.map(&:email_address).sort
+
+    third = Contact.create!(name: "Roger P.", email_address: "roger.prova@example.com")
+    third.subscribe %w[general], source: :site, **read
+    Contact::Merge.new(@kept, third).call
+    assert_equal "roger@work.example.com", @kept.reload.email_address, "both arrive, so the one that is kept decides"
+  end
+
+  test "the main address stays when the last word was to leave the newsletter" do
+    read = Consent.question(:newsletter).to_consent
+    @other.subscribe %w[general], source: :site, **read
+    @kept.subscribe %w[general], source: :site, **read
+    @kept.leave_newsletter because: :asked
+    join
+
+    assert_equal ["roger@example.com", []], [@kept.email_address, @kept.subjects]
+  end
+
   test "two families become one, and both keep the children" do
     @other.update! family: Family.new
     @other.family.children.create! name: "Nil Inventat"
@@ -69,7 +95,7 @@ class ContactMergeTest < ActiveSupport::TestCase
   test "everything that a contact has knows how to move" do
     associations = Contact.reflect_on_all_associations(:has_many)
 
-    assert_equal %i[consents identities photo_refusals], associations.map(&:name).sort
+    assert_equal %i[access_records consents identities photo_refusals subscriptions], associations.map(&:name).sort
     assert_raises(ArgumentError) { Contact::Merge.new(@kept, Contact.find(@kept.id)) }
   end
 
