@@ -187,10 +187,12 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     send_answers wait: 1
     first.cancel
     get booking_path(secret: booked.secret)
+    assert_select "dd", "Adult (18+) × 1: 3.000 ¥"
     rates(:chestnuts_adult).update! price: 4000
     confirm
 
     assert_select "[role=alert]", "L'import ha canviat. Mira'l abans de confirmar."
+    assert_select "dd", "Adult (18+) × 1: 4.000 ¥"
     assert_select "input[type=submit][value='Confirma la inscripció (4.000 ¥ a pagar)']"
     confirm
     assert_equal ["confirmed", 4000], [booked.state, booked.total]
@@ -387,6 +389,9 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", "Revisa les dades de cada persona abans de continuar."
     assert_equal [nil, nil, "Cacauets"], css_select("input[name$='[allergies]']").map { it["value"].presence }
     assert_select "select[name='places[adult]'] option[selected]", "2"
+
+    send_answers places: {adult: 1, minor: 1}, people: [{}, {allergies: "Cacauets"}], then_places: {adult: 2, minor: 0}
+    assert_response :unprocessable_content
     assert_equal 1, Booking.count
   end
 
@@ -504,6 +509,56 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Inscripció confirmada"
     assert_select "main p", "Aquesta activitat s'ha anul·lat."
     assert_select "main form", 0
+  end
+
+  test "an age or a product that the board takes away while somebody writes is not left out in silence" do
+    @activity.rates.find { it.category == "minor" }.destroy!
+    send_answers then_places: {adult: 1, minor: 1}
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /ja no es pot demanar/
+    assert_empty Booking.all
+
+    send_answers products: {SecureRandom.uuid_v7 => 1}
+    assert_response :unprocessable_content
+    assert_empty Booking.all
+  end
+
+  test "an offer that the board made impossible to pay says so, and can be taken once it is repaired" do
+    make_free
+    @activity.update! places: 1
+    first = held
+    in_line = waiting
+    first.cancel
+    rates(:chestnuts_adult).update! price: 3000
+    sentences = editions(:confirmation_by_email_ca, :confirmation_by_email_ja)
+    sentences.each { it.update_columns state: "archived" }
+
+    get booking_path(secret: in_line.reload.secret)
+    assert_response :success
+    assert_select "main p", "Ara mateix la inscripció no està oberta."
+    assert_equal ["No les vull"], css_select("main form button").map(&:text)
+    assert_select "main input[type=submit]", 0
+    post booking_confirmation_path, params: {secret: in_line.secret, seen: 3000, way_to_pay: "cash"}
+    assert_equal "offered", in_line.reload.state
+
+    sentences.each { it.update_columns state: "live" }
+    @activity.reload.update! pay_later: []
+    get booking_path(secret: in_line.secret)
+    assert_select "main input[type=submit]", 0
+    @activity.update! pay_later: %w[cash]
+    get booking_path(secret: in_line.secret)
+    assert_select "main input[type=submit]", 1
+  end
+
+  test "whoever is on the last step while the part goes off can finish, without a way back" do
+    send_answers
+    follow_redirect!
+    assert_select "main a", "Canvia les dades"
+    parts(:sign_ups).switch_off
+    get booking_path(secret: booked.secret)
+    assert_select "main a", {text: "Canvia les dades", count: 0}
+    confirm
+    assert_equal "confirmed", booked.state
   end
 
   test "a change that cannot be made says why" do

@@ -9,11 +9,13 @@ class Booking::Message < ApplicationRecord
 
   # What it says can be over before it leaves: a place in the list that was offered at once, or an offer that ended.
   def current?
+    return cancellation? if booking.activity.cancelled?
+
     case kind
     when "confirmation" then booking.confirmed?
     when "change" then !booking.over?
     when "waiting" then booking.waiting?
-    when "offer" then booking.offered?
+    when "offer" then booking.offered? || (booking.held? && booking.offer_ends_at)
     when "cancellation" then booking.cancelled?
     end
   end

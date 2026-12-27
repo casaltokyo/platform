@@ -23,7 +23,7 @@ module Activity::Places
     before_destroy :stay_with_bookings, prepend: true
     after_save -> { bookings.unconfirmed.find_each(&:end_with_activity) }, if: -> { saved_change_to_cancelled_at? && cancelled? }
     # As stored: a form can save an activity that somebody else changed after it was read.
-    after_save -> { as_stored.bookings.unconfirmed.where.not(offer_ends_at: nil).find_each(&:move_end_of_offer) }, if: -> { saved_change_to_sign_up_closes_at? || saved_change_to_starts_at? }
+    after_save -> { as_stored.bookings.offered_a_place.find_each(&:move_end_of_offer) }, if: -> { saved_change_to_sign_up_closes_at? || saved_change_to_starts_at? }
     after_save -> { as_stored.follow_bookings }
   end
 

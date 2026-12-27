@@ -106,6 +106,12 @@ class ContactsTest < ActionDispatch::IntegrationTest
   test "what somebody accepted can be read as it was then" do
     questions = Consent.missing(:data_abroad, language: "ca")
     Consent.give @merce, questions, answer: Consent.read_in(questions), form: "sign_up"
+    get gestio_contact_path(@merce)
+    assert_select "#consents h3"
+    assert_select "#consents p", {text: /sense entrar-hi/, count: 0}
+    Consent.give @merce, questions, answer: Consent.read_in(questions), form: "sign_up", proven: false
+    get gestio_contact_path(@merce)
+    assert_select "#consents p", {text: /sense entrar-hi/, count: 1}
     policy = legal_texts(:privacy)
     policy.save_draft("ca", seen: policy.newest_edition("ca").mark, by: members(:anna), title: "Una altra política", blocks: [{kind: "text", body: "<p>Tot nou.</p>"}]).publish(by: members(:anna))
 
