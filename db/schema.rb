@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_190200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_200100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -291,7 +291,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_190200) do
     t.integer "width", null: false
     t.integer "height", null: false
     t.datetime "held_at"
-    t.datetime "ready_at"
     t.string "state", default: "pending", null: false
     t.integer "attempts", default: 0, null: false
     t.datetime "due_at", null: false
@@ -337,8 +336,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_190200) do
     t.index ["state", "due_at"], name: "index_proposals_on_state_and_due_at"
   end
 
-  create_table "public_files", id: :string, force: :cascade do |t|
+  create_table "sessions", id: :string, force: :cascade do |t|
+    t.string "identity_id", null: false
+    t.string "opened_by", null: false
+    t.datetime "last_used_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity_id"], name: "index_sessions_on_identity_id"
+  end
+
+  create_table "stored_files", id: :string, force: :cascade do |t|
     t.string "key", null: false
+    t.string "store", null: false
     t.string "state", default: "pending", null: false
     t.integer "attempts", default: 0, null: false
     t.datetime "due_at", null: false
@@ -347,17 +356,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_190200) do
     t.string "failed_for"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["key"], name: "index_public_files_on_key", unique: true
-    t.index ["state", "due_at"], name: "index_public_files_on_state_and_due_at"
-  end
-
-  create_table "sessions", id: :string, force: :cascade do |t|
-    t.string "identity_id", null: false
-    t.string "opened_by", null: false
-    t.datetime "last_used_at", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["identity_id"], name: "index_sessions_on_identity_id"
+    t.index ["key"], name: "index_stored_files_on_key", unique: true
+    t.index ["state", "due_at"], name: "index_stored_files_on_state_and_due_at"
   end
 
   create_table "webhook_events", id: :string, force: :cascade do |t|

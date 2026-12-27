@@ -33,10 +33,14 @@ class ApplicationGateway
 
   private
 
-  def exchange(request)
+  # With a block, the block gets a good answer before its body is read, for one that is too large for the
+  # memory.
+  def exchange(request, &)
     uri = request.uri
     # Without retries of its own: they would send a file again from where the first try stopped.
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: longest_silence, write_timeout: 10, max_retries: 0) { it.request request }
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: longest_silence, write_timeout: 10, max_retries: 0) do |http|
+      http.request(request) { |answer| yield answer if block_given? && answer.is_a?(Net::HTTPSuccess) }
+    end
     return response if response.is_a? Net::HTTPSuccess
 
     raise failure_in(response, uri.host)

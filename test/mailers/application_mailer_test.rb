@@ -12,6 +12,19 @@ class ApplicationMailerTest < ActiveSupport::TestCase
     self.part = :newsletter
   end
 
+  class PosterMailer < ApplicationMailer
+    def poster(file) = mail(to: "anna@example.com", subject: "Hola", body: file.url, content_type: "text/plain")
+  end
+
+  test "a public file has its whole address in a mail, in both languages, and not in a page" do
+    file = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF"), filename: "a.pdf", service_name: StoredFile::PUBLIC)
+
+    %i[ca ja].each do |language|
+      assert_equal "http://example.com/fitxers-publics/#{file.key}", I18n.with_locale(language) { PosterMailer.poster(file).body.to_s }
+    end
+    assert_equal "/fitxers-publics/#{file.key}", file.url
+  end
+
   test "a message goes through Postmark's class" do
     SingleMailer.hello("anna@example.com").deliver_now
 

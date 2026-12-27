@@ -1,52 +1,105 @@
 require "test_helper"
 require "support/sample_photos"
 
-class PublicFileTest < ActiveSupport::TestCase
+class StoredFileTest < ActiveSupport::TestCase
   include SamplePhotos
 
   class Sample < ApplicationRecord
-    self.table_name = "public_file_test_samples"
+    self.table_name = "stored_file_test_samples"
 
     has_one_attached :letter
     has_one_attached :poster, service: :public
   end
 
   setup do
-    ActiveRecord::Base.connection.create_table(:public_file_test_samples, id: :string) { it.timestamps }
+    ActiveRecord::Base.connection.create_table(:stored_file_test_samples, id: :string) { it.timestamps }
     Sample.reset_column_information
   end
 
-  test "a file attached to the public store reaches R2, and a file that names no store does not" do
+  test "a file of either store reaches R2, and one that names no store is private" do
     sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf"), letter: attachable("letter.pdf") }
 
-    assert_equal [sample.poster.key], r2.keys
-    assert_equal "%PDF-1.4", r2[sample.poster.key][:content]
+    assert_equal [sample.poster.key, sample.letter.key].sort, r2.keys.sort
+    assert_equal ["%PDF-1.4"], r2.values.uniq
     assert_equal ["public", "test"], [sample.poster.blob.service_name, sample.letter.blob.service_name]
-    assert PublicFile.find_by!(key: sample.poster.key).done?
-    assert_nil PublicFile.find_by(key: sample.letter.key)
+    assert_equal [true, false], [sample.poster, sample.letter].map { it.service.public? }
+    assert_equal [%w[done public], %w[done test]], StoredFile.order(:store).pluck(:state, :store)
     assert_equal "/fitxers-publics/#{sample.poster.key}", sample.poster.url
     assert sample.poster.key.end_with?(".pdf")
   end
 
-  test "browsers keep a public file for one day, and one that could run in them is a download" do
-    sample = perform_enqueued_jobs { Sample.create! poster: {io: StringIO.new("<svg xmlns='http://www.w3.org/2000/svg'/>"), filename: "a.svg"} }
-
-    headers = r2.fetch(sample.poster.key)[:headers]
-    assert_equal ["public, max-age=86400", "application/octet-stream"], headers.values_at("Cache-Control", "Content-Type")
-    assert_match(/\Aattachment;/, headers["Content-Disposition"])
-  end
-
-  test "a deleted file leaves the disk, R2 and the table" do
-    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
-    key = sample.poster.key
-    assert on_disk(key)
+  test "a deleted file of either store leaves the disk, R2 and the table" do
+    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf"), letter: attachable("letter.pdf") }
+    paths = paths_of(sample)
+    assert_equal [true, true], paths.map { File.exist? it }
 
     perform_enqueued_jobs { Sample.find(sample.id).destroy! }
 
-    assert_not on_disk(key)
+    assert_equal [false, false], paths.map { File.exist? it }
     assert_empty r2
+    assert_equal 2, StoredFile.count
     carry_out_second_removal
-    assert_not PublicFile.exists?(key:)
+    assert_empty StoredFile.all
+  end
+
+  test "a file deleted while R2 is down is gone for visitors at once, and leaves R2 when it is back" do
+    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf"), letter: attachable("letter.pdf") }
+    paths, tag = paths_of(sample), StoredFile.edge_tag_of(sample.poster.key)
+    Fake::R2Gateway.fail_with ApplicationGateway::Unavailable.new("503")
+    perform_enqueued_jobs { sample.destroy! }
+
+    assert_equal [false, false], paths.map { File.exist? it }
+    assert_equal [tag], EdgePurge.change.pluck(:tag)
+    assert_equal 2, r2.size
+
+    Fake::R2Gateway.fail_with nil
+    travel 2.minutes
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    assert_empty r2
+    assert_empty Incident.all
+  end
+
+  test "without the key of R2 files are saved and shown, and the board has one incident" do
+    samples = on_the_server(cloudflare_api_token: "token") do
+      perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf"), letter: attachable("letter.pdf") } }
+    end
+
+    assert_equal [true], samples.flat_map { paths_of it }.map { File.exist? it }.uniq
+    assert_match(/r2_bucket/, Incident.unsolved.sole.reason)
+    assert Part[:public_site].tap { it.switch_off }.then { |part| on_the_server(cloudflare_api_token: "a", cloudflare_zone_id: "b", postmark_api_token: "c") { part.switch_on } }
+
+    perform_enqueued_jobs { Incident.unsolved.sole.try_again }
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    assert_equal 4, r2.size
+    assert_empty Incident.unsolved
+  end
+
+  test "what is missing or damaged on the disk comes back from R2, and nothing else is touched" do
+    kept, missing, damaged, lost = perform_enqueued_jobs { Array.new(4) { |number| Sample.create! letter: attachable("letter.pdf", "%PDF-#{number}"), poster: attachable("poster.pdf", "%PDF-#{number}") } }
+    paths_of(missing).each { FileUtils.rm_r File.dirname(it) }
+    File.write paths_of(damaged).first, "%PDF"
+    paths_of(lost).each { File.delete it }
+    Fake::R2Gateway.files = r2.except(lost.letter.key).merge(lost.poster.key => "cut")
+    before = paths_of(kept).map { File.mtime it }
+
+    back, not_there = StoredFile.bring_back
+
+    assert_equal [3, [lost.letter.key, lost.poster.key].sort], [back, not_there.map(&:key).sort & [lost.letter.key, lost.poster.key]]
+    assert_equal ["%PDF-1"] * 2 + ["%PDF-2"] * 2, [missing, damaged].flat_map { paths_of it }.map { File.read it }
+    assert_equal before, paths_of(kept).map { File.mtime it }
+    assert_equal [false, false], paths_of(lost).map { File.exist?(it) || File.exist?("#{it}.arriving") }
+  end
+
+  test "a file that was missed before it came back is copied again, and its incident ends" do
+    sample = perform_enqueued_jobs { Sample.create! letter: attachable("letter.pdf") }
+    File.delete paths_of(sample).sole
+    perform_enqueued_jobs { StoredFile.look_at sample.letter.key, store: "test" }
+    assert_equal 1, Incident.unsolved.count
+
+    StoredFile.bring_back
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+
+    assert_empty Incident.unsolved
   end
 
   test "a copy that arrives after the deletion, and whose worker died, is removed too" do
@@ -55,13 +108,13 @@ class PublicFileTest < ActiveSupport::TestCase
     perform_enqueued_jobs { sample.destroy! }
     assert_empty r2
 
-    Fake::R2Gateway.files = {key => {content: "late"}}
+    Fake::R2Gateway.files = {key => "late"}
     perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
     assert_equal [key], r2.keys, "Too early: another copy could still be on its way"
     carry_out_second_removal
 
     assert_empty r2
-    assert_not PublicFile.exists?(key:)
+    assert_not StoredFile.exists?(key:)
   end
 
   test "a file that takes the place of another sends that one away" do
@@ -89,18 +142,18 @@ class PublicFileTest < ActiveSupport::TestCase
   test "a file deleted while it is copied does not stay in R2" do
     sample = Sample.create! poster: attachable("poster.pdf")
     key = sample.poster.key
-    file = PublicFile.find_by!(key:)
+    file = StoredFile.find_by!(key:)
     # The deletion is carried out before the copy arrives.
     during_the_copy do
       Sample.find(sample.id).destroy!
-      PublicFile.find_by!(key:).carry_out
+      StoredFile.find_by!(key:).carry_out
     end
 
     file.carry_out
 
     assert_empty r2
     carry_out_second_removal
-    assert_not PublicFile.exists?(key:)
+    assert_not StoredFile.exists?(key:)
   end
 
   test "a deletion by another process is seen during the copy" do
@@ -113,7 +166,7 @@ class PublicFileTest < ActiveSupport::TestCase
       database.execute "DELETE FROM active_storage_blobs WHERE key = '#{key}'"
     end
 
-    ActiveRecord::Base.cache { PublicFile.find_by!(key:).carry_out }
+    ActiveRecord::Base.cache { StoredFile.find_by!(key:).carry_out }
 
     assert_empty r2
   end
@@ -125,25 +178,25 @@ class PublicFileTest < ActiveSupport::TestCase
       perform_enqueued_jobs { public_disk.upload key, StringIO.new("late") }
 
       assert_not on_disk(key)
-      assert PublicFile.exists?(key:), "Each time a second removal has to follow"
+      assert StoredFile.exists?(key:), "Each time a second removal has to follow"
     end
     carry_out_second_removal
-    assert_not PublicFile.exists?(key:)
+    assert_not StoredFile.exists?(key:)
   end
 
   test "a file whose writing was cut is looked at later" do
     freeze_time
     blob = ActiveStorage::Blob.create_before_direct_upload! filename: "a.pdf", byte_size: 1, checksum: "x", service_name: "public"
 
-    assert_equal 1.hour.from_now, PublicFile.find_by!(key: blob.key).due_at
+    assert_equal 1.hour.from_now, StoredFile.find_by!(key: blob.key).due_at
     assert_no_enqueued_jobs only: CarryOutJob
   end
 
   test "while R2 is refused the board has one incident, and the files follow when one works" do
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
     samples = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
-    assert_equal 2, PublicFile.failed.count
-    assert_equal 2, Incident.unsolved.where(kind: "public_file").sole.times
+    assert_equal 2, StoredFile.failed.count
+    assert_equal 2, Incident.unsolved.where(kind: "stored_file").sole.times
 
     Fake::R2Gateway.fail_with nil
     perform_enqueued_jobs { Incident.unsolved.sole.try_again }
@@ -158,20 +211,20 @@ class PublicFileTest < ActiveSupport::TestCase
     File.delete public_disk.path_for(missing)
     File.write public_disk.path_for(cut), "%PDF"
     Fake::R2Gateway.files = {}
-    perform_enqueued_jobs { [missing, cut].each { PublicFile.look_at it } }
+    perform_enqueued_jobs { [missing, cut].each { StoredFile.look_at it, store: "public" } }
 
     3.times { perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") } }
 
-    assert_equal [missing, cut].sort, PublicFile.failed.pluck(:key).sort
+    assert_equal [missing, cut].sort, StoredFile.failed.pluck(:key).sort
     assert_empty r2.keys & [missing, cut]
-    assert_equal [1, 1], Incident.where(kind: "public_file").map(&:times)
+    assert_equal [1, 1], Incident.where(kind: "stored_file").map(&:times)
     assert_match(/malmès/, Incident.first.reason)
 
     # A member closes one without doing anything about it.
     Incident.first.close
     perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
     assert_equal 1, Incident.unsolved.count
-    assert_equal 2, PublicFile.failed.count
+    assert_equal 2, StoredFile.failed.count
 
     perform_enqueued_jobs { Sample.find_each(&:destroy!) }
     assert_empty Incident.unsolved
@@ -187,13 +240,13 @@ class PublicFileTest < ActiveSupport::TestCase
 
     perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
     assert_equal [incident], Incident.unsolved
-    assert PublicFile.find_by!(key:).failed?
+    assert StoredFile.find_by!(key:).failed?
 
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
     perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
     Fake::R2Gateway.fail_with nil
     perform_enqueued_jobs { incident.try_again }
-    assert_equal ["PublicFile/copy"], Incident.unsolved.pluck(:key)
+    assert_equal ["StoredFile/copy"], Incident.unsolved.pluck(:key)
     assert_not r2.key?(key)
   end
 
@@ -202,7 +255,7 @@ class PublicFileTest < ActiveSupport::TestCase
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
     perform_enqueued_jobs { gone.destroy! }
     first, last = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
-    incident = Incident.unsolved.find_by!(key: "PublicFile/copy")
+    incident = Incident.unsolved.find_by!(key: "StoredFile/copy")
     assert_equal last.poster.key, incident.record.key
 
     incident.update! retried_at: Time.current
@@ -213,13 +266,13 @@ class PublicFileTest < ActiveSupport::TestCase
     Fake::R2Gateway.fail_with nil
     perform_enqueued_jobs { incident.try_again }
     assert_includes r2.keys, first.poster.key
-    assert_equal ["PublicFile/removal"], Incident.unsolved.pluck(:key)
+    assert_equal ["StoredFile/removal"], Incident.unsolved.pluck(:key)
   end
 
   test "the incident of the copies ends when the last file that failed is deleted" do
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
     sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
-    assert_equal ["PublicFile/copy"], Incident.unsolved.pluck(:key)
+    assert_equal ["StoredFile/copy"], Incident.unsolved.pluck(:key)
 
     sample.destroy!
     assert_empty Incident.unsolved
@@ -228,23 +281,27 @@ class PublicFileTest < ActiveSupport::TestCase
   test "the incident of a damaged file is not given to another" do
     Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
     other, damaged = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
-    row = PublicFile.find_by!(key: damaged.poster.key)
+    row = StoredFile.find_by!(key: damaged.poster.key)
     File.delete public_disk.path_for(row.key)
     row.try_again
     perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
-    assert_equal other.poster.key, Incident.unsolved.find_by!(key: "PublicFile/copy").record.key
-    incident = Incident.unsolved.find_by!(key: "PublicFile/#{row.id}")
+    assert_equal other.poster.key, Incident.unsolved.find_by!(key: "StoredFile/copy").record.key
+    incident = Incident.unsolved.find_by!(key: "StoredFile/#{row.id}")
     perform_enqueued_jobs { damaged.destroy! }
 
     assert_equal row, incident.reload.record
   end
 
-  test "Cloudflare forgets the address after a copy and after a deletion" do
-    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
-    address = sample.poster.url
-    perform_enqueued_jobs { sample.destroy! }
+  test "Cloudflare is asked to forget a public file that was deleted, also after the second removal, and no private one" do
+    sample = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf"), letter: attachable("letter.pdf") }
+    assert_empty EdgePurge.all
+    tag = StoredFile.edge_tag_of(sample.poster.key)
 
-    assert_equal [["purge_cache", {files: [address]}, "POST"]] * 2, Fake::CloudflareGateway.sent.map { it.values_at(:path, :body, :method) }
+    perform_enqueued_jobs { sample.destroy! }
+    assert_equal [tag], EdgePurge.pluck(:tag)
+    EdgePurge.delete_all
+    carry_out_second_removal
+    assert_equal [tag], EdgePurge.pluck(:tag)
   end
 
   private
@@ -255,7 +312,8 @@ class PublicFileTest < ActiveSupport::TestCase
   end
 
   def r2 = Fake::R2Gateway.files
-  def attachable(filename) = {io: StringIO.new("%PDF-1.4"), filename:}
+  def attachable(filename, content = "%PDF-1.4") = {io: StringIO.new(content), filename:}
+  def paths_of(sample) = [sample.letter, sample.poster].select(&:attached?).map { it.service.path_for it.key }
 
   def during_the_copy(&meanwhile)
     Fake::R2Gateway.class_eval { alias_method :store_at_once, :store }

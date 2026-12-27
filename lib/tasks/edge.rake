@@ -20,12 +20,15 @@ namespace :edge do
 
   desc "Check on the live site what Cloudflare stores"
   task verify: :environment do
-    next puts "The public site is off, so nothing is stored." unless Part.on?(:public_site)
+    next puts "Nothing was checked: the public site is off." unless Part.on?(:public_site)
 
     abort "No host to check: APP_HOSTS is empty." if Rails.configuration.x.site_hosts.empty?
 
-    problems = Rails.configuration.x.site_hosts.flat_map { EdgeCheck.new(it).problems }
+    hosts = Rails.configuration.x.site_hosts
+    problems = [*hosts.flat_map { EdgeCheck.new(it).problems }, *EdgeCheck.problems_with_files(hosts)]
     abort problems.join("\n") if problems.any?
-    puts "Cloudflare stores the public pages and nothing else."
+    puts "Cloudflare stores the public pages and files and nothing else, and a deleted file is gone."
+  rescue EdgeCheck::Unreachable => error
+    abort "Not checked, because a host does not answer. #{error.message}"
   end
 end

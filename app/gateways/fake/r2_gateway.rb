@@ -1,7 +1,7 @@
 class Fake::R2Gateway < R2Gateway
   include Fake::Recorder
 
-  # The files by key, each with its content and headers.
+  # The content of the files, by key.
   class_attribute :files, default: {}
 
   def self.reset
@@ -9,9 +9,14 @@ class Fake::R2Gateway < R2Gateway
     self.files = {}
   end
 
-  def store(key, file, checksum:, headers:)
+  def store(key, file, checksum:)
     record(:store, key:)
-    self.class.files = files.merge(key => {content: file.read, headers:})
+    self.class.files = files.merge(key => file.read)
+  end
+
+  def fetch(key, file)
+    record(:fetch, key:)
+    file.write files.fetch(key) { raise NotThere, key }
   end
 
   def delete(key)

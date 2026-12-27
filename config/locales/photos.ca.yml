@@ -6,7 +6,7 @@ ca:
       what:
         photo: Una foto que no s'ha pogut preparar per a la web
         photo_processing_job: Una foto que no s'ha pogut començar a preparar
-        public_file: Fitxers públics que no s'han pogut copiar o esborrar a Cloudflare
+        stored_file: Fitxers que no s'han pogut copiar o esborrar a la còpia de seguretat de Cloudflare (R2). La web els mostra igualment
     albums:
       index:
         title: Fotos
@@ -77,7 +77,7 @@ ca:
         progress: "S'està pujant la foto %1 de %2. No tanquis aquesta pàgina."
         submit: Puja-les
     refusals:
-      damaged_file: Un fitxer públic falta al disc o està malmès, i no s'ha copiat. Si és una foto, esborra-la i torna-la a pujar.
+      damaged_file: Un fitxer falta al disc del servidor o està malmès, i no s'ha copiat. Si és una foto, esborra-la i torna-la a pujar.
     photo_choices:
       chosen:
         earlier: "Mou abans: %{name}"

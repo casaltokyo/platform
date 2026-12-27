@@ -7,7 +7,7 @@ class Part < ApplicationRecord
   KEYS = {
     expenses: %i[openrouter_api_key],
     activities: %i[google_service_account],
-    public_site: %i[cloudflare_api_token cloudflare_zone_id postmark_api_token r2_access_key_id r2_account_id r2_bucket r2_secret_access_key],
+    public_site: %i[cloudflare_api_token cloudflare_zone_id postmark_api_token],
     sign_ups: %i[postmark_api_token],
     card_payments: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],
     paypay: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],

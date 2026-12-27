@@ -125,7 +125,7 @@ class EdgePurgeTest < ActiveJob::TestCase
     EdgePurge.ask_for_everything
     let_pass 1.second
 
-    assert_equal ["site"], EdgePurge.closing.pluck(:tag)
+    assert_equal %w[fi-all site], EdgePurge.closing.pluck(:tag).sort
   end
 
   test "20 saves in a minute send at most 4 purges, and the last one follows the last save" do
@@ -161,6 +161,22 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_equal [["site"]], purges
     let_pass 1.minute
     assert_equal [["site"]] * 2, purges
+  end
+
+  test "a purge of all the pages leaves the files stored, and the reverse" do
+    EdgePurge.ask ["site", "po-1", "fi-1"]
+    run_due_jobs
+    assert_equal [%w[fi-1 site]], purges.map(&:sort)
+    assert_equal %w[fi-1 site], EdgePurge.closing.pluck(:tag).sort
+
+    let_pass 1.minute
+    Fake::CloudflareGateway.sent.clear
+    EdgePurge.ask ["po-1", *Array.new(EdgePurge::MOST_TAGS + 1) { "fi-#{it}" }]
+    run_due_jobs
+    assert_equal [%w[fi-all po-1]], purges.map(&:sort)
+    let_pass 1.minute
+    assert_equal [%w[fi-all po-1]] * 2, purges.map(&:sort)
+    assert_empty EdgePurge.all
   end
 
   test "an import of 150 posts sends one purge of the site" do
@@ -385,7 +401,7 @@ class EdgePurgeTest < ActiveJob::TestCase
 
     assert_predicate Incident.sole.closed_at, :present?
     assert_empty EdgeRequest.failed
-    assert_includes purges, ["site"]
+    assert_includes purges.map(&:sort), %w[fi-all site]
   end
 
   test "a request that failed keeps its turn when another one works right after it" do
@@ -440,17 +456,17 @@ class EdgePurgeTest < ActiveJob::TestCase
   test "the public site is purged when it goes off, and from then on nothing is" do
     Part[:public_site].switch_off
     run_due_jobs
-    assert_equal [["site"]], purges
+    assert_equal [%w[fi-all site]], purges.map(&:sort)
 
     let_pass 1.minute
-    assert_equal [["site"]] * 2, purges
+    assert_equal [%w[fi-all site]] * 2, purges.map(&:sort)
 
     SamplePost.named "a"
     Part[:newsletter].switch_off
     assert_empty waiting
 
     Part[:public_site].switch_on
-    assert_equal ["site"], waiting
+    assert_equal %w[fi-all site], waiting
   end
 
   test "models that pages show have different codes" do

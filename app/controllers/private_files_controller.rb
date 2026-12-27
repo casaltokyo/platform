@@ -1,8 +1,8 @@
 # The files of the private store. One that does not exist and one that this person may not open get the
 # same answer.
 class PrivateFilesController < ApplicationController
-  include ActiveStorage::FileServer
   include Authentication
+  include SendsFiles
 
   SHOWN = %w[application/pdf image/jpeg image/png]
 
@@ -10,11 +10,11 @@ class PrivateFilesController < ApplicationController
 
   def show
     attachment = ActiveStorage::Attachment.find_by(id: params[:id])
-    raise ActionController::RoutingError, "Not Found" unless attachment && attachment.service_name != PublicFile::STORE && may_open?(attachment)
+    raise ActionController::RoutingError, "Not Found" unless attachment && attachment.service_name != StoredFile::PUBLIC && may_open?(attachment)
 
     # Any other type could run in the browser with the session of whoever opens it.
     shown = attachment.content_type.in? SHOWN
-    serve_file attachment.service.path_for(attachment.key), content_type: shown ? attachment.content_type : "application/octet-stream",
+    send_from_disk attachment.blob, content_type: shown ? attachment.content_type : "application/octet-stream",
       disposition: ActionDispatch::Http::ContentDisposition.format(disposition: shown ? "inline" : "attachment", filename: attachment.filename.sanitized)
   end
 
