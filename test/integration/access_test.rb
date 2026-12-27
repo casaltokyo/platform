@@ -145,6 +145,26 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/ja/compte"
   end
 
+  test "every page of somebody who is signed in exists in Japanese" do
+    sign_in identities(:carla)
+
+    [account_path(locale: :ja), new_passkey_path(locale: :ja)].each do |path|
+      get path
+      assert_response :success
+      assert_select "html[lang=ja] h1"
+      assert_select "[class*=translation_missing]", count: 0
+    end
+  end
+
+  test "the browser keeps no copy of a page with a challenge, which would be a used one" do
+    get sign_in_path
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+
+    sign_in identities(:carla)
+    get new_passkey_path
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+  end
+
   test "the language comes from the address only" do
     get sign_in_path, headers: {"Accept-Language" => "ja"}
 
