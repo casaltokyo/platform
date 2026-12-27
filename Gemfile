@@ -18,6 +18,12 @@ gem "turbo-rails"
 gem "image_processing"
 gem "ruby-vips"
 
+# Catalan and Japanese dates, counts and error messages.
+gem "rails-i18n"
+
+# Outside services.
+gem "postmark"
+
 # Server and deploy.
 gem "bootsnap", require: false
 gem "kamal", require: false
@@ -42,4 +48,6 @@ end
 group :test do
   gem "capybara"
   gem "selenium-webdriver"
+  # No test reaches a real service: a call without a prepared answer fails.
+  gem "webmock"
 end
