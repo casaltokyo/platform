@@ -46,6 +46,9 @@ class GoogleDriveGateway < GoogleGateway
 
   private
 
+  # 308 says that only a part of an upload arrived.
+  def temporary?(response) = super || response.code == "308"
+
   def address(base, **query) = URI("#{base}?#{{supportsAllDrives: true, **query}.to_query}")
 
   def json_request(uri, **body)

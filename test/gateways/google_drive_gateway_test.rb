@@ -83,6 +83,14 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
     assert_requested received
   end
 
+  test "an upload of which only a part arrived can be tried again" do
+    session = "https://www.googleapis.com/upload/session"
+    stub_request(:post, /upload/).to_return headers: {"Location" => session}
+    stub_request(:put, session).to_return status: 308
+
+    assert_raises(ApplicationGateway::Unavailable) { drive { it.upload StringIO.new("bytes"), name: "a", content_type: "text/plain", folder: "f" } }
+  end
+
   test "a rate limit may pass, and another 403 will not" do
     {"userRateLimitExceeded" => ApplicationGateway::Unavailable, "insufficientFilePermissions" => ApplicationGateway::Refused}.each do |reason, expected|
       stub_request(:get, ANY_FILE).to_return status: 403, body: {error: {code: 403, message: "Because", errors: [{reason:}]}}.to_json

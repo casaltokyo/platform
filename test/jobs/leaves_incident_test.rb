@@ -96,6 +96,15 @@ class LeavesIncidentTest < ActiveJob::TestCase
     assert_empty Incident.all
   end
 
+  test "a retry whose record was deleted meanwhile closes the incident" do
+    part = Part[:newsletter]
+    perform_enqueued_jobs { CalendarJob.perform_later part }
+    part.destroy!
+    perform_enqueued_jobs { Incident.sole.try_again }
+
+    assert_predicate Incident.sole.closed_at, :present?
+  end
+
   test "what each job and each kind of row does has a name for the board" do
     Rails.autoloaders.main.eager_load
     kinds = [*ApplicationJob.descendants, MailJob].map(&:name).grep_v(/Test::/).map(&:underscore)
