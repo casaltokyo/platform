@@ -1,0 +1,22 @@
+<%= t "booking_mailer.#{action_name}.intro", time: @booking.hold&.then { l(it.ends_at, format: :long) } %>
+
+<%= name_of_activity @booking.activity %>
+<% unless @booking.over? %>
+<% booking_rows(@booking).each do |label, lines| %>
+<%= label %>
+<% lines.each do |line| %>  <%= line %>
+<% end %><% end %>
+<% if @booking.confirmed? %>
+<% if (venue = @booking.activity.venue) %>
+<% if venue.station %><%= t "public.activities.venue.station", station: venue.station %>
+<% end %><% if venue.meeting_point %><%= t "public.activities.venue.meeting_point" %>: <%= venue.meeting_point %>
+<% end %>Google Maps: <%= venue.google_maps_url %>
+Apple Maps: <%= venue.apple_maps_url %>
+
+<% end %>
+<% if @booking.way_to_pay == "transfer" %><%= strip_tags LegalText.words_of("bank_account", language: I18n.locale.to_s) %>
+<% end %><%= strip_tags LegalText.words_of("contact_phone", language: I18n.locale.to_s) %>
+<% end %>
+<%= t action_name, scope: "booking_mailer.buttons" %>:
+<%= booking_url(secret: @booking.secret) %>
+<% end %>

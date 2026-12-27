@@ -1,5 +1,19 @@
 ja:
   activerecord:
+    attributes:
+      attendee:
+        age: 年齢
+        allergies: アレルギーなど
+        name: お名前
+      booking:
+        email_address: メールアドレス
+        language: メールの言語
+        name: お名前
+        phone: 電話番号
+      booking/attendees:
+        age: 年齢
+        allergies: アレルギーなど
+        name: お名前
     errors:
       models:
         booking:
@@ -10,8 +24,125 @@ ja:
               full: 残りの席が足りません。
               nobody: 参加人数を入力してください。
               nobody_left: 商品のみを残すことはできません。どなたも参加されない場合は、お申し込み全体をキャンセルしてください。
+              not_accepted: お申し込みには、プライバシーポリシーへの同意が必要です。内容をご確認のうえ、チェックを入れてください。
               not_on_offer: 選択したチケットまたは商品の中に、現在お申し込みいただけないものがあります。もう一度お選びください。
               offer_ended: ご案内した席の受付期限が過ぎました。
+              other_total: 金額が変わりました。ご確認のうえ、もう一度確定してください。
               too_late: お申し込みを確定できる時間が過ぎました。もう一度最初からお申し込みください。
               too_many: ご希望の人数または数量が、このイベントの上限を超えています。
+              waiting_already: このイベントのキャンセル待ちには、すでにお申し込みいただいています。
               way_to_pay: お支払い方法を選んでください。
+  booking_mailer:
+    buttons:
+      change: お申し込みを変更・キャンセルする
+      confirmation: お申し込みを変更・キャンセルする
+      offer: 内容を確認して確定する
+      waiting: お申し込み内容を見る
+    cancellation:
+      subject: キャンセル完了のお知らせ：%{activity}
+      intro: お申し込みをキャンセルしました。
+    change:
+      subject: お申し込み変更のお知らせ：%{activity}
+      intro: お申し込み内容を変更しました。現在の内容は次のとおりです。
+    confirmation:
+      subject: お申し込み確定のお知らせ：%{activity}
+      intro: お申し込みが確定しました。当日お会いできるのを楽しみにしています。
+    offer:
+      subject: お席のご案内：%{activity}
+      intro: 空きが出ました。%{time}までお席を確保しています。それまでに確定されない場合は、次の方にご案内します。
+    waiting:
+      subject: キャンセル待ち受付のお知らせ：%{activity}
+      intro: キャンセル待ちのお申し込みを受け付けました。空きが出た場合はメールでお知らせし、最長24時間お席を確保します。
+  bookings:
+    details:
+      account_comes: 振込先はメールでお知らせします。
+      cancelling: キャンセル
+      closing: お申し込みの締め切り
+      pay_by: お支払い期限：%{time}
+      payment: お支払い
+      person: "%{band} %{number}"
+      returns: 商品の返品
+      returns_rule: お渡しした後の、お客様のご都合による返品はお受けしていません。商品に問題があった場合は、交換または返金しますので、ご連絡ください。
+      rule_after: 全額返金の締め切り（%{time}）は過ぎています。参加を取りやめることはできます。返金をご希望の場合は、理由を添えて info@casal.tokyo までご連絡ください。一件ずつ確認します。
+      rule_before: "%{time}までは、全員分でも一部の方の分だけでもキャンセルでき、お支払いいただいた金額を全額返金します。締め切りを過ぎても、参加を取りやめることができます。返金をご希望の場合は、理由を添えて info@casal.tokyo までご連絡ください。一件ずつ確認します。"
+      rule_free: 参加できなくなった場合は、確認メールにあるリンクからキャンセルしてください。
+      rules: キャンセルと返金について
+      total: 合計金額（税込）
+      ways:
+        cash: 現金
+        transfer: 銀行振込
+      what: お申し込み内容
+      when: 日時・場所
+      who: お申込者
+  open:
+    booking_changes:
+      update:
+        done: 変更を保存しました。
+        nothing: 取り消す分にチェックを入れてください。
+    bookings:
+      changes:
+        title: お申し込みの変更・キャンセル
+        cancel_all: お申し込みをすべてキャンセルする
+        confirm: キャンセルしますか。この操作は元に戻せません。
+        intro: 取り消す方または商品にチェックを入れてください。人数を増やす場合は、新しくお申し込みください。
+        take_out: チェックした分を取り消す
+      form:
+        change_numbers: 変更する
+        email_help: 確認メールをお送りします。
+        next: 確認画面へ進む
+        photos: 写真
+        photos_accepted: 写真の掲載に同意する
+        photos_intro_html: 当会の活動では写真を撮影し、掲載することがあります。お子さまについて回答がない場合、そのお子さまの写真は使いません。%{link}
+        photos_link: 活動の写真について
+        photos_refused: 写真の掲載に同意しない
+        update_numbers: 更新する
+        wait: キャンセル待ちに申し込む
+      gone:
+        title: このリンクは使えません
+        why: お申し込みのリンクは、イベントが終わるまで使えます。最後に届いたメールのリンクを開いてください。それでも開けない場合は、info@casal.tokyo までご連絡ください。
+      new:
+        title: お客様情報の入力
+      show:
+        again: もう一度申し込む
+        back: 入力内容を修正する
+        confirm_free: お申し込みを確定する
+        confirm_paid: お申し込みを確定する（お支払い額 %{total}）
+        decline: 辞退する
+        explained:
+          cancelled: これ以上のお手続きは必要ありません。
+          confirmed: "%{email} にお送りしたメールに、詳しい内容を記載しています。"
+          held: "%{time}までお席を確保しています。お申し込みはまだ完了していません。下のボタンを押すと確定します。"
+          lapsed: お席の確保は終了しました。
+          offered: "%{time}までお席を確保しています。参加される場合は、下のボタンを押してください。"
+          waiting: 空きが出た場合は %{email} にお知らせし、最長24時間お席を確保します。
+        leave_list: キャンセル待ちを取り消す
+        titles:
+          cancelled: お申し込みはキャンセルされました
+          confirmed: お申し込み確定済み
+          held: お申し込み内容の確認
+          lapsed: 受付時間が過ぎました
+          offered: お席をご用意できます
+          waiting: キャンセル待ち受付済み
+        ways_to_pay: お支払い方法を選んでください
+    places:
+      form:
+        full: 満席です。キャンセル待ちにお申し込みいただけます。空きが出た場合はメールでお知らせし、最長24時間お席を確保します。
+        how_many: 人数を選んでください
+        left:
+          other: 残り%{count}席です。
+        next: 次へ進む
+        next_to_wait: キャンセル待ちに申し込む
+        sold_out: 売り切れ
+      show:
+        title: お申し込み
+        back: イベントのページに戻る
+  public:
+    activities:
+      in_few_words:
+        few: 残席わずか
+        none: キャンセル待ち受付中
+      sign_up:
+        button: 申し込む
+        few: 残席わずかです。
+        none: 満席です。キャンセル待ちにお申し込みいただけます。
+        places: 空席があります。

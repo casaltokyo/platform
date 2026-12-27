@@ -40,16 +40,19 @@ class Consent < ApplicationRecord
       [sentence, policy_of(sentence)].compact.all? { it.edition_for language }
     end
 
-    # answers is what the form sent: the identifiers of each question that was accepted, by its purpose.
-    # False, and nothing is kept, when one is missing or its text has changed since the form was opened.
-    def give(contact, questions, answers:, form:)
-      # A form where no box is ticked sends no answers at all.
-      answers ||= {}
-      return false unless questions.all? { answers[it.purpose] == it.read }
+    # What the one box of a form sends when it is ticked: which editions stood beside it.
+    def read_in(questions) = questions.map(&:read).join(" ")
 
+    # False when the box was not ticked, or when a text has changed since the form was opened.
+    def accepted?(questions, answer)
+      read = questions.flat_map(&:editions).uniq
+      answer.to_s == read_in(questions) && Edition.live.where(id: read).count == read.size
+    end
+
+    # False, and nothing is kept, when they were not accepted.
+    def give(contact, questions, answer:, form:)
       transaction do
-        read = questions.flat_map(&:editions).uniq
-        next false unless Edition.live.where(id: read).count == read.size
+        next false unless accepted?(questions, answer)
 
         questions.each { create! contact:, form:, **it.to_consent }
         true

@@ -105,7 +105,7 @@ class ContactsTest < ActionDispatch::IntegrationTest
 
   test "what somebody accepted can be read as it was then" do
     questions = Consent.missing(:data_abroad, language: "ca")
-    Consent.give @merce, questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up"
+    Consent.give @merce, questions, answer: Consent.read_in(questions), form: "sign_up"
     policy = legal_texts(:privacy)
     policy.save_draft("ca", seen: policy.newest_edition("ca").mark, by: members(:anna), title: "Una altra política", blocks: [{kind: "text", body: "<p>Tot nou.</p>"}]).publish(by: members(:anna))
 

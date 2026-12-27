@@ -1,0 +1,22 @@
+<div class="mx-auto max-w-md space-y-6">
+  <% if @booking %>
+    <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>
+    <p class="wrap-anywhere"><%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(it.ends_at, format: :long) } %></p>
+    <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
+    <% if @booking.activity.cancelled? %>
+      <p><%= t "public.activities.status.cancelled" %></p>
+    <% elsif @booking.over? %>
+      <p><%= link_to t(".again"), page_of(@booking.activity), class: "button" if @booking.lapsed? && @booking.activity.visible? %></p>
+    <% else %>
+      <%= render "open/bookings/details", booking: @booking %>
+      <%= render "open/bookings/last_step", booking: @booking if @booking.held? || @booking.offered? %>
+      <%= render "open/bookings/changes", booking: @booking if @booking.confirmed? %>
+      <% if @booking.waiting? || @booking.offered? %>
+        <%= button_to t(@booking.offered? ? ".decline" : ".leave_list"), booking_change_path, method: :delete, params: { secret: params[:secret] }, class: "button-quiet w-full", form: { data: { turbo_confirm: t("open.bookings.changes.confirm") } } %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render "open/shared/heading", title: t("open.bookings.gone.title") %>
+    <p><%= t "open.bookings.gone.why" %></p>
+  <% end %>
+</div>

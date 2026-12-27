@@ -1,0 +1,62 @@
+module BookingsHelper
+  # Whether the page of an activity leads to its form.
+  def sign_up_here?(activity) = part_on?(:sign_ups) && Booking.open_for?(activity)
+
+  def slug_of(activity) = activity.path.delete_prefix("#{Activity.folder}/")
+
+  def places_to_choose(left) = 0..[left, Booking::MOST_OF_ONE].compact.min
+
+  def name_of_activity(activity) = (activity.edition_for(I18n.locale) || activity).name
+
+  # "Adult (18+) · 2" for the second one, without a name.
+  def name_of_piece(piece)
+    return piece.rate.name if piece.is_a?(Booking::Product)
+
+    alike = piece.booking.attendees.select { it.category == piece.category }
+    label = t(piece.category, scope: "public.activities.rates")
+    (alike.size > 1) ? t("bookings.details.person", band: label, number: alike.index(piece) + 1) : label
+  end
+
+  def name_of_guest(piece) = [name_of_piece(piece), (piece.name if piece.is_a?(Attendee))].compact_blank.join(": ")
+
+  # What the law wants on the screen whose button completes the order, and what the mail repeats. Each row is a
+  # label with its lines.
+  def booking_rows(booking)
+    price = booking.price_now
+    rows = {what: what_is_booked(booking, price), when: [activity_times(booking.activity), *booking.activity.venue&.then { [it.name, it.address] }]}
+    if price&.positive?
+      rows[:total] = [yen(price)]
+      rows[:payment] = payment_in_words(booking)
+    end
+    rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
+    rows[:cancelling] = [cancelling_rule(booking.activity, price)]
+    rows[:returns] = [t("bookings.details.returns_rule")] if booking.pieces.any?(Booking::Product)
+    rows.transform_keys { t(it, scope: "bookings.details") }
+  end
+
+  def way_to_pay_in_words(way) = t(way, scope: "bookings.details.ways")
+
+  # The page of one of the legal texts, or nil while nobody can open it.
+  def legal_path(purpose) = LegalText.of(purpose).then { page_of(it) if part_on?(:public_site) && it.edition_for(I18n.locale) }
+
+  private
+
+  def what_is_booked(booking, price)
+    booking.pieces.group_by { it.is_a?(Attendee) ? t(it.category, scope: "public.activities.rates") : it.rate.name }.map do |label, alike|
+      cost = alike.sum { (booking.held? || booking.confirmed?) ? it.amount : it.price } if price
+      "#{label} × #{alike.size}#{": #{yen cost}" if price&.positive?}"
+    end
+  end
+
+  def payment_in_words(booking)
+    ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.pay_later
+    [ways.map { way_to_pay_in_words it }.join(" / "), t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
+      (t("bookings.details.account_comes") if !booking.confirmed? && ways.include?("transfer"))].compact
+  end
+
+  def cancelling_rule(activity, price)
+    return t("bookings.details.rule_free") unless price&.positive?
+
+    t activity.refund_ends_at.future? ? "rule_before" : "rule_after", scope: "bookings.details", time: l(activity.refund_ends_at, format: :long)
+  end
+end

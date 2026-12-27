@@ -1,5 +1,19 @@
 ca:
   activerecord:
+    attributes:
+      attendee:
+        age: Edat
+        allergies: Al·lèrgies
+        name: Nom
+      booking:
+        email_address: Correu electrònic
+        language: Idioma dels correus
+        name: Nom i cognoms
+        phone: Telèfon
+      booking/attendees:
+        age: Edat
+        allergies: Al·lèrgies
+        name: Nom
     errors:
       models:
         booking:
@@ -10,18 +24,169 @@ ca:
               full: Ja no queden prou places.
               nobody: Digues quantes persones vindreu.
               nobody_left: No es poden deixar només els productes. Si no ha de venir ningú, cancel·la tota la inscripció.
+              not_accepted: Marca la casella de la política de privacitat per continuar.
               not_on_offer: Una de les entrades o dels productes ja no es pot demanar. Torna a triar-los.
               offer_ended: S'ha acabat el termini per acceptar les places.
+              other_total: L'import ha canviat. Mira'l abans de confirmar.
               too_late: S'ha acabat el temps per confirmar la inscripció. Torna a començar.
               too_many: En aquesta activitat no hi ha lloc per a tantes persones, o no hi ha tants productes.
+              waiting_already: Ja ets a la llista d'espera d'aquesta activitat.
               way_to_pay: Tria com vols pagar.
+  booking_mailer:
+    buttons:
+      change: Canvia o cancel·la la inscripció
+      confirmation: Canvia o cancel·la la inscripció
+      offer: Mira-ho i confirma
+      waiting: Mira la teva inscripció
+    cancellation:
+      subject: 'Inscripció cancel·lada: %{activity}'
+      intro: La teva inscripció està cancel·lada.
+    change:
+      subject: 'Canvi a la inscripció: %{activity}'
+      intro: Hem fet el canvi. La teva inscripció queda així.
+    confirmation:
+      subject: 'Inscripció confirmada: %{activity}'
+      intro: La teva inscripció està confirmada. T'hi esperem!
+    offer:
+      subject: 'Hi ha places per a tu: %{activity}'
+      intro: S'ha alliberat lloc i te'l guardem fins al %{time}. Si no el confirmes abans, l'oferirem a la persona següent de la llista.
+    waiting:
+      subject: 'Llista d''espera: %{activity}'
+      intro: Ets a la llista d'espera. Si s'allibera lloc, t'escriurem i te'l guardarem 24 hores com a màxim.
+  bookings:
+    details:
+      account_comes: T'enviem el número de compte per correu.
+      cancelling: Cancel·lació
+      closing: Data límit d'inscripció
+      pay_by: Com a màxim el %{time}.
+      payment: Pagament
+      person: "%{band} · %{number}"
+      returns: Productes
+      returns_rule: Un cop lliurats, no acceptem devolucions per canvi d'opinió. Si el producte té algun problema, escriu-nos i te'l canviem o et tornem els diners.
+      rule_after: 'La data límit per cancel·lar i recuperar tot l''import era el %{time}. Encara pots deixar la plaça: si vols que et tornem els diners, demana-ho a info@casal.tokyo explicant el motiu, i mirarem el teu cas.'
+      rule_before: 'Fins al %{time} pots cancel·lar tota la inscripció o només la d''algunes persones, i et tornem tot l''import pagat. Després també pots deixar la plaça: si vols que et tornem els diners, demana-ho a info@casal.tokyo explicant el motiu, i mirarem el teu cas.'
+      rule_free: Si no pots venir, cancel·la la inscripció des de l'enllaç del correu de confirmació.
+      rules: Cancel·lacions i devolucions
+      total: Total, impostos inclosos
+      ways:
+        cash: Efectiu
+        transfer: Transferència bancària
+      what: Què demanes
+      when: Dia i hora
+      who: A nom de
   gestio:
     activities:
+      asks:
+        allergies: Al·lèrgies
+        children: Nom i edat dels menors
+        language: Idioma dels correus
+        phone: Telèfon
+        photos: Nom i fotos de cada persona
+      fields:
+        asks: Què es pregunta
+        bands_without_place: No ocupen plaça
+        most_adults: Màxim d'adults
+        most_infants: Màxim d'infants
+        most_minors: Màxim de menors
+        pay_later: Com es pot pagar
+        pay_until: Data límit per pagar
+        refund_until: Data límit per cancel·lar i recuperar els diners
+      help:
+        asks: El nom i el correu de qui fa la inscripció es demanen sempre.
+        most: Deixa'ls buits si només compta el total. Amb un 0, aquella edat no s'hi pot apuntar.
+        pay_later: Si l'activitat té preu i no en tries cap, la gent s'hi apunta escrivint un correu.
+        pay_until: Si ho deixes buit, és la mateixa que per cancel·lar.
+        refund_until: Si ho deixes buit, és 7 dies abans que comenci.
       refusals:
-        booked: "No es pot esborrar: hi ha inscripcions. Si no es fa, anul·la-la."
-        ordered: "Algú ha demanat un dels productes que has tret, i no es pot esborrar. Perquè ningú més el demani, posa un 0 a «Quants n'hi ha»."
+        after_starting: no pot ser després que comenci l'activitat
+        booked: 'No es pot esborrar: hi ha inscripcions. Si no es fa, anul·la-la.'
+        ordered: Algú ha demanat un dels productes que has tret, i no es pot esborrar. Perquè ningú més el demani, posa un 0 a «Quants n'hi ha».
+      ways_to_pay:
+        cash: Efectiu
+        transfer: Transferència
     contacts:
       booked: Aquesta persona té una inscripció en una activitat que encara no s'ha fet. Cancel·la-la primer.
     incidents:
       what:
         booking_hold: Unes places reservades que no s'han pogut alliberar
+        booking_message: Un correu sobre una inscripció
+    legal_texts:
+      purposes:
+        bank_account: Compte per a transferències
+        contact_phone: Telèfon de contacte
+    parts:
+      explanations:
+        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat» i «Formularis d''inscripció i de contacte», i també «Formulari d''inscripció, si es paga per avançat» per a les activitats amb preu. Abans d''encendre-la, publica també el telèfon de contacte i el compte per a transferències: mentrestant, als correus hi surt el buit.'
+  open:
+    booking_changes:
+      update:
+        done: Canvis desats.
+        nothing: Marca què vols treure.
+    bookings:
+      changes:
+        title: Canvia o cancel·la la inscripció
+        cancel_all: Cancel·la tota la inscripció
+        confirm: Ho vols cancel·lar? No es pot desfer.
+        intro: Marca les persones o els productes que vols treure. Per afegir algú, fes una altra inscripció.
+        take_out: Treu el que he marcat
+      form:
+        change_numbers: Canvia
+        email_help: Hi enviarem la confirmació.
+        next: Continua
+        photos: Fotos
+        photos_accepted: Accepto que es publiquin fotos
+        photos_intro_html: A les activitats del Casal fem fotos i les podem publicar. Si no hi ha resposta per a un menor, no fem servir fotos seves. %{link}
+        photos_link: Fotos de les activitats
+        photos_refused: No accepto que es publiquin fotos
+        update_numbers: Actualitza
+        wait: Apunta'm a la llista d'espera
+      gone:
+        title: Aquest enllaç ja no serveix
+        why: L'enllaç d'una inscripció serveix fins que s'acaba l'activitat. Obre'l des de l'últim correu que t'hem enviat o escriu-nos a info@casal.tokyo.
+      new:
+        title: Les teves dades
+      show:
+        again: Torna a començar
+        back: Canvia les dades
+        confirm_free: Confirma la inscripció
+        confirm_paid: Confirma la inscripció (%{total} a pagar)
+        decline: No les vull
+        explained:
+          cancelled: No cal que facis res més.
+          confirmed: Ho tens tot al correu que hem enviat a %{email}.
+          held: 'Et guardem les places fins al %{time}. Encara no hi ets apuntat: falta el botó de sota.'
+          lapsed: Les places ja no estan guardades.
+          offered: Te les guardem fins al %{time}. Si les vols, prem el botó de sota.
+          waiting: Si s'allibera lloc, t'escriurem a %{email} i te'l guardarem 24 hores com a màxim.
+        leave_list: Surt de la llista d'espera
+        titles:
+          cancelled: Inscripció cancel·lada
+          confirmed: Inscripció confirmada
+          held: Repassa-ho i confirma
+          lapsed: S'ha acabat el temps
+          offered: Hi ha places per a tu
+          waiting: Ets a la llista d'espera
+        ways_to_pay: Com vols pagar?
+    places:
+      form:
+        full: 'No queden places. Et pots apuntar a la llista d''espera: si se n''allibera alguna, t''escriurem i te la guardarem 24 hores com a màxim.'
+        how_many: Quants sereu?
+        left:
+          one: Queda 1 plaça.
+          other: Queden %{count} places.
+        next: Continua
+        next_to_wait: Apunta'm a la llista d'espera
+        sold_out: Esgotat
+      show:
+        title: Inscripció
+        back: Torna a l'activitat
+  public:
+    activities:
+      in_few_words:
+        few: Queden poques places
+        none: Llista d'espera
+      sign_up:
+        button: Apunta-t'hi
+        few: Queden poques places.
+        none: No queden places. Et pots apuntar a la llista d'espera.
+        places: Hi ha places.

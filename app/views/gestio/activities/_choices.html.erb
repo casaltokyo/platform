@@ -1,0 +1,13 @@
+<%# locals: (fields:, name:, choices:) -%>
+<% help = t(name, scope: "gestio.activities.help", default: nil) %>
+<fieldset>
+  <legend class="mb-1 font-bold"><%= t name, scope: "gestio.activities.fields" %></legend>
+  <%# So that the form also says when none is ticked. %>
+  <%= hidden_field_tag fields.field_name(name, multiple: true), "", id: nil %>
+  <div class="flex flex-wrap gap-x-6 gap-y-2">
+    <% choices.each do |value, label| %>
+      <label class="flex items-center gap-2"><%= fields.check_box name, { multiple: true, include_hidden: false, class: "size-5 shrink-0" }, value.to_s, nil %> <%= label %></label>
+    <% end %>
+  </div>
+  <% if help %><p class="mt-1 text-sm text-quiet"><%= help %></p><% end %>
+</fieldset>

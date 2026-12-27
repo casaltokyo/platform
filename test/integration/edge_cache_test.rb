@@ -24,6 +24,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_outside_entity" => {id: ActiveRecord::FixtureSet.identify(:friends, :string)},
     "gestio_reimbursement" => {id: ActiveRecord::FixtureSet.identify(:spring, :string)},
     "outside_expense" => {id: "none"},
+    "places" => {slug: "castanyada-2126"},
+    "new_booking" => {slug: "castanyada-2126"},
     "gestio_album" => {id: ALBUM},
     "gestio_newsletter_issue_preview" => {newsletter_issue_id: ActiveRecord::FixtureSet.identify(:autumn, :string)},
     "edit_gestio_contact" => {id: CONTACT},

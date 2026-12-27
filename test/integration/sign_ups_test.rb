@@ -1,0 +1,432 @@
+require "test_helper"
+require "support/forgery_protection"
+require "support/rate_limits"
+require "support/sample_bookings"
+require "support/signing_up"
+
+class SignUpsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+  include ForgeryProtection
+  include RateLimits
+  include SampleBookings
+  include SigningUp
+
+  setup do
+    LegalText.write_missing
+    @activity = activities(:chestnuts)
+  end
+
+  test "the first step says how many places are left, and begins with one adult" do
+    held adults: 3
+    get "/activitats/castanyada-2126/inscripcio"
+
+    assert_select "main p", "Queden 22 places."
+    assert_select "form[method=get][action='#{FORM}'][data-turbo-frame=_top]"
+    assert_select "select[name='places[adult]'] option[selected]", "1"
+    assert_select "select[name='places[minor]'] option[selected]", 0
+    assert_select "select[name='places[adult]'] option", 11
+  end
+
+  test "somebody signs up in each language, with the six things that the law wants on the last screen" do
+    {"ca" => ["Adult (18+) × 2: 6.000 ¥", "Total, impostos inclosos", "7.200 ¥", "Confirma la inscripció (7.200 ¥ a pagar)", "29 d'octubre de 2126, 23:59", /Fins al 25 d'octubre de 2126, 16:00 pots cancel·lar/],
+     "ja" => ["大人（18歳以上） × 2: 6,000円", "合計金額（税込）", "7,200円", "お申し込みを確定する（お支払い額 7,200円）", "2126年10月29日 23:59", /2126年10月25日 16:00までは/]}.each do |language, (people, total, amount, button, closing, rule)|
+      send_answers places: {adult: 2}, products: {rates(:chestnuts_apron).id => 1}, language:, email_address: "nora-#{language}@example.com"
+      follow_redirect!
+      assert_select "dd", people
+      assert_select "dt", total
+      assert_select "dd", /\A#{amount}\z/
+      assert_select "dd", /Efectiu|現金/
+      assert_select "dd", closing
+      assert_select "dd", rule
+      assert_select "dd", (language == "ca") ? "Un cop lliurats, no acceptem devolucions per canvi d'opinió. Si el producte té algun problema, escriu-nos i te'l canviem o et tornem els diners." : /返品はお受けしていません/
+      assert_select "input[type=submit][value='#{button}']"
+      assert_equal "held", booked.state
+
+      confirm
+      assert_equal ["confirmed", language, "cash", 7200], [booked.state, booked.language, booked.way_to_pay, booked.total]
+      assert_equal [language, "nora-#{language}@example.com"], [booked.contact.language, booked.contact.email_address]
+      assert_select "h1", {"ca" => "Inscripció confirmada", "ja" => "お申し込み確定済み"}[language]
+    end
+  end
+
+  test "what is free shows neither money nor the sentence about the confirmation by mail" do
+    make_free
+    get FORM, params: {places: {adult: 1}}
+    assert_select "#consent-text > div", 1
+    send_answers
+    follow_redirect!
+
+    assert_equal ["A nom de", "Què demanes", "Dia i hora", "Data límit d'inscripció", "Cancel·lació"], css_select("dt").map(&:text)
+    assert_select "input[type=submit][value='Confirma la inscripció']"
+    confirm
+    assert_equal %w[data_abroad], consents_of("nora@example.com")
+  end
+
+  test "whoever accepted the policy for something free is asked for the mail when paying, and only for that when signed in" do
+    make_free
+    sign_up
+    @activity.reload.rates.first.update! price: 3000
+    sign_in Identity.find_by!(email_address: "nora@example.com")
+
+    get FORM, params: {places: {adult: 1}}
+    assert_select "#consent-text > div", 1
+    assert_select "#consent-text", /confirmació per correu/
+    assert_select "input[name='booking[name]'][value='Nora Prova']"
+    sign_up
+    assert_equal %w[confirmation_by_email data_abroad], consents_of("nora@example.com")
+    get FORM, params: {places: {adult: 1}}
+    assert_select "form"
+    assert_select "#consent", 0
+  end
+
+  test "with the box empty nothing is stored, and with it ticked the editions are" do
+    before = Contact.count
+    send_answers consent: ""
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Marca la casella de la política de privacitat/
+    assert_select "input[name='booking[email_address]'][value='nora@example.com']"
+    assert_equal [0, 0, before], [Booking.count, Consent.count, Contact.count]
+
+    send_answers
+    assert_equal [editions(:data_abroad_ca), editions(:confirmation_by_email_ca)].sort_by(&:id), booked.contact.consents.map(&:edition).sort_by(&:id)
+    assert_equal [editions(:privacy_ca), nil], booked.contact.consents.map(&:policy_edition).sort_by { it ? 0 : 1 }
+  end
+
+  test "a form that stayed open since Thursday is refused after the sign-up has closed" do
+    get FORM, params: {places: {adult: 1}}
+    consent = css_select("input[name=consent]").sole["value"]
+    travel_to @activity.sign_up_closes_at + 1.minute
+    post_guarded FORM, {places: {adult: 1}, consent:, booking: {name: "Nora Prova", email_address: "nora@example.com"}}
+
+    assert_redirected_to "/activitats/castanyada-2126/inscripcio"
+    follow_redirect!
+    assert_select "[role=alert]", "Ara mateix la inscripció no està oberta."
+    assert_select "main p", "La inscripció està tancada."
+    assert_select "main form", 0
+    assert_empty Booking.all
+  end
+
+  test "whoever comes second for the last place is offered the list, with what was written, and gets there" do
+    @activity.update! places: 1
+    get FORM, params: {places: {adult: 1}}
+    assert_select "input[name=wait]", 0
+    held
+    send_answers
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Ja no queden prou places/
+    assert_select "input[name='booking[name]'][value='Nora Prova']"
+    assert_select "input[type=submit][value=\"Apunta'm a la llista d'espera\"]"
+    assert_select "input[name=wait][value='1']"
+
+    send_answers wait: 1
+    follow_redirect!
+    assert_select "h1", "Ets a la llista d'espera"
+    deliver_mail
+    assert_equal ["Llista d'espera: Castanyada"], mails.map(&:subject)
+  end
+
+  test "a place that becomes free is offered by mail for a day, and one press takes it" do
+    @activity.update! places: 1
+    first = confirmed
+    send_answers wait: 1, language: "ja"
+    deliver_mail
+    assert first.cancel
+    deliver_mail
+    offer = mails.find { it.to == ["nora@example.com"] && it.subject.start_with?("お席のご案内") }
+    assert_match(/それまでに確定されない場合は、次の方にご案内します。/, offer.text_part.body.decoded)
+
+    get link_of(offer)
+    assert_select "h1", "お席をご用意できます"
+    assert_equal "offered", booked.state
+    confirm
+    assert_equal "confirmed", booked.state
+    deliver_mail
+    assert_equal "お申し込み確定のお知らせ：栗祭り".split("：").first, mails.last.subject.split("：").first
+  end
+
+  test "an offer that is not wanted goes to the next, and one that ended cannot be taken" do
+    @activity.update! places: 1
+    first = confirmed
+    send_answers wait: 1
+    waiting
+    first.cancel
+    get booking_path(secret: booked.secret)
+    assert_select "form[action='/la-meva-inscripcio/canvis'] button", "No les vull"
+    delete booking_change_path, params: {secret: booked.secret}
+    assert_equal ["cancelled", "offered"], [booked.state, Booking.order(:created_at).last.state]
+
+    late = Booking.offered.sole
+    travel 25.hours
+    post booking_confirmation_path, params: {secret: late.secret, seen: 3000, way_to_pay: "cash"}
+    follow_redirect!
+    assert_select "[role=alert]", "S'ha acabat el termini per acceptar les places."
+  end
+
+  test "a price that changed since the page of the offer was read is shown before anybody accepts it" do
+    @activity.update! places: 1
+    first = confirmed
+    send_answers wait: 1
+    first.cancel
+    get booking_path(secret: booked.secret)
+    rates(:chestnuts_adult).update! price: 4000
+    confirm
+
+    assert_select "[role=alert]", "L'import ha canviat. Mira'l abans de confirmar."
+    assert_select "input[type=submit][value='Confirma la inscripció (4.000 ¥ a pagar)']"
+    confirm
+    assert_equal ["confirmed", 4000], [booked.state, booked.total]
+  end
+
+  test "whoever goes back finds the answers, and sending them again changes the places instead of taking more" do
+    @activity.update! asks: %w[allergies children phone photos], places: 3
+    answers = {phone: "090-0000-0000", people: [{name: "Nora Prova", allergies: "Cacauets", photos_allowed: "false"}, {name: "Quim", age: "8", photos_allowed: "true"}]}
+    send_answers(places: {adult: 1, minor: 1}, **answers)
+    first = booked
+    follow_redirect!
+    get css_select("a:contains('Canvia les dades')").sole["href"]
+    {"name" => "Nora Prova", "phone" => "090-0000-0000", "attendees_attributes][0][allergies" => "Cacauets", "attendees_attributes][1][name" => "Quim"}.each { |field, value| assert_select "input[name='booking[#{field}]'][value='#{value}']" }
+    assert_select "select[name='booking[attendees_attributes][1][age]'] option[selected]", "8"
+    assert_select "input[name='booking[attendees_attributes][0][photos_allowed]'][value=false][checked]"
+    assert_select "input[name=wait]", 0
+
+    send_answers(places: {adult: 2, minor: 1}, **answers, people: [answers[:people].first, {name: "Joana"}, answers[:people].last])
+    assert_response :see_other
+    assert_not Booking.exists?(first.id)
+    assert_equal [1, 3], [Booking.count, booked.pieces.size]
+  end
+
+  test "another browser does not find the answers" do
+    send_answers
+    reset!
+    get FORM, params: {places: {adult: 1}}
+
+    assert_select "input[name='booking[name]']"
+    assert_select "input[value='Nora Prova']", 0
+  end
+
+  test "changing how many come keeps what is written, and books nothing" do
+    @activity.update! asks: %w[allergies]
+    send_answers places: {adult: 2}, people: [{allergies: "Cacauets"}], update_numbers: 1
+
+    assert_response :unprocessable_content
+    assert_select "input[name*=allergies]", 2
+    assert_select "input[name*=allergies][value=Cacauets]", 1
+    assert_select "form ul[role=alert]", 0
+    assert_empty Booking.all
+  end
+
+  test "the form asks only what the activity needs" do
+    fields = -> { css_select("main form [name^=booking]").map { it["name"][/\w+(?=\]\z)/] }.uniq }
+    get FORM, params: {places: {adult: 1, minor: 1}}
+    assert_equal %w[name email_address], fields.call
+
+    {"phone" => %w[name email_address phone], "language" => %w[name email_address language], "allergies" => %w[name email_address allergies],
+     "children" => %w[name email_address age], "photos" => %w[name email_address photos_allowed]}.each do |question, expected|
+      @activity.update! asks: [question]
+      get FORM, params: {places: {adult: 1, minor: 1}}
+      assert_equal expected, fields.call, question
+    end
+    assert_select "main p", /A les activitats del Casal fem fotos i les podem publicar/
+    @activity.update! asks: %w[children]
+    get FORM, params: {places: {adult: 1, minor: 1}}
+    assert_select "fieldset legend", {text: "Adult (18+)", count: 0}
+    assert_select "fieldset legend", "Menor (6-17)"
+  end
+
+  test "what is missing is said in the language of the page" do
+    @activity.update! asks: %w[children]
+    send_answers places: {minor: 1}, people: [{name: "", age: ""}], name: "", language: "ja"
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert] li", "お名前を入力してください"
+    assert_select "[role=alert] li", "年齢を入力してください"
+  end
+
+  test "the address of a family that is known shows nothing, and the family gets the link" do
+    known = contacts(:merce)
+    new_page = page_after_signing_up("nova@example.com")
+    known_page = page_after_signing_up(known.email_address)
+
+    assert_equal new_page, known_page
+    assert_equal known, booked.contact
+    assert_not_includes response.body, known.name
+    assert_equal [known.email_address], mails.last.to
+    assert_equal "Nora Prova", booked.name
+    assert_not_equal "Nora Prova", known.reload.name
+  end
+
+  test "whoever signs up is subscribed to nothing" do
+    sign_up
+
+    assert_equal [0, 0], [Subscription.count, SubscriptionRequest.count]
+  end
+
+  test "the mail says when, where, how to pay, the rule and the link, in the language of the person" do
+    @activity.update! pay_later: %w[transfer], refund_until: "2126-10-20T12:00", pay_until: "2126-10-22T12:00"
+    {"ca" => ["Inscripció confirmada: Castanyada", "divendres, 1 de novembre de 2126, 16:00", "Sala del Parc", "A la sortida nord.", "Transferència bancària", "Com a màxim el 22 d'octubre de 2126, 12:00.", "[banc, sucursal", "Fins al 20 d'octubre de 2126, 12:00 pots cancel·lar", "Telèfon de contacte: [telèfon]"],
+     "ja" => [/\Aお申し込み確定のお知らせ：/, "2126年11月1日(金) 16:00", "公園ホール", "北口の改札前。", "銀行振込", "お支払い期限：2126年10月22日 12:00", "振込先：[banc", "2126年10月20日 12:00までは", "連絡先の電話番号：[telèfon]"]}.each do |language, (subject, *words)|
+      sign_up language:, email_address: "nora-#{language}@example.com"
+      deliver_mail
+      mail = mails.last
+      assert_operator subject, :===, mail.subject
+      [mail.text_part, mail.html_part].each do |part|
+        body = CGI.unescapeHTML(part.body.decoded)
+        [*words, venues(:hall).address, venues(:hall).google_maps_url, venues(:hall).apple_maps_url].each { assert_includes body, it }
+        assert_no_match(/translation missing/i, body)
+      end
+      assert_equal language == "ja", link_of(mail).start_with?("/ja/")
+    end
+  end
+
+  test "whoever signs up after the date to pay has until the activity begins, and reads that the date to cancel has passed" do
+    travel_to @activity.starts_at - 4.days
+    send_answers
+    follow_redirect!
+
+    assert_select "dd", "Com a màxim el 1 de novembre de 2126, 16:00."
+    assert_select "dd", /La data límit per cancel·lar i recuperar tot l'import era el 25 d'octubre/
+  end
+
+  test "one of three people is taken out from the link of the mail, and then all of it is cancelled" do
+    @activity.update! asks: %w[allergies photos]
+    booking = sign_up(places: {adult: 3}, people: [{name: "Nora"}, {name: "Quim", allergies: "Cacauets"}, {name: "Pia"}])
+    deliver_mail
+    reset!
+    get link_of(mails.last)
+    assert_equal ["Adult (18+) · 1: Nora", "Adult (18+) · 2: Quim", "Adult (18+) · 3: Pia"], css_select("label").map { it.text.strip }
+    assert_not_includes response.body, "Cacauets"
+    assert_nil cookies["casal_access"].presence
+
+    secret = css_select("input[name=secret]").first["value"]
+    patch booking_change_path, params: {secret:}
+    follow_redirect!
+    assert_select "[role=alert]", "Marca què vols treure."
+    patch booking_change_path, params: {secret:, pieces: [booking.attendees.find { it.name == "Quim" }.id]}
+    follow_redirect!
+    assert_select "[role=status]", "Canvis desats."
+    assert_equal [["Nora", "Pia"], 6000], [booking.reload.pieces.map(&:name).sort, booking.total]
+    deliver_mail
+    assert_equal "Canvi a la inscripció: Castanyada", mails.last.subject
+
+    delete booking_change_path, params: {secret:}
+    follow_redirect!
+    assert_select "h1", "Inscripció cancel·lada"
+    assert_select "main form", 0
+    deliver_mail
+    assert_equal ["Inscripció cancel·lada: Castanyada", 3], [mails.last.subject, mails.size]
+  end
+
+  test "opening a link changes nothing, and it opens nothing else, nor anything after the activity" do
+    booking = confirmed
+    get booking_path(secret: booking.secret)
+    assert_select "h1", "Inscripció confirmada"
+    assert_equal "no-store", response.headers["cache-control"]
+    ["", "wrong", identities(:carla).newsletter_secret].each do |secret|
+      get booking_path(secret:)
+      assert_select "h1", "Aquest enllaç ja no serveix"
+    end
+    get account_path
+    assert_redirected_to sign_in_path
+
+    secret = booking.secret
+    travel_to @activity.ends_at
+    get booking_path(secret:)
+    assert_select "h1", "Aquest enllaç ja no serveix"
+    delete booking_change_path, params: {secret:}
+    assert_equal "confirmed", booking.reload.state
+  end
+
+  test "whoever has signed up can cancel while the part is off, and nobody new signs up" do
+    booking = confirmed
+    parts(:sign_ups).switch_off
+    [FORM, "/activitats/castanyada-2126/inscripcio"].each do |path|
+      get path
+      assert_response :not_found
+    end
+    delete booking_change_path, params: {secret: booking.secret}
+    assert_equal "cancelled", booking.reload.state
+  end
+
+  test "an activity that is not public, or that was renamed, is found or not as its page is" do
+    get "/activitats/no-existeix/inscripcio"
+    assert_response :not_found
+    @activity.update! hidden_at: Time.current
+    get FORM, params: {places: {adult: 1}}
+    assert_response :not_found
+    @activity.update! hidden_at: nil
+
+    assert @activity.move_to("/activitats/panellets")
+    get FORM, params: {places: {adult: 1}}
+    assert_response :success
+  end
+
+  test "nobody comes, a number that is not possible and a product that does not exist" do
+    get FORM, params: {places: {adult: 0}}
+    follow_redirect!
+    assert_select "[role=alert]", "Digues quantes persones vindreu."
+    get FORM, params: {places: {adult: 100_000, dog: 2}, products: {"none" => 3}}
+    assert_select "summary span", "Adult (18+) × 10"
+    get FORM, params: {places: "2"}
+    assert_response :redirect
+  end
+
+  test "a form that a machine sends, or too many for one address, book nothing" do
+    get FORM, params: {places: {adult: 1}}
+    consent = css_select("input[name=consent]").sole["value"]
+    form = {places: {adult: 1}, consent:, booking: {name: "Nora Prova", email_address: "nora@example.com"}}
+    post_guarded FORM, form, answer: "machine"
+    assert_response :unprocessable_content
+    assert_select "input[name='booking[name]'][value='Nora Prova']"
+    post_guarded FORM, form, origin: "https://example.org"
+    assert_response :unprocessable_content
+    assert_empty Booking.all
+
+    with_rate_limits do
+      10.times { post_guarded FORM, form.deep_merge(consent: ""), place: "192.0.2.#{it + 1}" }
+      assert_response :unprocessable_content
+      post_guarded FORM, form, place: "192.0.2.99"
+      assert_redirected_to "/activitats/castanyada-2126/inscripcio"
+    end
+    assert_empty Booking.all
+  end
+
+  test "a mail that fails is tried again, and one that is no longer true does not leave" do
+    booking = sign_up
+    Fake::PostmarkGateway.fail_with ApplicationGateway::Unavailable.new("x")
+    deliver_mail
+    assert_equal ["pending", 1], booking.messages.sole.values_at(:state, :attempts)
+    Fake::PostmarkGateway.fail_with nil
+    booking.cancel
+    travel 2.minutes
+    look_for_unfinished_work
+    assert_equal ["Inscripció cancel·lada: Castanyada"], mails.map(&:subject)
+    assert_equal %w[done done], booking.messages.map(&:state)
+  end
+
+  test "neither the names nor what they are allergic to reach the log" do
+    @activity.update! asks: %w[allergies photos]
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output)
+    Rails.logger.broadcast_to logger
+    sign_up people: [{name: "Quim Secret", allergies: "Cacauets"}]
+    Rails.logger.stop_broadcasting_to logger
+
+    assert_includes output.string, "Processing by Open::BookingsController#create"
+    ["Quim Secret", "Cacauets", "nora@example.com", "Nora Prova"].each { assert_not_includes output.string, it }
+  end
+
+  private
+
+  def booked = Booking.all.select { it.email_address.match?(/nora|nova|merce/) || it.name == "Nora Prova" }.max_by(&:created_at)
+
+  def consents_of(email_address) = Identity.find_by!(email_address:).contact.consents.map { it.sentence.purpose }.sort
+
+  def make_free = @activity.rates.each { it.update! price: 0 }
+
+  def page_after_signing_up(email_address)
+    reset!
+    sign_up(email_address:)
+    deliver_mail
+    css_select("main").to_s.gsub(email_address, "ADDRESS").gsub(/value="[^"]{40,}"/, "").gsub(/secret=[^"&]+/, "")
+  end
+end

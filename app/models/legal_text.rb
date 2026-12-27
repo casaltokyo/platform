@@ -9,7 +9,7 @@ class LegalText < ApplicationRecord
   include Addressed
 
   PAGES = {"privacy" => "privacitat", "legal_notice" => "avis-legal", "refunds" => "devolucions", "photos" => "fotos-de-les-activitats"}
-  SENTENCES = %w[data_abroad confirmation_by_email newsletter places_full]
+  SENTENCES = %w[data_abroad confirmation_by_email newsletter contact_phone bank_account places_full]
   ABOUT_PRIVACY = %w[data_abroad newsletter]
   WRITTEN_BY_THE_PROGRAM = {"places_full" => ["mitjà de devolució", "activitat, persones i productes", "import", "data"]}
 
@@ -27,6 +27,9 @@ class LegalText < ApplicationRecord
     end
 
     def of(purpose) = find_by!(purpose:)
+
+    # For a mail, which leaves also before the board has filled the gap in the sentence.
+    def words_of(purpose, language:) = of(purpose).then { it.edition_for(language) || it.newest_edition(language) }.shown_blocks.map(&:html).join.html_safe
 
     def in_order = includes(:current_address, current_editions: [:source, {blocks: :rich_text_body}]).sort_by { purposes.keys.index it.purpose }
   end

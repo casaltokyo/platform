@@ -36,8 +36,38 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
       get "/activitats/castanyada-2126"
       assert_select "header p", words
       assert_select "#inscripcio p", words
-      assert_select "#inscripcio a[href='mailto:info@casal.tokyo']", change ? 0 : 1
+      assert_select "#inscripcio turbo-frame[loading=lazy][src='/activitats/castanyada-2126/inscripcio'] a[data-turbo-frame=_top]", change ? 0 : 1
       assert_select "form", count: 0
+    end
+  end
+
+  test "whoever cannot finish the form is sent to the mail" do
+    by_mail = -> do
+      get "/activitats/castanyada-2126"
+      assert_select "#inscripcio a[href='mailto:info@casal.tokyo']"
+      assert_select "#inscripcio turbo-frame", 0
+    end
+    parts(:sign_ups).switch_off
+    by_mail.call
+    parts(:sign_ups).switch_on
+    @activity.update! pay_later: []
+    by_mail.call
+    @activity.update! pay_later: %w[cash]
+    editions(:confirmation_by_email_ca, :confirmation_by_email_ja).each { it.update_columns state: "archived" }
+    by_mail.call
+
+    @activity.rates.each { it.update! price: 0 }
+    get "/activitats/castanyada-2126"
+    assert_select "#inscripcio turbo-frame"
+  end
+
+  test "the page says whether there are places, and never how many" do
+    @activity.update_columns sign_up_closes_at: nil
+    {"places" => "Hi ha places.", "few" => "Queden poques places.", "none" => "No queden places. Et pots apuntar a la llista d'espera."}.each do |availability, words|
+      @activity.update_columns availability: availability
+      get "/activitats/castanyada-2126"
+      assert_select "#inscripcio p", words
+      assert_select "#inscripcio", text: /25/, count: 0
     end
   end
 

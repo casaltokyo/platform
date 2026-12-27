@@ -47,6 +47,20 @@
         <%= render "gestio/texts/errors", id: "places-errors", messages: @record.errors[:places] %>
         <p id="places-help" class="mt-1 text-sm text-quiet"><%= t "help.places", scope: %></p>
       </div>
+      <div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <% %i[most_adults most_minors most_infants].each do |name| %>
+            <div>
+              <%= fields.label name, t(name, scope: "gestio.activities.fields"), class: "mb-1 block font-bold" %>
+              <%= fields.number_field name, min: 0, class: "field", aria: { describedby: "#{name}-errors most-help" } %>
+              <%= render "gestio/texts/errors", id: "#{name}-errors", messages: @record.errors[name] %>
+            </div>
+          <% end %>
+        </div>
+        <p id="most-help" class="mt-1 text-sm text-quiet"><%= t "help.most", scope: %></p>
+      </div>
+      <%= render "gestio/activities/choices", fields:, name: :bands_without_place, choices: Rate::AGE_BANDS.to_h { [it, t(it, scope: "public.activities.rates")] } %>
+      <%= render "gestio/activities/choices", fields:, name: :asks, choices: t("asks", scope:) %>
     </fieldset>
   <% end %>
 
@@ -80,6 +94,11 @@
           </div>
         <% end %>
       <% end %>
+      <%= render "gestio/activities/choices", fields:, name: :pay_later, choices: t("ways_to_pay", scope:) %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <%= render "gestio/activities/moment", fields:, name: :pay_until %>
+        <%= render "gestio/activities/moment", fields:, name: :refund_until %>
+      </div>
     </fieldset>
   <% end %>
 
