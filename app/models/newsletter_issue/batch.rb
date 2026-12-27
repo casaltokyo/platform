@@ -1,5 +1,5 @@
-# The mails of an issue that leave in one request. Once it has left, it never leaves again: when its answer was
-# lost, Postmark is asked which of its mails it has.
+# The mails of an issue that leave in one request. A mail that may have arrived is never sent again: when the
+# answer was lost, Postmark is asked which of them it has.
 class NewsletterIssue::Batch < ApplicationRecord
   include Claimable
 
@@ -23,7 +23,7 @@ class NewsletterIssue::Batch < ApplicationRecord
   rescue PostmarkGateway::AnswerLost
     raise
   rescue ApplicationGateway::Failure
-    stay
+    settle left_at: nil
     raise
   end
 
@@ -31,29 +31,24 @@ class NewsletterIssue::Batch < ApplicationRecord
   # begin again.
   def leave_with(candidates)
     transaction do
-      mark_as_left Time.current
+      settle left_at: Time.current
       wanted = deliveries.waiting.where(id: candidates).select(&:wanted?)
       deliveries.waiting.where.not(id: wanted).update_all state: "skipped", updated_at: Time.current
       wanted
     end
   end
 
-  def stay = mark_as_left(nil)
-
-  # Only for the worker that has the row.
-  def mark_as_left(time)
-    raise ClaimLost unless self.class.in_progress.where(id:, claimed_at:).update_all(left_at: time, updated_at: Time.current) == 1
-    self.left_at = time
-    clear_attribute_changes %i[left_at]
-  end
-
   def keep(answered)
-    others = answered.reject do |delivery, answer|
-      next delivery.update!(state: "sent", message_id: answer.message_id) if answer.accepted?
-      delivery.update!(state: "refused", refusal: answer.code) if answer.undeliverable?
+    answered.each do |delivery, answer|
+      if answer.accepted?
+        delivery.update! state: "sent", message_id: answer.message_id
+      elsif answer.undeliverable?
+        delivery.update! state: "refused", refusal: answer.code
+      end
     end
+    codes = answered.map(&:last).reject { it.accepted? || it.undeliverable? }.map(&:code)
     # The fault is in our account, and these can leave when it is solved.
-    raise ApplicationGateway::Refused, "Postmark: #{others.map { |_, answer| answer.code }.uniq.sort.join(", ")}" if others.any?
+    raise ApplicationGateway::Refused, "Postmark: #{codes.uniq.sort.join(", ")}" if codes.any?
   end
 
   def look_up

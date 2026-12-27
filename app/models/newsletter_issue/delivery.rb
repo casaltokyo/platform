@@ -8,7 +8,7 @@ class NewsletterIssue::Delivery < ApplicationRecord
   # For somebody who has not said a language.
   belongs_to :other_edition, class_name: "Edition", optional: true
 
-  # Skipped are those who left, or have no address, by the time their mail would leave.
+  # Skipped are those whose mail was no longer wanted when it would leave: see wanted?.
   enum :state, %w[waiting sent refused skipped].index_by(&:itself), default: "waiting"
 
   # Nobody knows whether these arrived, and they are not sent again.

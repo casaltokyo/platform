@@ -16,13 +16,13 @@ class PostmarkGateway < ApplicationGateway
     def undeliverable? = code.in?([300, 406])
   end
 
-  # Those of Postmark are at most 500.
+  # Postmark takes at most 500 in one request.
   LARGEST_BATCH = 100
+
+  def self.stream_of(subject) = "newsletter-#{subject}"
 
   # Two switches: the board looks at the public site on the server, with invented people, for weeks
   # before it opens.
-  def self.stream_of(subject) = "newsletter-#{subject}"
-
   def self.reaches_everybody? = Rails.configuration.x.live_services && Part.on?(:public_site) && Part.on?(:mail_to_everybody)
 
   def self.reaches?(address)
@@ -101,12 +101,12 @@ class PostmarkGateway < ApplicationGateway
   rescue Postmark::InactiveRecipientError, Postmark::InvalidEmailRequestError => error
     raise Undeliverable, "Postmark: #{name_of error}"
   rescue Postmark::Error => error
-    raise kind_of(error), "Postmark: #{name_of error}"
+    raise failure_class_for(error), "Postmark: #{name_of error}"
   rescue *NETWORK_ERRORS => error
     raise ((NEVER_ARRIVED.any? { error.is_a? it }) ? Unavailable : AnswerLost), "Postmark: #{error.class}"
   end
 
-  def kind_of(error)
+  def failure_class_for(error)
     return Unavailable if error.try(:status_code) == 429
 
     error.retry? ? AnswerLost : Refused

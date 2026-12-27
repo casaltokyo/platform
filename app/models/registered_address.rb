@@ -4,6 +4,8 @@ class RegisteredAddress < ApplicationRecord
   # As the drafts of the legal texts ask for it.
   GAP = /[\[［]adreça registrada[\]］]/
 
+  MISSING = "[adreça registrada]"
+
   has_settings :in_japanese, :in_latin_letters
 
   normalizes :in_japanese, :in_latin_letters, with: -> { it.squish }
@@ -25,8 +27,7 @@ class RegisteredAddress < ApplicationRecord
     LegalText.find_each do |text|
       drafts = text.newest_editions.select(&:draft?)
       up_to_date = drafts.select { it.translation? && !it.outdated? }
-      # The source first, so that its translation is of what it says now.
-      drafts.sort_by { it.source_id ? 1 : 0 }.each do |draft|
+      drafts.each do |draft|
         old = Regexp.union([GAP, before[draft.language]&.then { ERB::Util.h it }].compact)
         words = draft.texts.transform_values { it.gsub(old) { ERB::Util.h in_language(draft.language) } }
         next if words == draft.texts
