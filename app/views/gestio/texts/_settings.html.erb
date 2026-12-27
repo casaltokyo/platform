@@ -8,7 +8,8 @@
     <p class="mb-4"><%= state %></p>
   <% end %>
 
-  <%= form_with url: url_for([:gestio, @record]), method: :patch, class: "flex flex-col gap-4 sm:max-w-xl" do |form| %>
+  <%= form_with url: url_for([:gestio, @record]), method: :patch, class: "flex flex-col gap-4 sm:max-w-xl",
+        data: { controller: "unsaved", unsaved_confirm_value: t(".publish_without"), unsaved_refused_value: request.patch?, action: "submit@document->unsaved#ask:capture" } do |form| %>
     <%= hidden_field_tag :text_language, language, id: nil %>
     <% if @record.home? %>
       <p class="text-quiet"><%= t ".home" %></p>

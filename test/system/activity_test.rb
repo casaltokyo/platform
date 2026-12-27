@@ -75,6 +75,34 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal ["details", "Del Bernat"], [activity.reload.phase, activity.live_edition("ca").title]
   end
 
+  test "a phase asks before it publishes without the settings that were not saved" do
+    activity = activities(:dinner)
+    visit gestio_activity_text_path(activity, "ca")
+    fill_in "title-ca", with: "Sopar amb postres"
+    within("#settings") { find("[name='record[places]']").set "45" }
+    dismiss_confirm("Hi ha canvis a sota del text") { click_on "Publica els detalls" }
+    assert_no_selector "#phase form[inert]"
+    assert_equal "save_the_date", activity.reload.phase
+
+    within "#settings" do
+      fill_in "Adreça", exact: true, with: activities(:chestnuts).path.delete_prefix("/activitats/")
+      click_on "Desa", exact: true
+      assert_selector "#path-errors [role=alert]"
+    end
+    dismiss_confirm("Hi ha canvis a sota del text") { click_on "Publica els detalls" }
+
+    within "#settings" do
+      fill_in "Adreça", exact: true, with: "sopar"
+      click_on "Desa", exact: true
+      assert_selector "[role=status]", text: "Desat."
+    end
+    find("[name='record[places]']").set "50"
+    fill_in "title-ca", with: "Sopar de Nadal"
+    accept_confirm("Hi ha canvis a sota del text") { click_on "Publica els detalls" }
+    assert_text "S'han publicat els detalls"
+    assert_equal ["details", 45, "Sopar de Nadal"], [activity.reload.phase, activity.places, activity.live_edition("ca").title]
+  end
+
   test "a phase that does not arrive leaves its button to be pressed again" do
     activity = activities(:dinner)
     visit gestio_activity_text_path(activity, "ca")

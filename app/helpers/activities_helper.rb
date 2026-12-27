@@ -66,6 +66,6 @@ module ActivitiesHelper
     return "cancelled" if activity.cancelled?
     return "internal" unless activity.has_page?
 
-    (activity.finished? && !activity.recap?) ? "finished" : activity.phase
+    activity.next_phases.include?("recap") ? "finished" : activity.phase
   end
 end

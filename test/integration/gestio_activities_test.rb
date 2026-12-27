@@ -76,6 +76,26 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal ["tentative", "Una sorpresa"], [secret.reload.phase, secret.live_edition("ca").title]
   end
 
+  test "a phase of a hidden activity does not say that the web shows it" do
+    secret = activities(:secret)
+    secret.update! hidden_at: Time.current
+    patch gestio_activity_phase_path(secret), params: {phase: "save_the_date", text_language: "ca", seen: secret.first_text_mark}
+    follow_redirect!
+    assert_select "[role=status]", /a la web encara no es veu/
+  end
+
+  test "what is finished asks for a recap once its button is there" do
+    secret = activities(:secret)
+    secret.update! starts_at: 3.hours.ago, ends_at: 1.hour.ago
+    get gestio_activity_text_path(secret, "ca")
+    assert_select "#phase h2", "Provisional"
+
+    secret.update! phase: "details", announced_at: 1.day.ago
+    get gestio_activity_text_path(secret, "ca")
+    assert_select "#phase h2", "Acabada"
+    assert_select "#phase button", "Publica el resum"
+  end
+
   test "a save gives the buttons of the phases what was saved, when it is the text that they publish" do
     secret = activities(:secret)
     save_title = ->(language, title) { patch gestio_activity_text_path(secret, language), params: {seen: secret.reload.newest_edition(language)&.mark, title:}, as: :turbo_stream }

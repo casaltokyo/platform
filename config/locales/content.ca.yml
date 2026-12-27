@@ -125,6 +125,7 @@ ca:
         path: Adreça
         poster: Cartell o foto per a les llistes
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.
+        publish_without: Hi ha canvis a sota del text, com ara el preu o les dates, que no s'han desat i es perdran. Vols publicar igualment?
         published_at: Data de publicació
         published_at_help: Amb una data futura, la notícia no es veu fins llavors, encara que la publiquis avui. Hora de Tòquio.
         remove: Treu
