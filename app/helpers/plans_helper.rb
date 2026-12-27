@@ -51,7 +51,7 @@ module PlansHelper
     [piece.name, detail].compact_blank.join(" · ")
   end
 
-  def details_in_words(piece)
+  def what_else_it_says(piece)
     lines = case piece
     when ManualTask then [piece.role, piece.details]
     when ShoppingItem then [(t("gestio.manuals.sources.for_people", count: piece.people) if piece.people), piece.note]

@@ -51,7 +51,7 @@
             <% pieces.each do |name, piece| %>
               <li>
                 <% if contents.new?(piece) %>
-                  <label class="flex items-start gap-3 py-1"><%= check_box_tag "pieces[]", name, true, id: nil, class: "mt-0.5 size-5 shrink-0" %> <span class="min-w-0 wrap-anywhere"><span class="block"><%= drafted_in_words piece %></span><span class="block text-sm whitespace-pre-line empty:hidden"><%= details_in_words piece %></span></span></label>
+                  <label class="flex items-start gap-3 py-1"><%= check_box_tag "pieces[]", name, true, id: nil, class: "mt-0.5 size-5 shrink-0" %> <span class="min-w-0 wrap-anywhere"><span class="block"><%= drafted_in_words piece %></span><span class="block text-sm whitespace-pre-line empty:hidden"><%= what_else_it_says piece %></span></span></label>
                 <% else %>
                   <p class="py-1 pl-8 text-muted wrap-anywhere"><%= drafted_in_words piece %> (<%= t ".there" %>)</p>
                 <% end %>
