@@ -29,6 +29,10 @@ class SafeTextTest < ActiveSupport::TestCase
     assert_equal "<h2>a</h2>", SafeText.clean("<h1>a</h1>")
   end
 
+  test "marked words have one colour, whatever was written, and nothing else keeps a style" do
+    assert_equal %(<p><mark style="#{SafeText::HIGHLIGHT}">a</mark></p>), SafeText.clean('<p style="color: blue"><mark class="x" style="position: fixed; color: blue">a</mark></p>')
+  end
+
   test "a space before an address of our own changes nothing" do
     assert_equal '<a href="/ja/qui-som">x</a>', SafeText.clean('<a href=" /qui-som">x</a>', locale: :ja)
   end

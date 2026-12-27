@@ -1,10 +1,13 @@
 # The rich text that visitors get. Only what is listed here stays, whatever is stored: a text can also
 # come from an import or from a paste.
 class SafeText < Rails::HTML::PermitScrubber
-  TAGS = %w[a b blockquote br div em figure h2 h3 h4 hr i li ol p s strong table tbody td th thead tr u ul]
+  TAGS = %w[a b blockquote br div em figure h2 h3 h4 hr i li mark ol p s strong table tbody td th thead tr u ul]
   ATTRIBUTES = %w[colspan href rowspan start]
   # A page has one h1, its title.
   OTHER_HEADINGS = {"h1" => "h2", "h5" => "h4", "h6" => "h4"}
+  # Words in the red of the Casal. The editor keeps them only with their colour written, and the page has it in
+  # its own styles.
+  HIGHLIGHT = "color: var(--color-red);"
   # The words inside are not text.
   CODE = %w[script style template noscript iframe object]
 
@@ -25,7 +28,7 @@ class SafeText < Rails::HTML::PermitScrubber
 
   def scrub(node)
     node.name = OTHER_HEADINGS.fetch(node.name, node.name) if node.element?
-    super
+    super.tap { node["style"] = HIGHLIGHT if node.name == "mark" }
   end
 
   private

@@ -148,9 +148,9 @@
 .band-dark,
 .band-navy,
 .band-yellow {
-  & .rich-text a,
+  & .rich-text :is(a, mark),
   & .text-quiet {
-    color: inherit;
+    color: inherit !important;
   }
 }
 
@@ -223,6 +223,11 @@
 
   ol {
     list-style: decimal;
+  }
+
+  mark {
+    background: none;
+    color: var(--color-red);
   }
 
   blockquote {

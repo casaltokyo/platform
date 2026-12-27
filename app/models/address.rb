@@ -31,8 +31,14 @@ class Address < ApplicationRecord
 
     # The address that a visitor asked for, as the browser sends it. Nil when it leads nowhere.
     def leading_from(request_path)
+      ways_to_find(request_path).lazy.filter_map { find_by(path: it) }.first
+    end
+
+    # The paths that can hold it, the most exact first: as it is, in Catalan, and everything below its first
+    # word, which is written /word/*.
+    def ways_to_find(request_path)
       path = decode(request_path)
-      find_by(path:) || find_by(path: catalan(path))
+      [path, catalan(path), catalan(path)[%r{\A/[^/]+/(?=.)}]&.concat("*")].compact.map { normalize_value_for :path, it }.uniq
     end
 
     def decode(request_path) = Rack::Utils.unescape_path(request_path).force_encoding("UTF-8")
@@ -54,11 +60,23 @@ class Address < ApplicationRecord
     # Whether the application itself answers there. Where a controller shows the record that has the
     # address, there is a page only if there is a record.
     def of_application?(path)
-      found = Rails.application.routes.recognize_path(path)
-      found[:action] != "show" || !"#{found[:controller]}_controller".camelize.constantize.include?(AtAddress)
+      !shows_record?(*Rails.application.routes.recognize_path(path).values_at(:controller, :action))
     rescue ActionController::RoutingError
       false
     end
+
+    # The same, also while its part is off.
+    def without_record?(path) = !shows_record?(*routes_at(path).first.split("#"))
+
+    # The controllers that would answer, in order. Also those of a part that is off, which will need
+    # their addresses when it goes on.
+    def routes_at(path)
+      Rails.application.routes.routes.select { it.defaults[:controller] && it.path.match?(path) }.map { it.defaults.values_at(:controller, :action).join "#" }
+    end
+
+    private
+
+    def shows_record?(controller, action) = action == "show" && "#{controller}_controller".camelize.constantize.include?(AtAddress)
   end
 
   def edge_tags = owner_id ? [owner_type.constantize.edge_tag_of(owner_id)] : []
@@ -69,15 +87,10 @@ class Address < ApplicationRecord
   private
 
   def application_leaves_it_free
-    free = current? ? routes_there.first == owner.class.shown_at : routes_there == [Addressed::GENERAL]
+    routes = self.class.routes_at(path)
+    free = current? ? routes.first == owner.class.shown_at : routes == [Addressed::GENERAL]
     folder = current? ? owner.class.folder : ""
     in_place = folder.empty? ? !path.split("/").second.in?(RESERVED) : path.start_with?("#{folder}/")
     errors.add :path, :used_by_application unless free && in_place
-  end
-
-  # The controllers that would answer, in order. Also those of a part that is off, which will need
-  # their addresses when it goes on.
-  def routes_there
-    Rails.application.routes.routes.select { it.defaults[:controller] && it.path.match?(path) }.map { it.defaults.values_at(:controller, :action).join "#" }
   end
 end

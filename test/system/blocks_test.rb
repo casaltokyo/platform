@@ -108,7 +108,7 @@ class BlocksTest < ApplicationSystemTestCase
   end
 
   test "what is written in a coloured band can be read" do
-    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a></p><table><tbody><tr><th>Hora</th><td>10:00</td></tr></tbody></table>'}, {kind: "list", source: "posts", count: "4"}]]
+    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a> <mark>ara</mark></p><table><tbody><tr><th>Hora</th><td>10:00</td></tr></tbody></table>'}, {kind: "list", source: "posts", count: "4"}]]
     draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada",
       blocks: %w[yellow navy].map { {kind: "band", title: "Avís", colour: it, columns: inside} })
     draft.publish(by: nil)
@@ -118,7 +118,7 @@ class BlocksTest < ApplicationSystemTestCase
     black, white = "rgb(0, 0, 0)", "rgb(255, 255, 255)"
     {"yellow" => black, "navy" => white}.each do |band, text|
       within(".band-#{band}") do
-        assert_equal [text, text, black], [find_link("Vine"), first("time"), find("th")].map(&colour)
+        assert_equal [text, text, text, black], [find_link("Vine"), find("mark"), first("time"), find("th")].map(&colour)
       end
     end
 

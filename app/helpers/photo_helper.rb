@@ -10,12 +10,14 @@ module PhotoHelper
     return if versions.empty?
 
     largest = versions.last
-    # Without a Japanese description a reader gets the Catalan one, said in Catalan.
-    language = [I18n.locale, I18n.default_locale].uniq.find { photo.description it }
+    language = description_language(photo)
     tag.img(src: (versions.find(&:medium?) || largest).address, srcset: versions.map { "#{it.address} #{it.width}w" }.join(", "), sizes:,
       width: largest.width, height: largest.height, alt: photo.description(language || I18n.locale).to_s, lang: (language unless language == I18n.locale),
       loading: ("lazy" unless eager), fetchpriority: ("high" if eager), decoding: "async", **)
   end
+
+  # Without a Japanese description a reader gets the Catalan one, said in Catalan. Nil when there is none.
+  def description_language(photo) = [I18n.locale, I18n.default_locale].uniq.find { photo.description it }
 
   # A form field to choose photos, from the albums or by uploading them. The form sends their
   # identifiers in order. Read them back with Photo.chosen.

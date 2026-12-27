@@ -172,7 +172,7 @@ class TextsTest < ActionDispatch::IntegrationTest
 
     assert_response :bad_request
 
-    patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Buida", blocks: {Block.new_id => {kind: "gallery", photo_ids: photos(:hill).id}}}
+    patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Buida", blocks: {Block.new_id => {kind: "gallery", layout: "squares", photo_ids: photos(:hill).id}}}
     assert_response :bad_request
     assert_equal "Calçotada", @post.reload.live_edition("ca").title
   end
@@ -370,7 +370,7 @@ class TextsTest < ActionDispatch::IntegrationTest
       columns => {kind: "columns", count: "2"},
       "#{columns}-0" => {opens: columns}, "#{columns}-0-end" => {closes: columns},
       "#{columns}-1" => {opens: columns}, inside => {kind: "button", label: "Vine", link: "/contacte", colour: "yellow"}, "#{columns}-1-end" => {closes: columns},
-      after => {kind: "gallery", photo_ids: ["", photos(:sun).id, photos(:hill).id]}
+      after => {kind: "gallery", layout: "squares", photo_ids: ["", photos(:sun).id, photos(:hill).id]}
     }}
 
     assert_response :success
@@ -378,6 +378,19 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_equal [columns, after], draft.blocks_in.map(&:id)
     assert_equal [[], [inside]], [0, 1].map { draft.blocks_in(columns, it).map(&:id) }
     assert_equal [photos(:sun), photos(:hill)], draft.blocks.last.photos
+  end
+
+  test "the editor shows the layout and the size that a block has, and keeps them" do
+    gallery, picture = Block.new_id, Block.new_id
+    patch gestio_post_text_path(@post, "ca"), params: {seen: seen_in_editor, title: "Calçotada", blocks: {
+      gallery => {kind: "gallery", layout: "whole", photo_ids: [photos(:sun).id]}, picture => {kind: "picture", photo_id: photos(:sun).id, caption: "", link: "", size: "medium"}
+    }}
+    assert_response :success
+
+    get gestio_post_text_path(@post, "ca")
+    assert_select "[name='blocks[#{gallery}][layout]'] option[selected][value=whole]", 1
+    assert_select "[name='blocks[#{picture}][size]'] option[selected][value=medium]", 1
+    assert_equal ["whole", "medium"], [@post.reload.draft_edition("ca").blocks.first.layout, @post.draft_edition("ca").blocks.last.size]
   end
 
   test "Publica says next to a block what it misses" do

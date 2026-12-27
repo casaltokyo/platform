@@ -50,6 +50,36 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select ".band a[href='/ja/blog']"
   end
 
+  test "a picture has the size that was chosen, and is a tile only with a link and a caption" do
+    show({kind: "picture", photo_id: photos(:sun).id}, {kind: "picture", photo_id: photos(:sun).id, size: "small", caption: "El sol"},
+      {kind: "picture", photo_id: photos(:sun).id, link: "https://example.com"}, {kind: "picture", photo_id: photos(:sun).id, link: "/blog", caption: "Notícies"},
+      {kind: "picture", photo_id: photos(:sun).id, size: "medium"}, {kind: "picture", photo_id: photos(:hill).id, link: "/contacte"})
+
+    assert_select "main article figure", 5
+    assert_select "main article figure.max-w-185", 3
+    assert_select "main article figure.max-w-92\\.5", 1
+    assert_select "main article figure.max-w-46\\.25 figcaption", "El sol"
+    # The photo has no description, and the link needs a name.
+    assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.aspect-square)", 1
+    assert_select "main article figure a[href='/contacte']:not([aria-label]) img[alt='Un turó verd']", 1
+    assert_select "main article a[href='/blog'] img.aspect-square + span", "Notícies"
+  end
+
+  test "a button has the colour that was chosen" do
+    show(*Block::Button::COLOURS.map { {kind: "button", label: it, link: "/blog", colour: it} })
+
+    assert_equal [%w[red bg-red!], %w[yellow bg-yellow!]], css_select("main article a.button").filter_map { |link| link["class"][/bg-\w+!/]&.then { [link.text, it] } }.sort
+  end
+
+  test "a gallery is squares, or whole pictures when that was chosen" do
+    ids = [photos(:sun).id, photos(:hill).id]
+    show({kind: "gallery", photo_ids: ids})
+    assert_select "main article ul img.aspect-square", 2
+    show({kind: "gallery", photo_ids: ids, layout: "whole"})
+    assert_select "main article ul img", 2
+    assert_select "main article ul img.aspect-square", 0
+  end
+
   test "a photo of a gallery keeps its Catalan description on a Japanese page" do
     photos(:sun).update_columns description_ca: "El sol", description_ja: nil
     photos(:hill).update_columns description_ca: nil, description_ja: nil
@@ -268,6 +298,13 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def show(*blocks)
+    page = Page.find(pages(:about).id)
+    assert page.save_draft("ca", seen: page.newest_edition("ca").mark, by: nil, title: "Qui som?", blocks:).publish(by: nil)
+    get "/qui-som"
+    assert_response :success
+  end
 
   def titles = css_select("main ul li a span.font-bold").map(&:text)
 end

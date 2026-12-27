@@ -1,0 +1,210 @@
+# A text of the old site, in the format of its editor, as the blocks of an edition. What it does not know
+# is refused with the name of the text, so that nothing is lost in silence.
+#
+#   content = Wix::RichContent.new(document, name: "Sant Joan 2024", photos:, files:, links: Wix::Links.new)
+#   post.save_draft("ca", seen: nil, by: nil, title:, blocks: content.blocks)
+#
+# photos and files give our identifier for each one of the old site.
+class Wix::RichContent
+  class Refused < StandardError; end
+
+  NAMED_WIDTHS = {"SMALL" => "medium"}
+  UNCROPPED = %w[COLLAGE MASONRY]
+  COLUMN_COUNTS = Block::Columns::COUNTS.map(&:to_i)
+
+  def self.media_id(address) = address[%r{(?:\A|/)(?:media|video)/([^/?]+)}, 1] || address
+
+  # Every node of a document, in the order of reading.
+  def self.nodes_in(node) = node.fetch("nodes", []).flat_map { [it, *nodes_in(it)] }
+
+  def initialize(document, name:, photos:, files:, links:)
+    @document, @name, @photos, @files = document, name, photos, files
+    @text = Wix::RichText.new(refuse: method(:refuse), links:)
+  end
+
+  def blocks
+    @_blocks ||= convert(@document["nodes"]).tap do |blocks|
+      after = count_blocks(blocks)
+      refuse "had #{counts} and would have #{after}" unless after == counts
+      refuse "would not keep its words as they are" unless words_after(blocks) == words
+    end
+  end
+
+  # What a person has to look at, each with its reason.
+  def notes = blocks && @text.notes.uniq
+
+  def counts
+    @_counts ||= self.class.nodes_in(@document).then do |nodes|
+      galleries = nodes.select { it["type"] == "GALLERY" }
+      {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
+       videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
+    end
+  end
+
+  private
+
+  def refuse(reason) = raise(Refused, "#{@name}: #{reason}")
+
+  def convert(nodes, inside: false)
+    blocks = nodes.chunk_while { |one, other| @text.takes?(one) && @text.takes?(other) }.flat_map do |group|
+      @text.takes?(group.first) ? text(@text.html(group)) : convert_one(group.first, inside:)
+    end
+    blocks.chunk_while { |*both| both.all? { it[:kind] == "text" } }.flat_map { |same| (same.first[:kind] == "text") ? text(same.pluck(:body).join) : same }
+  end
+
+  def convert_one(node, inside:)
+    case node["type"]
+    when "IMAGE" then [picture(node)]
+    when "GALLERY" then [gallery(node)]
+    when "VIDEO" then [video(node)]
+    when "FILE" then [file(node)]
+    when "BUTTON" then button(node)
+    when "LAYOUT" then columns(@text.inside(node, "LAYOUT_CELL"), inside:)
+    when "TABLE" then table(node, inside:)
+    else refuse "a #{node["type"]}, which nobody has seen in this site"
+    end
+  end
+
+  def text(html) = html.empty? ? [] : [{kind: "text", body: html}]
+
+  def picture(node)
+    data = node["imageData"]
+    note_words_of data
+    {kind: "picture", photo_id: photo(data["image"]), caption: caption_of_picture(node), link: address(data["link"]), size: size(data["containerData"])}
+  end
+
+  def gallery(node)
+    nothing_inside node
+    data = node["galleryData"]
+    data["items"].each do |item|
+      note_words_of item
+      item.dig("image", "link")&.then { @text.note_link it }
+    end
+    pictures = data["items"].map { photo(it.dig("image", "media") || refuse("a gallery with something that is not a picture")) }
+    {kind: "gallery", photo_ids: pictures, layout: data.dig("options", "layout", "type").in?(UNCROPPED) ? "whole" : "squares"}
+  end
+
+  # A description belongs to the photo, and a gallery shows no titles.
+  def note_words_of(picture) = picture.values_at("altText", "title").compact_blank.each { @text.note :words_of_picture, it }
+
+  def video(node)
+    source = node.dig("videoData", "video", "src").to_h
+    return {kind: "video", site_file_id: brought(@files, source["id"]), caption: caption(node)} if source["id"]
+
+    refuse "a video of a site that the player does not know" unless Block::Video.new(link: source["url"]).player
+    {kind: "video", link: source["url"], caption: caption(node)}
+  end
+
+  def file(node)
+    nothing_inside node
+    data = node["fileData"]
+    {kind: "file", site_file_id: brought(@files, data.dig("src", "id")), label: data["name"]}
+  end
+
+  def button(node)
+    nothing_inside node
+    data = node["buttonData"]
+    link = address(data["link"])
+    return [{kind: "button", label: data["text"], link:, colour: button_colour(data)}] if link
+
+    @text.note :button_without_link, data["text"]
+    text("<p><strong>#{ERB::Util.html_escape data["text"]}</strong></p>")
+  end
+
+  def button_colour(data)
+    colour = Wix::Colour.new(data.dig("styles", "colors", "background"))
+    if colour.red? then "red"
+    elsif colour.yellow? then "yellow"
+    else "black"
+    end
+  end
+
+  def columns(cells, inside:)
+    return convert(cells.first["nodes"], inside:) if cells.one?
+
+    refuse "columns inside others" if inside
+    refuse "#{cells.size} columns" unless cells.size.in? COLUMN_COUNTS
+    [{kind: "columns", count: cells.size.to_s, columns: cells.pluck("nodes").map { convert it, inside: true }}]
+  end
+
+  # A cell of ours holds only text. A table with pictures was made to put them beside the words.
+  def table(node, inside:)
+    rows = @text.inside(node, "TABLE_ROW").map { @text.inside it, "TABLE_CELL" }
+    return text(@text.table(rows)) if rows.flatten.all? { |cell| cell["nodes"].all? { @text.takes? it } }
+
+    rows.flat_map { columns it, inside: }
+  end
+
+  def caption(node)
+    children = node.fetch("nodes", [])
+    refuse "a #{node["type"]} with something inside" unless children.all? { it["type"] == "CAPTION" }
+
+    children.map { @text.only_words it }.join(" ").squish.presence
+  end
+
+  # The old site keeps it in two places.
+  def caption_of_picture(node)
+    inside, beside = caption(node), node["imageData"]["caption"].presence
+    @text.note :words_of_picture, beside if inside && beside && beside != inside
+    inside || beside
+  end
+
+  def nothing_inside(node)
+    refuse "a #{node["type"]} with something inside" if node["nodes"].present?
+  end
+
+  def address(link)
+    return unless link
+    return @text.lead(link["url"]) if link["url"].present?
+
+    @text.note_link link
+    nil
+  end
+
+  def photo(picture) = brought(@photos, picture.to_h["src"].to_h.values_at("id", "url").compact.first)
+
+  def brought(ours, old)
+    refuse "a picture, video or file without its identifier" unless old
+    id = self.class.media_id(old)
+    ours.fetch(id) { refuse "#{id} was not brought from the old site" }
+  end
+
+  def size(container)
+    width = container&.fetch("width", nil) or return "wide"
+    return NAMED_WIDTHS.fetch(width["size"], "wide") unless width["custom"]
+
+    Block::Picture::WIDTHS.min_by { |_, pixels| (pixels - width["custom"].to_i).abs }.first
+  end
+
+  def count_blocks(blocks)
+    all = blocks.flat_map { flatten it }.group_by { it[:kind] }
+    galleries = all.fetch("gallery", [])
+    {pictures: all.fetch("picture", []).size, galleries: galleries.size, gallery_pictures: galleries.sum { it[:photo_ids].size },
+     videos: all.fetch("video", []).size, files: all.fetch("file", []).size}
+  end
+
+  def words
+    letters(self.class.nodes_in(@document).map do |node|
+      case node["type"]
+      when "TEXT" then node["textData"]["text"]
+      when "BUTTON" then node["buttonData"]["text"]
+      when "IMAGE" then node["imageData"]["caption"] if letters([@text.plain(node)]).empty?
+      end
+    end)
+  end
+
+  def words_after(blocks)
+    letters(blocks.flat_map { flatten it }.map do |block|
+      case block[:kind]
+      when "text" then Nokogiri::HTML5.fragment(block[:body]).text
+      when "button" then block[:label]
+      else block[:caption]
+      end
+    end)
+  end
+
+  # Spaces come and go with the lines.
+  def letters(pieces) = pieces.join.gsub(/[[:space:]#{Wix::RichText::INVISIBLE}]/o, "")
+
+  def flatten(block) = [block, *block.fetch(:columns, []).flatten.flat_map { flatten it }]
+end
