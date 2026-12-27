@@ -37,7 +37,6 @@ class R2GatewayTest < ActiveSupport::TestCase
   test "a file that is cut on the way is asked for again, not taken for a damaged one" do
     server = TCPServer.new("127.0.0.1", 0)
     answering = Thread.new { server.accept.tap { it.readpartial(4096) && it.write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\ncut") }.close }
-    WebMock.allow_net_connect!
     request = Net::HTTP::Get.new(URI("http://127.0.0.1:#{server.addr[1]}/"))
 
     assert_raises(ApplicationGateway::Unavailable) do
@@ -47,7 +46,6 @@ class R2GatewayTest < ActiveSupport::TestCase
       end
     end
   ensure
-    WebMock.disable_net_connect!
     answering.kill
     server.close
   end
