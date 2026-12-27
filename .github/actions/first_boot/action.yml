@@ -1,8 +1,8 @@
 name: First boot
 description: >-
   Creates the database when there never was one, or restores it, starts its copies and then the
-  application. It can run again after a failure. The rehearsal runs these same steps against an
-  invented server.
+  application. It can run again after a failure, and every later deploy runs it too. The rehearsal
+  runs these same steps against an invented server.
 
 inputs:
   no_database:

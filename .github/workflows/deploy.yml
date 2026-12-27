@@ -1,0 +1,129 @@
+name: Deploy
+
+# Puts on the server what reached main, once its checks have passed.
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # This event brings the secrets along, also when the checks were those of somebody's copy of the
+    # repository. Only a push to our own main may use them.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A run that another workflow starts may only read the cache, unless it says this. What it builds has
+    # been checked on our own main.
+    cache-mode: write
+
+    env:
+      APP_HOSTS: ${{ secrets.APP_HOSTS }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+      DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+      LITESTREAM_METRICS_PORT: ${{ secrets.LITESTREAM_METRICS_PORT }}
+      LITESTREAM_REPLICA_ROOT: ${{ secrets.LITESTREAM_REPLICA_ROOT }}
+      LITESTREAM_SFTP_HOST: ${{ secrets.LITESTREAM_SFTP_HOST }}
+      LITESTREAM_SFTP_HOST_KEY: ${{ secrets.LITESTREAM_SFTP_HOST_KEY }}
+      LITESTREAM_SFTP_USER: ${{ secrets.LITESTREAM_SFTP_USER }}
+      LITESTREAM_SSH_KEY_HOST_PATH: ${{ secrets.LITESTREAM_SSH_KEY_HOST_PATH }}
+      MAIL_ALLOW_LIST: ${{ secrets.MAIL_ALLOW_LIST }}
+      METRICS_BIND_IP: ${{ secrets.METRICS_BIND_IP }}
+      METRICS_PORT: ${{ secrets.METRICS_PORT }}
+      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+      REGISTRY_PORT: ${{ secrets.REGISTRY_PORT }}
+
+    steps:
+      - name: Check that no secret is missing
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in APP_HOSTS DEPLOY_HOST DEPLOY_HOST_KEY DEPLOY_SSH_PORT LITESTREAM_METRICS_PORT \
+            LITESTREAM_REPLICA_ROOT LITESTREAM_SFTP_HOST LITESTREAM_SFTP_HOST_KEY LITESTREAM_SFTP_USER \
+            LITESTREAM_SSH_KEY_HOST_PATH MAIL_ALLOW_LIST METRICS_BIND_IP METRICS_PORT RAILS_MASTER_KEY \
+            REGISTRY_PORT SSH_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is missing"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # The checks of two merges can end in the other order. An old version must not follow a newer one,
+      # whose migrations it does not know.
+      - name: See whether main has moved on
+        id: main
+        env:
+          CHECKED: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$newest" = "$CHECKED" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing was deployed: main has a newer commit, which deploys itself when its checks pass."
+          fi
+
+      - name: Check out the code
+        if: steps.main.outputs.deploy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Ruby
+        if: steps.main.outputs.deploy
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
+      - name: Reach the server
+        if: steps.main.outputs.deploy
+        uses: ./.github/actions/reach_server
+        with:
+          ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      # The steps of the first boot, because Kamal's own deploy leaves the copies with their old settings.
+      - name: Deploy
+        if: steps.main.outputs.deploy
+        uses: ./.github/actions/first_boot
+        with:
+          no_database: stop
+
+      - name: Send Cloudflare its settings
+        if: steps.main.outputs.deploy
+        env:
+          CLOUDFLARE_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          RAILS_ENV: production
+        run: |
+          if [ -z "$CLOUDFLARE_DEPLOY_TOKEN" ]; then
+            echo "::notice::Skipped: Cloudflare was sent nothing, because the secret CLOUDFLARE_DEPLOY_TOKEN does not exist."
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y libvips
+          result=$(bin/rails edge:apply)
+          echo "::notice::$result"
+
+      # On the server, whose database knows whether the public site is on. While it is off, the answer
+      # says that nothing was looked at. Kamal prints an error where it prints the answer.
+      - name: Check what Cloudflare stores
+        if: steps.main.outputs.deploy
+        run: |
+          result=$(bundle exec kamal app exec --primary --reuse "bin/rails edge:verify") || { echo "$result"; exit 1; }
+          echo "$result"
+          echo "::notice::$(tail --lines 1 <<< "$result")"

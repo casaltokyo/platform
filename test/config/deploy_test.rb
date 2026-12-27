@@ -153,12 +153,14 @@ class DeployTest < ActiveSupport::TestCase
     assert_equal 0, configuration.raw_config.env["clear"]["CACHE_SIZE"]
   end
 
-  test "the first start asks for every value the deploy needs" do
-    workflow = YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot")
+  test "the first start and every other one ask for each value the deploy needs" do
     values = SETTINGS.keys + %w[DEPLOY_HOST_KEY MAIL_ALLOW_LIST RAILS_MASTER_KEY]
 
-    assert_equal values.sort, workflow["env"].keys.sort
-    assert_equal (values << "SSH_PRIVATE_KEY").sort, workflow["steps"].first["run"][/for name in (.*?);/m, 1].tr("\\", " ").split.sort
+    %w[deploy first_boot].each do |name|
+      workflow = YAML.load_file(Rails.root.join(".github/workflows/#{name}.yml")).dig("jobs", name)
+      assert_equal values.sort, workflow["env"].keys.sort
+      assert_equal [*values, "SSH_PRIVATE_KEY"].sort, workflow["steps"].first["run"][/for name in (.*?);/m, 1].tr("\\", " ").split.sort
+    end
   end
 
   test "the server gets every secret, and each one has a source" do
