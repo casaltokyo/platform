@@ -52,7 +52,10 @@ module Claimable
   def claim
     now = Time.current
     taken = self.class.unfinished.where(id:).update_all(["state = 'in_progress', claimed_at = ?, attempts = attempts + 1, updated_at = ?", now, now])
-    taken == 1 && reload.present?
+    return false unless taken == 1
+
+    reload
+    true
   end
 
   def finish(**changes)

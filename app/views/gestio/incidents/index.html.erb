@@ -18,11 +18,9 @@
         </div>
         <div class="flex shrink-0 gap-2">
           <% if incident.retryable? %>
-            <%= button_to t(".retry"), gestio_incident_retry_path(incident),
-                  class: "cursor-pointer rounded border border-gray-400 px-4 py-2 hover:bg-gray-100" %>
+            <%= gestio_button_to t(".retry"), gestio_incident_retry_path(incident) %>
           <% end %>
-          <%= button_to t(".close"), gestio_incident_closure_path(incident),
-                class: "cursor-pointer rounded border border-gray-400 px-4 py-2 hover:bg-gray-100" %>
+          <%= gestio_button_to t(".close"), gestio_incident_closure_path(incident) %>
         </div>
       </li>
     <% end %>

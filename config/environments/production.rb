@@ -21,7 +21,6 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = {database: {writing: :queue}}
 
-  # Everywhere else, fakes answer for the outside services.
   config.x.live_services = true
 
   # The addresses the platform answers at, the platform's own first.

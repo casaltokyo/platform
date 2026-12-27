@@ -20,13 +20,13 @@ class Hooks::BaseController < ApplicationController
   end
 
   def password?(key)
-    authenticate_with_http_basic { |_, password| same? password, Rails.application.credentials[key] }
+    authenticate_with_http_basic { |_, password| same? password, ServiceKeys.find(key) }
   end
 
   def stripe_signature?(key)
     fields = request.headers["Stripe-Signature"].to_s.split(",").map { it.split("=", 2) }.group_by(&:first).transform_values { it.map(&:last) }
     time = fields["t"].to_a.first.to_s
-    secret = Rails.application.credentials[key].presence or return false
+    secret = ServiceKeys.find(key) or return false
     return false if (Time.current.to_i - time.to_i).abs > STRIPE_TOLERANCE
 
     expected = OpenSSL::HMAC.hexdigest("SHA256", secret, "#{time}.#{request.raw_post}")
@@ -34,7 +34,7 @@ class Hooks::BaseController < ApplicationController
   end
 
   def discord_signature?(key)
-    public_key = Rails.application.credentials[key].presence or return false
+    public_key = ServiceKeys.find(key) or return false
 
     signature = [request.headers["X-Signature-Ed25519"].to_s].pack("H*")
     signed = "#{request.headers["X-Signature-Timestamp"]}#{request.raw_post}"

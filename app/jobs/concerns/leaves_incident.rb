@@ -4,6 +4,9 @@ module LeavesIncident
   extend ActiveSupport::Concern
 
   included do
+    # They can hold an address or the code for signing in.
+    self.log_arguments = false
+
     retry_on(StandardError, attempts: 5, wait: :polynomially_longer) { |job, error| job.leave_incident error }
     discard_on(ApplicationGateway::Refused) { |job, error| job.leave_incident error }
     # Nothing is left to do for a record that was deleted.

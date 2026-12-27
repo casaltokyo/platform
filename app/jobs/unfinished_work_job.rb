@@ -1,4 +1,3 @@
-# Runs every minute and finds what a stopped process left behind.
 class UnfinishedWorkJob < ApplicationJob
   def perform
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/models").to_s

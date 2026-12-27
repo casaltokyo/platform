@@ -19,14 +19,17 @@ class Part < ApplicationRecord
 
   class << self
     def [](name)
-      raise KeyError, "There is no part called #{name}" unless KEYS.key? name.to_sym
+      KEYS.fetch name.to_sym
       find_or_initialize_by name:
     end
 
-    def list = KEYS.keys.map { self[it] }
+    def list
+      saved = all.index_by(&:name)
+      KEYS.keys.map { saved[it.to_s] || new(name: it) }
+    end
+
     def on?(name) = self[name].on?
 
-    # Called when the server starts. A part that is on without its key would fail at every use.
     def check_keys!
       broken = switched_on.select { it.missing_keys.any? }
       raise "Parts that are on without their keys: #{broken.map { "#{it.name} (#{it.missing_keys.join ", "})" }.join("; ")}" if broken.any?

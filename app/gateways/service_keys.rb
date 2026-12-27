@@ -1,9 +1,9 @@
 # The keys of outside services, in the encrypted credentials under these same names.
 module ServiceKeys
-  def self.[](name) = Rails.application.credentials[name].presence || raise(KeyError, "The key #{name} is missing")
+  def self.find(name) = Rails.application.credentials[name].presence
+  def self.[](name) = find(name) || raise(KeyError, "The key #{name} is missing")
 
-  # Where the fakes answer, nothing needs a key.
   def self.missing(names)
-    Rails.configuration.x.live_services ? names.select { Rails.application.credentials[it].blank? } : []
+    Rails.configuration.x.live_services ? names.reject { find it } : []
   end
 end

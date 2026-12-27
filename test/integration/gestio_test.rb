@@ -18,7 +18,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
   test "every controller of the workspace is behind the same door" do
     Rails.autoloaders.main.eager_load_dir Rails.root.join("app/controllers/gestio").to_s
-    controllers = ApplicationController.descendants.select { it.name.start_with? "Gestio::" }
+    controllers = ActionController::Base.descendants.select { it.name.to_s.start_with? "Gestio::" }
 
     assert_operator controllers.size, :>=, 5
     assert controllers.all? { it <= Gestio::BaseController }
@@ -56,7 +56,7 @@ class GestioTest < ActionDispatch::IntegrationTest
     get gestio_incidents_path
     assert_select "##{ActionView::RecordIdentifier.dom_id incident}" do
       assert_select "h2", "Un correu que no ha sortit"
-      assert_select "p", /other@example.org/
+      assert_select "p", /o…@example.org/
     end
 
     Rails.configuration.x.mail_allow_list.push "other@example.org"

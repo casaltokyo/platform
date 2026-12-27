@@ -22,7 +22,7 @@ class ApplicationMailerTest < ActiveSupport::TestCase
     Part[:newsletter].switch_off
     sending = stub_request(:post, "https://api.postmarkapp.com/email")
 
-    on_the_server(postmark_api_token: "token", postmark_webhook_password: "x") do
+    on_the_server(postmark_api_token: "token") do
       perform_enqueued_jobs { IssueMailer.hello("anna@example.com").deliver_later }
     end
 
@@ -45,6 +45,17 @@ class ApplicationMailerTest < ActiveSupport::TestCase
 
     assert_empty Fake::PostmarkGateway.sent
     assert_performed_jobs 1
-    assert_includes Incident.unsolved.sole.reason, "other@example.org"
+    assert_includes Incident.unsolved.sole.reason, "o…@example.org"
+  end
+
+  test "the log names no address" do
+    log = StringIO.new
+    before, ActiveJob::Base.logger = ActiveJob::Base.logger, ActiveSupport::Logger.new(log)
+    perform_enqueued_jobs { SingleMailer.hello("other@example.org").deliver_later }
+
+    assert_includes log.string, "MailJob"
+    assert_not_includes log.string, "other@"
+  ensure
+    ActiveJob::Base.logger = before
   end
 end

@@ -12,7 +12,7 @@ class WebhookEvent < ApplicationRecord
     create_or_find_by!(source:, outside_id:) { it.payload = payload }
   end
 
-  def self.forget_failed_content = failed.where(updated_at: ..KEPT_AFTER_FAILURE.ago).update_all(payload: nil)
+  def self.forget_failed_content = failed.where(updated_at: ..KEPT_AFTER_FAILURE.ago).where.not(payload: nil).update_all(payload: nil)
 
   def data = JSON.parse(payload)
   def finish = super(payload: nil)

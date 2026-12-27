@@ -3,7 +3,7 @@
 # can still arrive after it is off.
 module PartRoutes
   def part(name, &)
-    raise KeyError, "There is no part called #{name}" unless Part::KEYS.key? name
+    Part::KEYS.fetch name
     constraints(->(_request) { Part.on? name }, &)
   end
 end
