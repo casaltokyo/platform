@@ -47,7 +47,10 @@ module NewsletterHelper
     end
     fragment.css("li").each { it.prepend_child "- " unless it.at_xpath("node()[normalize-space()][1][self::ul or self::ol]") }
     fragment.css("br").each { it.replace mail_gap(it) }
-    fragment.css("a[href]").each { it.content = "#{it.text.gsub(/\s+/, " ")} (#{it["href"].delete_prefix "mailto:"})" unless it.text.squish == it["href"].delete_prefix("mailto:") }
+    fragment.css("a[href]").each do |link|
+      address = link["href"].delete_prefix("mailto:")
+      link.content = link.text.sub(/\s*\z/) { " (#{address})#{$&}" } unless link.text.squish == address
+    end
     fragment.css("th, td").each { it.add_child " " }
     fragment.text.lines.map(&:squish).reject(&:empty?).join("\n")
   end
