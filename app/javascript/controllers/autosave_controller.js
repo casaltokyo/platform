@@ -162,10 +162,12 @@ export default class extends Controller {
   #askBeforePublishing (form, event) {
     const button = form.matches('[data-publishes]')
     if (!button && !form.matches('[data-controller~=autosave]')) return
-    if (!window.confirm(this.confirmValue)) return event.preventDefault()
+    // The text in the other language has asked already.
+    const asked = button && form.inert
+    if (!asked && !window.confirm(this.confirmValue)) return event.preventDefault()
 
     this.#published = form
-    if (!button) return
+    if (!button || asked) return
 
     form.inert = true
     form.addEventListener('turbo:submit-end', ({ detail }) => { form.inert = detail.success }, { once: true })

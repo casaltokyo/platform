@@ -70,6 +70,20 @@ class ActivitySystemTest < ApplicationSystemTestCase
     assert_equal ["details", "Del Bernat"], [activity.reload.phase, activity.live_edition("ca").title]
   end
 
+  test "a phase asks once when neither of the two texts could be saved" do
+    page.current_window.resize_to 1400, 900
+    activity = activities(:dinner)
+    activity.save_draft("ja", seen: activity.newest_edition("ja")&.mark, by: members(:anna), title: "夕食会", blocks: [])
+    visit gestio_activity_text_path(activity, "ca")
+    %w[ca ja].each { |language| activity.save_draft(language, seen: activity.reload.newest_edition(language).mark, by: members(:bernat), title: "Del Bernat", blocks: []) }
+    %w[ca ja].each { fill_in "title-#{it}", with: "De l'Anna" }
+    assert_text "Bernat Prova ha canviat o publicat aquest text", count: 2
+
+    accept_confirm { click_on "Publica els detalls" }
+    assert_text "S'han publicat els detalls"
+    assert_equal "details", activity.reload.phase
+  end
+
   test "the settings of an activity are saved next to its text, with a product and without a price" do
     activity = activities(:chestnuts)
     visit gestio_activity_text_path(activity, "ca")

@@ -166,6 +166,14 @@ class ActivityTest < ActiveSupport::TestCase
     assert_not activities(:walk_3).update(kind_name: "paid")
   end
 
+  test "a sign-up without a last day opens before the activity begins" do
+    @activity.assign_attributes sign_up_opens_at: @activity.starts_at, sign_up_closes_at: nil
+    assert_not_predicate @activity, :valid?
+    assert_includes @activity.errors[:sign_up_opens_at].first, "abans que comenci"
+    @activity.sign_up_opens_at -= 1.minute
+    assert_predicate @activity, :valid?
+  end
+
   test "what the form left empty goes away, and the rest is kept" do
     adult, minor, apron = rates(:chestnuts_adult, :chestnuts_minor, :chestnuts_apron)
     @activity.update! rates_attributes: {
