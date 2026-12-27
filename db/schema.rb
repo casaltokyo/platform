@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_210300) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -231,6 +231,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["activity_id", "state", "waiting_since"], name: "index_bookings_on_activity_id_and_state_and_waiting_since"
     t.index ["cancelled_by_id"], name: "index_bookings_on_cancelled_by_id"
     t.index ["contact_id"], name: "index_bookings_on_contact_id"
+  end
+
+  create_table "budget_lines", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "name", null: false
+    t.integer "price"
+    t.integer "quantity", default: 1, null: false
+    t.text "note"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_budget_lines_on_owner"
   end
 
   create_table "calendar_repairs", id: :string, force: :cascade do |t|
@@ -487,6 +500,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["purpose"], name: "index_legal_texts_on_purpose", unique: true
   end
 
+  create_table "mail_texts", id: :string, force: :cascade do |t|
+    t.string "manual_id", null: false
+    t.string "name", null: false
+    t.integer "days_before"
+    t.text "body_ca"
+    t.text "body_ja"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["manual_id"], name: "index_mail_texts_on_manual_id"
+  end
+
+  create_table "manual_tasks", id: :string, force: :cascade do |t|
+    t.string "manual_id", null: false
+    t.string "name", null: false
+    t.text "details"
+    t.integer "days_before", null: false
+    t.string "role"
+    t.string "responsible_id"
+    t.string "second_responsible_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["manual_id"], name: "index_manual_tasks_on_manual_id"
+    t.index ["responsible_id"], name: "index_manual_tasks_on_responsible_id"
+    t.index ["second_responsible_id"], name: "index_manual_tasks_on_second_responsible_id"
+  end
+
+  create_table "manuals", id: :string, force: :cascade do |t|
+    t.string "series_id", null: false
+    t.text "notes"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["series_id"], name: "index_manuals_on_series_id", unique: true
+  end
+
   create_table "members", id: :string, force: :cascade do |t|
     t.string "identity_id", null: false
     t.string "name", null: false
@@ -714,6 +764,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["identity_id"], name: "index_sessions_on_identity_id"
   end
 
+  create_table "shopping_items", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "name", null: false
+    t.decimal "quantity", precision: 10, scale: 2
+    t.string "unit"
+    t.integer "people"
+    t.text "note"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_shopping_items_on_owner"
+  end
+
   create_table "site_files", id: :string, force: :cascade do |t|
     t.string "key", null: false
     t.string "name", null: false
@@ -766,6 +830,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
     t.index ["consent_id"], name: "index_subscriptions_on_consent_id"
     t.index ["contact_id"], name: "index_subscriptions_on_contact_id"
     t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
+  end
+
+  create_table "suppliers", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "name", null: false
+    t.string "supplies"
+    t.text "phone"
+    t.text "email_address"
+    t.string "link"
+    t.text "note"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_suppliers_on_owner"
+  end
+
+  create_table "tasks", id: :string, force: :cascade do |t|
+    t.string "subject_type"
+    t.string "subject_id"
+    t.string "kind"
+    t.string "name", null: false
+    t.text "details"
+    t.date "due_on", null: false
+    t.integer "days_before"
+    t.string "role"
+    t.string "responsible_id"
+    t.string "second_responsible_id"
+    t.string "manual_task_id"
+    t.datetime "done_at"
+    t.string "done_by_id"
+    t.datetime "told_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["done_at", "due_on"], name: "index_tasks_on_done_at_and_due_on"
+    t.index ["done_by_id"], name: "index_tasks_on_done_by_id"
+    t.index ["responsible_id"], name: "index_tasks_on_responsible_id"
+    t.index ["second_responsible_id"], name: "index_tasks_on_second_responsible_id"
+    t.index ["subject_type", "subject_id", "kind"], name: "index_undone_tasks_on_kind", unique: true, where: "kind IS NOT NULL AND done_at IS NULL"
+    t.index ["subject_type", "subject_id"], name: "index_tasks_on_subject"
   end
 
   create_table "translation_requests", id: :string, force: :cascade do |t|
@@ -850,6 +955,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "expenses", "personal_links"
   add_foreign_key "expenses", "reimbursements"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
+  add_foreign_key "mail_texts", "manuals"
+  add_foreign_key "manual_tasks", "manuals"
+  add_foreign_key "manual_tasks", "members", column: "responsible_id"
+  add_foreign_key "manual_tasks", "members", column: "second_responsible_id"
+  add_foreign_key "manuals", "series"
   add_foreign_key "members", "identities"
   add_foreign_key "members", "members", column: "added_by_id"
   add_foreign_key "members", "members", column: "removed_by_id"
@@ -872,5 +982,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200100) do
   add_foreign_key "subscription_requests", "editions", column: "policy_edition_id"
   add_foreign_key "subscriptions", "consents"
   add_foreign_key "subscriptions", "contacts"
+  add_foreign_key "tasks", "members", column: "done_by_id"
+  add_foreign_key "tasks", "members", column: "responsible_id"
+  add_foreign_key "tasks", "members", column: "second_responsible_id"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"
 end

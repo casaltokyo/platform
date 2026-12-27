@@ -1,0 +1,16 @@
+book_hall:
+  manual: winter_dinner
+  name: Reservar la sala
+  details: Truca al matí.
+  days_before: 90
+  responsible: anna
+  second_responsible: bernat
+cook:
+  manual: winter_dinner
+  name: Fer el brou
+  days_before: 1
+  role: Voluntaris
+thank:
+  manual: winter_dinner
+  name: Donar les gràcies
+  days_before: -1

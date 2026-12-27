@@ -12,6 +12,7 @@ class Activity < ApplicationRecord
   include Phase
   include SignUp
   include Places
+  include Plan
   include Duplication
   include InGoogleCalendars
 
