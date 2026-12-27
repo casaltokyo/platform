@@ -354,6 +354,19 @@ class EdgePurgeTest < ActiveJob::TestCase
     assert_includes purges, ["site"]
   end
 
+  test "requests that failed stay until the purge that replaces them is written down" do
+    failed = EdgeRequest.create!(tags: ["po-1"], state: "failed")
+    last = EdgeRequest.create! tags: ["po-2"]
+    asking = EdgePurge.method(:ask_for_everything)
+    EdgePurge.define_singleton_method(:ask_for_everything) { raise ActiveRecord::StatementTimeout }
+    last.carry_out
+
+    assert_equal [failed], EdgeRequest.failed.to_a
+    assert_predicate last.reload, :pending?
+  ensure
+    EdgePurge.define_singleton_method :ask_for_everything, asking
+  end
+
   test "requests that were sent are forgotten after a day" do
     EdgeRequest.create! tags: ["a"], state: "done", updated_at: 2.days.ago
     kept = [EdgeRequest.create!(tags: ["b"], state: "done"), EdgeRequest.create!(tags: ["c"], state: "failed", updated_at: 2.days.ago)]
