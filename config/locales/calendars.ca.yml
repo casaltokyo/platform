@@ -1,0 +1,46 @@
+ca:
+  public:
+    calendars:
+      show:
+        title: Calendari
+        apple: Subscriu-t'hi (iPhone, Mac, Outlook)
+        copied: Copiada
+        copy: Copia l'adreça
+        google: Afegeix-lo a Google Calendar
+        intro: Aquí tens el calendari del Casal per poder estar al dia de les properes activitats.
+        others: "Si fas servir una altra aplicació, subscriu-te a aquesta adreça:"
+        past: Activitats passades
+        subscribe: Tingues-lo al teu calendari
+        subscribe_help: "Subscriu-t'hi una vegada, i les activitats noves i els canvis t'arribaran sols."
+    calendar_feeds:
+      cancelled: "Anul·lada: %{title}"
+      more: "Més informació: %{address}"
+  gestio:
+    menu:
+      calendars: Calendaris de Google
+    calendars:
+      holiday: "Festiu (%{name})"
+      tentative: "Provisional: %{name}"
+      names:
+        board: Calendari de la junta
+        public: Calendari públic
+      repaired:
+        added: "«%{title}» no hi era i s'ha tornat a posar."
+        changed: "«%{title}» no era igual que aquí i s'ha corregit."
+        removed: "«%{title}» no hi havia de ser i s'ha tret."
+      index:
+        title: Calendaris de Google
+        failed_html: "No s'hi ha pogut escriure. Mira %{incidents}."
+        intro: "La plataforma escriu les activitats als dos calendaris. Canvia-les aquí i no a Google: el que hi canviïs a mà es corregeix sol. El que hi afegeixis tu s'hi queda."
+        no_repairs: Encara no ha calgut corregir res.
+        part_off_html: "Els calendaris estan apagats i no s'hi escriu res. Els pots encendre a %{parts}."
+        repairs: Què s'ha corregit
+        repairs_help: "Cada nit es comparen els calendaris amb les activitats, i aquí surt el que no coincidia."
+        waiting: Hi ha canvis que s'hi escriuran d'aquí a un moment.
+        written: "Al dia des del %{time}."
+    refusals:
+      same_calendar: Les dues claus dels calendaris de Google porten al mateix calendari. No s'hi ha escrit res.
+    incidents:
+      what:
+        calendar_check_job: La comprovació de cada nit dels calendaris de Google
+        google_calendar: Els canvis d'un calendari de Google

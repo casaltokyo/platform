@@ -4,6 +4,7 @@
 # never changes again, so an archived edition still says what somebody read.
 class Edition < ApplicationRecord
   include PubliclyShown
+  include InGoogleCalendars
 
   class Conflict < StandardError
     attr_reader :edition
@@ -194,6 +195,9 @@ class Edition < ApplicationRecord
   end
 
   private
+
+  # A draft is saved every few seconds, and a calendar has only the title.
+  def changes_calendars? = owner_type == "Activity" && (destroyed? || saved_change_to_title? || saved_change_to_state?)
 
   def text_name(block, field) = [block.kind, block.position, field].join("_")
 

@@ -1,7 +1,7 @@
 module ActivitiesHelper
-  def activity_times(activity)
+  def activity_times(activity, from_format: :default)
     from, to = activity.starts_at, activity.ends_at
-    t "public.activities.from_to", from: l(from, format: :default), to: l(to, format: (from.to_date == to.to_date) ? :hour : :default)
+    t "public.activities.from_to", from: l(from, format: from_format), to: l(to, format: (from.to_date == to.to_date) ? :hour : :default)
   end
 
   # One sentence about how it is. The page may have been stored hours ago, so it says no "today" and no

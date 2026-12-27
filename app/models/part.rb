@@ -1,13 +1,14 @@
 # A piece of the platform that the board switches on when it is ready, with the keys it needs.
 class Part < ApplicationRecord
   include PubliclyShown
+  include InGoogleCalendars
 
   shown_on_every_page
 
   KEYS = {
     expenses: [],
     activities: [],
-    calendars: %i[google_service_account],
+    calendars: %i[google_board_calendar_id google_public_calendar_id google_service_account],
     public_site: %i[cloudflare_api_token cloudflare_zone_id postmark_api_token turnstile_secret_key turnstile_site_key],
     sign_ups: %i[postmark_api_token],
     card_payments: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],

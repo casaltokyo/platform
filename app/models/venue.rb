@@ -2,6 +2,7 @@
 # taxi or looks it up in a map.
 class Venue < ApplicationRecord
   include PubliclyShown
+  include InGoogleCalendars
 
   shown_as "ve"
   has_settings :name_ca, :name_ja, :address, :station_ca, :station_ja, :meeting_point_ca, :meeting_point_ja
@@ -27,6 +28,8 @@ class Venue < ApplicationRecord
   def name(locale = I18n.locale) = in_language(name_ca, name_ja, locale)
   def station(locale = I18n.locale) = in_language(station_ca, station_ja, locale)
   def meeting_point(locale = I18n.locale) = in_language(meeting_point_ca, meeting_point_ja, locale)
+
+  def name_and_address(name = self.name) = "#{name}, #{address}"
 
   def google_maps_url = "https://www.google.com/maps/search/?#{{api: 1, query: address}.to_query}"
   def apple_maps_url = "https://maps.apple.com/?#{{q: address}.to_query}"

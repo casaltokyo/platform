@@ -43,7 +43,7 @@ module Claimable
       abandoned.find_each { it.give_back ApplicationGateway::Refused.because(:abandoned) } unless repeatable
     end
 
-    def start_again = update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current)
+    def start_again(**changes) = update_all(state: "pending", attempts: 0, due_at: Time.current, updated_at: Time.current, **changes)
 
     def claim(limit:) = unfinished.order(:due_at).limit(limit).select(&:claim)
   end

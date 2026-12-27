@@ -152,6 +152,11 @@ GEM
     herb (0.11.3-x86_64-linux-musl)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
+    icalendar (2.14.0)
+      base64
+      ice_cube (~> 0.16)
+      logger
+    ice_cube (0.18.0)
     image_processing (2.3.3)
     importmap-rails (2.2.3)
       actionpack (>= 6.0.0)
@@ -480,6 +485,7 @@ DEPENDENCIES
   capybara
   debug
   herb
+  icalendar
   image_processing
   importmap-rails
   kamal
@@ -571,6 +577,8 @@ CHECKSUMS
   herb (0.11.3-x86_64-linux-gnu) sha256=a1f5d4b26cb097ce1d6785c7dd24f4551c43cf3d5713d1aa1898f440b86d2799
   herb (0.11.3-x86_64-linux-musl) sha256=af5634e0402d8e552bd5d0b332016852d34967d5d48aa9c432572608fe3070fe
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
+  icalendar (2.14.0) sha256=e1eec38259d66b9461c702f33d405b35258a49785e59068e7c26e987bccf68b5
+  ice_cube (0.18.0) sha256=83efce234b8b59f59c788d526dd8316f72ba4d6debc8cb1775f89abbc67d28f2
   image_processing (2.3.3) sha256=e456dda404c1399592065a7bff5a81498e10a992add7b9b52b5938ba0806c54e
   importmap-rails (2.2.3) sha256=7101be2a4dc97cf1558fb8f573a718404c5f6bcfe94f304bf1f39e444feeb16a
   io-console (0.9.6) sha256=1df4aee1622ab6666cd0a5ae5ad9ccc77bddd32d6c3a325fa452011ef1e4b9c1

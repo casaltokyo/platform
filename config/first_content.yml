@@ -28,8 +28,8 @@ home:
       columns:
         - - kind: text
             body:
-              ca: <p>Consulta <a href="/activitats">aquí el calendari del Casal</a> per estar al dia de les properes activitats.</p>
-              ja: <p><a href="/activitats">今後のイベント情報</a>をお見逃しなく。</p>
+              ca: <p>Consulta <a href="/calendari">aquí el calendari del Casal</a> per estar al dia de les properes activitats.</p>
+              ja: <p><a href="/calendari">今後のイベント情報</a>をお見逃しなく。</p>
           - { kind: list, source: activities, count: 4 }
     - kind: band
       title: { ca: Classes de català, ja: カタルーニャ語クラス }

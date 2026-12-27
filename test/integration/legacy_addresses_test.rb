@@ -14,7 +14,7 @@ class LegacyAddressesPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "the addresses on paper and those of the old site's lists are in it" do
-    {"/nadal2026" => "/activitats/sopar-de-nadal-2026", "/rekishi" => "/rekishi", "/p" => "/patufets", "/patufetsprogramacio" => "/patufets/programacio", "/calendari" => "/activitats",
+    {"/nadal2026" => "/activitats/sopar-de-nadal-2026", "/rekishi" => "/rekishi", "/p" => "/patufets", "/patufetsprogramacio" => "/patufets/programacio", "/calendari" => "/calendari",
      "/blog-feed.xml" => "/blog", "/so/anything" => "/blog", "/pricing-plans/patufets-reserva-i-pagament" => "/patufets/reserva"}.each { |old, new| assert_equal new, @list.new_path(old), old }
   end
 

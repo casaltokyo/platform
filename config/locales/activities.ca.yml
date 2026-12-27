@@ -13,6 +13,7 @@ ca:
         upcoming: "Inscripció a partir del dia %{day}"
       index:
         title: Activitats
+        calendar: "Mira-les al calendari i subscriu-t'hi"
         none: Ara mateix no hi ha cap activitat anunciada en català.
         past: Activitats passades
         title_with_page: "Activitats, pàgina %{page}"

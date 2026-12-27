@@ -153,6 +153,27 @@ bin/service_key r2_access_key_id r2_secret_access_key
 
 Files that were uploaded before are copied after "Torna-ho a provar" in the incident of the workspace.
 
+### The two calendars of Google
+
+Somebody of the Casal owns both calendars, not the service account: one that belongs to a service account can never be handed over.
+
+1. In Google Calendar, create two calendars, one public and one for the board, with the time zone of Tokyo.
+2. In the settings of the public one, under the access permissions, make it available to the public with all the details of the events. Never do that with the other one.
+3. In both, share with the address of the service account (`client_email` in its file) with the permission to make changes to events. Its project needs the Google Calendar API enabled.
+4. Copy the "Calendar ID" of each, under "Integrate calendar", and put the keys in:
+
+```sh
+bin/service_key google_service_account=file:~/account.json google_public_calendar_id google_board_calendar_id
+```
+
+5. Try them, from the same checkout. It writes one invented event in each calendar, changes it, removes it and says each step. See that "public" has the name that you gave to the public calendar: with the two keys exchanged, everybody would read what is of the board.
+
+```sh
+bin/rails calendars:try
+```
+
+After the deploy, switch on "Calendaris de Google" in the workspace. Within a minute or two every activity from 2026 on is there, and "Calendaris de Google" under "Activitats" says so. On `/calendari`, see that the button of Google opens the public calendar.
+
 ## Later: the key for Cloudflare's settings
 
 There are two keys, so that a hole in the site cannot change the zone:

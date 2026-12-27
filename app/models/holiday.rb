@@ -14,6 +14,9 @@ class Holiday < Data.define(:date, :name)
 
     def between(first, last) = (first..last).filter_map { on it }
 
+    # All that the list has from that day on.
+    def from(date) = all.values.select { it.date >= date }
+
     def known?(date) = date.year.in?(first_year..last_year)
 
     # The text of the published file, which is in the encoding of Windows, as this one keeps it.
