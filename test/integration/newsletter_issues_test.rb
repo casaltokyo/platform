@@ -55,6 +55,24 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='Idioma del correu'] [aria-current=page]", "Català"
   end
 
+  test "without a text there is nothing to see, and the editor has no link to it" do
+    @issue.editions.destroy_all
+    get gestio_newsletter_issue_text_path(@issue, "ca")
+    assert_select "a[href*=mostra]", 0
+    get gestio_newsletter_issue_preview_path(@issue, text_language: "ca")
+    assert_response :not_found
+  end
+
+  test "a copy opens in the editor, for the same people" do
+    post gestio_newsletter_issue_duplicate_path(@issue)
+    copy = NewsletterIssue.newest_first.first
+
+    assert_not_equal @issue, copy
+    follow_redirect!
+    assert_equal gestio_newsletter_issue_text_path(copy, "ca"), path
+    assert_select "#settings select option[selected][value=activities]"
+  end
+
   test "whom an issue is for can change" do
     get gestio_newsletter_issue_text_path(@issue, "ca")
     form = css_select("#settings form").find { it.at_css("select") }
@@ -139,6 +157,10 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
 
     assert_select "[role=status]", "今後、カザルのニュースレターは届きません。"
     assert_empty @reader.subjects
+
+    get newsletter_departure_path(secret: @secret, locale: nil)
+    assert_select "main p", "Ja no reps cap butlletí del Casal."
+    assert_select "main form", 0
   end
 
   test "the button of a mail program leaves too, with no form of ours and no redirect" do

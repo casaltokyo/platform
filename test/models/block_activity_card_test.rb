@@ -60,7 +60,7 @@ class BlockActivityCardTest < ActiveSupport::TestCase
   end
 
   test "a hidden one may be unfinished" do
-    draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: @anna, title: "Butlletí", blocks: [{kind: "activity_card", hidden: true}])
+    draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: @anna, title: "Butlletí", blocks: [{kind: "activity_card", sentences: "a" * 601, hidden: true}])
     assert draft.publish(by: @anna)
   end
 

@@ -4,6 +4,8 @@ class Gestio::NewsletterIssues::PreviewsController < Gestio::BaseController
 
   def show
     editions = @record.newest_editions
+    not_found if editions.empty?
+
     @both = params[:both] == "1" && editions.many?
     editions = editions.select { it.language == language }.presence || editions.first(1) unless @both
     @mail = NewsletterMailer.issue(editions, to: Current.identity.email_address, secret: "mostra")
