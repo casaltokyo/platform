@@ -22,6 +22,9 @@ class Member < ApplicationRecord
     self.identity = Identity.find_or_initialize_by(email_address: address)
   end
 
+  # As a person among the others, for what is not of the board, such as money that is owed to them.
+  def contact = identity.contact || Contact.for(email_address, name:, test_data:)
+
   # Says whether it was done. Nobody removes themselves, so somebody is always left, also when two
   # members remove each other at the same moment.
   def remove(by:)

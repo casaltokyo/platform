@@ -8,6 +8,6 @@ class CasalYear < Data.define(:year)
   def ends_on = starts_on.next_year.yesterday
   def name = GrantYear.name_of(year)
 
-  # By the date of the receipt.
-  def expenses = Expense.where(issued_on: starts_on..ends_on)
+  # By the date of the receipt, and only what the Casal paid.
+  def expenses = Expense.of_the_casal.where(issued_on: starts_on..ends_on)
 end

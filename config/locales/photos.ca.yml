@@ -59,12 +59,6 @@ ca:
       photo:
         no_description: Falta la descripció
         no_japanese: Falta la descripció en japonès
-      refusals:
-        broken: "«%{name}» està malmesa i no es pot obrir. Torna-la a copiar des de la càmera o el telèfon."
-        camera_file: "«%{name}» és un fitxer RAW de la càmera, que la web no pot fer servir. Exporta'l com a JPEG amb el programa de fotos i puja el JPEG."
-        other_type: "«%{name}» no és una foto que es pugui fer servir. Han de ser JPEG, PNG, WebP o HEIC, el format de l'iPhone."
-        too_heavy: "«%{name}» passa de %{megabytes} MB. Exporta-la com a JPEG, que pesa menys, i torna-la a pujar."
-        too_many_pixels: "«%{name}» és massa gran: passa de %{megapixels} megapíxels. Redueix-la i torna-la a pujar."
       thumbnail:
         failed: No s'ha pogut preparar. Mira les incidències.
         held: Pendent de revisar
@@ -96,3 +90,10 @@ ca:
         open_one: Tria una foto
       show:
         all: Tots els àlbums
+  photos:
+    refusals:
+      broken: "«%{name}» està malmesa i no es pot obrir. Torna-la a copiar des de la càmera o el telèfon."
+      camera_file: "«%{name}» és un fitxer RAW de la càmera, que la web no pot fer servir. Exporta'l com a JPEG amb el programa de fotos i puja el JPEG."
+      other_type: "«%{name}» no és una foto que es pugui fer servir. Han de ser JPEG, PNG, WebP o HEIC, el format de l'iPhone."
+      too_heavy: "«%{name}» passa de %{megabytes} MB. Exporta-la com a JPEG, que pesa menys, i torna-la a pujar."
+      too_many_pixels: "«%{name}» és massa gran: passa de %{megapixels} megapíxels. Redueix-la i torna-la a pujar."

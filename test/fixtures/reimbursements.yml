@@ -1,0 +1,8 @@
+# Of somebody whose contact was deleted.
+spring:
+  state: paid
+  person: Roger Prova
+  amount: 900
+  paid_on: 2026-05-10
+  payment_method: transfer
+  paid_by: anna

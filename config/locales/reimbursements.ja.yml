@@ -1,0 +1,42 @@
+ja:
+  open:
+    outside_expenses:
+      changed: ページを開いている間に、このレシートの内容が変更されました。現在の内容をご確認ください。
+      sent: レシートを受け取りました。ありがとうございます。
+      destroy:
+        deleted: レシートを削除しました。
+      form:
+        activity: どの活動のための支出ですか
+        another_activity: その他・わからない
+        another_receipt: レシートを差し替える場合は、別のファイルを選択してください
+        description: 購入した物・サービス
+        description_example: 紙コップ、紙皿
+        issued_on: レシートの日付
+        lost: 送信できませんでした。接続を確認して、もう一度お試しください。入力した内容は残っています。
+        note: 備考
+        note_hint: 任意。活動が一覧にない場合は、何のための支出かを入力してください。
+        receipt: レシート
+        receipt_hint: 写真またはPDF。1回の送信につき1枚を選択してください。
+        send: 送信する
+        sending: 送信しています…
+        supplier: 店名・支払先
+        total: 合計金額（円）
+      index:
+        title: レシートの送信
+        correct: 修正して送信する
+        intro: 助成金の申請に使うため、貴団体のレシートをお送りください。カザルからの払い戻しはありません。
+        list: このリンクから送信したレシート
+        open_receipt: レシートを開く
+        reason: "理由：%{reason}"
+        states:
+          approved: 承認済み
+          draft: 未送信
+          refused: 修正が必要
+          sent: 確認中
+        unnamed: 店名なし
+        until: "このリンクはご本人専用で、%{day}まで有効です。"
+      show:
+        title: レシートの修正
+        back: 一覧に戻る
+        confirm_deletion: このレシートを削除しますか。
+        delete: レシートを削除する

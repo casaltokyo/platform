@@ -44,7 +44,7 @@ module OneExpense
   def ask_for_proof_again
     return if params.dig(:expense, :payment_proof).blank? || @expense.errors.include?(:payment_proof)
 
-    @expense.errors.add :payment_proof, t("gestio.expenses.refusals.choose_again")
+    @expense.errors.add :payment_proof, Expense.refusal(:choose_again)
   end
 
   # What was typed stays on the screen, next to what the other person saved. A second save takes its place.

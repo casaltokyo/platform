@@ -24,6 +24,17 @@ class Expense::ReadingTest < ActiveSupport::TestCase
     assert_equal "Forn de prova", expense.supplier
   end
 
+  test "the currency that somebody saved stays, and takes only an amount of its own" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(currency: "USD", total: 12.5)
+    {["JPY", nil] => ["USD", 12.5], ["USD", nil] => ["USD", 12.5], ["EUR", nil] => ["EUR", nil], ["EUR", 9] => ["EUR", 9], ["JPY", 9] => ["JPY", 9]}.each do |saved, shown|
+      expense = read_by_assistant { draft(receipt(60, 40)) }
+      expense.update! currency: saved.first, foreign_total: saved.last
+      expense.fill_in_from_reading
+
+      assert_equal shown, expense.values_at(:currency, :foreign_total), saved.inspect
+    end
+  end
+
   test "whoever approves confirms the reading that was on the screen" do
     expense = read_by_assistant { draft(receipt(60, 40)) }
     expense.submit(seen: expense.version, **filled)
@@ -52,6 +63,16 @@ class Expense::ReadingTest < ActiveSupport::TestCase
     expense = read_by_assistant { draft(receipt(60, 40)) }
     Fake::OpenRouterGateway.answers["receipt_reading"] = answer(supplier: "Forn de prova")
     read_by_assistant { expense.tap { it.replace_receipt(Expense::Arrival.new(receipt(50, 40)), by: members(:anna), seen: it.version) } }
+
+    assert_equal "Forn de prova", Expense.find(expense.id).reading.fields[:supplier]
+    assert_equal %w[discarded], expense.proposals.where.not(decision: nil).pluck(:decision)
+  end
+
+  test "another photo from outside is read again" do
+    expense = read_by_assistant { sent_from_outside }
+    expense.refuse by: members(:anna), seen: expense.version, reason: "No es llegeix"
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(supplier: "Forn de prova")
+    read_by_assistant { expense.tap { assert it.submit(seen: it.version, receipt_arrival: Expense::Arrival.new(receipt(50, 40))) } }
 
     assert_equal "Forn de prova", Expense.find(expense.id).reading.fields[:supplier]
     assert_equal %w[discarded], expense.proposals.where.not(decision: nil).pluck(:decision)

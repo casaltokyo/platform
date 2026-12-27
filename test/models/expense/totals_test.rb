@@ -41,6 +41,19 @@ class Expense::TotalsTest < ActiveSupport::TestCase
     assert_equal [1_000, 7, 1], [sums.whole.total, sums.waiting.total, sums.waiting.count]
   end
 
+  test "what another entity paid counts for the grant, and is in no sum of the Casal" do
+    expense = sent_from_outside(total: 300, issued_on: Date.new(2026, 10, 5))
+    assert expense.approve(by: members(:bernat), seen: expense.version, activity_choice: "adult_classes", charged_to_grant: 200)
+
+    sent_from_outside(total: 70).tap { it.correct by: members(:bernat), seen: it.version, activity_choice: "running" }
+    grant = totals(grant_years(:year_2026))
+    assert_equal 70, grant.waiting.spent
+    assert_equal [1_000, 300, 1_200, 2], grant.whole.then { [it.total, it.outside, it.to_grant, it.count] }
+    assert_equal [["L1", 1_000, 0, 1_000], ["L3", 0, 300, 200]], grant.by_line.select { it.count.positive? }.map { [it.name, it.total, it.outside, it.to_grant] }
+    assert_equal [[activities(:running), 1_000, 0], [activities(:adult_classes), 0, 300]], grant.by_activity.map { [it.name, it.total, it.outside] }
+    assert_equal [1_110, 0, 3], totals(CasalYear.new(year: 2026)).whole.then { [it.total, it.outside, it.count] }
+  end
+
   private
 
   def totals(year) = Expense::Totals.new(year.expenses)

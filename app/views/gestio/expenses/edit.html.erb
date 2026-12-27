@@ -1,5 +1,4 @@
-<% quick = @expense.draft? || @expense.refused? %>
-<% content_for :title, t(quick ? ".title" : ".title_#{@expense.state}") %>
+<% content_for :title, expense_title(@expense) %>
 <% content_for :width, "max-w-6xl" %>
 
 <% if @conflict %>
@@ -17,21 +16,13 @@
 <% end %>
 <%= render "shared/errors_of_file", messages: @expense.errors.select { it.attribute.in? %i[base receipt refusal_reason] }.map(&:message) %>
 
-<% if @expense.refused? %>
-  <p class="mb-6 border-l-4 border-red bg-line px-4 py-3 wrap-anywhere"><%= t ".refused", name: @expense.decided_by.name, reason: @expense.refusal_reason %></p>
-<% elsif !quick %>
-  <p class="mb-4 text-sm text-quiet">
-    <%= t ".sent_by", name: @expense.submitted_by.name, time: l(@expense.submitted_at, format: :long) %>
-    <%= t ".approved_by", name: @expense.decided_by.name, time: l(@expense.decided_at, format: :long) if @expense.approved? %>
-  </p>
-  <%= render "gestio/expenses/warnings", warnings: Expense.find(@expense.id).warnings %>
-<% end %>
+<div id="state"><%= render "gestio/expenses/state" %></div>
 
 <div class="grid items-start gap-8 lg:grid-cols-2">
-  <div class="lg:sticky lg:top-4">
+  <div id="receipt" class="lg:sticky lg:top-4">
     <%= render "gestio/expenses/receipt" %>
   </div>
   <div>
-    <%= render "gestio/expenses/form", quick: %>
+    <%= render "gestio/expenses/form", quick: @expense.unsent? %>
   </div>
 </div>

@@ -356,10 +356,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "outside_entity_id"
+    t.string "personal_link_id"
+    t.string "reimbursement_id"
     t.index ["activity_id"], name: "index_expenses_on_activity_id"
     t.index ["decided_by_id"], name: "index_expenses_on_decided_by_id"
     t.index ["grant_year_id"], name: "index_expenses_on_grant_year_id"
     t.index ["issued_on", "total"], name: "index_expenses_on_issued_on_and_total"
+    t.index ["outside_entity_id"], name: "index_expenses_on_outside_entity_id"
+    t.index ["personal_link_id"], name: "index_expenses_on_personal_link_id"
+    t.index ["reimbursement_id"], name: "index_expenses_on_reimbursement_id"
     t.index ["state", "issued_on"], name: "index_expenses_on_state_and_issued_on"
     t.index ["submitted_by_id"], name: "index_expenses_on_submitted_by_id"
   end
@@ -466,6 +472,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["parent_id"], name: "index_menu_entries_on_parent_id"
+  end
+
+  create_table "outside_entities", id: :string, force: :cascade do |t|
+    t.string "name", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "pages", id: :string, force: :cascade do |t|
@@ -617,6 +630,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
     t.index ["activity_id"], name: "index_rates_on_activity_id"
   end
 
+  create_table "reimbursements", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.string "state", default: "pending", null: false
+    t.text "person"
+    t.integer "amount"
+    t.date "paid_on"
+    t.string "payment_method"
+    t.string "paid_by_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_pending_reimbursements_on_contact", unique: true, where: "state = 'pending'"
+    t.index ["contact_id"], name: "index_reimbursements_on_contact_id"
+    t.index ["paid_by_id"], name: "index_reimbursements_on_paid_by_id"
+    t.index ["state", "paid_on"], name: "index_reimbursements_on_state_and_paid_on"
+  end
+
   create_table "series", id: :string, force: :cascade do |t|
     t.string "name", null: false
     t.boolean "test_data", default: false, null: false
@@ -765,6 +795,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
   add_foreign_key "expenses", "grant_years"
   add_foreign_key "expenses", "members", column: "decided_by_id"
   add_foreign_key "expenses", "members", column: "submitted_by_id"
+  add_foreign_key "expenses", "outside_entities"
+  add_foreign_key "expenses", "personal_links"
+  add_foreign_key "expenses", "reimbursements"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
   add_foreign_key "members", "identities"
   add_foreign_key "members", "members", column: "added_by_id"
@@ -781,6 +814,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_180100) do
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "rates", "activities"
+  add_foreign_key "reimbursements", "contacts"
+  add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"
   add_foreign_key "subscription_requests", "editions"
   add_foreign_key "subscription_requests", "editions", column: "policy_edition_id"

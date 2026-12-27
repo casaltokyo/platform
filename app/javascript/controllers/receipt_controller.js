@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus'
 // Puts what was read in a receipt into the fields that are still empty, and asks for the activities that
 // are likely for its date. What somebody has written or chosen stays.
 export default class extends Controller {
-  static targets = ['answer', 'choice', 'date', 'input']
+  static targets = ['answer', 'choice', 'date', 'input', 'replaced']
   static values = { url: String }
 
   #request
@@ -13,12 +13,23 @@ export default class extends Controller {
   }
 
   answerTargetConnected ({ dataset }) {
-    const fields = Object.entries(JSON.parse(dataset.fields)).map(([name, value]) => [this.#input(name), value])
-    if (fields.length === 0) return
+    const read = JSON.parse(dataset.fields)
+    const names = Object.keys(read)
+    if (names.length === 0) return
 
     // Before the first is filled in, because the currency depends on its total.
-    fields.filter(([input]) => input && this.#empty(input)).forEach(([input, value]) => this.#fill(input, value))
+    names.filter(name => this.#input(name) && this.#empty(name, read)).forEach(name => this.#fill(this.#input(name), read[name]))
     this.suggest()
+  }
+
+  // What was read in another photo, and nobody has touched, is not of this one.
+  replacedTargetConnected () {
+    const kept = this.#currencyOfTypedAmount
+    this.inputTargets.filter(input => input.dataset.read && input !== kept).forEach(input => {
+      if (input.type === 'checkbox') input.checked = false
+      else input.value = ''
+      delete input.dataset.read
+    })
   }
 
   // Whoever changes a field has read it.
@@ -57,19 +68,29 @@ export default class extends Controller {
   }
 
   #fill (input, value) {
-    if (input.type === 'checkbox') {
-      input.checked = value
-    } else {
-      input.value = value
-      input.dataset.read = true
-    }
+    if (input.type === 'checkbox') input.checked = value
+    else input.value = value
+    input.dataset.read = true
   }
 
-  // The currency always has a value, which says nothing until somebody changes it or writes its total.
-  #empty (input) {
-    if (input.type === 'checkbox') return true
-    if (input.name === 'expense[currency]') return input.value === input.defaultValue && !this.#input('foreign_total').value
+  #empty (name, read) {
+    const input = this.#input(name)
+    if (input.type === 'checkbox') return !input.checked
+    if (name === 'currency') return this.#currencyUnsaid
+    // An amount says nothing next to the currency of another one.
+    if (name === 'foreign_total' && !this.#currencyUnsaid && this.#input('currency').value.toUpperCase() !== read.currency) return false
     return input.value === ''
+  }
+
+  // Yen is what it says until somebody writes another one.
+  get #currencyUnsaid () {
+    return ['', 'JPY'].includes(this.#input('currency').value.toUpperCase()) && !this.#input('foreign_total').value
+  }
+
+  // Without it, an amount that somebody wrote would become yen.
+  get #currencyOfTypedAmount () {
+    const amount = this.#input('foreign_total')
+    return amount?.value && !amount.dataset.read ? this.#input('currency') : null
   }
 
   #input (name) {

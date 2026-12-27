@@ -3,8 +3,11 @@
 class GrantYear < ApplicationRecord
   FIRST_MONTH = 10
 
+  has_settings :rate, :rate_option
+
   has_many :standing_activities, -> { in_order_of(:purpose, Activity::PURPOSES) }, class_name: "Activity", dependent: :restrict_with_error, inverse_of: :grant_year
 
+  # Also those of outside entities, which count for the grant.
   has_many :expenses, dependent: :restrict_with_error
 
   normalizes :rate_option, with: -> { it.squish.presence }
@@ -28,6 +31,8 @@ class GrantYear < ApplicationRecord
 
     # The one of a date, also when nobody has created it yet.
     def covering(date) = beginning_in(first_year_of(date))
+
+    def last_day_of(date) = Date.new(first_year_of(date) + 1, FIRST_MONTH).yesterday
 
     def next_to_create = newest_first.pick(:starts_on)&.next_year&.year || first_year_of(Date.current)
 

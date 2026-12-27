@@ -51,6 +51,7 @@ class InventedContent
       post "Una notícia que encara no toca", "これからのお知らせ", 30.days.from_now, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>"
       activities
       expenses
+      receipts_of_others
       # The first ones have a poster.
       Post.order(published_at: :desc).limit(4).zip(@photos) { |record, photo| record.update! poster: photo }
       25.times { |number| post "Trobada número #{25 - number}", "第#{25 - number}回の集まり", (30 + 14 * number).days.ago, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>" }
@@ -129,6 +130,22 @@ class InventedContent
         expense.approve(by: member, seen: expense.version, **completed) || raise(expense.errors.full_messages.to_sentence) if completed
       end
       Expense.begin_with(receipt("Botiga de prova", "Tovallons", 660, today), by: member).update! test_data: true
+    end
+
+    def receipts_of_others
+      member = Member.current.first or return
+      Reimbursement.pending.first.pay(seen: Reimbursement.pending.first.mark, paid_by: member, paid_on: Date.yesterday, payment_method: "transfer") || raise("The reimbursement was not paid")
+      Expense.sent.where(payment_method: "own_pocket").first.then { it.approve(by: member, seen: it.version, number: "M-7") || raise(it.errors.full_messages.to_sentence) }
+      entity = OutsideEntity.create!(name: "Grup català de prova", test_data: true)
+      link = entity.personal_links.create!(task: OutsideEntity::LINK_TASK, person: "Dolors Inventada", added_by: member, expires_at: OutsideEntity.links_end_at, test_data: true)
+      [["Llibreria de prova", "Contes en català", 5_400, 12], ["Sala de prova", "Lloguer d'una sala", 7_000, 6], ["Forn de prova", "Coca", 2_150, 3]].each_with_index do |(supplier, description, total, days), number|
+        issued_on = days.days.ago.to_date
+        expense = Expense.begin_with(receipt(supplier, description, total, issued_on), personal_link: link)
+        expense.update! test_data: true
+        expense.submit(seen: expense.version, supplier:, description:, total:, issued_on:, note: "Per a la trobada dels nens") || raise(expense.errors.full_messages.to_sentence)
+        expense.approve(by: member, seen: expense.version, activity_choice: "running", number: "K-1") || raise(expense.errors.full_messages.to_sentence) if number == 0
+        expense.refuse(by: member, seen: expense.version, reason: "No es llegeix el total. Pots fer una altra foto?") if number == 1
+      end
     end
 
     def receipt(supplier, description, total, day)

@@ -1,6 +1,8 @@
 module ExpensesHelper
   def yens(amount) = number_to_currency(amount, unit: "¥", precision: 0)
 
+  def expense_title(expense) = t(expense.unsent? ? "gestio.expenses.edit.title" : "gestio.expenses.edit.title_#{expense.state}")
+
   def expense_name(expense) = expense.supplier || t("gestio.expenses.unnamed")
 
   def warning_text(warning)

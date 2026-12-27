@@ -1,0 +1,8 @@
+ja:
+  photos:
+    refusals:
+      broken: "「%{name}」は破損していて開けません。カメラまたは電話から、もう一度コピーしてください。"
+      camera_file: "「%{name}」はカメラのRAWファイルのため、使用できません。写真ソフトでJPEGに書き出してから、お送りください。"
+      other_type: "「%{name}」は使用できる写真ではありません。JPEG、PNG、WebP、HEIC（iPhoneの形式）のいずれかを選択してください。"
+      too_heavy: "「%{name}」の容量が%{megabytes}MBを超えています。JPEGに書き出して容量を小さくしてから、もう一度お送りください。"
+      too_many_pixels: "「%{name}」の画像サイズが%{megapixels}メガピクセルを超えています。縮小してから、もう一度お送りください。"

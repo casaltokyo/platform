@@ -268,6 +268,29 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_equal [50, 40], Vips::Image.new_from_buffer(expense.reload.receipt.download, "").size
   end
 
+  test "on the page only the receipt changes, with what depends on it, or the reason why it did not" do
+    expense = approved(receipt(60, 40), number: "R-1")
+    replace = ->(seen, file) { patch gestio_expense_receipt_path(expense), params: {seen:, receipt: file}, as: :turbo_stream }
+
+    replace.call(expense.version, Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg"))
+    assert_response :unprocessable_content
+    assert_equal ["receipt"], css_select("turbo-stream").pluck("target")
+    assert_select "turbo-stream template [role=alert]", /no és una foto/
+
+    replace.call(expense.version, photo(50))
+    assert_response :success
+    assert_equal ["receipt", "reading", "input[name=seen]", "main > h1", "state", "buttons"], css_select("turbo-stream").map { it["target"] || it["targets"] }
+    assert_select "turbo-stream[target=receipt] img[src='#{private_file_path(expense.reload.picture.attachment)}']"
+    assert_select "turbo-stream[targets='input[name=seen]'] input[value='#{expense.version}']"
+    assert_select "turbo-stream[target=buttons] button", "Desa i aprova"
+    assert_select "turbo-stream", /Despesa per aprovar/
+
+    replace.call(expense.version - 1, photo(70))
+    assert_response :conflict
+    assert_select "turbo-stream template [role=alert]", /No s'ha canviat el rebut/
+    assert_equal 50, Vips::Image.new_from_buffer(expense.reload.receipt.download, "").width
+  end
+
   test "a draft is deleted with its receipt, and one that was sent is not" do
     expense = draft(receipt(60, 40))
     get edit_gestio_expense_path(expense)
@@ -329,15 +352,47 @@ class ExpensesTest < ActionDispatch::IntegrationTest
   end
 
   test "the rate of a grant year is kept with its option" do
-    patch gestio_grant_year_path(grant_years(:year_2026)), params: {grant_year: {rate: "182.831843", rate_option: "b) Mitjana del període"}}
+    save_rate rate: "182.831843", rate_option: "b) Mitjana del període"
     assert_equal [BigDecimal("182.831843"), "b) Mitjana del període"], grant_years(:year_2026).reload.values_at(:rate, :rate_option)
 
-    patch gestio_grant_year_path(grant_years(:year_2026)), params: {grant_year: {rate: "0"}}
-    follow_redirect!
-    assert_select "[role=alert]", /més gran que zero/
+    save_rate rate: "0", rate_option: "c) Una altra"
+    assert_response :unprocessable_content
+    assert_select "[id^=rate_errors] [role=alert]"
+    assert_select "input[name='grant_year[rate_option]'][value='c) Una altra']"
+  end
+
+  test "of two members who save the rate of a year at the same time, the second sees that of the first" do
+    get gestio_grant_years_path
+    old = settings_read
+    save_rate rate: "182.831843", rate_option: "b) Mitjana del període"
+    save_rate rate: "170", rate_option: "a) Del dia", read: old
+
+    assert_response :unprocessable_content
+    assert_equal BigDecimal("182.831843"), grant_years(:year_2026).reload.rate
+    assert_equal({"Iens per euro:" => "182.831843", "Opció del tipus de canvi:" => "b) Mitjana del període"}, css_select("[role=alert] dl > div").to_h { [it.at("dt").text, it.at("dd").text] })
+    assert_select "input[name='grant_year[rate]'][value='170']"
+
+    save_rate rate: "170", rate_option: "a) Del dia", read: settings_read
+    assert_equal 170, grant_years(:year_2026).reload.rate
+  end
+
+  test "an expense whose grant year was emptied asks for one" do
+    patch gestio_expense_path(expenses(:cups)), params: {seen: 0, expense: typed(issued_on: "2026-11-03", grant_year_id: "")}
+
+    assert_response :unprocessable_content
+    assert_select "#grant_year_id-errors [role=alert]", "Tria l'any de la subvenció."
+    assert_select "select[name='expense[grant_year_id]'] option:first-child[value='']"
+    assert_equal grant_years(:year_2026), expenses(:cups).reload.grant_year
   end
 
   private
+
+  def settings_read = css_select("form input[name=settings_read]").sole["value"]
+
+  def save_rate(read: nil, **grant_year)
+    read ||= get(gestio_grant_years_path) && settings_read
+    patch gestio_grant_year_path(grant_years(:year_2026)), params: {settings_read: read, grant_year:}
+  end
 
   def typed(**) = filled(**).tap { it[:issued_on] = it[:issued_on].to_s }
 

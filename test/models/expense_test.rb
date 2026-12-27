@@ -187,6 +187,69 @@ class ExpenseTest < ActiveSupport::TestCase
     end
   end
 
+  test "without its activity, an expense leaves the grant year and the line that followed from it" do
+    dated = activity_on(Date.new(2026, 9, 20), "Castanyada").id
+    [dated, "running"].each do |activity_choice|
+      expense = sent_from_outside(activity_choice:, issued_on: Date.new(2026, 9, 25))
+      assert_equal "2025-26", expense.grant_year.name
+      assert_equal 1, Expense::Totals.new(expense.grant_year.expenses).waiting.count
+      assert expense.correct(by: members(:anna), seen: expense.version, activity_choice: "", grant_year_id: expense.grant_year_id)
+      assert_equal [nil, nil, nil], expense.reload.values_at(:activity_id, :grant_year_id, :grant_line)
+    end
+  end
+
+  test "without its activity, an expense keeps the grant year and the line that the treasurer chose" do
+    before = GrantYear.beginning_in(2025)
+    expense = sent_from_outside(activity_choice: "running")
+    assert expense.correct(by: members(:anna), seen: expense.version, grant_year_id: before.id, grant_line: "L4")
+    ["", activity_on(Date.new(2026, 11, 20), "Passejada").id, "", "running"].each do |activity_choice|
+      assert expense.correct(by: members(:anna), seen: expense.version, activity_choice:)
+      assert_equal [before.id, "L4"], expense.reload.values_at(:grant_year_id, :grant_line), activity_choice
+    end
+  end
+
+  test "a line and a type that are chosen together with another activity and category stay" do
+    expense = sent(activity_choice: activity_on(Date.new(2026, 11, 20), "Passejada").id)
+    expense.correct by: members(:anna), seen: expense.version, category: "fees"
+    expense.correct by: members(:anna), seen: expense.version, grant_line: "L4", official_type: "ALTRES"
+    assert expense.correct(by: members(:anna), seen: expense.version, activity_choice: "running", grant_line: "L2", category: "food", official_type: "SERVEI PROFESSIONAL")
+
+    assert_equal ["L2", "SERVEI PROFESSIONAL"], expense.reload.values_at(:grant_line, :official_type)
+  end
+
+  test "what followed from a change that was refused does not pass for a choice in the next one" do
+    old = activity_on(Date.new(2026, 9, 20), "Castanyada")
+    [sent, approved, sent_from_outside(activity_choice: "running")].each do |expense|
+      ["", old.id].each do |activity_choice|
+        refused, again = Array.new(2) { Expense.find(expense.id) }
+        assert_not refused.correct(by: members(:anna), seen: refused.version, activity_choice:, category: "fees", total: "")
+        assert_equal again.slice(:grant_year_id, :grant_line, :official_type), refused.slice(:grant_year_id, :grant_line, :official_type)
+        shown = refused.slice(:grant_year_id, :grant_line, :official_type).symbolize_keys
+        assert again.correct(by: members(:anna), seen: again.version, **shown, activity_choice: "adult_classes", category: "taxes", total: 1_100)
+        assert_equal [grant_years(:year_2026).id, "L3", "ALTRES"], again.reload.values_at(:grant_year_id, :grant_line, :official_type)
+        again.correct by: members(:anna), seen: again.version, activity_choice: "running", category: ""
+      end
+    end
+  end
+
+  test "a change that is refused after another that was saved keeps what that one chose" do
+    expense = sent
+    assert expense.correct(by: members(:anna), seen: expense.version, grant_line: "L2")
+    assert expense.correct(by: members(:anna), seen: expense.version, grant_line: "L4")
+    assert_not expense.refuse(by: members(:anna), seen: expense.version, reason: " ")
+    assert_equal "L4", expense.grant_line
+  end
+
+  test "a grant year that was emptied, or that is not there, is asked for" do
+    activity = activity_on(Date.new(2026, 11, 20), "Passejada")
+    %w[running].push(activity.id).product(["", "none"]).each do |activity_choice, grant_year_id|
+      expense = sent(activity_choice:)
+      assert_not expense.correct(by: members(:anna), seen: expense.version, activity_choice:, grant_year_id:)
+      assert_equal({grant_year_id: ["Tria l'any de la subvenció."]}, expense.errors.to_hash)
+      assert_equal grant_years(:year_2026), expense.reload.grant_year
+    end
+  end
+
   test "the line that the treasurer chose stays when something else changes" do
     expense = sent
     expense.correct by: members(:anna), seen: expense.version, grant_line: "L4"

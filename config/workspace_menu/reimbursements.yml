@@ -1,0 +1,3 @@
+money:
+  reimbursements: gestio_reimbursements_path
+  outside_entities: gestio_outside_entities_path

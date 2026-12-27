@@ -2,14 +2,18 @@
 # says what it was for and sends it, and a member approves it or gives it back with the reason. Only an
 # approved one counts.
 #
+# One with an outside_entity was paid by another group: it can count for the grant, and is in no sum of the
+# money of the Casal.
+#
 #   expense = Expense.begin_with(photo, by: member)
 #   expense.submit(seen: expense.version, activity_choice: activity.id, total: 1_100, ...)
 #   expense.approve(by: treasurer, seen: expense.version)
 #
-# submit, approve and the others that change it say whether that was done. seen is the version that the person had read: another one by now
-# raises Expense::Conflict.
+# submit, approve and the others that change it say whether that was done. seen is the version that the person
+# had read: another one by now raises Expense::Conflict.
 class Expense < ApplicationRecord
   include HasProposals
+  include Reimbursable
 
   class Conflict < StandardError
     def initialize = super("The expense has changed since it was opened")
@@ -37,12 +41,18 @@ class Expense < ApplicationRecord
   # What the treasurer worked out for one total.
   AMOUNTS = %w[charged_to_activity charged_to_grant charged_to_other_grant tax]
 
+  # Nobody counts on it yet, or it was given back.
+  UNSENT = %w[draft refused]
+
   # What a refused change must not leave in memory.
   STATE_FIELDS = %w[decided_at decided_by_id refusal_reason state submitted_at]
 
-  def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.expenses.refusals", locale: :ca) }
+  # What somebody from outside can read is in both languages, and the rest only in that of the workspace.
+  def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "expenses.refusals", default: nil) || I18n.t(reason, scope: "gestio.expenses.refusals", locale: :ca) }
 
-  belongs_to :submitted_by, class_name: "Member"
+  belongs_to :submitted_by, class_name: "Member", optional: true
+  belongs_to :outside_entity, optional: true
+  belongs_to :personal_link, optional: true
   belongs_to :decided_by, class_name: "Member", optional: true
   belongs_to :activity, optional: true
   belongs_to :grant_year, optional: true
@@ -65,8 +75,14 @@ class Expense < ApplicationRecord
   before_update -> { self.version += 1 }
 
   validates :description, :issued_on, :supplier, :total, presence: true, unless: :draft?
-  validates :activity_choice, presence: {message: refusal(:no_activity)}, unless: :draft?
-  validates :payment_method, presence: {message: refusal(:no_payment_method)}, unless: :draft?
+  validates :submitted_by, presence: true, unless: :outside?
+  validates :personal_link, presence: true, if: :outside?
+  # The board can explain a receipt that was lost. Of a payment of others, it is all there is.
+  validate -> { add_refusal :receipt, :no_receipt }, if: -> { outside? && !receipt.attached? && @refusals.blank? }
+  # Somebody from outside does not know every activity, and then the treasurer chooses it.
+  validates :activity_choice, presence: {message: refusal(:no_activity)}, if: -> { approved? || (!draft? && !outside?) }
+  validates :payment_method, presence: {message: refusal(:no_payment_method)}, unless: -> { draft? || outside? }
+  validates :payment_method, absence: {message: refusal(:paid_outside)}, if: :outside?
   validates :budget_line, :description, :left_out_because, :number, :other_grant, :supplier, length: {maximum: LONGEST_TEXT}
   validates :category, inclusion: CATEGORIES.keys, allow_nil: true
   validates :currency, format: /\A[A-Z]{3}\z/
@@ -81,6 +97,7 @@ class Expense < ApplicationRecord
   validates :charged_to_activity, :charged_to_grant, :charged_to_other_grant, :tax, numericality: {only_integer: true, greater_than_or_equal_to: 0}, allow_nil: true
   validates :other_grant, presence: true, if: -> { charged_to_other_grant.to_i.positive? }
   validates :refusal_reason, presence: {message: refusal(:no_reason)}, if: :refused?
+  validate :grant_year_is_known, unless: :draft?
   validate :tax_id_is_whole
   validates :tax_id, length: {maximum: 30}
   validate :note_fits
@@ -88,12 +105,15 @@ class Expense < ApplicationRecord
   validate { @refusals&.each { |file, refusal| errors.add file, refusal } }
 
   scope :latest_first, -> { order(issued_on: :desc, id: :desc) }
-  scope :for_list, -> { includes(:submitted_by, activity: :current_editions) }
+  scope :for_list, -> { includes(:outside_entity, :personal_link, :submitted_by, activity: :current_editions) }
+  # Paid with the money of the Casal, or owed by it.
+  scope :of_the_casal, -> { where(outside_entity_id: nil) }
 
   class << self
-    # A photo or a PDF that somebody uploads, or nil when there is no receipt.
-    def begin_with(upload, by:)
-      new(submitted_by: by).tap do |expense|
+    # A photo or a PDF that somebody uploads, or nil when there is no receipt. By a member, or with the link of
+    # an outside entity.
+    def begin_with(upload, by: nil, personal_link: nil)
+      new(submitted_by: by, personal_link:, outside_entity: personal_link&.subject).tap do |expense|
         expense.receipt_arrival = Arrival.new(upload) if upload
         expense.read_receipt if expense.save
       end
@@ -101,6 +121,13 @@ class Expense < ApplicationRecord
   end
 
   def given_for(_purpose) = {receipt:}
+
+  def outside? = outside_entity_id?
+
+  def sender = outside? ? "#{personal_link.person} (#{outside_entity.name})" : submitted_by.name
+
+  def owed = (approved? && payment_method == "own_pocket") ? cost_to_activity : 0
+  def owed_to = submitted_by.contact
 
   # What was typed, or what is stored: the identifier of an activity, or one of the purposes of the two
   # that have no date. The date of the receipt says of which grant year that one is.
@@ -123,15 +150,19 @@ class Expense < ApplicationRecord
   end
 
   # Whoever sends it is not always who paid, who began it with the photo.
-  def submit(seen:, **fields)
-    change(seen:, from: %w[draft refused]) do
+  def submit(seen:, receipt_arrival: nil, **fields)
+    submitted = change(seen:, from: UNSENT) do
+      self.receipt_arrival = receipt_arrival if receipt_arrival
       assign_attributes(**fields, state: "sent", submitted_at: Time.current, refusal_reason: nil, decided_by: nil, decided_at: nil)
       assign_attributes AMOUNTS.excluding(changed).index_with(nil) if total_changed?
       next false unless save
 
       board_notices.create!(kind: "expense_sent")
+      discard_undecided_proposals(by: nil) if receipt_arrival
       close_incidents_of_failed_proposals
     end
+    read_receipt if submitted && receipt_arrival
+    submitted
   end
 
   # What the treasurer completes. reading is the proposal that was on the screen, and the save confirms it.
@@ -167,7 +198,11 @@ class Expense < ApplicationRecord
   end
 
   def delete_unsent(seen:)
-    change(seen:, from: %w[draft refused]) { destroy! }
+    change(seen:, from: UNSENT) do
+      next add_refusal(:base, :reimbursed) && false if reimbursed?
+
+      destroy!
+    end
   end
 
   # Outside the change that brings the file, which is written to the disk only when that is committed.
@@ -196,13 +231,16 @@ class Expense < ApplicationRecord
 
   # For the form: what is still empty gets what was read. Nothing is saved.
   def fill_in_from_reading(except: [])
-    fields = reading_to_confirm&.fields.to_h.except(*except).select { |field, _| self[field].blank? || (field == :currency && !foreign_total) }
+    read = reading_to_confirm&.fields.to_h
+    fields = read.except(*except).select { |field, _| self[field].blank? || (field == :currency && currency_unsaid?) }
+    # An amount says nothing next to the currency of another one.
+    fields.delete :foreign_total unless [currency, fields[:currency]].include?(read[:currency])
     assign_attributes fields
     fields.keys
   end
 
-  # Nobody counts on it yet, or it was given back.
-  def can_be_deleted? = draft? || refused?
+  def unsent? = state.in?(UNSENT)
+  def can_be_deleted? = unsent? && !reimbursed?
 
   # What the form of the Generalitat says in its column for notes.
   def note_with_activity = [activity&.name, note].compact_blank.join(": ")
@@ -220,11 +258,19 @@ class Expense < ApplicationRecord
       raise Conflict unless version.to_s == seen.to_s
       next add_refusal(:base, :decided_meanwhile) && false unless state.in? from
 
+      @typed = nil
       yield
     end
-    restore_attributes STATE_FIELDS unless done
+    unless done
+      restore_attributes STATE_FIELDS
+      # The form sends its fields again, and what followed would then pass for a choice.
+      assign_attributes @typed if @typed
+    end
     !!done
   end
+
+  # Yen is what it says until somebody writes another one.
+  def currency_unsaid? = currency == "JPY" && foreign_total.nil?
 
   def add_refusal(field, reason) = errors.add(field, reason, message: self.class.refusal(reason))
 
@@ -245,27 +291,34 @@ class Expense < ApplicationRecord
   def settle_grant
     return if issued_on.nil? || (issued_on_changed? && !issued_on.between?(OLDEST.ago.to_date.tomorrow, Date.current))
 
+    @typed ||= slice(:grant_line, :grant_year_id, :official_type)
     settle_grant_year
-    self.grant_line = GrantLine.of(activity) if activity_id_changed? && grant_line == GrantLine.of(Activity.find_by(id: activity_id_was))
-    self.official_type = CATEGORIES[category] if category_changed? && official_type == CATEGORIES[category_was]
+    self.grant_line = GrantLine.of(activity) if activity_id_changed? && !grant_line_changed? && grant_line == GrantLine.of(Activity.find_by(id: activity_id_was))
+    self.official_type = CATEGORIES[category] if category_changed? && !official_type_changed? && official_type == CATEGORIES[category_was]
   end
 
   def settle_grant_year
     purpose = @purpose || activity&.purpose
-    return unless purpose || activity
-
-    self.grant_year = GrantYear.covering(purpose ? issued_on : activity.starts_at.to_date) if grant_year_to_follow?(purpose)
-    self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose
+    date = purpose ? issued_on : activity&.starts_at&.to_date
+    self.grant_year = date && GrantYear.covering(date) if grant_year_to_follow?(purpose)
+    self.activity = grant_year.standing_activities.find_by!(purpose:) if purpose && grant_year
   end
 
+  # Without an activity there is no year to follow, so one that is there was chosen.
   def grant_year_to_follow?(purpose)
     return false if grant_year_id_changed?
+    return true if grant_year_id.nil?
 
     before = Activity.find_by(id: activity_id_was)
-    return true if grant_year_id.nil? || before.nil?
+    return false if before.nil?
     return false unless issued_on_changed? || activity_id_changed? || purpose != before.purpose
 
     GrantYear.of(before.purpose ? issued_on_was : before.starts_at.to_date)&.id == grant_year_id
+  end
+
+  # It follows from the activity and the date, so without them nobody has to hear of it.
+  def grant_year_is_known
+    add_refusal :grant_year_id, :no_grant_year if grant_year.nil? && activity_choice && errors.exclude?(:issued_on)
   end
 
   # Others, such as those of companies abroad, have another shape.

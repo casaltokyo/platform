@@ -1,5 +1,13 @@
 ca:
   gestio:
+    personal_links:
+      list:
+        address: "Enllaç per a %{person}"
+        cancel: Anul·la
+        confirm_cancelling: "Vols anul·lar l'enllaç de %{person}? Deixarà de funcionar ara mateix."
+        copied: Copiat
+        copy: Copia
+        until: "Funciona fins al %{day}. L'ha fet %{name}."
     preview_links:
       create:
         made: "Ja tens l'enllaç per a %{person}. Copia'l i envia-l'hi."
@@ -7,16 +15,10 @@ ca:
         cancelled: "L'enllaç de %{person} ja no funciona."
     texts:
       preview_links:
-        address: "Enllaç per a %{person}"
-        cancel: Anul·la
-        confirm_cancelling: "Vols anul·lar l'enllaç de %{person}? Deixarà de funcionar ara mateix."
-        copied: Copiat
-        copy: Copia
         help: Per a algú que no és de la junta. Hi veu el text tal com està en cada moment, encara que no estigui publicat. Funciona 14 dies.
         make: Fes un enllaç
         person: Per a qui és
         title: Enllaços per ensenyar l'esborrany
-        until: "Funciona fins al %{day}. L'ha fet %{name}."
   open:
     previews:
       show:

@@ -1,4 +1,12 @@
 ca:
+  expenses:
+    refusals:
+      choose_again: "No s'ha desat. Torna a triar el fitxer."
+      decided_meanwhile: Algú altre ja ha decidit sobre aquesta despesa.
+      heavy_pdf: "El PDF passa de %{megabytes} MB. Fes-lo més petit o puja una foto."
+      in_the_future: Aquesta data encara no ha arribat.
+      no_receipt: Tria una foto o un PDF del rebut.
+      too_old: Fa més de tres anys d'aquesta data. Comprova l'any.
   gestio:
     expense_totals:
       show:
@@ -14,6 +22,8 @@ ca:
         from_to: "De %{from} a %{to}."
         grant: Anys de la subvenció (octubre a setembre)
         list: Despeses aprovades
+        others: Altres entitats
+        others_paid: "A més, altres entitats han pagat %{amount}, que no són del Casal."
         spent: Total
         to_grant: Subvenció
         waiting:
@@ -45,11 +55,8 @@ ca:
         title: Despesa
         title_approved: Despesa aprovada
         title_sent: Despesa per aprovar
-        approved_by: "Aprovada per %{name} el %{time}."
         conflict: "No s'ha desat: algú altre ha canviat aquesta despesa mentre la tenies oberta. El que has escrit és aquí sota. Repassa-ho i, si és correcte, torna-ho a desar."
-        refused: "%{name} l'ha tornada: %{reason}"
         saved_now: "Ara hi ha desat:"
-        sent_by: "Enviada per %{name} el %{time}."
       fields:
         activity_choice: De quina activitat és?
         budget_line: Partida del pressupost
@@ -81,7 +88,9 @@ ca:
         confirm_deletion: Vols esborrar aquesta despesa i el seu rebut?
         delete: Esborra la despesa
         description_example: Gots i plats de paper
+        paid_outside: "No l'ha pagada el Casal, sinó %{name}. Compta per a la subvenció, i no surt a la comptabilitat del Casal."
         note_hint: "Opcional. Si la compra no és de prop de l'activitat, explica per a què era."
+        note_hint_outside: "Opcional. Si es torna el rebut, qui l'ha enviat també ho llegeix."
         reason: "Si falta alguna cosa, torna-la a %{name} amb el motiu"
         refuse: Torna-la
         save: Desa
@@ -107,6 +116,7 @@ ca:
         casal: El Casal, amb la targeta o per transferència
         own_pocket: Jo, de la meva butxaca
         own_pocket_of: "%{name}, de la seva butxaca"
+      paid_by_others: no pagada pel Casal
       purposes:
         adult_classes: Classes d'adults
         running: Funcionament del Casal
@@ -125,23 +135,29 @@ ca:
         open: Obre l'original
         replace: Canvia el rebut
       receipts:
+        changed_meanwhile:
+          explanation: "No s'ha canviat el rebut: algú altre ha canviat aquesta despesa mentre la tenies oberta. Prem el botó del formulari i veuràs què ha canviat, sense perdre el que has escrit."
         update:
           replaced: S'ha canviat el rebut.
       refusals:
         above_activity: No pot passar del que s'imputa a l'activitat.
         above_total: No pot passar del total del rebut.
-        choose_again: "No s'ha desat. Torna a triar el fitxer."
-        decided_meanwhile: Algú altre ja ha decidit sobre aquesta despesa.
         grants_above_total: Les dues subvencions juntes no poden passar del total del rebut.
-        heavy_pdf: "El PDF passa de %{megabytes} MB. Fes-lo més petit o puja una foto."
-        in_the_future: Aquesta data encara no ha arribat.
         no_activity: Tria una activitat.
+        no_grant_year: Tria l'any de la subvenció.
         no_payment_method: Digues qui ho ha pagat.
+        paid_outside: La va pagar una altra entitat, i no el Casal.
+        reimbursed: "Ja s'ha reemborsat, i per això no es pot esborrar."
         no_reason: Escriu el motiu, perquè qui l'ha enviada sàpiga què ha de corregir.
         tax_id_not_whole: "Ha de tenir 13 xifres, amb la T al davant si és un número de factura."
-        too_old: Fa més de tres anys d'aquesta data. Comprova l'any.
         create:
           refused: "Despesa tornada a %{name}."
+      state:
+        approved_by: "Aprovada per %{name} el %{time}."
+        refused: "%{name} l'ha tornada: %{reason}"
+        paid_reimbursement: "Ja es va reemborsar a %{name}."
+        pending_reimbursement: "És al reemborsament pendent de: %{name}."
+        sent_by: "Enviada per %{name} el %{time}."
       states:
         approved: aprovada
         draft: per enviar

@@ -5,6 +5,8 @@ class PersonalLink < ApplicationRecord
   belongs_to :added_by, class_name: "Member", default: -> { Current.member }
   belongs_to :cancelled_by, class_name: "Member", optional: true
 
+  has_many :expenses, dependent: :restrict_with_exception
+
   validates :expires_at, :person, :task, presence: true
 
   scope :usable, -> { where(cancelled_at: nil, expires_at: Time.current..) }

@@ -16,7 +16,7 @@ class Photo::Arrival
 
   # A sentence for whoever uploads it, or nil when the file is accepted.
   def refusal
-    I18n.t(@reason, scope: "gestio.photos.refusals", locale: :ca, name: @filename, megabytes: MOST_BYTES / 1.megabyte, megapixels: MOST_PIXELS / 1_000_000) if @reason
+    I18n.t(@reason, scope: "photos.refusals", name: @filename, megabytes: MOST_BYTES / 1.megabyte, megapixels: MOST_PIXELS / 1_000_000) if @reason
   end
 
   private

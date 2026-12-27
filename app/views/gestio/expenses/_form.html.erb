@@ -24,40 +24,35 @@
     <%= form.text_field :description, maxlength: Expense::LONGEST_TEXT, required: true, placeholder: t("gestio.expenses.form.description_example"), **input.(:description) %>
   <% end %>
 
-  <fieldset>
-    <legend class="mb-1 font-bold"><%= t "gestio.expenses.fields.payment_method" %></legend>
-    <% chosen = @expense.payment_method || (usual_payment_method(@expense.submitted_by) if quick) %>
-    <% Expense::PAYMENT_METHODS.each do |method| %>
-      <label class="flex items-center gap-3 py-2"><%= form.radio_button :payment_method, method, checked: chosen == method, required: true, class: "size-5 shrink-0" %> <%= payment_method_name(method, @expense) %></label>
-    <% end %>
-    <%= render "gestio/texts/errors", id: "payment_method-errors", messages: @expense.errors[:payment_method] %>
-  </fieldset>
+  <% if @expense.outside? %>
+    <p id="paid-outside" class="border-l-4 border-navy bg-line px-4 py-3"><%= t "gestio.expenses.form.paid_outside", name: @expense.outside_entity.name %></p>
+  <% else %>
+    <fieldset>
+      <legend class="mb-1 font-bold"><%= t "gestio.expenses.fields.payment_method" %></legend>
+      <% chosen = @expense.payment_method || (usual_payment_method(@expense.submitted_by) if quick) %>
+      <% Expense::PAYMENT_METHODS.each do |method| %>
+        <label class="flex items-center gap-3 py-2"><%= form.radio_button :payment_method, method, checked: chosen == method, required: true, class: "size-5 shrink-0" %> <%= payment_method_name(method, @expense) %></label>
+      <% end %>
+      <%= render "gestio/texts/errors", id: "payment_method-errors", messages: @expense.errors[:payment_method] %>
+    </fieldset>
+  <% end %>
 
-  <%= render layout: "gestio/expenses/field", locals: { form:, name: :note, hint: t("gestio.expenses.form.note_hint") } do %>
+  <%= render layout: "gestio/expenses/field", locals: { form:, name: :note, hint: t(@expense.outside? ? "note_hint_outside" : "note_hint", scope: "gestio.expenses.form") } do %>
     <%= form.text_area :note, rows: 2, maxlength: Expense::LONGEST_NOTE, class: "field", aria: { describedby: "note-hint note-errors" } %>
   <% end %>
 
   <%= render("gestio/expenses/treasurer_fields", form:, input:) unless quick %>
 
   <p role="alert" hidden data-connection-target="message" class="bg-red-100 px-4 py-3 text-red-900"><%= t "gestio.expenses.upload.lost_form" %></p>
-  <div class="flex flex-wrap items-center gap-4">
-    <% if quick %>
-      <%= form.button t("gestio.expenses.form.send"), class: "button w-full text-xl sm:w-auto" %>
-    <% elsif @expense.approved? %>
-      <%= form.button t("gestio.expenses.form.save"), class: "button" %>
-    <% else %>
-      <%= form.button t("gestio.expenses.form.approve"), class: "button", formaction: gestio_expense_approval_path(@expense) %>
-      <%= form.button t("gestio.expenses.form.save"), class: "button-quiet" %>
-    <% end %>
-  </div>
+  <div id="buttons" class="flex flex-wrap items-center gap-4"><%= render "gestio/expenses/buttons" %></div>
 <% end %>
 
 <% if @expense.can_be_deleted? %>
   <div class="mt-8"><%= gestio_button_to t("gestio.expenses.form.delete"), gestio_expense_path(@expense), method: :delete, params: { seen: @expense.version }, form: { data: { turbo_confirm: t("gestio.expenses.form.confirm_deletion") } } %></div>
-<% else %>
+<% elsif !@expense.unsent? %>
   <%= form_with url: gestio_expense_refusal_path(@expense), class: "mt-10 border-t border-line pt-6" do |form| %>
     <%= hidden_field_tag :seen, @expense.version, id: nil, autocomplete: "off" %>
-    <%= form.label :reason, t("gestio.expenses.form.reason", name: @expense.submitted_by.name), class: "mb-1 block font-bold" %>
+    <%= form.label :reason, t("gestio.expenses.form.reason", name: @expense.sender), class: "mb-1 block font-bold" %>
     <%= form.text_area :reason, value: params[:reason], rows: 2, required: true, maxlength: 500, class: "field" %>
     <%= form.button t("gestio.expenses.form.refuse"), class: "button-quiet mt-3" %>
   <% end %>
