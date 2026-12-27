@@ -9,20 +9,21 @@ module EdgeCached
   # It has no smaller limit for this header: only all headers together may not pass 128 KB.
   MOST_TAGS = 1000
 
-  included do
-    prepend_before_action :close_session_and_cookies
-    before_action -> { EdgeTags.start }
-    after_action :store_at_edge, if: :storable?
-  end
+  included { after_action :store_at_edge, if: :storable? }
 
   private
 
-  # Only the address decides the format. A script can ask for another one in a header, which is not in the
-  # key of the copy, and would get the page without its layout.
+  # Here and not in a callback, because another callback could come before it.
   def process_action(*)
-    request.set_header "HTTP_ACCEPT", Mime[:html].to_s
+    let_only_the_address_decide_the_format
+    close_session_and_cookies
+    EdgeTags.start
     super
   end
+
+  # A script can ask for another one in a header, which is not in the key of the copy, and would get the
+  # page without its layout.
+  def let_only_the_address_decide_the_format = request.set_header("HTTP_ACCEPT", Mime[:html].to_s)
 
   # Reading finds nothing, and writing is an error. Without a session Rails also leaves out the token
   # of a form, which in a stored page would be one visitor's token for everybody.

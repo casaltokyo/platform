@@ -88,6 +88,17 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a callback that comes before all others sees no visitor either, and its records bring their tags" do
+    post = SamplePost.named("a")
+
+    with_sample_pages do
+      cookies["_other"] = "1"
+
+      assert_includes tags_of("/early/#{post.id}"), "t-sp-#{post.id.last 12}"
+      assert_equal '["a", nil, nil]', response.body
+    end
+  end
+
   test "links in a page stay in its language" do
     with_sample_pages do
       {"/address" => "/", "/ja/address" => "/ja"}.each do |path, home|
@@ -202,9 +213,17 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     post = SamplePost.named("a")
 
     with_sample_pages do
-      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/nobody" => [SamplePost], "/one_and_nobody/#{post.id}" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
+      {"/kinds" => [SamplePost], "/some" => [SamplePost], "/newest" => [SamplePost], "/nobody" => [SamplePost], "/one_and_nobody/#{post.id}" => [SamplePost], "/by_kind" => [], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
         assert_equal noticed, without_purge(reads_of([SamplePost]) { get path }), path
       end
+    end
+  end
+
+  test "a model that only a join reads is noticed" do
+    SamplePost.named "a"
+
+    with_sample_pages do
+      assert_equal [SamplePost], without_purge(reads_of([Part, SamplePost]) { get "/joined" })
     end
   end
 
