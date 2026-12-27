@@ -55,7 +55,7 @@ module Booking::WaitingList
 
   # Whoever waits for a place gets it also when the product has gone meanwhile. The page and the mail say so.
   def leave_out_sold_out(capacity)
-    products.group_by(&:rate_id).each do |rate_id, units|
+    pieces.grep(Booking::Product).group_by(&:rate_id).each do |rate_id, units|
       units.drop(capacity.stock_left(rate_id) || units.size).each { it.update! cancelled_at: Time.current }
     end
   end

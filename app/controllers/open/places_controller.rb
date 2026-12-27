@@ -4,7 +4,8 @@ class Open::PlacesController < Open::BaseController
   include SignsUp
 
   def show
-    @capacity = Activity::Capacity.of(@activity)
+    # What this browser holds already counts as free, as in the next step.
+    @booking = Booking.new(activity: @activity, browser: session[:signing_up_as])
     @numbers = numbers
   end
 end

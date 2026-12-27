@@ -5,7 +5,7 @@
       <p class="mb-4 font-bold wrap-anywhere"><%= name_of_activity @activity %></p>
     <% end %>
     <% if sign_up_here? @activity %>
-      <%= render "form", activity: @activity, capacity: @capacity, numbers: @numbers %>
+      <%= render "form", booking: @booking, numbers: @numbers %>
     <% else %>
       <p><%= activity_status @activity %></p>
     <% end %>
