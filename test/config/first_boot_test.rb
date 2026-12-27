@@ -76,6 +76,20 @@ class FirstBootTest < ActiveSupport::TestCase
     end
   end
 
+  test "an old run that is repeated does not go over a newer version" do
+    steps = YAML.load_file(Rails.root.join(".github/workflows/first_boot.yml")).dig("jobs", "first_boot", "steps")
+    check = steps.find { it["name"] == "Check that main has nothing newer" }
+    assert_operator steps.index(check), :<, steps.index { it["uses"].to_s.start_with? "actions/checkout" }
+
+    {"abc" => 0, "def" => 1}.each do |newest, exit_status|
+      Dir.mktmpdir do |folder|
+        File.write File.join(folder, "gh"), "#!/bin/bash\necho #{newest}\n", perm: 0o755
+        _, status = Open3.capture2e({"PATH" => "#{folder}:#{ENV["PATH"]}", "GITHUB_REPOSITORY" => "a/b", "GITHUB_SHA" => "abc"}, *SHELL, check["run"])
+        assert_equal exit_status, status.exitstatus
+      end
+    end
+  end
+
   test "SSH finds the key of the server on the usual port and on another one" do
     {"22" => "server.example.com", "2222" => "[server.example.com]:2222"}.each do |port, name|
       Dir.mktmpdir do |home|

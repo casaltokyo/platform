@@ -94,6 +94,7 @@ Everything can be run again. A step that was done is not done twice, and an exis
 | What the run says | What it means | What to do |
 |---|---|---|
 | `The secret X is missing` | GitHub does not have it. Nothing was touched | `bin/deploy_settings` |
+| `main has a newer commit…` | An old run was repeated. Nothing was touched | Start a new one |
 | `RAILS_MASTER_KEY does not open…` | It is the key of something else. Nothing was touched | Correct it and send it again |
 | `HostKeyMismatch` or `Host key verification failed` | The server has another key than `DEPLOY_HOST_KEY` | Compare with the server itself, not over the network. Do not go on until they agree |
 | `AuthenticationFailed` or `Permission denied (publickey)` | `deploy` does not know the key | Put its public half on the server |
