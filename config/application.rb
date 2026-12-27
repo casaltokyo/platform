@@ -22,6 +22,9 @@ module Casal
     config.i18n.default_locale = :ca
     config.time_zone = "Tokyo"
 
+    # Its addresses give a file to anybody who has the link, and files here are private by default.
+    config.active_storage.draw_routes = false
+
     # Not :uuid. SQLite has no such type, and Rails would leave every table out of db/schema.rb.
     config.generators { |g| g.orm :active_record, primary_key_type: :string }
   end

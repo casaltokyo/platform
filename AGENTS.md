@@ -45,7 +45,7 @@ The private list of names is a file outside the repository, one name per line. I
 - **Three families of controllers.** `Public` pages are cached at the edge and have no session. `Open` holds forms, payment and personal links. `Gestio` is the board's workspace. Every response is `no-store` unless a `Public` controller says otherwise.
 - **An outside service sits behind one class in `app/gateways/`**, with a fake for development, tests and missing keys. No test calls a real service.
 - **What must happen is a row in the main database with a state, and a job only carries it out.** The job queue is another file, so a save and its job are not one transaction.
-- **Files are private by default.** A public file names its store.
+- **Files are private by default.** A public file names its store. Active Storage's own addresses are off, because anybody with the link could open them: a controller that checks the session serves a private file.
 - **AI writes proposals.** Nothing it writes is content until a person accepts it.
 - **There are no passwords.** People sign in by email or with a passkey.
 - **The site speaks Catalan and Japanese**, and every text a visitor sees exists in both. The workspace is in Catalan.
