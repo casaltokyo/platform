@@ -184,7 +184,7 @@ class NavigationTest < ApplicationSystemTestCase
       assert_no_link "Glossari"
       find_button("Configuració").hover
       assert_link "Glossari"
-      find("h1").hover
+      find("header a", match: :first).hover
       assert_no_link "Glossari"
 
       find_button("Configuració").send_keys :enter
@@ -207,7 +207,7 @@ class NavigationTest < ApplicationSystemTestCase
       assert_operator find("header").native.rect.height, :<, 90
       touch find_button("Obre el menú")
       within "dialog" do
-        assert_equal ["Membres", "La web", "Pàgines", "Notícies", "Menú", "Fotos", "Fitxers", "Configuració"], all("li > a, li > button").map(&:text)
+        assert_equal ["Activitats", "Membres", "La web", "Pàgines", "Notícies", "Menú", "Fotos", "Fitxers", "Configuració"], all("li > a, li > button").map(&:text)
         touch find_button("Configuració")
         touch find_link("Incidències")
       end

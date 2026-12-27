@@ -1,0 +1,5 @@
+activities:
+  activities: gestio_activities_path
+  venues: gestio_venues_path
+  series: gestio_series_index_path
+  grant_years: gestio_grant_years_path

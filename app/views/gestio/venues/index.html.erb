@@ -1,6 +1,5 @@
 <% content_for :title, t(".title") %>
 
-<p class="mb-6"><%= link_to t("gestio.activities.back"), gestio_activities_path, class: "underline" %></p>
 <p class="mb-6"><%= link_to t(".add"), new_gestio_venue_path, class: "button" %></p>
 
 <% if @venues.load.empty? %>

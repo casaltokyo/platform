@@ -41,11 +41,10 @@ class AssistantTaskTest < ActiveSupport::TestCase
 
   test "try with the address of a page translates it, and prints it next to what is published today" do
     asked = stub_request(:post, OpenRouterGateway::ADDRESS).to_return { |request| {body: Fake::OpenRouterGateway.new.send(:post, JSON.parse(request.body, symbolize_names: true)).to_json} }
-    output = with_keys(openrouter_api_key: "key") { capture_io { try_with "/blog/calcotada" } }.first
+    output = with_keys(openrouter_api_key: "key") { capture_io { assert_no_difference(-> { Edition.count }) { try_with "/blog/calcotada" } } }.first
 
     assert_requested asked, times: 1
     ["/blog/calcotada into Japanese", "$0.01", "-- text_0_body\n<p>Porta un davantal.</p>\n\n<p>[Japanese] Porta un davantal.</p>", "== Published today\nカルソッツパーティー\n<p>エプロンをお持ちください。</p>"].each { assert_includes output, it }
-    assert_empty Edition.draft
   end
 
   test "try translates a page in Japanese that has no Catalan yet" do

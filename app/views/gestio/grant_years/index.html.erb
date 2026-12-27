@@ -1,6 +1,5 @@
 <% content_for :title, t(".title") %>
 
-<p class="mb-6"><%= link_to t("gestio.activities.back"), gestio_activities_path, class: "underline" %></p>
 <p class="mb-6"><%= t ".intro" %></p>
 <div class="mb-10"><%= button_to t(".create", name: GrantYear.name_of(@next)), gestio_grant_years_path, params: { year: @next }, class: "button" %></div>
 

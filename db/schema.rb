@@ -58,6 +58,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "activities", id: :string, force: :cascade do |t|
+    t.string "kind_name", null: false
+    t.string "phase", default: "tentative", null: false
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.datetime "announced_at"
+    t.datetime "hidden_at"
+    t.datetime "cancelled_at"
+    t.string "cancelled_by_id"
+    t.boolean "needs_sign_up", default: true, null: false
+    t.datetime "sign_up_opens_at"
+    t.datetime "sign_up_closes_at"
+    t.integer "places"
+    t.string "series_id"
+    t.string "venue_id"
+    t.string "poster_id"
+    t.string "responsible_id"
+    t.string "second_responsible_id"
+    t.string "grant_year_id"
+    t.string "purpose"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
+    t.index ["ends_at"], name: "index_activities_on_ends_at"
+    t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
+    t.index ["poster_id"], name: "index_activities_on_poster_id"
+    t.index ["responsible_id"], name: "index_activities_on_responsible_id"
+    t.index ["second_responsible_id"], name: "index_activities_on_second_responsible_id"
+    t.index ["series_id"], name: "index_activities_on_series_id"
+    t.index ["starts_at"], name: "index_activities_on_starts_at"
+    t.index ["venue_id"], name: "index_activities_on_venue_id"
+  end
+
   create_table "addresses", id: :string, force: :cascade do |t|
     t.string "path", null: false
     t.string "kind", null: false
@@ -167,6 +201,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_glossary_entries_on_key", unique: true
+  end
+
+  create_table "grant_years", id: :string, force: :cascade do |t|
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["starts_on"], name: "index_grant_years_on_starts_on", unique: true
   end
 
   create_table "identities", id: :string, force: :cascade do |t|
@@ -341,6 +383,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.index ["state", "due_at"], name: "index_proposals_on_state_and_due_at"
   end
 
+  create_table "rates", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "category", null: false
+    t.string "name_ca"
+    t.string "name_ja"
+    t.integer "price", null: false
+    t.integer "stock"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "category"], name: "index_rates_of_age_bands", unique: true, where: "category <> 'product'"
+    t.index ["activity_id"], name: "index_rates_on_activity_id"
+  end
+
+  create_table "series", id: :string, force: :cascade do |t|
+    t.string "name", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_series_on_name", unique: true
+  end
+
   create_table "sessions", id: :string, force: :cascade do |t|
     t.string "identity_id", null: false
     t.string "opened_by", null: false
@@ -388,6 +451,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
     t.index ["owner_type", "owner_id", "language"], name: "idx_on_owner_type_owner_id_language_6a14645ad5", unique: true
   end
 
+  create_table "venues", id: :string, force: :cascade do |t|
+    t.string "name_ca", null: false
+    t.string "name_ja", null: false
+    t.string "address", null: false
+    t.string "station_ca"
+    t.string "station_ja"
+    t.text "meeting_point_ca"
+    t.text "meeting_point_ja"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "webhook_events", id: :string, force: :cascade do |t|
     t.string "source", null: false
     t.string "outside_id", null: false
@@ -405,6 +481,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
   add_foreign_key "access_codes", "identities"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activities", "grant_years"
+  add_foreign_key "activities", "members", column: "cancelled_by_id"
+  add_foreign_key "activities", "members", column: "responsible_id"
+  add_foreign_key "activities", "members", column: "second_responsible_id"
+  add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
+  add_foreign_key "activities", "series"
+  add_foreign_key "activities", "venues"
   add_foreign_key "blocks", "editions"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
@@ -420,6 +503,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_110100) do
   add_foreign_key "photos", "albums"
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
+  add_foreign_key "rates", "activities"
   add_foreign_key "sessions", "identities"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"
 end

@@ -51,14 +51,16 @@ ca:
   gestio:
     menu:
       activities: Activitats
+      grant_years: Anys de subvenció
+      series: Activitats de cada any
+      venues: Llocs
     activities:
-      back: Torna a les activitats
       above_texts:
         cancel: Anul·la l'activitat
         confirm_cancelling: "Vols anul·lar «%{name}»? La pàgina dirà que s'ha anul·lat."
         confirm_cancelling_unannounced: "Vols anul·lar «%{name}»? No s'havia anunciat, i a la web no es veurà res."
         take_up_again: Recupera-la
-        what_is_published: "El botó també publica el text en català, si és un esborrany. El text en japonès es publica a part, quan algú l'ha llegit. Si l'activitat només té text en japonès, es publica aquest."
+        what_is_published: "El botó també publica el text original, si és un esborrany. La traducció es publica a part, quan algú l'ha llegida."
       cancellations:
         create:
           done: S'ha anul·lat l'activitat.
