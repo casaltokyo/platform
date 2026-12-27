@@ -21,5 +21,8 @@ module Casal
     config.i18n.available_locales = %i[ca ja]
     config.i18n.default_locale = :ca
     config.time_zone = "Tokyo"
+
+    # Not :uuid. SQLite has no such type, and Rails would leave every table out of db/schema.rb.
+    config.generators { |g| g.orm :active_record, primary_key_type: :string }
   end
 end
