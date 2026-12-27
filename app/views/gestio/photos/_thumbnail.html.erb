@@ -4,7 +4,7 @@
       <% if photo.waiting? && photo.held_at.nil? %>data-photo-progress-target="waiting"<% end %>>
   <% if photo.ready? %>
     <%= tag.img src: photo.address(:thumbnail), alt: photo_name(photo), loading: "lazy", class: "size-full object-contain" %>
-  <% elsif photo.failed? %>
+  <% elsif photo.failed? || photo.stuck? %>
     <%= t "gestio.photos.thumbnail.failed" %>
   <% elsif photo.held_at %>
     <%= t "gestio.photos.thumbnail.held" %>

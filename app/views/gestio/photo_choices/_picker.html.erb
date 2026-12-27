@@ -1,7 +1,7 @@
 <%# locals: (id:, name:, label:, multiple:, photos:) -%>
 <div id="<%= id %>" role="group" aria-labelledby="<%= id %>_label" data-controller="photo-picker photo-progress" data-photo-picker-name-value="<%= name %>"
      data-photo-picker-multiple-value="<%= multiple %>" data-photo-picker-choices-url-value="<%= gestio_photo_choices_path %>" data-photo-progress-url-value="<%= gestio_photo_thumbnails_path %>"
-     data-action="turbo:before-cache@document->photo-picker#close visibilitychange@document->photo-picker#refresh">
+     data-action="turbo:before-cache@document->photo-picker#close submit@document->photo-picker#hold visibilitychange@document->photo-picker#refresh">
   <p id="<%= id %>_label" class="mb-2 font-semibold"><%= label %></p>
   <%# So that a form without photos says so, and the ones it had are taken away. %>
   <%= hidden_field_tag name, "", id: nil %>

@@ -20,6 +20,14 @@ export default class extends Controller {
     if (!document.hidden && this.windowTarget.open && this.choicesTarget.src === albums) this.choicesTarget.reload()
   }
 
+  // Without the photos that are still on their way, the form would be saved with less than was chosen.
+  hold (event) {
+    if (!event.target.contains(this.element) || !this.element.querySelector('form[aria-busy=true]')) return
+
+    event.preventDefault()
+    this.open()
+  }
+
   close () {
     this.windowTarget.close()
   }

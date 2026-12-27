@@ -109,7 +109,7 @@ The private list of names is a file outside the repository, one name per line. I
 - A public file names its store: `has_one_attached :poster, service: :public`, and `record.poster.url` is its address. Saving or deleting the record is enough: `PublicFile` copies the file to R2 and takes it away from there. A record that has to know when the copy is there defines `public_file_arrived`. Declare the attachment before `include Claimable` when the row's work reads the file.
 - A picture is always a `Photo` of an `Album`. A web page shows it with `photo_tag photo, sizes: "(min-width: 64rem) 50vw, 100vw"`, which writes nothing until the photo is ready: every size is made and is in R2. A list of them comes from `with_web_versions`. The picture for social networks is `photo.address(:social)`.
 - A form chooses photos with `photo_picker form, :photo_ids, label: "Fotos"`, or one with `multiple: false`. The form sends a list of identifiers in order that starts with an empty text, or one identifier. `Photo.chosen(ids)` takes either and gives the photos in that order. Always read them through it: `Photo.choosable` is the one place that says which photos may be used.
-- A photo with `held_at` waits for a member to look at it: it has no sizes and nobody can choose it until `release`.
+- A photo with `held_at` waits for a member to look at it: it has no sizes and nobody can choose it until `release`. Only a new photo can be held back: delete one that is public.
 - `test/support/sample_photos.rb` draws pictures for tests. Never add a photograph.
 
 **Secrets.** The code, both kinds of link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.

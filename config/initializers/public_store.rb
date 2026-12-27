@@ -6,8 +6,9 @@ ActiveSupport.on_load :active_storage_blob do
     ending = filename.extension_with_delimiter.downcase
     self.key += ending if ending.match?(/\A\.[a-z0-9]{1,5}\z/)
   end
-  # The file is written after this transaction, and then looked at. This is for when that never happens.
-  after_create -> { PublicFile.look_at key, at: 10.minutes.from_now }, if: -> { service_name == PublicFile::STORE }
+  # The file is written after this transaction, and then looked at. This is for when that never happens,
+  # and late enough for the work that was cut to have begun again and replaced the file.
+  after_create -> { PublicFile.look_at key, at: 1.hour.from_now }, if: -> { service_name == PublicFile::STORE }
   after_destroy -> { PublicFile.look_at key }, if: -> { service_name == PublicFile::STORE }
 end
 

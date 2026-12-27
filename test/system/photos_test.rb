@@ -36,7 +36,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
 
   test "the pictures that were not sent yet still arrive when the page is left" do
     visit gestio_album_path(albums(:castanyada))
-    page.driver.browser.network_conditions = {offline: false, latency: 400, throughput: 10_000_000}
+    slow_down
     attach_file "Puja fotos", Array.new(4) { named("foto-#{it}.jpg") }
     click_on "Puja-les"
     assert_selector "#photos > li", count: 1
@@ -48,6 +48,51 @@ class PhotosSystemTest < ApplicationSystemTestCase
     page.go_back
     assert_field "Puja fotos", disabled: false
     assert_not closing_warns?
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
+
+  test "what goes wrong after the page is left is said on the next one, and nothing else is added to it" do
+    other = Album.create!(name: "Calçotada")
+    new_photo album: other
+    visit gestio_album_path(albums(:castanyada))
+    slow_down
+    attach_file "Puja fotos", [named("primera.jpg"), named("segona.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("quarta.jpg")]
+    click_on "Puja-les"
+    assert_selector "#photos > li", count: 1
+    click_on "Fotos", match: :first
+    click_on "Calçotada"
+    assert_selector "h1", text: "Calçotada"
+
+    assert_selector "main > [role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
+    page.document.synchronize(10) { Photo.count == 4 && !closing_warns? || raise(Capybara::ElementNotFound) }
+    assert_selector "#photos > li", count: 1
+    assert_equal 3, albums(:castanyada).photos.count
+  ensure
+    page.driver.browser.delete_network_conditions
+  end
+
+  test "a form is not saved while its photos are on their way" do
+    visit "/gestio/peces"
+    within_picker "Fotos" do
+      open_album
+      slow_down
+      attach_file "Puja fotos", Array.new(3) { named("foto-#{it}.jpg") }
+      click_on "Puja-les"
+      assert_text "S'està pujant la foto"
+      click_on "Fet"
+      assert_no_selector "dialog"
+    end
+    click_on "Desa la peça"
+
+    within_picker "Fotos" do
+      assert_text "Fotos triades: 3"
+      assert_field "Puja fotos", disabled: false
+      click_on "Fet"
+    end
+    click_on "Desa la peça"
+    assert_selector "#sent"
+    assert_selector "ol > li", count: 3
   ensure
     page.driver.browser.delete_network_conditions
   end
@@ -209,6 +254,8 @@ class PhotosSystemTest < ApplicationSystemTestCase
     click_on "Tria fotos"
     click_on "Castanyada de prova"
   end
+
+  def slow_down = page.driver.browser.network_conditions = {offline: false, latency: 400, throughput: 10_000_000}
 
   def make_ready(photo)
     photo.carry_out

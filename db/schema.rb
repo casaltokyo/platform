@@ -216,6 +216,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170200) do
     t.datetime "due_at", null: false
     t.datetime "claimed_at"
     t.datetime "removed_at"
+    t.string "failed_for"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_public_files_on_key", unique: true

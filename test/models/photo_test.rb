@@ -265,6 +265,10 @@ class PhotoTest < ActiveSupport::TestCase
     assert_equal [photo], Photo.chosen([photo.id])
   end
 
+  test "a photo that may be public already is not held back" do
+    assert_raises(ArgumentError) { ready_photo.update! held_at: Time.current }
+  end
+
   test "chosen photos come in the order of the picker" do
     photos = Array.new(3) { new_photo }
     ids = photos.map(&:id).rotate

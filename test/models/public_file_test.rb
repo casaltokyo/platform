@@ -135,7 +135,7 @@ class PublicFileTest < ActiveSupport::TestCase
     freeze_time
     blob = ActiveStorage::Blob.create_before_direct_upload! filename: "a.pdf", byte_size: 1, checksum: "x", service_name: "public"
 
-    assert_equal 10.minutes.from_now, PublicFile.find_by!(key: blob.key).due_at
+    assert_equal 1.hour.from_now, PublicFile.find_by!(key: blob.key).due_at
     assert_no_enqueued_jobs only: CarryOutJob
   end
 
@@ -167,7 +167,49 @@ class PublicFileTest < ActiveSupport::TestCase
     assert_equal [1, 1], Incident.where(kind: "public_file").map(&:times)
     assert_match(/malmès/, Incident.first.reason)
 
+    # A member closes one without doing anything about it.
+    Incident.first.close
+    perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
+    assert_equal 1, Incident.unsolved.count
+    assert_equal 2, PublicFile.failed.count
+
     perform_enqueued_jobs { Sample.find_each(&:destroy!) }
+    assert_empty Incident.unsolved
+  end
+
+  test "a refused deletion stays an incident while copies work, and the reverse" do
+    gone = perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
+    key = gone.poster.key
+    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
+    perform_enqueued_jobs { gone.destroy! }
+    Fake::R2Gateway.fail_with nil
+    incident = Incident.unsolved.sole
+
+    perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
+    assert_equal [incident], Incident.unsolved
+    assert PublicFile.find_by!(key:).failed?
+
+    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
+    perform_enqueued_jobs { Sample.create! poster: attachable("poster.pdf") }
+    Fake::R2Gateway.fail_with nil
+    perform_enqueued_jobs { incident.try_again }
+    assert_equal ["PublicFile/copy"], Incident.unsolved.pluck(:key)
+    assert_not r2.key?(key)
+  end
+
+  test "the incident of the copies stays when the file it names is deleted" do
+    Fake::R2Gateway.fail_with ApplicationGateway::Refused.new("No")
+    first, last = perform_enqueued_jobs { Array.new(2) { Sample.create! poster: attachable("poster.pdf") } }
+    incident = Incident.unsolved.sole
+    assert_equal last.poster.key, incident.record.key
+
+    Fake::R2Gateway.fail_with nil
+    perform_enqueued_jobs { last.destroy! }
+    carry_out_second_removal
+    assert_equal first.poster.key, incident.reload.record.key
+    perform_enqueued_jobs { incident.try_again }
+
+    assert_equal [first.poster.key], r2.keys
     assert_empty Incident.unsolved
   end
 

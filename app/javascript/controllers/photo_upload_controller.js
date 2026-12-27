@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 
+const STREAM = 'text/vnd.turbo-stream.html'
+
 // Sends the pictures one by one: together they could be more than one request may hold, and each one
 // appears as soon as it has arrived.
 export default class extends Controller {
@@ -8,36 +10,40 @@ export default class extends Controller {
 
   // Closing the tab would lose the pictures that were not sent yet.
   #warn = event => event.preventDefault()
+  #refused
 
   async send () {
-    window.addEventListener('beforeunload', this.#warn)
     const pictures = [...this.fieldTarget.files]
     const body = new FormData(this.element)
-    this.refusedTarget.replaceChildren()
-    this.buttonTarget.disabled = this.fieldTarget.disabled = true
+    this.#refused = this.refusedTarget
+    this.#refused.replaceChildren()
+    this.#busy(true)
 
-    for (const [index, picture] of pictures.entries()) {
-      this.progressTarget.textContent = this.progressTextValue.replace('%1', index + 1).replace('%2', pictures.length)
-      body.set(this.fieldTarget.name, picture)
-      const answer = await this.#answerTo(body)
-      // Turbo may have gone to another page. The rest is still sent, but nothing here is seen, and the
-      // answer could land in the list of another album.
-      if (!this.element.isConnected) continue
-      if (answer) window.Turbo.renderStreamMessage(answer)
-      else this.#sayFailed(picture)
+    try {
+      for (const [index, picture] of pictures.entries()) {
+        this.progressTarget.textContent = this.progressTextValue.replace('%1', index + 1).replace('%2', pictures.length)
+        body.set(this.fieldTarget.name, picture)
+        this.#show(await this.#answerTo(body), picture)
+      }
+    } finally {
+      this.progressTarget.textContent = this.fieldTarget.value = ''
+      this.#busy(false)
     }
+  }
 
-    this.progressTarget.textContent = ''
-    this.buttonTarget.disabled = this.fieldTarget.disabled = false
-    this.fieldTarget.value = ''
-    window.removeEventListener('beforeunload', this.#warn)
+  #busy (busy) {
+    this.element.ariaBusy = busy
+    this.buttonTarget.disabled = this.fieldTarget.disabled = busy
+    if (busy) window.addEventListener('beforeunload', this.#warn)
+    else window.removeEventListener('beforeunload', this.#warn)
   }
 
   // Null when the picture did not arrive.
   async #answerTo (body) {
     try {
-      const response = await fetch(this.element.action, { method: 'POST', body, headers: { Accept: 'text/vnd.turbo-stream.html' } })
-      return response.ok ? await response.text() : null
+      const response = await fetch(this.element.action, { method: 'POST', body, headers: { Accept: STREAM } })
+      // An error is a page, and so is the form for signing in.
+      return response.headers.get('Content-Type')?.startsWith(STREAM) ? await response.text() : null
     } catch (error) {
       // What the browser throws without a connection.
       if (error instanceof TypeError) return null
@@ -45,9 +51,29 @@ export default class extends Controller {
     }
   }
 
+  #show (answer, picture) {
+    if (!answer) this.#sayFailed(picture)
+    if (this.element.isConnected) {
+      if (answer) window.Turbo.renderStreamMessage(answer)
+    } else {
+      this.#showElsewhere(answer)
+    }
+  }
+
+  // Turbo has gone to another page, which may be that of another album with a list of the same name.
+  // Only what went wrong is shown there.
+  #showElsewhere (answer) {
+    const streams = new DOMParser().parseFromString(answer ?? '', 'text/html')
+    streams.querySelectorAll('turbo-stream[target$=_refused] template').forEach(({ content }) => this.#refused.append(content))
+    if (this.#refused.childElementCount === 0) return
+
+    this.#refused.removeAttribute('id')
+    document.querySelector('main').prepend(this.#refused)
+  }
+
   #sayFailed (picture) {
     const line = this.failureTarget.content.cloneNode(true)
     line.querySelector('strong').textContent = picture.name
-    this.refusedTarget.append(line)
+    this.#refused.append(line)
   }
 }

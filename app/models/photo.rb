@@ -6,6 +6,8 @@ class Photo < ApplicationRecord
 
   include Claimable
 
+  # Holding back does not take away what is public already.
+  before_update -> { raise ArgumentError, "Only a new photo can be held back" }, if: -> { held_at_changed? from: nil }
   # One that was uploaded meanwhile must not stop the deletion, so the list is read again.
   before_destroy -> { web_versions.reset }
 
@@ -68,6 +70,9 @@ class Photo < ApplicationRecord
 
   def waiting? = !ready? && !failed?
 
+  # The sizes are made, but one cannot get to R2. It becomes ready by itself if that is solved.
+  def stuck? = done? && !ready? && PublicFile.failed.exists?(key: keys)
+
   def finish!(**)
     transaction do
       super
@@ -80,7 +85,7 @@ class Photo < ApplicationRecord
   def become_ready
     return if ready? || !done?
 
-    keys = web_versions.reset.map { it.file.key }
+    web_versions.reset
     update! ready_at: Time.current if PublicFile.done.where(key: keys).count == keys.size
   end
 
@@ -98,6 +103,8 @@ class Photo < ApplicationRecord
   end
 
   private
+
+  def keys = web_versions.map { it.file.key }
 
   def versions_to_show = ready? ? web_versions : []
 

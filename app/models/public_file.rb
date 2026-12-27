@@ -27,17 +27,19 @@ class PublicFile < ApplicationRecord
   def finish!(**)
     transaction do
       super
-      # Its own incident, if this file was damaged. The one of a service is closed by now.
-      incidents.unsolved.find_each(&:close)
-      # The others failed because a service did, and now it works. A damaged file stays failed.
-      self.class.failed.where.not(id: Incident.unsolved.where(record_type: model_name.name).select(:record_id)).start_again
+      Incident.solve key: own_incident_key
+      # They failed because R2 or Cloudflare did, and now the same request works.
+      self.class.failed.where(failed_for: operation).start_again
       blob ? tell_owners : settle_removal
     end
   end
 
   def give_back(error)
-    @damaged = error.is_a?(Damaged)
-    super
+    @reason = error.is_a?(Damaged) ? "damage" : operation
+    transaction do
+      super
+      update_columns failed_for: @reason if failed?
+    end
   end
 
   private
@@ -68,7 +70,12 @@ class PublicFile < ApplicationRecord
   # A copy that was on its way can still arrive after the removal, and its worker may have died. So the
   # row stays until a second removal, when no copy can be left.
   def settle_removal
-    return destroy! if removed_at
+    if removed_at
+      # The incident of the others that wait must not go with this row.
+      other = self.class.failed.where(failed_for: "copy").first
+      incidents.unsolved.update_all record_id: other.id if other
+      return destroy!
+    end
 
     update! state: "pending", attempts: 0, claimed_at: nil, removed_at: Time.current, due_at: ABANDONED_AFTER.from_now
   end
@@ -84,6 +91,11 @@ class PublicFile < ApplicationRecord
 
   def r2 = R2Gateway.current(part: nil)
 
-  # A service that fails stops them all, so the board gets one incident. A damaged file has its own.
-  def incident_key = @damaged ? super : model_name.name
+  def operation = blob ? "copy" : "removal"
+
+  # A service that fails stops them all, so the board gets one incident for the copies and one for the
+  # removals: one can work while the other is refused. A damaged file has its own.
+  def incident_key = (@reason == "damage") ? own_incident_key : "#{model_name.name}/#{operation}"
+
+  def own_incident_key = "#{model_name.name}/#{id}"
 end

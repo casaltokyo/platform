@@ -29,7 +29,7 @@ export default class extends Controller {
       const response = await fetch(`${this.urlValue}?${new URLSearchParams(ids)}`, { headers: { Accept: 'text/vnd.turbo-stream.html' } }).catch(() => null)
       // Signed out meanwhile: the answer is the form for signing in.
       if (response?.redirected) return
-      if (response?.ok) window.Turbo.renderStreamMessage(await response.text())
+      if (response?.ok) window.Turbo.renderStreamMessage(await response.text().catch(() => ''))
     }
 
     this.#timer = this.element.isConnected && this.hasWaitingTarget ? setTimeout(() => this.#ask(), EVERY) : null
