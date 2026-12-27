@@ -142,6 +142,7 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     assert_select "[role=status]", "No rebràs més correus d'aquest tema: Casal Patufet."
     assert_equal ["Activitats", "Butlletí general"], css_select("main li").map { it.text.strip }.sort
     assert_equal %w[activities general], @reader.subjects.sort
+    assert_select "a[hreflang=ja][href=?]", newsletter_departure_path(secret: @secret, subject: "patufets", locale: "ja")
     assert_equal ["asked"], @reader.subscriptions.where.not(left_at: nil).map(&:left_because)
 
     get newsletter_departure_path(secret: @secret, subject: "patufets")

@@ -20,6 +20,11 @@ class NewsletterIssueTest < ActiveSupport::TestCase
     assert_equal ["<h2>Novetats</h2>", "<h2>També us pot interessar</h2>"], NewsletterIssue.new.first_blocks("ca").map { it[:body][/<h2>.*<\/h2>/] }
   end
 
+  test "it has none that is cancelled" do
+    activities(:chestnuts).update_columns cancelled_at: 1.day.ago
+    assert_equal [activities(:dinner).id], NewsletterIssue.new.first_blocks("ca").filter_map { it[:activity_id] }
+  end
+
   test "each activity goes in the issue of the people that its kind is for" do
     activities(:chestnuts).update_columns kind_name: Activity::Kind.names { it.newsletter == :own_list }.first
 

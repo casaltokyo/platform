@@ -7,8 +7,8 @@
     <% left = @subject ? [@subject] : Subscription::SUBJECTS %>
     <% if (left & @contact.subjects).any? %>
       <p class="mb-6"><%= @subject ? t(".one", subject: Subscription.name_of(@subject)) : t(".all") %></p>
-      <%# Without Turbo, which expects a redirect. %>
-      <%= button_to t(".leave"), newsletter_departure_path, params: { secret: params[:secret], subject: @subject }.compact, class: "button w-full", data: { turbo: false } %>
+      <%# Without Turbo, which expects a redirect. What it sends is in the address, for the link to the other language. %>
+      <%= button_to t(".leave"), newsletter_departure_path(secret: params[:secret], subject: @subject), class: "button w-full", data: { turbo: false } %>
     <% else %>
       <p><%= @subject ? t(".already_one", subject: Subscription.name_of(@subject)) : t(".already_all") %></p>
     <% end %>
