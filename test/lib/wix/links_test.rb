@@ -1,0 +1,26 @@
+require "test_helper"
+
+class Wix::LinksTest < ActiveSupport::TestCase
+  setup { @links = Wix::Links.new }
+
+  test "a link to the old site gets the new address of the page, in any of its forms" do
+    {"https://www.casal.tokyo/p" => "/patufets", "http://casal.tokyo/single-post/cal%C3%A7otada-2026?x=1#a" => "/blog/calcotada-2026", "https://www.casal.tokyo" => "/", "https://www.casal.tokyo/ja/p" => "/patufets",
+     "https://example.wixsite.com/casal/qui-som" => "/qui-som", "https://www.casal.tokyo/so/abc" => "/blog"}.each { |old, new| assert_equal new, @links.lead(old), old }
+    assert_empty @links.notes
+  end
+
+  test "a link to somewhere else stays as it is" do
+    ["https://example.com/a?b=1#c", "mailto:hola@example.com", "tel:+34000", "https://notcasal.tokyo/p"].each { assert_equal it, @links.lead(it) }
+    assert_empty @links.notes
+  end
+
+  test "one that a person has to look at is told, and nothing is guessed" do
+    assert_equal "/nova", @links.lead("https://www.casal.tokyo/nova")
+    assert_equal "https://shoutout.wix.com/so/abc", @links.lead("https://shoutout.wix.com/so/abc")
+    assert_equal "https://example.wixsite.com/casal/res", @links.lead("https://example.wixsite.com/casal/res")
+    ["", nil, "http:", "地図：http:", "javascript:alert(1)", "https://sense punt"].each { assert_nil @links.lead(it, words: "mapa"), it.inspect }
+
+    assert_equal %i[unknown_address ends_with_wix ends_with_wix] + [:link_dropped] * 6, @links.notes.map(&:reason)
+    assert_equal ["mapa", "mapa", "mapa: http:"], @links.notes.map(&:detail)[3, 3]
+  end
+end
