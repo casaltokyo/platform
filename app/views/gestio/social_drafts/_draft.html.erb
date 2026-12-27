@@ -7,7 +7,7 @@
 
   <% if draft.to_take_down? %>
     <div class="mb-4 border-l-4 border-red bg-line px-4 py-3">
-      <p class="mb-3"><%= t "gestio.social_drafts.takedown.asked", network: draft.network_of.label %></p>
+      <p class="mb-3"><%= t "gestio.social_drafts.takedown.asked" %></p>
       <%= button_to t("gestio.social_drafts.takedown.done"), gestio_social_draft_takedown_path(draft), class: "button" %>
     </div>
   <% elsif draft.taken_down_at %>

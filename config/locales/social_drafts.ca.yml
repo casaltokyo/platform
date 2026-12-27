@@ -49,6 +49,7 @@ ca:
         choose_picture: Tria una imatge
         download: Baixa la imatge
         meta_inbox: "Respon els comentaris i els missatges d'Instagram i Facebook a la bústia de Meta"
+        networks: Xarxes
         no_picture: Encara no hi ha cap imatge.
         open: "Obre %{network}"
         page_closed: "Els visitants encara no poden obrir la pàgina de l'activitat: l'enllaç dels textos no portaria enlloc."
@@ -99,6 +100,6 @@ ca:
       start_again: Torna al text de l'activitat
       start_again_confirm: Vols perdre aquest text i tornar al que surt de l'activitat?
       takedown:
-        asked: "La foto d'aquesta publicació ja no és a la web. Esborra-la també de %{network}."
+        asked: "La foto d'aquesta publicació ja no és a la web. Esborra-la també d'allà."
         done: Ja l'he esborrada
         taken_down: "Foto esborrada de la xarxa per %{name}, %{time}"

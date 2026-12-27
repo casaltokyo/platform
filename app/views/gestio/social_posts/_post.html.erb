@@ -38,6 +38,14 @@
   <% end %>
 </details>
 
+<nav aria-label="<%= t ".networks" %>" class="mb-6">
+  <ul class="flex gap-6">
+    <% SocialDraft::NETWORKS.each_value do |network| %>
+      <li><%= link_to network.label, "##{network.name}", class: "underline" %></li>
+    <% end %>
+  </ul>
+</nav>
+
 <% post.drafts.group_by(&:network_of).each do |network, drafts| %>
   <section id="<%= network.name %>" aria-labelledby="<%= network.name %>-title" class="mb-12 border-t border-line pt-6">
     <h3 id="<%= network.name %>-title" class="mb-4 text-xl font-bold"><%= network.label %></h3>

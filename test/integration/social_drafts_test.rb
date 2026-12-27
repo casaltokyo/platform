@@ -179,7 +179,7 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=to-take-down] li", 5
     draft = social_drafts(:chestnuts_instagram_ja)
     get gestio_social_draft_path(draft)
-    assert_select "p", /Esborra-la també de Instagram/
+    assert_select "p", /Esborra-la també d'allà/
     post gestio_social_draft_takedown_path(draft)
     follow_redirect!
     assert_select "p", /Foto esborrada de la xarxa per Anna Prova/
