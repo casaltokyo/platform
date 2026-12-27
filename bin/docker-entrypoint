@@ -1,7 +1,18 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+# Refuse to start the server without a database. db:prepare would create an empty one, and the
+# process that copies the database would then put it in the place of the good copies.
+# An empty file is a valid SQLite database, so count the tables. -readonly does not create a file
+# that is missing.
+if [ "${*: -2}" == "./bin/rails server" ]; then
+  database=/rails/storage/production.sqlite3
+  tables=$(sqlite3 -readonly "$database" "select count(*) from sqlite_schema" || echo 0)
+
+  if [ "$tables" == "0" ]; then
+    echo "There is no database in $database. Restore it from its copies." >&2
+    exit 1
+  fi
+
   ./bin/rails db:prepare
 fi
 
