@@ -7,10 +7,13 @@ require "io/console"
 
 trap("INT") { exit 130 }
 
-# From the start, because a key can be pasted before the question appears. Without a terminal, only the
-# list and files work.
+# From the start, because a key can be pasted before the question appears. If the question never comes,
+# the shell must not run that key. Without a terminal, only the list and files work.
 if IO.console
-  at_exit { IO.console.echo = true }
+  at_exit do
+    IO.console.iflush
+    IO.console.echo = true
+  end
   IO.console.echo = false
 end
 
@@ -22,6 +25,9 @@ USAGE = <<~TEXT
 TEXT
 
 class ServiceKeyEntry
+  # A terminal cuts a longer line without a word: at 1024 on macOS, at 4096 on Linux.
+  LONGEST_LINE = 1000
+
   def initialize(credentials = Rails.application.credentials)
     @credentials = credentials
     abort "config/master.key is missing. Nothing was changed." unless credentials.key?
@@ -77,7 +83,7 @@ class ServiceKeyEntry
     more = IO.console.raw(intr: true) { it.wait_readable 0.2 }
     IO.console.iflush
     IO.console.puts
-    abort "#{name} has several lines. Save it in a file and use #{name}=file:/some/path. It was not changed." if more
+    abort "#{name} has several lines or is very long. Save it in a file and use #{name}=file:/some/path. It was not changed." if more || line.bytesize > LONGEST_LINE
     present name, line
   end
 

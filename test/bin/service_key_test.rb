@@ -60,12 +60,12 @@ class ServiceKeyTest < ActiveSupport::TestCase
     assert_not_includes output, "BEGIN"
   end
 
-  test "a paste of several lines is refused, and its other lines go nowhere" do
-    ["{\n\"secret\": 1\n}\n", "{\n\"secret\": 1"].each do |paste|
+  test "a paste of several lines, or one that the terminal cuts, is refused, and its other lines go nowhere" do
+    ["{\n\"secret\": 1\n}\n", "{\n\"secret\": 1", "secret\"" * 600 + "\n"].each do |paste|
       output, status = in_terminal %w[google_service_account stripe_secret_key], paste
 
       assert_not_predicate status, :success?
-      assert_includes output, "google_service_account has several lines"
+      assert_includes output, "google_service_account has several lines or is very long"
       assert_not_includes output, "secret\""
     end
     assert_equal CREDENTIALS, credentials.read
@@ -81,6 +81,21 @@ class ServiceKeyTest < ActiveSupport::TestCase
       assert_predicate Process.wait2(pid).last, :success?
     end
     assert_equal "early-secret", keys["stripe_secret_key"]
+  end
+
+  test "a key that is pasted before a refusal is not left for the shell" do
+    command = "bin/service_key a-wrong-name; echo ended; head --lines 1"
+    PTY.spawn(environment, "bash", "-c", command, chdir: @folder.to_s) do |screen, keyboard, pid|
+      Timeout.timeout(30) { sleep 0.01 while screen.echo? }
+      keyboard.write "early-secret\n"
+      output = +""
+      Timeout.timeout(30) { output << screen.readpartial(1000) until output.include? "ended" }
+      keyboard.write "next\n"
+
+      assert_not_includes rest_of(screen, output), "early-secret"
+      assert_includes output, "next"
+      Process.wait pid
+    end
   end
 
   test "an empty key is refused" do
