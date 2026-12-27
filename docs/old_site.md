@@ -23,7 +23,7 @@ First come the originals of all photos and files, which takes long the first tim
 
 | What it says | What to do |
 |---|---|
-| `These originals did not arrive: …` | Run it again. It asks only for what is missing |
+| `These originals did not arrive: …` | Run it again. It asks only for what is missing. When the same one has another size than the list says each time, `Wix::Archive` has to stop comparing it |
 | `The old site has 150 posts and gave 149` | Somebody was writing there. Run it again |
 | `… cannot be used` | Put a smaller or converted one in `FOLDER/files`, with the name that the message gives, and run it again. A video has to be an MP4 of at most 95 MB |
 | `Not there any more: …` | The list of the old site has a file that it does not give. It goes on without it |
