@@ -20,13 +20,17 @@ class SubscriptionRequest < ApplicationRecord
     def forget_old = where(created_at: ...LIFETIME.ago).delete_all
   end
 
-  def usable? = created_at.after?(LIFETIME.ago)
+  # Whoever asked has read a text that visitors may no longer see, and then has to read the one of now.
+  def usable? = created_at.after?(LIFETIME.ago) && (confirmed_at || [edition, policy_edition].all?(&:live?)).present?
+
   def secret = generate_token_for(:confirmation)
 
   # Only once: since then the person can have left, or the board can have deleted the contact. Then there is no
   # identity to give.
   def confirm
     with_lock do
+      next unless usable?
+
       subscribe_reader unless confirmed_at
       Identity.find_by(email_address:)
     end

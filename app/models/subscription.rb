@@ -11,7 +11,7 @@ class Subscription < ApplicationRecord
 
   enum :subject, SUBJECTS.index_by(&:itself), validate: true, scopes: false, instance_methods: false
   enum :source, %w[site preferences].index_by(&:itself), validate: true, prefix: true
-  enum :left_because, [*DECISIONS, "dead_address"].index_by(&:itself), validate: {allow_nil: true}, prefix: true
+  enum :left_because, [*DECISIONS, "dead_address", "no_address"].index_by(&:itself), validate: {allow_nil: true}, prefix: true
 
   scope :current, -> { where(left_at: nil) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }

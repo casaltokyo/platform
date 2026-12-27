@@ -126,6 +126,7 @@ class Contact < ApplicationRecord
     identities.reset
     # Whoever has an address can get mail.
     update! identity: identities.min_by(&:created_at) if identity.nil? && identities.any?
+    leave_newsletter because: :no_address if identity.nil?
   end
 
   def leave_behind

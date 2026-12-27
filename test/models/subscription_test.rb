@@ -52,6 +52,16 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal %w[classes], @merce.subjects
   end
 
+  test "a contact without any address receives nothing" do
+    subscribe %w[general]
+    @merce.update! email_address: ""
+    assert_equal %w[general], @merce.subjects, "another address takes its place"
+
+    @merce.update! email_address: ""
+    assert_empty @merce.subjects
+    assert_equal %w[no_address], @merce.subscriptions.map(&:left_because)
+  end
+
   test "leaving needs no published text" do
     subscribe %w[general activities]
     editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }

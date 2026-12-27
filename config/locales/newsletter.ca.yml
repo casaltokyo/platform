@@ -40,7 +40,7 @@ ca:
         intro: "Prem el botó per rebre el butlletí del Casal a %{email}."
         spent: Aquest enllaç ja no serveix
         submit: Vull rebre el butlletí
-        why: Els enllaços valen 7 dies.
+        why: Els enllaços valen 7 dies, o fins que canvia el text sobre les dades personals.
     subscriptions:
       create:
         text_changed: Hem canviat el text de privacitat. Llegeix-lo i torna a enviar el formulari.
@@ -71,6 +71,7 @@ ca:
         board: "La junta l'en va donar de baixa el %{time}."
         complaint: "Va marcar un correu com a brossa el %{time}. No li enviem res més."
         dead_address: "El correu va tornar el %{time} perquè l'adreça no existeix."
+        no_address: "Es va quedar sense adreça de correu el %{time}."
       sources:
         preferences: "Triat a la pàgina dels temes el %{time}"
         site: "Confirmat des del web el %{time}"

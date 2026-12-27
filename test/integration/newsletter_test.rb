@@ -151,6 +151,29 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     assert_empty Incident.unsolved
   end
 
+  test "whoever confirms after the text has changed has to ask again" do
+    [editions(:newsletter_ca), editions(:privacy_ca)].each do |edition|
+      perform_enqueued_jobs { subscribe "nova@example.com" }
+      get last_link
+      edition.update_columns state: "archived"
+      press_confirmation
+      assert_select "h1", "Aquest enllaç ja no serveix"
+      assert_nil Identity.find_by(email_address: "nova@example.com")
+
+      edition.update_columns state: "live"
+    end
+    get last_link
+    opened = SubscriptionRequest.order(:created_at).last.tap(&:usable?)
+    editions(:newsletter_ca).update_columns state: "archived"
+    assert_nil opened.confirm, "the text changed while the button was being pressed"
+
+    editions(:newsletter_ca).update_columns state: "live"
+    press_confirmation
+    editions(:newsletter_ca).update_columns state: "archived"
+    get last_link
+    assert_select "h1", "Confirma la subscripció", "a link that was used still leads to the subjects"
+  end
+
   test "whoever confirms a second address gets the newsletter there" do
     contacts(:merce).add_address "merce.nova@example.com"
     contacts(:merce).leave_newsletter because: :dead_address
