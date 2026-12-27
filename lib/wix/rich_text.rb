@@ -35,6 +35,24 @@ class Wix::RichText
 
   def plain(node) = Wix::RichContent.nodes_in(node).map { it.dig("textData", "text") }.join
 
+  # For a place that shows words and nothing else.
+  def only_words(node)
+    Wix::RichContent.nodes_in(node).each do |inside|
+      next if inside["type"] == "PARAGRAPH"
+      @refuse.call "a #{inside["type"]} in a #{node["type"]}" unless inside["type"] == "TEXT"
+
+      data = inside["textData"]
+      data.fetch("decorations", []).each { note_link it.dig("linkData", "link"), data["text"] if it["type"] == "LINK" }
+    end
+    plain node
+  end
+
+  # That of a link that no block can hold.
+  def note_link(link, words = nil)
+    place = link.values_at("url", "anchor").compact_blank.first or return
+    note :link_left_out, [words, place].compact.join(": ")
+  end
+
   private
 
   def empty?(node) = plain(node).delete(INVISIBLE).blank?

@@ -53,14 +53,15 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
   test "a picture has the size that was chosen, and is a tile only with a link and a caption" do
     show({kind: "picture", photo_id: photos(:sun).id}, {kind: "picture", photo_id: photos(:sun).id, size: "small", caption: "El sol"},
       {kind: "picture", photo_id: photos(:sun).id, link: "https://example.com"}, {kind: "picture", photo_id: photos(:sun).id, link: "/blog", caption: "Notícies"},
-      {kind: "picture", photo_id: photos(:sun).id, size: "medium"})
+      {kind: "picture", photo_id: photos(:sun).id, size: "medium"}, {kind: "picture", photo_id: photos(:hill).id, link: "/contacte"})
 
-    assert_select "main article figure", 4
-    assert_select "main article figure.max-w-185", 2
+    assert_select "main article figure", 5
+    assert_select "main article figure.max-w-185", 3
     assert_select "main article figure.max-w-92\\.5", 1
     assert_select "main article figure.max-w-46\\.25 figcaption", "El sol"
     # The photo has no description, and the link needs a name.
     assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.aspect-square)", 1
+    assert_select "main article figure a[href='/contacte']:not([aria-label]) img[alt='Un turó verd']", 1
     assert_select "main article a[href='/blog'] img.aspect-square", 1
   end
 

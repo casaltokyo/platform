@@ -75,7 +75,10 @@ class Wix::RichContent
   def gallery(node)
     nothing_inside node
     data = node["galleryData"]
-    data["items"].each { note_words_of it }
+    data["items"].each do |item|
+      note_words_of item
+      item.dig("image", "link")&.then { @text.note_link it }
+    end
     pictures = data["items"].map { photo(it.dig("image", "media") || refuse("a gallery with something that is not a picture")) }
     {kind: "gallery", photo_ids: pictures, layout: data.dig("options", "layout", "type").in?(UNCROPPED) ? "whole" : "squares"}
   end
@@ -135,14 +138,20 @@ class Wix::RichContent
     children = node.fetch("nodes", [])
     refuse "a #{node["type"]} with something inside" unless children.all? { it["type"] == "CAPTION" }
 
-    children.map { @text.plain it }.join(" ").squish.presence
+    children.map { @text.only_words it }.join(" ").squish.presence
   end
 
   def nothing_inside(node)
     refuse "a #{node["type"]} with something inside" if node["nodes"].present?
   end
 
-  def address(link) = (@links.lead(link["url"]) if link && link["url"].present?)
+  def address(link)
+    return unless link
+    return @links.lead(link["url"]) if link["url"].present?
+
+    @text.note_link link
+    nil
+  end
 
   def photo(picture) = brought(@photos, picture["src"].values_at("id", "url").compact.first)
 

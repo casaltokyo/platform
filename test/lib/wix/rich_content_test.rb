@@ -43,7 +43,8 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     whole = {kind: "picture", photo_id: photos(:sun).id, caption: nil, link: nil, size: "wide"}
     assert_equal [whole], blocks(picture("sun.jpg"))
     assert_equal [whole.merge(caption: "El sol", link: "https://example.com")], blocks(picture("sun.jpg", caption("El sol"), link: {url: "https://example.com"}))
-    assert_equal [whole.merge(caption: "Un altre")], blocks(picture("sun.jpg", caption: "Un altre", link: {url: ""}))
+    content = content(picture("sun.jpg", caption: "Un altre", link: {url: ""}))
+    assert_equal [[whole.merge(caption: "Un altre")], []], [content.blocks, content.notes]
     assert_equal "wide", blocks(node("IMAGE", imageData: {image: {src: {id: "sun.jpg"}}})).sole[:size]
     {{size: "SMALL"} => "medium", {size: "FULL_WIDTH"} => "wide", {custom: "350"} => "medium", {custom: "120"} => "small", {custom: "700"} => "wide"}.each do |width, size|
       assert_equal [size], blocks(picture("sun.jpg", width:)).pluck(:size), width
@@ -84,12 +85,17 @@ class Wix::RichContentTest < ActiveSupport::TestCase
       blocks(node("TABLE", row(paragraph("a"), paragraph), row(paragraph("b"), paragraph("c")), tableData: {}))
     assert_equal [text("<p>a</p><figure><table><tbody><tr><td><p>b</p></td></tr></tbody></table></figure><p>c</p>")], blocks(paragraph("a"), node("TABLE", row(paragraph("b")), tableData: {}), paragraph("c"))
     assert_equal [{kind: "columns", count: "2", columns: [[text("<p>a</p>")], blocks(picture("sun.jpg"))]}], blocks(node("TABLE", row(paragraph("a"), picture("sun.jpg")), tableData: {}))
+    assert_equal blocks(node("TABLE", row(paragraph("a"), picture("sun.jpg")), tableData: {})) + blocks(node("TABLE", row(picture("hill.jpg"), paragraph("b")), tableData: {})),
+      blocks(node("TABLE", row(paragraph("a"), picture("sun.jpg")), row(picture("hill.jpg"), paragraph("b")), tableData: {}))
   end
 
   test "what nobody has seen stops, with the name of the text" do
+    gallery = gallery("sun.jpg").merge("nodes" => [paragraph("x")])
     video = {videoData: {video: {src: {url: "https://example.com/film"}}}}
     {node("POLL") => "a POLL", node("BLOCKQUOTE", node("BUTTON")) => "a BUTTON among paragraphs", node("GALLERY", galleryData: {items: [{video: {}}]}) => "a gallery with something that is not a picture", paragraph(node("EMOJI")) => "a EMOJI among words", paragraph(words("x", {type: "SPOILER"})) => "words with SPOILER",
-     node("BULLETED_LIST", item(node("BULLETED_LIST"))) => "a BULLETED_LIST in a list", node("VIDEO", **video) => "a video of a site", picture("sun.jpg", paragraph("x")) => "a IMAGE with something inside",
+     node("BULLETED_LIST", item(node("BULLETED_LIST"))) => "a BULLETED_LIST in a list", node("VIDEO", **video) => "a video of a site", picture("sun.jpg", paragraph("x")) => "a IMAGE with something inside", gallery => "a GALLERY with something inside",
+     node("BUTTON", paragraph("x"), buttonData: {text: "x"}) => "a BUTTON with something inside", node("FILE", paragraph("x"), fileData: {src: {id: "x"}}) => "a FILE with something inside",
+     picture("sun.jpg", node("CAPTION", node("EMOJI"))) => "a EMOJI in a CAPTION",
      node("LAYOUT", *Array.new(5) { cell }) => "5 columns", node("LAYOUT", cell(node("LAYOUT", cell, cell)), cell) => "columns inside others"}.each do |node, reason|
       error = assert_raises(Wix::RichContent::Refused, reason) { blocks(node) }
       assert_match(/\ASant Joan 2024: .*#{reason}/, error.message)
@@ -122,6 +128,15 @@ class Wix::RichContentTest < ActiveSupport::TestCase
     content = content(node("IMAGE", imageData: image), node("GALLERY", galleryData: {items: [{image: {media: {src: {id: "hill.jpg"}}}, title: "El turó", altText: ""}]}))
 
     assert_equal [[:words_of_picture, "Un sol"], [:words_of_picture, "El turó"]], reasons(content)
+  end
+
+  test "a link that no block can hold is told" do
+    content = content(picture("sun.jpg", node("CAPTION", words("El sol, de "), words("la Mercè", link("https://example.com")), captionData: {})), picture("sun.jpg", link: {anchor: "lloc"}),
+      node("GALLERY", galleryData: {items: [{image: {media: {src: {id: "hill.jpg"}}, link: {url: "https://example.com/turo"}}}]}))
+
+    assert_equal ["El sol, de la Mercè", nil], content.blocks.first(2).pluck(:caption)
+    assert_nil content.blocks.second[:link]
+    assert_equal [[:link_left_out, "la Mercè: https://example.com"], [:link_left_out, "lloc"], [:link_left_out, "https://example.com/turo"]], reasons(content)
   end
 
   test "a link cannot leave its address" do
