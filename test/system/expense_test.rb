@@ -87,6 +87,21 @@ class ExpenseTest < ApplicationSystemTestCase
     assert_equal ["approved", "Forn nou", "Per a la reunió", 80], expense.reload.values_at(:state, :supplier, :note, :tax)
   end
 
+  test "another photo keeps the mark of several receipts that a person set before the first was read" do
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(several_receipts: true)
+    page.current_window.resize_to 1280, 900
+    visit edit_gestio_expense_path(sent(receipt(600, 400)))
+    assert_text "S'està llegint el rebut"
+    check "Hi ha més d'un rebut en aquesta despesa"
+    perform_enqueued_jobs
+    assert_field "Número del rebut", with: "R-0042", wait: 8
+
+    attach_file "Canvia el rebut", draw(500, 400), make_visible: true
+    assert_text "S'ha canviat el rebut."
+    assert_field "Número del rebut", with: ""
+    assert_checked_field "Hi ha més d'un rebut en aquesta despesa"
+  end
+
   test "of two dates in a row, the activities are those of the last" do
     activity_on(Date.new(2026, 7, 4), "Berenar")
     visit edit_gestio_expense_path(draft)

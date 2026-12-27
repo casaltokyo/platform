@@ -74,7 +74,7 @@ export default class extends Controller {
 
   #empty (name, read) {
     const input = this.#input(name)
-    if (input.type === 'checkbox') return true
+    if (input.type === 'checkbox') return !input.checked
     if (name === 'currency') return this.#currencyUnsaid
     // An amount says nothing next to the currency of another one.
     if (name === 'foreign_total' && !this.#currencyUnsaid && this.#input('currency').value.toUpperCase() !== read.currency) return false
