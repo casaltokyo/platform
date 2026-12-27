@@ -842,6 +842,47 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal "confirmed", booked.state
   end
 
+  test "an old page does not take out the rest of what somebody marked there" do
+    booking = confirmed(adults: 3)
+    first, second, = booking.attendees.map(&:id)
+    patch booking_change_path, params: {secret: booking.secret, pieces: [first]}
+    patch booking_change_path, params: {secret: booking.secret, pieces: [first, second]}
+    follow_redirect!
+    assert_select "[role=alert]", /ha canviat mentrestant/
+    assert_equal 2, booking.reload.pieces.size
+  end
+
+  test "whoever reads another price in the last step can still say no to the offer" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    get booking_path(secret: booked.secret)
+    rates(:chestnuts_adult).update! price: 3500
+    confirm
+    assert_equal "held", booked.state
+    decline = css_select("form[action='/la-meva-inscripcio/canvis']").sole
+    assert_equal "No les vull", decline.text.strip
+    delete decline["action"], params: decline.css("input[type=hidden]").to_h { [it["name"], it["value"]] }.except("_method")
+    assert_equal "cancelled", booked.state
+
+    send_answers
+    follow_redirect!
+    assert_select "form[action$='/confirmacio']", 1
+    assert_select "form[action='/la-meva-inscripcio/canvis']", 0
+  end
+
+  test "a place in the list is not confirmed by mail after the sign-up has closed" do
+    @activity.update! places: 1
+    held
+    send_answers wait: 1
+    message = booked.messages.waiting.sole
+    assert_predicate message, :current?
+    travel_to @activity.sign_up_ends_at + 1.second
+    assert_equal "waiting", booked.state
+    assert_not_predicate message.reload, :current?
+  end
+
   test "a change that cannot be made says why" do
     booking = confirmed(minors: 1, aprons: 1)
     patch booking_change_path, params: {secret: booking.secret, pieces: booking.attendees.map(&:id)}

@@ -14,7 +14,7 @@ class Booking::Message < ApplicationRecord
     case kind
     when "confirmation" then booking.confirmed?
     when "change" then !booking.over?
-    when "waiting" then booking.waiting?
+    when "waiting" then booking.waiting? && booking.activity.sign_up_state == :open
     when "offer" then (booking.offered? || booking.held?) && booking.offer_open?
     when "cancellation" then booking.cancelled?
     end
