@@ -21,9 +21,9 @@ class Expense::Warnings
 
     private
 
-    # Those that can be the same receipt as one of these.
+    # Those that can be the same receipt as one of these. One that was given back counts when it was reimbursed.
     def twins_of(expenses)
-      others = Expense.where.not(state: "refused").includes(receipt_attachment: :blob)
+      others = Expense.where.not(state: "refused").or(Expense.where(reimbursement: Reimbursement.paid)).includes(receipt_attachment: :blob)
       files = ActiveStorage::Attachment.joins(:blob).where(record_type: Expense.name, name: "receipt", blob: {checksum: expenses.filter_map { it.receipt.blob&.checksum }})
       others.where(id: files.select(:record_id)).or(others.where(issued_on: expenses.filter_map(&:issued_on), total: expenses.filter_map(&:total))).to_a
     end

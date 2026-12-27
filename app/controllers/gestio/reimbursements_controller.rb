@@ -1,7 +1,7 @@
 class Gestio::ReimbursementsController < Gestio::BaseController
   def index
     @pending = Reimbursement.pending.for_list.sort_by { [Contact.fold(it.name), it.id] }
-    @paid = one_page(Reimbursement.last_paid_first.includes(:paid_by), total: Reimbursement.paid.count)
+    @paid = one_page(Reimbursement.last_paid_first.includes(:paid_by, *Reimbursement::OWED), total: Reimbursement.paid.count)
   end
 
   def show

@@ -103,6 +103,16 @@ class Expense::WarningsTest < ActiveSupport::TestCase
     assert_empty warnings(in_order)
   end
 
+  test "one that was reimbursed counts as a duplicate also when it was given back later" do
+    first = in_order
+    assert first.approve(by: members(:bernat), seen: first.version)
+    owed = first.reimbursement
+    assert owed.pay(seen: owed.mark, paid_by: members(:bernat), paid_on: Date.current, payment_method: "cash")
+    first.reload.refuse by: members(:anna), seen: first.version, reason: "Repetida"
+
+    assert_equal [:duplicate], warnings(in_order)
+  end
+
   test "a warning stops nobody" do
     expense = in_order(file: nil)
     assert expense.approve(by: members(:anna), seen: expense.version)

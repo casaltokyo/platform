@@ -37,7 +37,7 @@
     </fieldset>
   <% end %>
 
-  <%= render layout: "gestio/expenses/field", locals: { form:, name: :note, hint: t("gestio.expenses.form.note_hint") } do %>
+  <%= render layout: "gestio/expenses/field", locals: { form:, name: :note, hint: t(@expense.outside? ? "note_hint_outside" : "note_hint", scope: "gestio.expenses.form") } do %>
     <%= form.text_area :note, rows: 2, maxlength: Expense::LONGEST_NOTE, class: "field", aria: { describedby: "note-hint note-errors" } %>
   <% end %>
 

@@ -28,6 +28,9 @@
         <div class="min-w-0">
           <h3 class="font-bold wrap-anywhere"><%= link_to reimbursement.name, gestio_reimbursement_path(reimbursement), class: "underline" %></h3>
           <p class="text-sm text-quiet"><%= payment_in_words reimbursement %></p>
+          <% unless reimbursement.owed == reimbursement.amount %>
+            <p class="text-sm"><%= t ".owed_now", amount: yens(reimbursement.owed) %></p>
+          <% end %>
         </div>
         <p class="shrink-0 font-bold"><%= yens reimbursement.amount %></p>
       </li>

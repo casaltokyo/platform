@@ -89,6 +89,7 @@ ca:
         description_example: Gots i plats de paper
         paid_outside: "No l'ha pagada el Casal, sinó %{name}. Compta per a la subvenció, i no surt a la comptabilitat del Casal."
         note_hint: "Opcional. Si la compra no és de prop de l'activitat, explica per a què era."
+        note_hint_outside: "Opcional. Si es torna el rebut, qui l'ha enviat també ho llegeix."
         reason: "Si falta alguna cosa, torna-la a %{name} amb el motiu"
         refuse: Torna-la
         save: Desa

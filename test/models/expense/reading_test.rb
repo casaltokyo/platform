@@ -68,6 +68,16 @@ class Expense::ReadingTest < ActiveSupport::TestCase
     assert_equal %w[discarded], expense.proposals.where.not(decision: nil).pluck(:decision)
   end
 
+  test "another photo from outside is read again" do
+    expense = read_by_assistant { sent_from_outside }
+    expense.refuse by: members(:anna), seen: expense.version, reason: "No es llegeix"
+    Fake::OpenRouterGateway.answers["receipt_reading"] = answer(supplier: "Forn de prova")
+    read_by_assistant { expense.tap { assert it.submit(seen: it.version, receipt_arrival: Expense::Arrival.new(receipt(50, 40))) } }
+
+    assert_equal "Forn de prova", Expense.find(expense.id).reading.fields[:supplier]
+    assert_equal %w[discarded], expense.proposals.where.not(decision: nil).pluck(:decision)
+  end
+
   test "what was read in the first photo is not taken for the second, which nobody reads" do
     expense = read_by_assistant { draft(receipt(60, 40)) }
     expense.submit(seen: expense.version, **filled)

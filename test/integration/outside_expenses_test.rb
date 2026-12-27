@@ -44,6 +44,17 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     assert_equal 50, Vips::Image.new_from_buffer(expense.receipt.download, "").width
   end
 
+  test "a correction with a file that is no receipt keeps the one that is there" do
+    expense = sent_from_outside(personal_link: @link)
+    expense.refuse by: members(:anna), seen: expense.version, reason: "No es llegeix"
+    correct expense, receipt: Rack::Test::UploadedFile.new(in_file("a.txt") { File.write it, "Gots" }, "image/jpeg", original_filename: "a.txt")
+
+    assert_response :unprocessable_content
+    assert_select "#receipt-errors [role=alert]", /no és una foto/
+    assert_equal "refused", expense.reload.state
+    assert_equal 60, Vips::Image.new_from_buffer(expense.receipt.download, "").width
+  end
+
   test "a receipt that lacks something is kept, and only what lacks is asked for" do
     send_receipt total: ""
     assert_response :unprocessable_content
@@ -123,15 +134,16 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     internal = Activity.create!(kind_name: "internal", starts_at: 2.days.ago, ends_at: 1.day.ago)
     tentative = activity_on(Date.new(2026, 11, 20), "Una sorpresa")
     hidden = announced(Date.new(2026, 11, 16), "Amagada").tap { it.update! hidden_at: Time.current }
+    others = [[2025, 11, 30], [2027, 3, 2]].map { announced(Date.new(*it), "Massa lluny") } << announced(Date.new(2026, 12, 17), "Cancel·lada").tap { assert it.cancel(by: members(:anna)) }
     get outside_expenses_path(secret: @link.secret)
 
     offered = css_select("select[name='expense[activity_choice]'] option")
     assert_includes offered.map(&:text), "Trobada (15/11/2026)"
     assert_predicate draft_name, :draft?
-    assert_empty offered.pluck("value") & [internal, tentative, hidden].map(&:id)
+    assert_empty offered.pluck("value") & [internal, tentative, hidden, *others].map(&:id)
     ["Nom secret", "Una sorpresa", "Amagada"].each { assert_not_includes response.body, it }
 
-    [internal.id, tentative.id, "running"].each do |choice|
+    [internal.id, tentative.id, others.last.id, "running"].each do |choice|
       send_receipt activity_choice: choice
       assert_nil @link.expenses.order(:id).last.activity, choice
     end
@@ -173,7 +185,12 @@ class OutsideExpensesTest < ActionDispatch::IntegrationTest
     get outside_expense_path(id: expense, secret: @link.secret)
     assert_redirected_to outside_expenses_path(secret: @link.secret)
 
+    old = expense.version
     expense.refuse by: members(:anna), seen: expense.version, reason: "Repetida"
+    delete outside_expense_path(id: expense), params: {secret: @link.secret, seen: old}
+    follow_redirect!
+    assert_select "[role=alert]", /ha canviat mentre tenies la pàgina oberta/
+    assert Expense.exists?(expense.id)
     delete outside_expense_path(id: expense), params: {secret: @link.secret, seen: expense.version}
     assert_not Expense.exists?(expense.id)
   end

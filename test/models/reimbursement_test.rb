@@ -91,16 +91,28 @@ class ReimbursementTest < ActiveSupport::TestCase
     assert Expense.exists?(expense.id)
   end
 
-  test "what was approved after the page was opened is not paid unseen" do
-    approved
-    pending = Reimbursement.pending.sole
+  test "what was approved after the page was opened is not paid unseen, and waits in a new one" do
+    read = approved
+    pending = read.reimbursement
     seen = pending.mark
-    approved total: 50
+    later = approved total: 50
 
-    assert_raises(Reimbursement::Conflict) { pay pending, seen: }
-    assert_equal ["pending", nil], pending.reload.values_at(:state, :amount)
+    assert pay(pending, seen:)
+    assert_equal ["paid", 1_100, [read]], [pending.state, pending.amount, pending.items]
+    assert_equal [50, [later]], Reimbursement.pending.sole.then { [it.owed, it.items] }
+  end
+
+  test "nothing is paid when something that was read has changed, or is not owed any more" do
+    changed, kept = approved, approved(total: 50)
+    pending = kept.reimbursement
+    [{charged_to_activity: 400}, {total: 900}].each do |fields|
+      seen = pending.reload.mark
+      assert changed.correct(by: @bernat, seen: changed.version, **fields)
+      assert_raises(Reimbursement::Conflict) { pay pending, seen: }
+      assert_equal ["pending", nil], pending.reload.values_at(:state, :amount)
+    end
     assert pay(pending)
-    assert_equal 1_150, pending.amount
+    assert_equal 50, pending.amount
   end
 
   test "a button that is pressed twice pays once" do
@@ -147,9 +159,10 @@ class ReimbursementTest < ActiveSupport::TestCase
     pending = Reimbursement.create!(contact: other)
     Expense.find(approved_for(@bernat, total: 5).id).update_columns reimbursement_id: pending.id
     Reimbursement.pending.where(contact: @bernat.contact).destroy_all
+    @anna.contact.pending_reimbursement.update! test_data: true
     Contact::Merge.new(@anna.contact, other).call
 
-    assert_equal [@anna.contact, 1_105], Reimbursement.pending.sole.then { [it.contact, it.owed] }
+    assert_equal [@anna.contact, 1_105, false], Reimbursement.pending.sole.then { [it.contact, it.owed, it.test_data] }
     assert_not Reimbursement.exists?(pending.id)
   end
 

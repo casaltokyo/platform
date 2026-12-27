@@ -120,7 +120,7 @@ The private list of names is a file outside the repository, one name per line. I
 - What can be owed includes `Reimbursable`, and today that is an approved expense from somebody's own pocket. Another kind, such as a refund, gives `owed` and `owed_to`, has the columns `reimbursement_id` and `test_data`, is named in `Reimbursement::OWED` and has a view `gestio/reimbursements/_<record>`.
 - Each save puts the record in the pending one or takes it out, so the total is always that of now, and one that is left empty goes away. `update_all` and `insert_all` do not.
 - A paid one keeps its `amount` and its records, whatever happens to them later. Its page says when they add up to something else, and `undo_payment` makes what is owed wait again.
-- `reimbursement.pay(seen: reimbursement.mark, paid_by:, paid_on:, payment_method:)` raises `Reimbursement::Conflict` when what is owed has changed since the person read it.
+- `reimbursement.pay(seen: reimbursement.mark, paid_by:, paid_on:, payment_method:)` pays only what the person had read, and what came meanwhile waits in a new one. It raises `Reimbursement::Conflict` when something that was read is not owed any more or is another amount.
 - A contact who is owed money cannot be deleted.
 
 **Outside entities.** An `OutsideEntity` is another group whose receipts can count for the grant. The Casal neither pays them nor owes them.

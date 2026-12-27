@@ -42,6 +42,7 @@ ca:
           one: Una despesa
           other: "%{count} despeses"
         none: No es deu res a ningú.
+        owed_now: "⚠ Les despeses han canviat i ara sumen %{amount}."
         paid: Pagats
         pending: Pendents
         whole: "Total pendent:"
@@ -62,7 +63,7 @@ ca:
         title: "Reemborsament pendent: %{name}"
         title_paid: "Reemborsament pagat a %{name}"
         back: Tots els reemborsaments
-        changed: "No s'ha apuntat: el que es deu a aquesta persona ha canviat mentre tenies la pàgina oberta. Mira l'import d'ara abans de tornar-hi."
+        changed: "No s'ha apuntat: alguna de les despeses que hi havia ja no es deu, o ha canviat d'import, mentre tenies la pàgina oberta. Mira com està ara abans de tornar-hi."
         confirm_undoing: "Vols desfer el pagament a %{name}?"
         owed_now: "Des que es va pagar han canviat les despeses. Ara sumen %{amount}. La diferència s'ha d'arreglar amb la persona."
         paid_by: Qui ho ha pagat

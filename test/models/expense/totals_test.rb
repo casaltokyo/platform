@@ -45,7 +45,9 @@ class Expense::TotalsTest < ActiveSupport::TestCase
     expense = sent_from_outside(total: 300, issued_on: Date.new(2026, 10, 5))
     assert expense.approve(by: members(:bernat), seen: expense.version, activity_choice: "adult_classes", charged_to_grant: 200)
 
+    sent_from_outside(total: 70).tap { it.correct by: members(:bernat), seen: it.version, activity_choice: "running" }
     grant = totals(grant_years(:year_2026))
+    assert_equal 70, grant.waiting.spent
     assert_equal [1_000, 300, 1_200, 2], grant.whole.then { [it.total, it.outside, it.to_grant, it.count] }
     assert_equal [["L1", 1_000, 0, 1_000], ["L3", 0, 300, 200]], grant.by_line.select { it.count.positive? }.map { [it.name, it.total, it.outside, it.to_grant] }
     assert_equal [[activities(:running), 1_000, 0], [activities(:adult_classes), 0, 300]], grant.by_activity.map { [it.name, it.total, it.outside] }

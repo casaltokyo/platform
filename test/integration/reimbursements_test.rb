@@ -35,20 +35,21 @@ class ReimbursementsTest < ActionDispatch::IntegrationTest
     assert_select "#reimbursement", "És al reemborsament pendent de: Anna Prova."
   end
 
-  test "an expense that was approved meanwhile is shown before it is paid" do
-    pending = approved.reimbursement
+  test "an expense that changed meanwhile is shown before anything is paid" do
+    expense = approved
+    pending = expense.reimbursement
     get gestio_reimbursement_path(pending)
     seen = mark_on_page
-    approved total: 50
+    expense.correct by: members(:bernat), seen: expense.version, charged_to_activity: 400
     pay pending, seen: seen
 
     assert_response :conflict
-    assert_select "[role=alert]", /ha canviat mentre tenies la pàgina oberta/
+    assert_select "[role=alert]", /ha canviat d'import, mentre tenies la pàgina oberta/
     assert_select "input[name='reimbursement[payment_method]'][value=cash][checked]"
     assert_select "input[name='reimbursement[paid_on]'][value='2026-11-30']"
     assert_predicate pending.reload, :pending?
     pay pending, seen: mark_on_page
-    assert_equal 1_150, pending.reload.amount
+    assert_equal 400, pending.reload.amount
   end
 
   test "what is missing is asked for, and what was typed stays" do
@@ -84,12 +85,18 @@ class ReimbursementsTest < ActionDispatch::IntegrationTest
     get gestio_reimbursement_path(paid)
     assert_select "#amount"
     assert_select "#difference", 0
+    get gestio_reimbursements_path
+    assert_select "#paid li", /1[.,]100/ do |items|
+      assert_not_includes items.first.text, "ara sumen"
+    end
 
     expense.reload.correct(by: members(:anna), seen: expense.version, total: 900)
     expense.approve(by: members(:anna), seen: expense.version)
     get gestio_reimbursement_path(paid)
     assert_select "#amount", /1[.,]100/
     assert_select "#difference", /900/
+    get gestio_reimbursements_path
+    assert_select "#paid li", /ara sumen 900/
   end
 
   test "somebody who is owed money keeps the contact" do

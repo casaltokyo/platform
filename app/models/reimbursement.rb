@@ -9,7 +9,7 @@ class Reimbursement < ApplicationRecord
 
   PAYMENT_METHODS = %w[transfer cash other]
 
-  # What is owed is no longer what the person who paid had read.
+  # Something that the person who paid had read is not owed any more, or is another amount.
   Conflict = Class.new(StandardError)
 
   def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.reimbursements.refusals", locale: :ca) }
@@ -52,15 +52,21 @@ class Reimbursement < ApplicationRecord
   def name = paid? ? person : contact.label
 
   # What somebody who pays has read.
-  def mark = Digest::SHA256.hexdigest(items.map { [it.id, it.owed] }.to_json)
+  def mark = items.map { mark_of(it) }.join(" ")
 
-  # Says whether it was done, so a button that is pressed twice pays once.
+  # Says whether it was done, so a button that is pressed twice pays once. Only what was read is paid: the money
+  # was sent before this is recorded, and what came meanwhile waits in a new one.
   def pay(seen:, **fields)
     paid_now = with_lock do
       next errors.add(:base, :paid_meanwhile, message: self.class.refusal(:paid_meanwhile)) && false unless pending?
-      raise Conflict unless mark == seen
+      raise Conflict if (seen.split - mark.split).any?
 
-      update(**fields, state: "paid", amount: owed, person: contact.label)
+      read, later = items.partition { mark_of(it).in? seen.split }
+      next false unless update(**fields, state: "paid", amount: read.sum(&:owed), person: contact.label)
+
+      later.each { it.update! reimbursement: nil }
+      reload
+      true
     end
     self.state = state_in_database unless paid_now
     paid_now
@@ -85,4 +91,8 @@ class Reimbursement < ApplicationRecord
   end
 
   def leave_if_empty = (destroy! if pending? && items.empty?)
+
+  private
+
+  def mark_of(item) = "#{item.id}:#{item.owed}"
 end
