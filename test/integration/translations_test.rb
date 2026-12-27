@@ -138,6 +138,10 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     assert_select "#translation-ja [data-stage=same_as_live]"
     assert_select "#translation-ja a", 0
     assert_select "#up-to-date-ja"
+
+    patch gestio_post_text_path(@post, "ca"), params: {seen: record.newest_edition("ca").mark, title: "Un altre"}
+    assert_select "turbo-stream[target=translation-ja]"
+    assert_select "turbo-stream[target=translation-ja] [data-stage]", 0
   end
 
   test "a source that changes while its translation waits takes the offer away from the screen" do
@@ -149,6 +153,11 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     patch gestio_post_text_path(@post, "ca"), params: {seen: editions(:calcotada_ca).mark, title: "Calçotada nova"}
     assert_select "turbo-stream[target=translation-ja] [data-stage=outdated]"
     assert_select "turbo-stream[target=translation-ja] #replace-ja", 0
+
+    texts = editions(:calcotada_ca).texts
+    patch gestio_post_text_path(@post, "ca"), params: {seen: record.newest_edition("ca").mark, title: texts["title"],
+                                                       blocks: {Block.new_id => {kind: "text", body: texts.except("title").values.sole}}}
+    assert_select "turbo-stream[target=translation-ja] #replace-ja"
   end
 
   test "to put a translation there asks first, also when there is no draft yet: one can be saved while the page is open" do
