@@ -1,16 +1,16 @@
 <%# locals: (picture:) -%>
 <% photo = picture.photos.first %>
-<%# With a link it is a tile: the caption is a bar that says where it leads. %>
-<% if SafeText.link?(picture.link) %>
-  <%= link_to block_link(picture.link), class: "group block w-full" do %>
+<% link = block_link(picture.link) if SafeText.link?(picture.link) %>
+<%# With a link and a caption it is a tile: the caption is a bar that says where it leads. %>
+<% if link && picture.caption %>
+  <%= link_to link, class: "group block w-full" do %>
     <%= photo_tag photo, sizes: "(min-width: 74rem) 740px, 100vw", class: "aspect-square w-full object-cover" %>
-    <% if picture.caption %>
-      <span class="block bg-red px-4 py-3 text-center font-bold text-white group-hover:underline"><%= picture.caption %></span>
-    <% end %>
+    <span class="block bg-red px-4 py-3 text-center font-bold text-white group-hover:underline"><%= picture.caption %></span>
   <% end %>
 <% else %>
-  <figure class="max-w-185">
-    <%= photo_tag photo, sizes: "(min-width: 74rem) 740px, 100vw", class: "h-auto max-w-full" %>
+  <% width, sizes = { "wide" => ["max-w-185", "(min-width: 74rem) 740px, 100vw"], "medium" => ["max-w-92.5 mx-auto", "(min-width: 24rem) 370px, 100vw"], "small" => ["max-w-46.25 mx-auto", "185px"] }.fetch(picture.size) %>
+  <figure class="<%= width %>">
+    <%= link_to_if link, photo_tag(photo, sizes:, class: "h-auto max-w-full"), link, class: "block", aria: { label: (picture.link unless photo.description || photo.description(I18n.default_locale)) } %>
     <% if picture.caption %>
       <figcaption class="mt-2 text-sm"><%= picture.caption %></figcaption>
     <% end %>

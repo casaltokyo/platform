@@ -207,6 +207,7 @@ ca:
       button:
         colour:
           black: Negre
+          red: Vermell
           yellow: Groc
         link_help: "Una adreça sencera, com https://example.com, un correu, o una pàgina d'aquesta web, com /contacte."
       columns:
@@ -225,12 +226,18 @@ ca:
         colour: Color
         count: Quants
         label: Text
+        layout: Com es veuen
         link: Enllaç
         photo: Foto
         photos: Fotos
         site_file: Fitxer
+        size: Mida
         source: Què s'hi veu
         title: Títol de la secció
+      gallery:
+        layout:
+          squares: Quadrades, totes iguals
+          whole: Senceres
       hidden: Amagat
       undo: Desfés
       up: Puja el bloc
@@ -255,6 +262,10 @@ ca:
           posts: Les notícies més noves
       picture:
         link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella."
+        size:
+          medium: Mitjana
+          small: Petita
+          wide: Tan ampla com el text
       table_tools:
         column: columna
         columns: columnes

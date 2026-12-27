@@ -1,6 +1,6 @@
 class Block::Button < Block
   FIELDS = %i[label link colour]
-  COLOURS = %w[black yellow]
+  COLOURS = %w[black yellow red]
 
   self.worded = %i[label]
 
