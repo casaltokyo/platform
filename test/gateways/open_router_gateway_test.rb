@@ -186,7 +186,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
       stub_const(OpenRouterGateway, :ADDRESS, URI(address)) do
         stub_const(OpenRouterGateway, :LONGEST_WAIT, 0.5) do
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          error = assert_raises(UNAVAILABLE) { ask }
+          error = assert_raises(REFUSED) { ask }
           assert_match(/no ha respost a temps/, error.message)
           assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2
         end
@@ -228,6 +228,17 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     {MOST_PIXELS: 2_399, MOST_BYTES: 100}.each do |limit, most|
       stub_const(Photo::Arrival, limit, most) { assert_match(/massa gran/, assert_raises(REFUSED) { sent_picture path }.message) }
     end
+  end
+
+  test "a picture that libvips takes for another kind of file is refused" do
+    stub_const(Photo::Arrival, :LOADERS, %w[heifload]) { assert_raises(REFUSED) { sent_picture draw(60, 40) } }
+  end
+
+  test "yes or no, and one of a list, are checked in the answer" do
+    structure = Assistant::Structure.new(urgent: {type: "boolean"}, tone: {type: "string", enum: %w[calm angry]})
+
+    assert structure.fits?({urgent: false, tone: "calm"})
+    [{urgent: "no", tone: "calm"}, {urgent: nil, tone: "calm"}, {urgent: true, tone: "sad"}].each { assert_not structure.fits?(it) }
   end
 
   test "a file that the model cannot read is refused with its reason" do

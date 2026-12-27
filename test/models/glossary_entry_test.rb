@@ -3,6 +3,10 @@ require "test_helper"
 class GlossaryEntryTest < ActiveSupport::TestCase
   setup { GlossaryEntry.delete_all }
 
+  test "a language that the glossary does not have raises" do
+    [:ja, "jp"].each { |language| assert_raises(NoMatchingPatternError) { GlossaryEntry.in_text("castell", language:) } }
+  end
+
   test "a word is found in the plural, behind an article and the other way round" do
     {
       "associació" => ["l'Associació", "L’ASSOCIACIÓ", "d'associacions"],

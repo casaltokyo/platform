@@ -29,6 +29,7 @@ class Assistant::Document
 
   def jpeg
     head = Vips::Image.new_from_buffer(@content, "", access: :sequential)
+    raise Vips::Error, "Unexpected loader" unless head.get("vips-loader").delete_suffix("_buffer").in? Photo::Arrival::LOADERS
     refuse :ai_heavy_file if head.width * head.height > Photo::Arrival::MOST_PIXELS
 
     picture = Vips::Image.thumbnail_buffer(@content, LONGEST_SIDE, height: LONGEST_SIDE, size: :down)

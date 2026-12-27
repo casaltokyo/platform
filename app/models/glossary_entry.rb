@@ -23,10 +23,10 @@ class GlossaryEntry < ApplicationRecord
     # Those whose word is in a text, which can be HTML.
     def in_text(text, language:)
       plain = Nokogiri::HTML5.fragment(text).xpath(".//text()").map(&:text).join(" ").unicode_normalize(:nfc)
-      return in_order.select { plain.include? it.japanese } if language == "ja"
-
-      words = CatalanWords.new(plain)
-      in_order.select { words.include? it.catalan }
+      case language
+      in "ja" then in_order.select { plain.include? it.japanese }
+      in "ca" then CatalanWords.new(plain).then { |words| in_order.select { words.include? it.catalan } }
+      end
     end
 
     # Adds the words of the file and keeps the entries that exist, which a member may have corrected.
