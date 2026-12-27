@@ -14,4 +14,9 @@ class Public::PostsController < Public::BaseController
 
   def show
   end
+
+  private
+
+  # The lists of the two languages do not have the same posts, nor the same number of pages.
+  def languages_here = (@page.to_i > 1) ? [I18n.locale] : super
 end

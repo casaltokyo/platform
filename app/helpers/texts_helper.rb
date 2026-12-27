@@ -10,6 +10,11 @@ module TextsHelper
 
   def record_name(record) = record.name || t("gestio.records.untitled")
 
+  def preview_path_of(record, language)
+    kind = record.model_name.singular
+    public_send :"#{kind}_preview_path", "#{kind}_id": record, locale: (language unless language == I18n.default_locale.to_s)
+  end
+
   def record_state(record)
     return t("gestio.records.states.hidden") if record.hidden_at
     return t("gestio.records.states.not_published") unless record.visible_from

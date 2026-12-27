@@ -73,6 +73,8 @@ class Block < ApplicationRecord
   def inside(column = 0) = edition.blocks_in(id, column)
   def shown_inside(column = 0) = inside(column).select(&:shown?)
 
+  def held_and_shown = []
+
   # Visitors do not get an empty place.
   def shown? = !hidden && !nothing_to_show?
   def nothing_to_show? = false

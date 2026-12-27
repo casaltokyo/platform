@@ -86,6 +86,15 @@ class Edition < ApplicationRecord
   def photos = @_photos ||= Photo.with_web_versions.where(id: blocks.flat_map(&:photo_ids).uniq).index_by(&:id)
   def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
 
+  # Those that visitors see, in the order of the page, with what is inside the others.
+  def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
+
+  # The first words of the page, for search engines and social networks.
+  def summary
+    load_texts
+    shown_blocks.find { it.is_a?(Block::Text) && it.words.present? }&.words&.truncate(160, separator: " ")
+  end
+
   # Of all the blocks at once.
   def load_texts = ActiveRecord::Associations::Preloader.new(records: blocks.to_a, associations: :rich_text_body).call
 

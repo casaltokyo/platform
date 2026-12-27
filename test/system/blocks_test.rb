@@ -162,6 +162,25 @@ class BlocksTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: []
   end
 
+  test "the preview shows what was just written, and a link to it is copied" do
+    open_with []
+    find("#title-ca").set "Calçotada d'hivern"
+    within_language("Català") { click_on "Mira com queda" }
+    assert_selector "h1", text: "Calçotada d'hivern"
+    assert_text "Esborrany."
+    click_on "Torna a l'editor"
+
+    fill_in "Per a qui és", with: "Dolors"
+    click_on "Fes un enllaç"
+    assert_text "Ja tens l'enllaç per a Dolors"
+    address = find_field("Enllaç per a Dolors", readonly: true).value
+    accept_confirm { click_on "Anul·la" }
+    assert_text "L'enllaç de Dolors ja no funciona"
+
+    visit address
+    assert_no_text "Calçotada d'hivern"
+  end
+
   private
 
   def button(label) = {kind: "button", label:, link: "/contacte"}
@@ -187,7 +206,7 @@ class BlocksTest < ApplicationSystemTestCase
 
   def drag(handle, to:, pointer:, below: false)
     execute_script "arguments[0].scrollIntoView({ block: 'center' })", to
-    device = Selenium::WebDriver::Interactions.pointer(pointer, name: "hand")
+    device = Selenium::WebDriver::Interactions.pointer(pointer, name: "#{pointer} hand")
     height = to.native.rect.height
     page.driver.browser.action(devices: [device]).move_to(handle.native).pointer_down(:left).move_to(to.native, 0, (below ? 1 : -1) * (height / 2 - 6).to_i).pointer_up(:left).perform
   end

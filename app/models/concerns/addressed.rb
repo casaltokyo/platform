@@ -39,6 +39,9 @@ module Addressed
 
   def home? = false
 
+  # The photo that stands for it in a list or in a social network, if somebody chose one.
+  def picture = nil
+
   def visible? = visible_from.present? && !visible_from.future?
 
   def suggested_path

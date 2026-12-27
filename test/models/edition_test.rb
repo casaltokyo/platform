@@ -280,6 +280,15 @@ class EditionTest < ActiveSupport::TestCase
     assert_includes EdgePurge.pluck(:tag), Post.edge_tag("list")
   end
 
+  test "the first words are those that visitors see, wherever they are" do
+    edition = write("Amb seccions", blocks: [{kind: "text", body: "<p>Amagat</p>", hidden: true}, {kind: "columns", count: "2", columns: [[], [], [{kind: "text", body: "<p>Fora</p>"}]]},
+      {kind: "band", colour: "navy", columns: [[{kind: "text", body: "<h2>Hola</h2><p>#{"paraula " * 40}</p>"}]]}])
+
+    assert_match(/\AHola paraula .*paraula\.\.\.\z/, edition.summary)
+    assert_operator edition.summary.size, :<=, 160
+    assert_nil write("Sense text", blocks: []).summary
+  end
+
   private
 
   def post = Post.find(@post.id)

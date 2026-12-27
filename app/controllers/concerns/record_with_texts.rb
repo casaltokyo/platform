@@ -18,5 +18,5 @@ module RecordWithTexts
   def language = params[:text_language] || params[:language] || language_written(@record)
   def language_written(record) = record.newest_editions.first&.language || Edition::LANGUAGES.first
 
-  def editor_path(record = @record, language: self.language) = polymorphic_path([:gestio, record, :text], language:)
+  def editor_path(record = @record, language: self.language) = polymorphic_path([:gestio, record, :text], language:, locale: nil)
 end

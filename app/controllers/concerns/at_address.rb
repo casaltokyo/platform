@@ -24,6 +24,8 @@ module AtAddress
     not_found unless @edition
   end
 
+  def languages_here = @record ? super.select { @record.live_edition it } : super
+
   def lead_to_page
     destination = Address.leading_from(request.path)&.destination or return not_found
     redirect_to helpers.address_in(I18n.locale, destination), status: :moved_permanently

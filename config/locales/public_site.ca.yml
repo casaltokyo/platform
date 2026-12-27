@@ -7,6 +7,7 @@ ca:
       video: Vídeo
     only_in_other_language: Aquest text encara no existeix en català. El pots llegir en japonès.
     name: Casal Català Tokyo
+    description: "El Casal Català de Tòquio: trobades, classes de català i activitats per a tothom."
     footer:
       follow: Segueix-nos
     header:

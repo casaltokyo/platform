@@ -6,6 +6,7 @@
     <%# Empty in a public page, which has no session. %>
     <%= csrf_meta_tags %>
     <%= yield :head %>
+    <%= render "layouts/search" if controller.is_a? Public::BaseController %>
 
     <%= render "layouts/assets" %>
   </head>
