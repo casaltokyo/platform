@@ -20,6 +20,10 @@ class MenuHelperTest < ActionView::TestCase
       assert_equal %i[patufets_archive], patufets.entries.select { open_page? it }.map(&:name)
       assert_not open_page?(SiteMenu::MAIN.first)
     end
+
+    request.path = "/ja/gestio"
+    page = SiteMenu::Entry.new(name: :contact, path: "/gestio")
+    assert_dom_equal '<a href="/gestio" aria-current="page">Contacte</a>', menu_link(page)
   end
 
   test "the same page in the other language" do

@@ -12,6 +12,9 @@ end
 class SamplePagesController < Public::BaseController
   def index = render(plain: SamplePost.listed.map(&:kind).join(","))
   def kinds = render(plain: SamplePost.pluck(:kind).join(","))
+  def unlisted = render(plain: SamplePost.all.map(&:kind).join(","))
+  def one_and_kinds = render(plain: [SamplePost.find(params[:id]).kind, *SamplePost.pluck(:kind)].join(","))
+  def address = render(plain: root_path)
   def show = render(plain: SamplePost.find(params[:id]).kind)
   def form = render(inline: "<%= csrf_meta_tags %><%= form_with(url: '/form') { it.submit } %>")
   def moved = redirect_to("/")
@@ -30,7 +33,12 @@ module SamplePages
       routes.draw do
         get "posts", to: "sample_pages#index"
         get "posts/:id", to: "sample_pages#show"
-        %w[kinds cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
+        get "one_and_kinds/:id", to: "sample_pages#one_and_kinds"
+        scope("(:locale)", locale: /ja/) do
+          root to: "sample_pages#index"
+          get "address", to: "sample_pages#address"
+        end
+        %w[kinds unlisted cookie_reader form moved refused limited session_writer session_reader].each { get it, to: "sample_pages##{it}" }
       end
       yield
     end

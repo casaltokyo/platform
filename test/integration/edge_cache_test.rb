@@ -88,6 +88,15 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "links in a page stay in its language" do
+    with_sample_pages do
+      {"/address" => "/", "/ja/address" => "/ja"}.each do |path, home|
+        get path
+        assert_equal home, response.body
+      end
+    end
+  end
+
   test "redirects, refusals and pages that are missing are not stored" do
     with_sample_pages do
       {"/moved" => 302, "/refused" => 422, "/limited" => 429, "/posts/none" => 404}.each do |path, status|
@@ -101,6 +110,13 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   test "a page asked for by a Turbo Frame is not stored" do
     get root_path, headers: {"Turbo-Frame" => "list"}
+
+    assert_response :success
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "a page asked for with parameters in the body is not stored" do
+    get root_path, env: {"rack.input" => StringIO.new("page=2"), "CONTENT_LENGTH" => "6", "CONTENT_TYPE" => "application/x-www-form-urlencoded"}
 
     assert_response :success
     assert_equal "no-store", response.headers["cache-control"]
@@ -153,23 +169,22 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   test "every model that a public page reads purges the pages" do
     public_addresses.each do |address|
-      models = models_read { get address.path }
-      assert_empty without_purge(models), address.path
+      reads = reads_of { get address.path }
+      assert_empty without_purge(reads), address.path
     end
   end
 
   test "a model that does not purge is noticed, also when only a column is read" do
-    assert_equal [Part, Incident].to_set, models_read { Part.on?(:newsletter) && Incident.pluck(:id) }.to_set
+    assert_equal [Part, Incident].to_set, reads_of { Part.on?(:newsletter) && Incident.pluck(:id) }.keys.to_set
   end
 
-  test "a page that shows a model without its tags is noticed" do
-    SamplePost.named "a"
+  test "a page that shows several records without the tag of the list is noticed" do
+    post = SamplePost.named("a")
 
     with_sample_pages do
-      get "/kinds"
-      assert_equal [SamplePost], without_purge([SamplePost])
-      get "/posts"
-      assert_empty without_purge([SamplePost])
+      {"/kinds" => [SamplePost], "/one_and_kinds/#{post.id}" => [SamplePost], "/unlisted" => [SamplePost], "/posts" => [], "/posts/#{post.id}" => []}.each do |path, noticed|
+        assert_equal noticed, without_purge(reads_of([SamplePost]) { get path }), path
+      end
     end
   end
 
@@ -189,17 +204,27 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
   def stranger = open_session.tap { it.cookies["_other"] = "1" }
 
-  # The models that the page just visited read, and whose changes would leave its copy as it is.
-  def without_purge(models)
+  # The models that the page just visited read, and whose changes would leave its copy as it is. A record
+  # that was looked up brings its own tag. Anything else needs the tag of the list.
+  def without_purge(reads)
     tags = response.headers["cache-tag"].split(",")
-    models.reject { |model| model.include?(PubliclyShown) && (model.edge_code.nil? || tags.any? { it.start_with? "t-#{model.edge_code}" }) }
+    reads.reject { |model, queries|
+      model.include?(PubliclyShown) &&
+        (model.edge_code.in?([nil, EdgeTags::SITE]) || tags.include?("t-#{model.edge_code}-list") || queries.all? { looks_up_a_record? it })
+    }.keys
   end
 
-  def models_read
-    read = Set.new
-    models = (ApplicationRecord.descendants - [SamplePost]).index_by(&:table_name)
-    note = ->(event) { read.merge event.payload[:sql].scan(/(?:FROM|JOIN) "(\w+)"/i).flatten }
+  def looks_up_a_record?(query)
+    query.match?(/\ASELECT "\w+"\.\* FROM "\w+" WHERE ("\w+"\."id" (=|IN)|.* LIMIT )/) && query.exclude?("ORDER BY")
+  end
+
+  # Each model with its queries.
+  def reads_of(models = ApplicationRecord.descendants - [SamplePost])
+    models = models.index_by(&:table_name)
+    queries = []
+    note = ->(event) { queries << event.payload[:sql] }
     ActiveSupport::Notifications.subscribed(note, "sql.active_record") { yield }
-    read.map { models.fetch it }
+    queries.flat_map { |sql| sql.scan(/(?:FROM|JOIN) "(\w+)"/i).flatten.map { [models.fetch(it), sql] } }
+      .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
   end
 end
