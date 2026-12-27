@@ -172,7 +172,7 @@ bin/service_key google_service_account=file:~/account.json google_public_calenda
 bin/rails calendars:try
 ```
 
-After the deploy, switch on "Calendaris de Google" in the workspace. Within a minute or two every activity is there, and "Calendaris de Google" under "Activitats" says so. On `/calendari`, see that the button of Google opens the public calendar.
+After the deploy, switch on "Calendaris de Google" in the workspace. Within a minute or two every activity from 2026 on is there, and "Calendaris de Google" under "Activitats" says so. On `/calendari`, see that the button of Google opens the public calendar.
 
 ## Later: the key for Cloudflare's settings
 

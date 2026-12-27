@@ -6,8 +6,8 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
   # the one of the activity without hyphens, and a holiday with its date.
   OURS = /\A(\h{12}7\h{19}|festiu\d{8})\z/
 
-  # Google keeps the holidays from this day on. It stays the same, or the older ones would be removed.
-  HOLIDAYS_FROM = Date.new(2026, 1, 1)
+  # Google keeps what ends on this day or later. It stays the same, or the older events would be removed.
+  KEPT_FROM = Date.new(2026, 1, 1)
 
   class << self
     def ours?(id) = OURS.match?(id)
@@ -30,7 +30,7 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
     def for_everybody
       return [] unless Activity.on_site?
 
-      Activity.in_calendar(:public).shown_in(Edition::LANGUAGES).not_cancelled.for_calendar.map do |activity|
+      kept(:public).shown_in(Edition::LANGUAGES).not_cancelled.for_calendar.map do |activity|
         texts = Edition::LANGUAGES.filter_map { activity.live_edition(it) }
         links = texts.map { I18n.t("public.calendar_feeds.more", address: activity_page(activity, it.language), locale: it.language) }
         of activity, title: texts.map(&:name).uniq.join(" / "), description: links.join("\n")
@@ -38,7 +38,7 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
     end
 
     def for_board
-      activities = Activity.in_calendar(:board).not_cancelled.includes(:current_editions, :venue).map do |activity|
+      activities = kept(:board).not_cancelled.includes(:current_editions, :venue).map do |activity|
         name = activity.name || I18n.t("gestio.records.untitled", locale: :ca)
         tentative = activity.has_page? && activity.tentative?
         of activity, title: tentative ? I18n.t("gestio.calendars.tentative", name:, locale: :ca) : name,
@@ -47,8 +47,10 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
       activities + holidays
     end
 
+    def kept(who) = Activity.in_calendar(who).where(ends_at: KEPT_FROM.beginning_of_day..)
+
     def holidays
-      Holiday.from(HOLIDAYS_FROM).map do |holiday|
+      Holiday.from(KEPT_FROM).map do |holiday|
         new(id: "festiu#{holiday.date.strftime "%Y%m%d"}", title: I18n.t("gestio.calendars.holiday", name: holiday.name, locale: :ca), starts: holiday.date, ends: holiday.date.next_day)
       end
     end

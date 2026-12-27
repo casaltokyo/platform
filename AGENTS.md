@@ -105,7 +105,7 @@ The private list of names is a file outside the repository, one name per line. I
 
 **Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.
 - `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or an import, call it.
-- What an event shows is decided in `CalendarEvent`. Its identifier is that of the activity without hyphens, and any other event was added by somebody and stays.
+- What an event shows is decided in `CalendarEvent`. Its identifier is that of the activity without hyphens, and any other event was added by somebody and stays. Google gets only what ends on `CalendarEvent::KEPT_FROM` or later, so an import of old activities needs no rule of its own.
 - `CalendarCheckJob` compares them each night. What it had to write is a `CalendarRepair`, which the workspace shows.
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
 - `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold what the lists of the site show, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.

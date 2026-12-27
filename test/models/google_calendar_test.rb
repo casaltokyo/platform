@@ -21,11 +21,23 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   test "each calendar has what its readers may see" do
     write_calendars
 
-    public_ones = Activity.where.not(id: activities(:secret, :board_meeting, :running, :adult_classes)).map { it.id.delete "-" }
-    assert_equal 15, public_ones.size
+    public_ones = Activity.where(ends_at: Time.zone.local(2026)..).where.not(id: activities(:secret, :board_meeting)).map { it.id.delete "-" }
+    assert_equal 3, public_ones.size
     assert_equal public_ones.sort, ids("public")
     assert_equal [*public_ones, *activities(:secret, :board_meeting).map { it.id.delete "-" }].sort, ids("board").grep_v(/festiu/)
     assert_equal "Reunió de la junta", event("board", :board_meeting)["summary"]
+  end
+
+  test "an activity that ended before 2026 is in no calendar, and one that ended that year or later is" do
+    kept, old = activities(:walk_0, :walk_1)
+    kept.update! starts_at: Time.zone.local(2025, 12, 31, 22), ends_at: Time.zone.local(2026, 1, 1)
+    old.update! starts_at: Time.zone.local(2025, 12, 31, 20), ends_at: Time.zone.local(2025, 12, 31, 23, 59)
+    write_calendars
+
+    %w[public board].each do |calendar|
+      assert_includes ids(calendar), kept.id.delete("-")
+      assert_not_includes ids(calendar), old.id.delete("-")
+    end
   end
 
   test "an event says when, where and at which addresses, with the hour of Japan" do
@@ -103,7 +115,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     travel 1.minute
     calendar.carry_out
-    assert_equal ["done", 15], [calendar.state, ids("public").size]
+    assert_equal ["done", 3], [calendar.state, ids("public").size]
     assert_empty Incident.all
   end
 
@@ -332,7 +344,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     Part[:calendars].switch_on
     carry_out
-    assert_equal 15, ids("public").size
+    assert_equal 3, ids("public").size
     assert_empty CalendarRepair.all
   end
 
@@ -345,7 +357,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     Part[:activities].switch_on
     carry_out
-    assert_equal 15, ids("public").size
+    assert_equal 3, ids("public").size
   end
 
   test "nobody else's identifier looks like one of ours" do
