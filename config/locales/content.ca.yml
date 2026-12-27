@@ -232,6 +232,7 @@ ca:
           "12": Dotze
         source:
           activities: Les properes activitats
+          activities_and_posts: Les properes activitats i, després, les notícies més noves
           posts: Les notícies més noves
       picture:
         link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella."

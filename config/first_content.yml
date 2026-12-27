@@ -7,7 +7,7 @@ home:
   # The sections in order, with the words of the site before this one. What is hidden waits for its page or its
   # photos, and a picture without a photo for its photo.
   blocks:
-    - { kind: list, source: posts, count: 8 }
+    - { kind: list, source: activities_and_posts, count: 8 }
     - kind: band
       hidden: true
       title: { ca: Trobades i diades (fotogaleria), ja: 開催イベント (フォトギャラリー) }

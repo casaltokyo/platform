@@ -193,6 +193,53 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the posters of a new home page are the next activities, and then the newest posts" do
+    FirstContent.write_home
+    get "/"
+    assert_equal ["Castanyada", "Sopar de germanor", "Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10", "Trobada 9", "Trobada 8"], posters
+    get "/ja"
+    assert_equal ["焼き栗の会", "カルソッツパーティー"], posters.first(2)
+
+    activities(:dinner).cancel by: members(:anna)
+    get "/"
+    assert_equal ["Castanyada", "Calçotada", 8], [*posters.first(2), posters.size]
+
+    parts(:activities).switch_off
+    get "/"
+    assert_equal ["Calçotada", "Taller de cuina", 8], [*posters.first(2), posters.size]
+  end
+
+  test "the posters are activities alone when there are enough" do
+    copies = Array.new(8) { |number| @activity.duplicate(by: members(:anna), starts_at: @activity.starts_at + (number + 1).days).tap { it.enter "save_the_date", by: members(:anna) } }
+    FirstContent.write_home
+    get "/"
+    assert_equal ["Castanyada"] * 8, posters
+    assert_equal [@activity, *copies.first(7)].map(&:path), first_grid.css("a").pluck("href")
+  end
+
+  test "a poster says in a few words how far its activity is, and only among the posts" do
+    FirstContent.write_home
+    state = -> {
+      get "/"
+      first_grid.css("li:first-child span.font-bold").last.text
+    }
+    assert_equal "Inscripció oberta", state.call
+    {{sign_up_closes_at: 1.hour.ago} => "Inscripció tancada", {sign_up_opens_at: Time.zone.local(2126, 3, 1, 10), sign_up_closes_at: nil} => "Inscripció a partir del dia 1 de març de 2126",
+     {sign_up_opens_at: nil} => "Inscripció encara sense data", {phase: "save_the_date"} => "Data anunciada"}.each do |change, words|
+      @activity.update! change
+      assert_equal words, state.call
+    end
+    @activity.rates.destroy_all
+    @activity.reload.update! kind_name: "free", phase: "details", needs_sign_up: false
+    assert_equal "No cal inscripció", state.call
+
+    assert_select ".band li a[href='/activitats/castanyada-2126']"
+    assert_select ".band li", {text: /No cal inscripció/, count: 0}
+    get "/activitats"
+    assert_select "#upcoming + ul a[href='/activitats/castanyada-2126']"
+    assert_not_includes response.body, "No cal inscripció"
+  end
+
   test "a new home page has the section of the next activities, and not while their part is off" do
     FirstContent.write_home
     get "/"
@@ -208,6 +255,10 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def first_grid = css_select("main ul.grid").first
+
+  def posters = first_grid.css("a span.font-bold:first-child").map(&:text)
 
   def titles(section) = css_select("[aria-labelledby=#{section}] li a span.font-bold:first-child").map(&:text)
 end

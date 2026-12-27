@@ -4,6 +4,13 @@ ca:
       free: Gratuït
       from_to: "%{from} – %{to}"
       yen: ¥
+      in_few_words:
+        closed: Inscripció tancada
+        not_announced: Inscripció encara sense data
+        not_needed: No cal inscripció
+        open: Inscripció oberta
+        save_the_date: Data anunciada
+        upcoming: "Inscripció a partir del dia %{day}"
       index:
         title: Activitats
         none: Ara mateix no hi ha cap activitat anunciada en català.

@@ -1,4 +1,4 @@
-<%# locals: (activity:) -%>
+<%# locals: (activity:, state: false) -%>
 <li>
   <%= tag.a href: (page_of(activity) if part_on?(:public_site)), class: "group flex h-full flex-col border-[6px] border-burgundy" do %>
     <%= render "public/posts/card_picture", photo: activity.poster %>
@@ -10,6 +10,9 @@
       <% end %>
       <% if activity.cancelled? %>
         <span class="mt-1 block font-bold text-red-900"><%= t "public.activities.status.cancelled" %></span>
+      <% end %>
+      <% if state %>
+        <span class="mt-1 block text-sm font-bold"><%= activity_state_in_few_words activity %></span>
       <% end %>
     </span>
   <% end %>

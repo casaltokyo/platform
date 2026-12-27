@@ -96,6 +96,7 @@ The private list of names is a file outside the repository, one name per line. I
 - Nothing runs when a sign-up opens or closes. Saving the dates writes the purges of those moments, so a new moment that changes a page goes in `times_that_show`.
 - `Activity.dated` leaves out the standing ones: each `GrantYear` has two, without a date, for what belongs to no other activity. In a public page use `Activity.listed.shown_in(language)`.
 - The form to sign up goes into the section `inscripcio` of `public/activities/_sign_up`, which today gives an email address while the sign-up is open.
+- The block of a list shows posts, activities, or both in one grid (`activities_and_posts`): the next activities first, each with its state in a few words, and the newest posts in the places that are left. While the part is off it shows posts alone.
 - The part `activities` needs no key. What writes to Google Calendar belongs to the part `calendars`.
 - `activity.duplicate(by:, starts_at:)` copies what `Activity::Duplication::COPIED` names. A part adds its association there, and its record defines `copy_to(activity, days:)`.
 - `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February: run `bin/rails holidays:renew` and commit the file.

@@ -4,6 +4,13 @@ ja:
       free: 無料
       from_to: "%{from}〜%{to}"
       yen: 円
+      in_few_words:
+        closed: お申し込み受付終了
+        not_announced: お申し込み開始日は未定
+        not_needed: お申し込み不要
+        open: お申し込み受付中
+        save_the_date: 日程決定
+        upcoming: "%{day}からお申し込み受付"
       index:
         title: イベント
         none: 現在ご案内しているイベントはありません。

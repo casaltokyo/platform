@@ -19,6 +19,12 @@ module ActivitiesHelper
     t activity.sign_up_state, scope: "public.activities.sign_up", time: time && l(time, format: :default)
   end
 
+  # For a card among the posts. It is asked only of what has not finished and is not cancelled.
+  def activity_state_in_few_words(activity)
+    state = activity.save_the_date? ? "save_the_date" : activity.sign_up_state
+    t state, scope: "public.activities.in_few_words", day: activity.sign_up_opens_at && l(activity.sign_up_opens_at.to_date, format: :long)
+  end
+
   def yen(amount) = amount.zero? ? t("public.activities.free") : number_to_currency(amount, unit: t("public.activities.yen"), precision: 0)
 
   def rate_name(rate) = rate.product? ? rate.name : t(rate.category, scope: "public.activities.rates")
