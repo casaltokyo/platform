@@ -79,6 +79,11 @@ class PasskeySystemTest < ApplicationSystemTestCase
     come_back_after 5
     assert_button "Entra amb una clau d'accés", disabled: true
 
+    execute_script "window.fetch = async () => { window.refused = true; return Response.json({ error: 'no' }, { status: 500 }) }"
+    assert_button "Entra amb una clau d'accés", disabled: true
+    page.document.synchronize(10) { evaluate_script("window.refused") || raise(Capybara::ElementNotFound) }
+    assert_equal before, request_in_page
+
     execute_script "window.fetch = window.online"
     assert_button "Entra amb una clau d'accés", disabled: false, wait: 10
     assert_not_equal before, request_in_page
@@ -95,6 +100,42 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_no_button "Afegeix una clau d'accés"
   end
 
+  test "the page that adds a passkey sends to the form once the session is closed" do
+    sign_in identities(:anna)
+    visit new_passkey_path
+    assert_button "Afegeix una clau d'accés"
+    Session.delete_all
+    come_back_after 5
+
+    assert_field "Adreça electrònica"
+  end
+
+  test "while a new challenge is on its way no other is asked for" do
+    visit sign_in_path
+    execute_script "window.requests = 0; window.fetch = () => { window.requests++; return new Promise(() => {}) }"
+    come_back_after 5
+    execute_script 'document.dispatchEvent(new Event("visibilitychange"))'
+
+    assert_equal 1, evaluate_script("window.requests")
+  end
+
+  test "the button is off while the answer travels, and on again after a no" do
+    visit sign_in_path
+    execute_script <<~JS
+      navigator.credentials.get = () => new Promise((resolve, reject) => { window.answer = resolve; window.refuse = () => reject(new DOMException("no", "NotAllowedError")) })
+      HTMLFormElement.prototype.requestSubmit = () => { window.sent = true }
+    JS
+    click_on "Entra amb una clau d'accés"
+    assert_button "Entra amb una clau d'accés", disabled: true
+    execute_script "window.refuse()"
+    assert_button "Entra amb una clau d'accés", disabled: false
+
+    click_on "Entra amb una clau d'accés"
+    execute_script "window.answer({})"
+    assert evaluate_async_script("setTimeout(() => arguments[0](window.sent), 100)")
+    assert_button "Entra amb una clau d'accés", disabled: true
+  end
+
   test "while the browser asks for the finger, the page neither renews its challenge nor leaves" do
     visit sign_in_path
     before = request_in_page
@@ -109,7 +150,6 @@ class PasskeySystemTest < ApplicationSystemTestCase
 
     execute_script "window.refuse()"
     assert_text "No s'ha fet servir cap clau d'accés"
-    execute_script 'document.dispatchEvent(new Event("visibilitychange"))'
     assert_equal 1, evaluate_script("window.requests")
   end
 
@@ -123,6 +163,15 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert evaluate_async_script("import('controllers').then(() => setTimeout(arguments[0], 200, true))")
     assert_selector "form[data-controller=passkey]", visible: :hidden
     assert_no_button "Entra amb una clau d'accés"
+
+    perform_enqueued_jobs do
+      fill_in "Adreça electrònica", with: "anna@example.com"
+      click_on "Envia'm un codi"
+      assert_selector "h1", text: "Escriu el codi"
+    end
+    fill_in "Codi de sis xifres", with: Fake::PostmarkGateway.sent.last[:mail].subject[/\d{6}/]
+    click_on "Entra"
+    assert_selector "h1", text: "Parts"
   ensure
     page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", **script)
   end

@@ -325,6 +325,38 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_match(/clau d'accés nova/, last_mail.subject)
   end
 
+  test "a passkey made without the finger or the code of the phone is not added, and the page says so" do
+    sign_in identities(:anna)
+    request = Passkey.request_for(identities(:anna))
+    post passkeys_path, params: {answer: PasskeyDevice.new.make(request, user_verified: false).to_json, challenge_token: request.challenge_token}
+
+    assert_redirected_to new_passkey_path(return_to: account_path)
+    assert_predicate flash[:alert], :present?
+    assert_empty Passkey.all
+  end
+
+  test "after five wrong codes the right one opens nothing" do
+    ask_for_code "anna@example.com"
+    5.times { type "0" }
+    type mail_code
+
+    assert_redirected_to access_code_path
+    assert_empty Session.all
+  end
+
+  test "a former member who asks for a code before mail reaches everybody gets none, and leaves no incident" do
+    member = Member.create!(name: "Dolors Prova", email_address: "dolors@example.org")
+    ask_for_code "dolors@example.org"
+    assert_equal ["dolors@example.org"], last_mail.to
+    Fake::PostmarkGateway.sent.clear
+    member.remove by: members(:anna)
+    ask_for_code "dolors@example.org"
+
+    assert_redirected_to access_code_path
+    assert_empty Fake::PostmarkGateway.sent
+    assert_empty Incident.all
+  end
+
   test "a passkey that the phone made just before the 15 minutes were over is still added" do
     sign_in identities(:anna), created_at: 14.minutes.ago
     request = Passkey.request_for(identities(:anna))

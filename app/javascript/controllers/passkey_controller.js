@@ -12,7 +12,7 @@ export default class extends Controller {
 
   #timer
   #receivedAt
-  #asking = false
+  #busy = false
 
   connect () {
     if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) return
@@ -36,23 +36,29 @@ export default class extends Controller {
 
   // By the clock and not by a single timer, which stops while a phone sleeps.
   async refresh () {
-    if (this.#asking || this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
+    if (this.#busy || this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
 
     // Off until the new challenge is here, because an old one is refused after the phone has asked for the finger.
-    this.buttonTarget.disabled = true
-    const askedAt = Date.now()
-    const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' } })
-    // The session is closed or too old to add a passkey, and the page says what to do then.
-    if (response.redirected || response.status === 403) return window.location.reload()
+    this.#busy = this.buttonTarget.disabled = true
+    try {
+      const askedAt = Date.now()
+      const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20 * 1000) })
+      // The session is closed or too old to add a passkey, and the page says what to do then.
+      if (response.redirected || response.status === 403) return window.location.reload()
+      if (!response.ok) throw new Error(`No new challenge: ${response.status}`)
 
-    this.requestValue = await response.json()
-    this.#receivedAt = askedAt
-    this.buttonTarget.disabled = false
+      this.requestValue = await response.json()
+      this.#receivedAt = askedAt
+      this.buttonTarget.disabled = false
+    } finally {
+      this.#busy = false
+    }
   }
 
   async #submitAnswer (ask) {
     this.failureTarget.hidden = true
-    this.#asking = true
+    // Off also while the answer travels: a second passkey would come too late.
+    this.#busy = this.buttonTarget.disabled = true
     const request = this.requestValue
 
     try {
@@ -61,10 +67,11 @@ export default class extends Controller {
       this.challengeTokenTarget.value = request.challenge_token
       this.element.requestSubmit()
     } catch (error) {
-      this.#asking = false
+      this.#busy = this.buttonTarget.disabled = false
       // What the browser throws when the person says no, or has no passkey here.
       if (!(error instanceof DOMException)) throw error
       this.failureTarget.hidden = false
+      this.refresh()
     }
   }
 }

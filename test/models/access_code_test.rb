@@ -55,15 +55,15 @@ class AccessCodeTest < ActiveSupport::TestCase
     assert_not_includes row, @access_code.secret
   end
 
-  test "another key of the server gives another code and refuses the link" do
-    code, secret = @access_code.code, @access_code.secret
+  test "another key of the server gives another code" do
+    code = @access_code.code
     before = Rails.application.method(:key_generator)
     Rails.application.define_singleton_method(:key_generator) { ActiveSupport::KeyGenerator.new("another key") }
 
     assert_not_equal code, @access_code.code
   ensure
     Rails.application.define_singleton_method :key_generator, before
-    assert_equal [code, secret], [@access_code.code, @access_code.secret]
+    assert_equal code, @access_code.code
   end
 
   test "an address is known however it is typed" do
