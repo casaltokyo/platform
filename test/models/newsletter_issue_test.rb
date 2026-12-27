@@ -55,11 +55,11 @@ class NewsletterIssueTest < ActiveSupport::TestCase
     {text: {body: "<p><a href='LINK'>Vine</a></p>"}, button: {label: "Vine", link: "LINK", colour: "yellow"}, picture: {photo_id: photos(:hill).id, link: "LINK"}}.each do |kind, fields|
       with = ->(link, **more) { write(issue, [{kind: kind.to_s, **fields.transform_values { it.sub "LINK", link }, **more}]) }
 
-      draft = with.("#inscripcio")
+      draft = with.call("#inscripcio")
       assert_not draft.publish(by: @anna), kind
       assert_match(/comença amb #/, draft.blocks.sole.errors.full_messages.sole)
-      assert with.("#inscripcio", hidden: true).ready_to_publish?, kind
-      assert with.("/contacte#on-som").ready_to_publish?, kind
+      assert with.call("#inscripcio", hidden: true).ready_to_publish?, kind
+      assert with.call("/contacte#on-som").ready_to_publish?, kind
     end
   end
 
