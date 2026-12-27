@@ -6,8 +6,10 @@ class Assistant::Document
   # What fits in a request to Google, where a file takes a third more.
   MOST_BYTES = 15.megabytes
 
-  # blob is a file of Active Storage, or anything with download.
+  # blob is a file of Active Storage, or anything with byte_size and download.
   def initialize(blob)
+    refuse :ai_heavy_file if blob.byte_size > Photo::Arrival::MOST_BYTES
+
     @content = blob.download
     @type = Marcel::MimeType.for(StringIO.new(@content))
     refuse :ai_other_file unless pdf? || @type.in?(Photo::Arrival::CONTENT_TYPES)

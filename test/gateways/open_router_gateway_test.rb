@@ -48,7 +48,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
   end
 
   test "a record among the fields raises, wherever it is, and nothing leaves" do
-    [members(:anna), [members(:anna)], {people: [members(:anna)]}, Member.all].each do |value|
+    [members(:anna), [members(:anna)], {people: [members(:anna)]}, {members(:anna) => "x"}, Member.all].each do |value|
       assert_raises(ArgumentError) { ask fields: {value:} }
     end
     assert_not_requested :post, ADDRESS
@@ -93,6 +93,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     assert_failure UNAVAILABLE, /no estava disponible \(502\)/, error: {code: 502, message: SECRET, metadata: {raw: SECRET, error_type: "provider_unavailable"}}
     assert_failure UNAVAILABLE, /no estava disponible \(502\)/, choices: [{finish_reason: "error", error: {code: 502, message: SECRET}, message: {content: nil}}]
     assert_failure UNAVAILABLE, /no estava disponible/, **good, choices: [{finish_reason: "error", message: {content: SECRET}}]
+    ["<html>#{SECRET}", "[]", {error: SECRET}.to_json].each { assert_failure UNAVAILABLE, /no estava disponible/, body: it }
   end
 
   test "a refusal, however it arrives" do
@@ -129,7 +130,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     assert_failure UNAVAILABLE, /\(503\)/, status: 503, error: {code: 503, message: SECRET, metadata: {error_type: "provider_overloaded"}}
     assert_failure UNAVAILABLE, /\(503\)/, status: 503, headers: {"Retry-After" => "30"}, error: {code: 503, message: SECRET}
     assert_failure UNAVAILABLE, /\(429\)/, status: 429, error: {code: 429, message: SECRET}
-    assert_failure UNAVAILABLE, /\(502\)/, status: 502, body: "<html>#{SECRET}</html>"
+    [502, 503].each { assert_failure UNAVAILABLE, /\(#{it}\)/, status: it, body: "<html>#{SECRET}</html>" }
   end
 
   test "no credit, the limit of the month, and credit that is only set aside" do
@@ -154,6 +155,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     assert_failure REFUSED, /petició \(400 invalid_request\)/, status: 400, error: {code: 400, message: SECRET, metadata: {error_type: "invalid_request"}}
     assert_failure REFUSED, /petició \(400\)/, status: 400, error: {code: 400, message: SECRET, metadata: {error_type: SECRET}}
     assert_failure REFUSED, /petició \(401\)/, status: 401, error: {code: 401, message: SECRET}
+    assert_failure REFUSED, /petició \(401\)/, status: 401, error: SECRET
   end
 
   test "a call that ends without an answer tells what it used too" do
@@ -162,6 +164,16 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
       used = []
       assert_raises(ApplicationGateway::Failure) { ask { used << it } }
       assert_equal BigDecimal("0.0032"), used.sole.cost
+    end
+  end
+
+  test "an answer counts also when its usage lacks a number" do
+    [{cost: nil}, {prompt_tokens: nil, completion_tokens: nil}, {}].each do |usage|
+      answer_with good.merge(usage:)
+      used = []
+
+      assert_equal "Prova", ask { used << it }.content[:name]
+      assert_equal 0, used.sole.input_tokens
     end
   end
 
@@ -185,6 +197,7 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
   end
 
   test "the other gateways wait as long as before" do
+    assert_nil OpenRouterGateway.longest_silence
     assert_equal 60, ApplicationGateway.longest_silence
     others = [CloudflareGateway, GoogleDriveGateway, PostmarkGateway, R2Gateway]
     assert_equal [60], others.map(&:longest_silence).uniq
@@ -202,6 +215,18 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
   test "a PNG and a picture of an iPhone go as a JPEG too" do
     [draw(60, 40, ending: ".png"), file_fixture("iphone.heic")].each do |path|
       assert_equal "jpegload_buffer", sent_picture(path).get("vips-loader")
+    end
+  end
+
+  test "what a picture lets through is white" do
+    clear = Vips::Image.black(20, 20, bands: 4).copy(interpretation: :srgb)
+    assert_equal [255, 255, 255], sent_picture(in_file("clear.png") { clear.write_to_file it }).getpoint(5, 5)
+  end
+
+  test "a picture with too many points, or a file with too many bytes, is refused before it is read" do
+    path = draw(60, 40)
+    {MOST_PIXELS: 2_399, MOST_BYTES: 100}.each do |limit, most|
+      stub_const(Photo::Arrival, limit, most) { assert_match(/massa gran/, assert_raises(REFUSED) { sent_picture path }.message) }
     end
   end
 

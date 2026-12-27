@@ -113,6 +113,45 @@ class ProposalTest < ActiveSupport::TestCase
     assert_not_equal first, receipt.propose(:translation)
   end
 
+  test "one that waits for another try answers a new question too, about the record as it is now" do
+    receipt = new_receipt
+    Fake::OpenRouterGateway.fail_with ApplicationGateway::Unavailable.new("busy")
+    first = answered(receipt.propose(:translation))
+    assert_predicate first, :pending?
+    receipt.update! title: "Títol nou"
+    assert_equal first, receipt.propose(:translation)
+  end
+
+  test "one that was asked for again meanwhile is not paid twice" do
+    receipt = new_receipt
+    prepare "translation", ->(_) {
+      receipt.update! title: "Títol nou"
+      receipt.propose(:translation)
+      raise ApplicationGateway::Unavailable, "busy"
+    }
+    first = answered(receipt.propose(:translation))
+    second = receipt.proposals.where.not(id: first.id).sole
+    prepare "translation", ->(fields) { {texts: fields["texts"]} }
+    answered second
+    travel(2.minutes) { answered first }
+
+    assert_equal ["done", "discarded", nil], [first.state, first.decision, first.answer]
+    assert_equal [second], Proposal.to_decide
+    assert_equal 2, questions.size
+  end
+
+  test "a record that somebody deleted meanwhile cannot be asked about" do
+    receipt = new_receipt
+    Receipt.find(receipt.id).destroy!
+
+    assert_raises(ActiveRecord::RecordNotFound) { receipt.propose :translation }
+    assert_empty Proposal.all
+  end
+
+  test "only a task can be asked for" do
+    %i[member document task proposal].each { |purpose| assert_raises(ArgumentError, NameError) { Assistant.task purpose } }
+  end
+
   test "deleting the record deletes what was asked and answered, and the incident" do
     receipt = new_receipt
     answered receipt.propose(:receipt_reading)

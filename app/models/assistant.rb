@@ -8,13 +8,18 @@ module Assistant
   PLAIN = [Date, FalseClass, NilClass, Numeric, String, Symbol, Time, TrueClass]
 
   class << self
-    def task(purpose) = const_get(purpose.to_s.camelize)
+    def task(purpose)
+      task = const_get(purpose.to_s.camelize, false)
+      raise ArgumentError, "#{task} is not a task" unless task.is_a?(Class) && task < Assistant::Task
+
+      task
+    end
 
     def off_limits?(model) = model.ancestors.grep(Class).any? { it.name.to_s.split("::").intersect? OFF_LIMITS }
 
     def check_plain(value)
       case value
-      when Hash then value.each_value { check_plain it }
+      when Hash then value.each { |pair| check_plain pair }
       when Array then value.each { check_plain it }
       when *PLAIN then value
       else raise ArgumentError, "The assistant takes plain values, not a #{value.class.name}"

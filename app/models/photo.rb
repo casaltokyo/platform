@@ -5,9 +5,9 @@ class Photo < ApplicationRecord
   has_one_attached :original
 
   include Claimable
+  include PubliclyShown
 
   self.one_at_a_time = true
-  include PubliclyShown
 
   shown_as "fo"
 

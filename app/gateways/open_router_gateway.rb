@@ -60,7 +60,8 @@ class OpenRouterGateway < ApplicationGateway
   end
 
   def parse(body)
-    JSON.parse body, symbolize_names: true
+    parsed = JSON.parse(body, symbolize_names: true)
+    parsed if parsed.is_a? Hash
   rescue JSON::ParserError
     nil
   end
@@ -85,20 +86,25 @@ class OpenRouterGateway < ApplicationGateway
     Answer.new content:, model: body[:model], provider: body[:provider]
   end
 
+  # A number that is missing counts as zero: an error here would throw away an answer that is paid.
   def usage_in(body)
-    input_tokens, output_tokens, cost = body[:usage].fetch_values(:prompt_tokens, :completion_tokens, :cost)
-    Usage.new(model: body[:model], provider: body[:provider], input_tokens:, output_tokens:, cost: cost.to_d)
+    input_tokens, output_tokens, cost = body[:usage].values_at(:prompt_tokens, :completion_tokens, :cost)
+    Usage.new(model: body[:model], provider: body[:provider], input_tokens: input_tokens.to_i, output_tokens: output_tokens.to_i, cost: cost.to_d)
   end
 
   def failure_to_reach(_host, error)
     error.is_a?(Timeout::Error) ? Unavailable.because(:ai_timeout) : Unavailable.because(:ai_unavailable, code: error.class)
   end
 
-  def failure_in(response, _host) = failure_for(parse(response.body.to_s)&.dig(:error) || {}, code: response.code.to_i, wait: response["Retry-After"])
+  def failure_in(response, _host) = failure_for(parse(response.body.to_s)&.dig(:error), code: response.code.to_i, wait: response["Retry-After"])
 
   # The message, and most of what comes with it, can quote the text that was sent. Only the code and the
   # names that OpenRouter gives to its errors leave this method.
-  def failure_for(error, code: error[:code].to_i, wait: nil)
+  def failure_for(error, code: nil, wait: nil)
+    # A page of a proxy in front of OpenRouter has no error of its own.
+    from_openrouter = error.is_a?(Hash)
+    error = {} unless from_openrouter
+    code ||= error[:code].to_i
     metadata = error[:metadata] || {}
     source, type = metadata.values_at(:limit_source, :error_type).map { it.to_s[/\A[a-z_]+\z/] }
 
@@ -115,9 +121,9 @@ class OpenRouterGateway < ApplicationGateway
     elsif code.in?([408, 504])
       Unavailable.because(:ai_timeout)
     # A 503 also says that the company is busy, and then it says so or how long to wait.
-    elsif code == 404 || (code == 503 && type.nil? && wait.nil?)
+    elsif code == 404 || (code == 503 && from_openrouter && type.nil? && wait.nil?)
       Refused.because(:ai_no_service)
-    elsif code == 429 || code >= 500
+    elsif code == 429 || code >= 500 || code < 400
       Unavailable.because(:ai_unavailable, code:)
     else
       Refused.because(:ai_refused, code: [code, type].compact.join(" "))

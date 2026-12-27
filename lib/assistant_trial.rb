@@ -15,6 +15,7 @@ class AssistantTrial
   # Stands for a file attached to a record.
   Sample = Data.define(:download) do
     def attached? = true
+    def byte_size = download.bytesize
     def checksum = OpenSSL::Digest::MD5.base64digest(download)
   end
 

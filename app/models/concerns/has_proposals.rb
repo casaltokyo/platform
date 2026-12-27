@@ -19,10 +19,13 @@ module HasProposals
     before_destroy -> { proposals.reset }, prepend: true
   end
 
-  # The one that is already on its way answers, unless the record changed after it left.
+  # One that waits reads the record when its turn comes, so it answers this too. So does the one that is on
+  # its way, unless the record changed after it left. The lock keeps a deletion from passing in between.
   def propose(purpose)
-    task_for purpose
-    proposals.where(purpose:, state: %w[pending in_progress]).find { !it.outdated? } || proposals.create!(purpose:)
+    with_lock do
+      task_for purpose
+      proposals.where(purpose:, state: %w[pending in_progress]).find { it.pending? || !it.outdated? } || proposals.create!(purpose:)
+    end
   end
 
   def task_for(purpose)

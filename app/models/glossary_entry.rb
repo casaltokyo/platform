@@ -16,13 +16,13 @@ class GlossaryEntry < ApplicationRecord
     def in_order = all.sort_by { [I18n.transliterate(it.key), it.key] }
 
     def search(text)
-      wanted = fold(text)
+      wanted = fold(text.squish)
       in_order.select { |entry| [entry.catalan, entry.japanese, entry.note].any? { fold(it.to_s).include? wanted } }
     end
 
     # Those whose word is in a text, which can be HTML.
     def in_text(text, language:)
-      plain = CGI.unescapeHTML(text.gsub(/<[^>]*>/, " ")).unicode_normalize(:nfc)
+      plain = Nokogiri::HTML5.fragment(text).xpath(".//text()").map(&:text).join(" ").unicode_normalize(:nfc)
       return in_order.select { plain.include? it.japanese } if language == "ja"
 
       words = CatalanWords.new(plain)

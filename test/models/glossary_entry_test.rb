@@ -14,7 +14,7 @@ class GlossaryEntryTest < ActiveSupport::TestCase
       "biblioteca" => ["biblioteques"],
       "llengua" => ["les llengües"],
       "pluja" => ["pluges"],
-      "família" => ["famílies"],
+      "família" => ["famílies", "la família".unicode_normalize(:nfd)],
       "curs" => ["els cursos"],
       "gos" => ["gossos"],
       "gust" => ["gustos"],
@@ -27,7 +27,7 @@ class GlossaryEntryTest < ActiveSupport::TestCase
       "pa" => ["els pans"],
       "panellet" => ["panellets&nbsp;i castanyes"],
       "col·laboració" => ["col·laboracions"],
-      "Sant Jordi" => ["la diada de Sant Jordi"],
+      "Sant Jordi" => ["la diada de Sant Jordi", "Sant&nbsp;Jordi", "si 3 < 4, Sant Jordi > res"],
       "l'Escola" => ["a l&#39;escola"]
     }.each do |word, texts|
       GlossaryEntry.delete_all
@@ -64,7 +64,7 @@ class GlossaryEntryTest < ActiveSupport::TestCase
     add "associació", "協会", "El Casal n'és una"
     add "castell", "人間の塔"
 
-    {"ASSOCIACIO" => %w[associació], "協" => %w[associació], "casal" => %w[associació], "塔" => %w[castell], "" => %w[associació castell], "z" => []}.each do |query, words|
+    {"ASSOCIACIO" => %w[associació], "協" => %w[associació], "casal" => %w[associació], "塔" => %w[castell], "castell " => %w[castell], "" => %w[associació castell], "z" => []}.each do |query, words|
       assert_equal words, GlossaryEntry.search(query).map(&:catalan), query
     end
   end
