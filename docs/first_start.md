@@ -182,6 +182,24 @@ bin/rails calendars:try
 
 After the deploy, switch on "Calendaris de Google" in the workspace. Within a minute or two every activity from 2026 on is there, and "Calendaris de Google" under "Activitats" says so. On `/calendari`, see that the button of Google opens the public calendar.
 
+### Paying online, with Stripe
+
+Begin with the test keys, while nobody can come to the site. In the pages of Stripe, in the test mode:
+
+1. Create a webhook to `https://` and the first address of `APP_HOSTS`, and `/hooks/stripe` at the end, with the events `payment_intent.succeeded` and `payment_intent.payment_failed`. That address stays when the site moves.
+2. Put the three keys in. `stripe_webhook_secret` is the signing secret of that webhook:
+
+```sh
+bin/service_key stripe_publishable_key stripe_secret_key stripe_webhook_secret
+bin/rails payments:try    # with these keys, takes, ends and gives back invented payments
+```
+
+3. PayPay needs that Stripe accepts it for the account first. Switch its part on only then.
+4. Publish the legal text "Correu quan un pagament arriba i ja no queden places", in both languages. Without it nobody can sign up for what costs money while a part of paying online is on.
+5. After the deploy, switch on "card_payments" in the workspace. Each deploy tells Stripe the addresses of the site, without which Apple Pay and Google Pay do not show.
+
+The part does not go on, and the server does not start, with test keys once the public site and the mail to everybody are on, nor with the real keys while `APP_HOSTS` has only one address. To open: switch the parts of paying online off, put the real keys in with a webhook made in the live mode, deploy with both addresses, and switch them on again.
+
 ## Later: the key for Cloudflare's settings
 
 There are two keys, so that a hole in the site cannot change the zone:
