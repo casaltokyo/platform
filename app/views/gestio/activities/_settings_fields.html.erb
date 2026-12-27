@@ -74,7 +74,7 @@
           <div class="flex items-center gap-3">
             <%= rate.label :price, t(rate.object.category, scope: "public.activities.rates"), class: "w-32 font-bold" %>
             <%= rate.number_field :price, min: 0, class: "field max-w-40" %> ¥
-            <%= render "gestio/texts/errors", id: rate.field_id(:price, :errors), messages: rate.object.errors[:price] %>
+            <%= render "gestio/texts/errors", id: rate.field_id(:price, :errors), messages: rate.object.errors[:price] + rate.object.errors[:category] %>
           </div>
         <% end %>
       <% end %>

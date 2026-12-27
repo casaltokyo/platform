@@ -103,6 +103,13 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal 25, @activity.reload.places
   end
 
+  test "a price that somebody else gave to the same age meanwhile is said, and not a second one" do
+    save_settings rates_attributes: {"0" => {category: "adult", price: "9000"}}
+    assert_response :unprocessable_content
+    assert_select "#settings [role=alert]", /algú hi ha posat preu/
+    assert_equal 3000, rates(:chestnuts_adult).reload.price
+  end
+
   test "prices that the new kind cannot have stay in sight, to be emptied" do
     prices = rates(:chestnuts_adult, :chestnuts_minor, :chestnuts_infant, :chestnuts_apron).each_with_index.to_h { |rate, index| [index.to_s, {id: rate.id, category: rate.category, name_ca: rate.name_ca, name_ja: rate.name_ja, price: rate.price}] }
     save_settings kind_name: "free", rates_attributes: prices

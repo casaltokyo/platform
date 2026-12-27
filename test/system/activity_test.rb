@@ -54,6 +54,22 @@ class ActivitySystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "a phase asks before it publishes without what could not be saved" do
+    activity = activities(:dinner)
+    visit gestio_activity_text_path(activity, "ca")
+    activity.save_draft("ca", seen: activity.newest_edition("ca").mark, by: members(:bernat), title: "Del Bernat", blocks: [])
+    fill_in "title-ca", with: "De l'Anna"
+    assert_text "Bernat Prova ha canviat o publicat aquest text"
+
+    dismiss_confirm { click_on "Publica els detalls" }
+    assert_field "title-ca", with: "De l'Anna"
+    assert_equal "save_the_date", activity.reload.phase
+
+    accept_confirm { click_on "Publica els detalls" }
+    assert_text "S'han publicat els detalls"
+    assert_equal ["details", "Del Bernat"], [activity.reload.phase, activity.live_edition("ca").title]
+  end
+
   test "the settings of an activity are saved next to its text, with a product and without a price" do
     activity = activities(:chestnuts)
     visit gestio_activity_text_path(activity, "ca")

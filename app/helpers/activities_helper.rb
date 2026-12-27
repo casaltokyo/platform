@@ -45,10 +45,11 @@ module ActivitiesHelper
     t state, scope: "gestio.activities.states_explained"
   end
 
-  # One field for each age, and one empty product more than there are.
+  # One field for each age, and one empty product more than there are. When somebody else gave that age a
+  # price meanwhile, the last is the one that was just written and refused.
   def rates_to_fill_in(activity)
     products, bands = activity.rates.partition(&:product?)
-    [*Rate::AGE_BANDS.map { |band| bands.find { it.category == band } || Rate.new(category: band) }, *products, Rate.new(category: "product")]
+    [*Rate::AGE_BANDS.map { |band| bands.reverse.find { it.category == band } || Rate.new(category: band) }, *products, Rate.new(category: "product")]
   end
 
   def holiday_note(activity)

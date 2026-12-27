@@ -122,6 +122,7 @@ ca:
         running: Funcionament
       refusals:
         after_end: ha de ser abans que acabi l'activitat
+        already_priced: "algú hi ha posat preu mentrestant. Torna a obrir la pàgina per veure'l."
         already_announced: "ja s'ha anunciat: no pot passar a ser interna. Amaga-la o anul·la-la."
         before_opening: ha de ser després que s'obri
         before_start: ha de ser després que comenci

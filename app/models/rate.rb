@@ -10,6 +10,7 @@ class Rate < ApplicationRecord
 
   normalizes :name_ca, :name_ja, with: -> { it.squish.presence }
 
+  validates :category, uniqueness: {scope: :activity_id, message: Activity.refusal(:already_priced)}, unless: :product?
   validates :price, numericality: {only_integer: true, greater_than_or_equal_to: 0}
   validates :name_ca, :name_ja, presence: true, length: {maximum: 100}, if: :product?
   validates :stock, numericality: {only_integer: true, greater_than_or_equal_to: 0}, allow_nil: true
