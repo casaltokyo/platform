@@ -6,8 +6,11 @@ module LanguageHelper
     "/#{locale}#{path unless path == "/"}"
   end
 
-  # The page that is open, in another language.
-  def this_page_in(locale) = address_in(locale, catalan_path)
+  # The page that is open, in another language. What follows the question mark stays, because a page
+  # that a personal link opens is lost without its secret.
+  def this_page_in(locale) = [address_in(locale, catalan_path), request.query_string.presence].compact.join("?")
+
+  def open_page_at?(path) = catalan_path == path
 
   private
 

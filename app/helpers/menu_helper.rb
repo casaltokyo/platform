@@ -9,5 +9,5 @@ module MenuHelper
     link_to label, address_in(I18n.locale, entry.path), aria: {current: ("page" if open_page?(entry))}, **
   end
 
-  def open_page?(entry) = entry.path ? this_page_in(I18n.default_locale) == entry.path : entry.entries.any? { open_page? it }
+  def open_page?(entry) = entry.path ? open_page_at?(entry.path) : entry.entries.any? { open_page? it }
 end

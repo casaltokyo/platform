@@ -21,15 +21,31 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     assert_equal ["t-site"], response.headers["cache-tag"].split(",")
   end
 
-  test "of all addresses, only public pages may be stored, in the workspace too" do
-    visited = self.class.addresses.each do |address|
-      get address.path
-      assert_equal address.public?, storable?, "#{address.path}: #{response.headers["cache-control"]}"
-      assert_response :success, address.path if address.public?
-    end
+  test "of all addresses, only public pages may be stored, whoever asks" do
+    addresses = self.class.addresses
+    assert_equal %w[/ /ja], addresses.select(&:public?).map(&:path).first(2)
+    assert_empty %w[/entra /ja/entra /compte /ja/compte/claus/nova /gestio /gestio/membres] - addresses.map(&:path)
 
-    assert_equal %w[/ /ja], visited.select(&:public?).map(&:path).first(2)
-    assert_includes visited.map(&:path), "/gestio"
+    [nil, identities(:carla), members(:anna)].each do |person|
+      reset!
+      sign_in person if person
+      addresses.each do |address|
+        get address.path
+        assert_equal address.public?, storable?, "#{address.path}: #{response.headers["cache-control"]}"
+        assert_response :success, address.path if address.public?
+      end
+      # The session was still open at the end.
+      get account_path
+      assert_response person ? :success : :see_other
+    end
+  end
+
+  test "the page of a link that signs in is not stored" do
+    code = AccessCode.ask("anna@example.com")
+
+    get access_link_path(secret: code.secret)
+    assert_select "main", /anna@example.com/
+    assert_equal "no-store", response.headers["cache-control"]
   end
 
   test "a public page is the same for a visitor, a member and a browser with a cookie of its own" do
@@ -55,7 +71,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       end
 
       # The same helpers leave a token anywhere else.
-      get "/gestio"
+      get sign_in_path
       assert_match(/csrf-token/, response.body)
     end
   end
@@ -269,6 +285,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   # The notice after a change is kept in a session.
   def member
     open_session.tap do |browser|
+      browser.sign_in members(:anna)
       browser.patch "/gestio/parts/newsletter", params: {on: "1"}
       assert_not_empty browser.cookies.to_hash
     end

@@ -2,7 +2,7 @@ require "test_helper"
 
 class StoringTest < ActionDispatch::IntegrationTest
   test "a page is not stored unless it says so" do
-    %w[/gestio /up].each do |path|
+    %w[/entra /up].each do |path|
       get path
 
       assert_response :success

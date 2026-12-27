@@ -19,6 +19,23 @@ class LanguageTest < ActionDispatch::IntegrationTest
     assert_select "html[lang=ja]"
   end
 
+  test "every page of visitors speaks the language of its address" do
+    sign_in members(:anna)
+    addresses = SiteAddresses.list.reject { it.controller.start_with? "gestio/" }.map(&:path).select { it.match? %r{\A/(ja|entra|compte)?(/|\z)} }
+    assert_operator addresses.size, :>=, 8
+
+    addresses.each do |path|
+      get path
+      assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path if response.successful? && response.media_type == "text/html"
+    end
+  end
+
+  test "the page of a link keeps its secret in the other language" do
+    get "/entra/enllac?secret=a%26b&other=1"
+
+    assert_select "header a[hreflang=ja][href='/ja/entra/enllac?secret=a%26b&other=1']"
+  end
+
   test "a language the site does not speak is not found" do
     get "/en"
     assert_response :not_found
