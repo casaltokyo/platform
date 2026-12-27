@@ -4,7 +4,8 @@
 <article lang="<%= @edition.language %>">
   <% if @record.home? %>
     <h1 class="text-center text-[2.125rem] leading-none font-bold text-red uppercase wide:text-left wide:max-w-150 wide:text-6xl wide:leading-[0.95]">
-      <% first, *others = @edition.title.split("\n") %>
+      <%# A draft can have none. %>
+      <% first, *others = @edition.title.to_s.split("\n") %>
       <%= first %>
       <% others.each do |line| %>
         <span class="block text-navy"><%= line %></span>

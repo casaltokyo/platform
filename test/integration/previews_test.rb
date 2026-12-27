@@ -82,6 +82,18 @@ class PreviewsTest < ActionDispatch::IntegrationTest
     assert_select "main li a[href]", count: 0
   end
 
+  test "a draft that has only been begun can be looked at" do
+    [pages(:home), pages(:about), @post].each do |record|
+      blocks = Block::KINDS.map { |kind| {kind:} }
+      record.save_draft("ca", seen: record.newest_edition("ca").mark, by: nil, title: "", blocks:)
+      assert_equal Block::KINDS.size, record.reload.draft_edition("ca").blocks.size
+      get preview_path(secret: give(record).secret)
+
+      assert_response :success, record.path
+      assert_select "h1", ""
+    end
+  end
+
   test "nothing else opens a draft" do
     [{}, {secret: "x"}, {secret: give(task: "teacher_sheet").secret}].each do |params|
       get preview_path(params)
