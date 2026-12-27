@@ -63,6 +63,18 @@ class CalendarsTest < ActionDispatch::IntegrationTest
     assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags
   end
 
+  test "an event of the feed says when what it shows last changed" do
+    [-> { @activity.update! starts_at: @activity.starts_at + 1.hour }, -> { venues(:hall).update! address: "東京都見本区2" },
+      -> { @activity.move_to "/activitats/castanyes" },
+      -> { @activity.save_draft("ca", seen: @activity.newest_edition("ca").mark, by: members(:anna), title: "Torrada", blocks: []).publish(by: members(:anna)) }].each do |change|
+      travel 1.hour
+      change.call
+      event = feed("/calendari.ics").events.find { it.uid == "#{@activity.id}@casal.tokyo" }
+      assert_equal Time.current.to_i, event.last_modified.to_time.to_i
+      assert_equal event.last_modified, event.dtstamp
+    end
+  end
+
   test "the feed needs neither the part of Google nor that of the activities, and has none while those are off" do
     %i[calendars activities].each { Part[it].switch_off }
     assert_empty feed("/calendari.ics").events

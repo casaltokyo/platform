@@ -27,9 +27,10 @@ module CalendarsHelper
   def feed_event(activity)
     Icalendar::Event.new.tap do |event|
       address = site_address(I18n.locale, activity.path)
-      title = activity.live_edition(I18n.locale).name
+      edition = activity.live_edition(I18n.locale)
+      title = edition.name
       # Its own default is the moment of the answer, and every copy would be another.
-      event.dtstamp = event.last_modified = feed_time(activity.updated_at)
+      event.dtstamp = event.last_modified = feed_time([activity, edition, activity.current_address, activity.venue].compact.map(&:updated_at).max)
       event.uid = "#{activity.id}@casal.tokyo"
       event.dtstart = feed_time(activity.starts_at)
       event.dtend = feed_time(activity.ends_at)

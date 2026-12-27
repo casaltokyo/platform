@@ -40,6 +40,12 @@ class GoogleCalendar < ApplicationRecord
     super(state: Arel.sql("CASE WHEN due_at > claimed_at THEN 'pending' ELSE 'done' END"), attempts: 0, written_at: claimed_at, **)
   end
 
+  # What somebody changed while it was at work would wait for the night if the row stayed as failed.
+  def give_back(error)
+    super
+    self.class.failed.where(id:).where("due_at > claimed_at").start_again
+  end
+
   private
 
   def work
@@ -51,11 +57,12 @@ class GoogleCalendar < ApplicationRecord
       write_differences GoogleCalendarGateway.current(part: :calendars), written
     ensure
       # Also what was done before an error: the next try no longer finds it.
-      repairs.create! repaired: written if written.any? && check?
+      repairs.create! repaired: written if written.any? && check_asked_at
     end
   end
 
-  def check? = check_asked_at.present? && (written_at.nil? || written_at <= check_asked_at)
+  # From now on a difference is a change of ours. One that was asked for meanwhile is still to be done.
+  def end_check = self.class.where(id:, check_asked_at:).update_all(check_asked_at: nil)
 
   # An event that Google does not accept leaves the others right.
   def write_differences(gateway, written)
@@ -77,6 +84,7 @@ class GoogleCalendar < ApplicationRecord
       refusal ||= error
     end
 
+    end_check
     raise refusal if refusal
   end
 end

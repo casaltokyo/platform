@@ -1,4 +1,5 @@
 require "test_helper"
+require "rake"
 
 class GoogleCalendarTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
@@ -151,7 +152,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
   test "each thing that a person can change in an event is put right" do
     write_calendars
     {"description" => "x", "location" => "x", "start" => {"dateTime" => "2126-11-01T15:00:00+09:00"}, "end" => {"dateTime" => "2126-11-01T23:00:00+09:00"},
-     "status" => "tentative", "recurrence" => ["RRULE:FREQ=WEEKLY"]}.each do |field, value|
+     "status" => "tentative", "visibility" => "private", "recurrence" => ["RRULE:FREQ=WEEKLY"]}.each do |field, value|
       before = event("public", :chestnuts).dup
       event("public", :chestnuts)[field] = value
       night
@@ -213,6 +214,72 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     assert_equal "done", calendar.state
   end
 
+  test "a change while a run fails is written after, without waiting for the night" do
+    write_calendars
+    GoogleCalendar.ask
+    due
+    row = calendar
+    assert row.claim
+    travel 1.second
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    row.give_back GoogleCalendarGateway::NotAccepted.new("www.googleapis.com: 400 invalid")
+
+    assert_equal ["pending", 0], [calendar.state, calendar.attempts]
+    assert_equal 1, Incident.unsolved.count
+    carry_out
+    assert_equal "2126-11-01T08:00:00Z", event("public", :chestnuts)["start"]["dateTime"]
+    assert_empty Incident.unsolved
+  end
+
+  test "while Google refuses one event, a change of ours after the night is no repair" do
+    write_calendars
+    google.not_accepted = [activities(:dinner).id.delete("-")]
+    activities(:dinner).update! starts_at: activities(:dinner).starts_at + 1.hour
+    night
+    assert_empty CalendarRepair.all
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    carry_out
+
+    assert_equal "2126-11-01T08:00:00Z", event("public", :chestnuts)["start"]["dateTime"]
+    assert_equal "failed", calendar.state
+    assert_empty CalendarRepair.all
+  end
+
+  test "a check that Google did not answer is made by the next try" do
+    write_calendars
+    event("public", :chestnuts)["summary"] = "x"
+    CalendarCheckJob.perform_now
+    due
+    google.fail_with ApplicationGateway::Unavailable.new("www.googleapis.com: 503")
+    calendar.carry_out
+    assert_empty CalendarRepair.all
+
+    google.fail_with nil
+    travel 1.minute
+    calendar.carry_out
+    assert_equal 1, CalendarRepair.count
+  end
+
+  test "a draft that is discarded leaves the board with the title of before" do
+    @activity.save_draft "ca", seen: @activity.newest_edition("ca").mark, by: members(:anna), title: "Castanyada secreta", blocks: []
+    write_calendars
+    @activity.reload.discard_draft "ca", seen: @activity.newest_edition("ca").mark
+    carry_out
+
+    assert_equal "Castanyada", event("board", :chestnuts)["summary"]
+  end
+
+  test "each start of the server writes what is new, and it is no repair" do
+    write_calendars
+    google.calendars["board"].delete "festiu20270101"
+    Rails.application.load_tasks unless Rake::Task.task_defined?("db:prepare")
+    Rake::Task["db:prepare"].actions.last.call
+    carry_out
+
+    assert_includes ids("board"), "festiu20270101"
+    assert_empty CalendarRepair.all
+  end
+
   test "a check that is asked for while the calendars are being written is made after" do
     write_calendars
     GoogleCalendar.ask
@@ -221,7 +288,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     assert row.claim
     travel 1.second
     GoogleCalendar.check
-    row.finish
+    row.send :work_and_finish
     event("public", :chestnuts)["summary"] = "x"
     carry_out
 

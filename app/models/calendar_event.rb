@@ -1,7 +1,7 @@
 # An event of ours in a calendar of Google: an activity, or a public holiday of Japan. Two are equal when
 # there is nothing to write. starts and ends are times, or days for a whole day, and then the last one is not
 # included.
-class CalendarEvent < Data.define(:id, :title, :description, :location, :starts, :ends, :status, :recurrence)
+class CalendarEvent < Data.define(:id, :title, :description, :location, :starts, :ends, :status, :recurrence, :visibility)
   # Google takes digits and the letters from a to v. Its own identifiers never look like these, which are
   # the one of the activity without hyphens, and a holiday with its date.
   OURS = /\A(\h{12}7\h{19}|festiu\d{8})\z/
@@ -21,7 +21,7 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
 
     def from_google(event)
       starts, ends = event.values_at("start", "end").map { it["date"] ? Date.iso8601(it["date"]) : Time.iso8601(it["dateTime"]).utc }
-      new(id: event["id"], title: event["summary"], description: event["description"], location: event["location"], starts:, ends:, status: event["status"], recurrence: event["recurrence"])
+      new(id: event["id"], title: event["summary"], description: event["description"], location: event["location"], starts:, ends:, status: event["status"], recurrence: event["recurrence"], visibility: event["visibility"])
     end
 
     private
@@ -66,11 +66,11 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
     def host = ActionMailer::Base.default_url_options
   end
 
-  def initialize(description: nil, location: nil, status: "confirmed", recurrence: nil, **) = super
+  def initialize(description: nil, location: nil, status: "confirmed", recurrence: nil, visibility: nil, **) = super
 
   # The time zone is only the one that Google shows it in: the times say theirs.
   def to_google
-    {id:, summary: title, description:, location:, status:, start: moment(starts), end: moment(ends)}.compact
+    {id:, summary: title, description:, location:, status:, visibility:, start: moment(starts), end: moment(ends)}.compact
   end
 
   private

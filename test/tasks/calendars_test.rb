@@ -8,7 +8,7 @@ class CalendarsTaskTest < ActiveSupport::TestCase
     output = StringIO.new
 
     assert CalendarTrial.run(output:, pause: 0)
-    assert_equal 18, output.string.scan("ok:").size
+    assert_equal 22, output.string.scan("ok:").size
     assert_equal %w[board public], Fake::GoogleCalendarGateway.calendars.keys.sort
     assert_empty %w[public board].flat_map { Fake::GoogleCalendarGateway.shown it }
   end

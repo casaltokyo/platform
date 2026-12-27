@@ -22,6 +22,8 @@ class CalendarTrial
     step("written again, it is not repeated") { gateway.write(@calendar, @event, there: false) && shown?(gateway) }
     @event = @event.with(title: "Prova canviada", location: nil, status: "tentative", starts: @event.starts + 1.day, ends: @event.ends + 1.day)
     step("it changes") { gateway.write(@calendar, @event, there: true) && shown?(gateway) }
+    step("it can be private") { gateway.write(@calendar, @event.with(visibility: "private"), there: true) && found(gateway).visibility == "private" }
+    step("and no longer is, without saying so") { gateway.write(@calendar, @event, there: true) && shown?(gateway) }
     @event = @event.with(starts: @event.starts.to_date, ends: @event.starts.to_date + 1)
     step("it can last a whole day") { gateway.write(@calendar, @event, there: true) && shown?(gateway) }
     step("it is removed") { remove(gateway) }
