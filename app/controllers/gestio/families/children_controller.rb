@@ -17,6 +17,8 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
   def update
     @child.assign_attributes child_params
     save_or_show :edit, t(".saved")
+  rescue ActiveRecord::StaleObjectError
+    redirect_to edit_gestio_family_child_path(@family, @child), status: :see_other, alert: t(".changed_meanwhile")
   end
 
   def destroy
@@ -26,7 +28,7 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
 
   private
 
-  def child_params = params.expect(child: %i[allergies birth_date name photos_allowed])
+  def child_params = params.expect(child: %i[allergies birth_date lock_version name photos_allowed])
 
   def save_or_show(form, notice)
     return render(form, status: :unprocessable_content) unless @child.save

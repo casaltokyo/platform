@@ -139,6 +139,34 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_equal family, @merce.reload.family
   end
 
+  test "a form opened before somebody else withdrew the photos of a child does not give them back" do
+    family, pau = families(:patufet), children(:pau)
+    get edit_gestio_family_child_path(family, pau)
+    opened = css_select("input[name='child[lock_version]']").sole["value"]
+    pau.update! photos_allowed: false
+
+    patch gestio_family_child_path(family, pau), params: {child: {name: "Pau Inventat", birth_date: "", allergies: "Cap", photos_allowed: "true", lock_version: opened}}
+    assert_redirected_to edit_gestio_family_child_path(family, pau)
+    assert_match(/Algú ha canviat/, flash[:alert])
+    assert_equal ["Cacauets", false], pau.reload.then { [it.allergies, it.photos_allowed] }
+  end
+
+  test "a contact that became the last adult is deleted with the family only after a new warning" do
+    family = families(:patufet)
+    get gestio_contact_path(@merce)
+    assert_select "form[action='#{gestio_contact_path(@merce)}'] input[name=with_family]", 0
+    delete gestio_contact_path(contacts(:jordi))
+    delete gestio_contact_path(@merce)
+    assert_match(/últim adult/, flash[:alert])
+    assert Family.exists?(family.id)
+
+    follow_redirect!
+    assert_select "form[action='#{gestio_contact_path(@merce)}'] input[name=with_family][value=true]"
+    delete gestio_contact_path(@merce), params: {with_family: true}
+    assert_not Family.exists?(family.id)
+    assert_not Contact.exists?(@merce.id)
+  end
+
   test "a child is changed and deleted, and only through its own family" do
     family, pau = families(:patufet), children(:pau)
     patch gestio_family_child_path(family, pau), params: {child: {name: "Pau Inventat", birth_date: "2021-02-28", allergies: "Cap", photos_allowed: ""}}

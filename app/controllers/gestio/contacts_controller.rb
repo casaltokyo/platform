@@ -26,8 +26,12 @@ class Gestio::ContactsController < Gestio::BaseController
   end
 
   def destroy
-    @contact.destroy!
-    redirect_to gestio_contacts_path, status: :see_other, notice: t(".deleted")
+    @contact.with_lock do
+      next redirect_to(gestio_contact_path(@contact), status: :see_other, alert: t(".last_of_family")) if @contact.last_of_family? && !params[:with_family]
+
+      @contact.destroy!
+      redirect_to gestio_contacts_path, status: :see_other, notice: t(".deleted")
+    end
   end
 
   private

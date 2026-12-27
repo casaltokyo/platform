@@ -29,6 +29,10 @@ class LegalTextTest < ActiveSupport::TestCase
     LegalText.write_missing
 
     assert_equal "/privacitat-2", LegalText.privacy.sole.path
+    LegalText::ABOUT_PRIVACY.product(%w[ja ca]) do |purpose, language|
+      html = LegalText.of(purpose).newest_edition(language).blocks.sole.html
+      assert_equal ["/privacitat-2"], Nokogiri::HTML5.fragment(html).css("a").map { it["href"] }
+    end
   end
 
   test "preparing the database writes them" do

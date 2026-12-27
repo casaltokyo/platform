@@ -13,6 +13,7 @@ class CreateContactsAndFamilies < ActiveRecord::Migration[8.1]
       t.text :allergies
       t.boolean :photos_allowed
       t.datetime :photos_answered_at
+      t.integer :lock_version, null: false, default: 0
       t.boolean :test_data, null: false, default: false
 
       t.timestamps

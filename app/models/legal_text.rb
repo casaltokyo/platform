@@ -65,7 +65,7 @@ class LegalText < ApplicationRecord
     return first_page(language) if has_page?
 
     text = YAML.load_file(FOLDER.join("sentences.yml")).fetch(purpose)
-    {title: text["title"][language], blocks: [{kind: "text", body: text["body"][language]}]}
+    {title: text["title"][language], blocks: [{kind: "text", body: text["body"][language].gsub(/(?<=href=")\/privacitat(?=")/) { LegalText.of("privacy").path }}]}
   end
 
   def first_page(language)

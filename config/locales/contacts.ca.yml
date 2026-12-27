@@ -95,6 +95,7 @@ ca:
         saved: Desat.
       destroy:
         deleted: El contacte s'ha esborrat.
+        last_of_family: "Ara és l'últim adult de la seva família, i amb aquest contacte també s'esborrarien les dades de les criatures. No s'ha esborrat res. Si ho vols, torna-ho a demanar."
       show:
         accepted: "Acceptat el %{time}. És el text que es veu ara."
         accepted_before: "Acceptat el %{time}. El text ha canviat des de llavors: la pròxima vegada li ho tornarem a demanar."
@@ -203,6 +204,7 @@ ca:
         create:
           added: Criatura afegida.
         update:
+          changed_meanwhile: "Algú ha canviat aquestes dades mentre les tenies obertes, i les teves no s'han desat. Aquí tens les d'ara."
           saved: Desat.
         destroy:
           deleted: Les dades de la criatura s'han esborrat.

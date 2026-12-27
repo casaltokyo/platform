@@ -79,5 +79,5 @@
 
 <div class="mt-12 flex flex-wrap gap-2 border-t border-line pt-6">
   <%= link_to t(".join"), new_gestio_contact_merge_path(@contact), class: "button-quiet" %>
-  <%= gestio_button_to t(".delete"), gestio_contact_path(@contact), method: :delete, form: { data: { turbo_confirm: t(@contact.last_of_family? ? ".confirm_deletion_with_family" : ".confirm_deletion", name: @contact.label) } } %>
+  <%= gestio_button_to t(".delete"), gestio_contact_path(@contact), method: :delete, params: { with_family: @contact.last_of_family? || nil }.compact, form: { data: { turbo_confirm: t(@contact.last_of_family? ? ".confirm_deletion_with_family" : ".confirm_deletion", name: @contact.label) } } %>
 </div>
