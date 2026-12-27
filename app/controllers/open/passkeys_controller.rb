@@ -10,7 +10,9 @@ class Open::PasskeysController < Open::BaseController
         @passkey_request = Passkey.request_for(Current.identity) if Current.session.fresh_from_email?
         @return_to = return_to
       end
-      format.json { render json: Passkey.request_for(Current.identity) }
+      format.json do
+        Current.session.fresh_from_email? ? render(json: Passkey.request_for(Current.identity)) : head(:forbidden)
+      end
     end
   end
 

@@ -18,7 +18,7 @@ export default class extends Controller {
 
     this.element.hidden = false
     this.#receivedAt = Date.now()
-    this.#timer = setInterval(() => this.#refresh(), 5 * 1000)
+    this.#timer = setInterval(() => this.refresh(), 5 * 1000)
   }
 
   disconnect () {
@@ -31,6 +31,19 @@ export default class extends Controller {
 
   create () {
     return this.#submitAnswer(({ options }) => navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) }))
+  }
+
+  // By the clock and not by a single timer, which stops while a phone sleeps.
+  async refresh () {
+    if (this.element.hidden || document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
+
+    const askedAt = Date.now()
+    const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' } })
+    // The session is closed or too old to add a passkey, and the page says what to do then.
+    if (response.redirected || response.status === 403) return window.location.reload()
+
+    this.requestValue = await response.json()
+    this.#receivedAt = askedAt
   }
 
   async #submitAnswer (ask) {
@@ -47,14 +60,5 @@ export default class extends Controller {
       if (!(error instanceof DOMException)) throw error
       this.failureTarget.hidden = false
     }
-  }
-
-  // By the clock and not by a single timer, which stops while a phone sleeps.
-  async #refresh () {
-    if (document.hidden || Date.now() - this.#receivedAt < REFRESH_AFTER) return
-
-    this.#receivedAt = Date.now()
-    const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' } })
-    this.requestValue = await response.json()
   }
 }

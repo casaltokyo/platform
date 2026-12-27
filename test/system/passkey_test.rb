@@ -69,6 +69,22 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_not_equal before, request_in_page
   end
 
+  test "a challenge that could not be fetched is asked for again" do
+    visit sign_in_path
+    before = request_in_page
+    execute_script <<~JS
+      const now = Date.now, real = window.fetch
+      window.tries = 0
+      window.fetch = (...args) => ++window.tries === 1 ? Promise.reject(new TypeError("offline")) : real(...args)
+      Date.now = () => now() + 5 * 60 * 1000
+      document.dispatchEvent(new Event("visibilitychange"))
+    JS
+    assert_equal 1, evaluate_script("window.tries")
+
+    assert_selector("form[data-controller=passkey]", wait: 10) { it["data-passkey-request-value"] != before }
+    assert_equal 2, evaluate_script("window.tries")
+  end
+
   test "a browser without passkeys shows the form for the email and no button" do
     # The script stays only for the host of the page that is open.
     visit "/up"

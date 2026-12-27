@@ -6,6 +6,7 @@
   <% if Current.session.fresh_from_email? %>
     <%= form_with url: passkeys_path, html: { hidden: true }, class: "space-y-4", data: {
           controller: "passkey",
+          action: "visibilitychange@document->passkey#refresh",
           passkey_request_value: @passkey_request.to_json,
           passkey_url_value: new_passkey_path(format: :json)
         } do |form| %>
