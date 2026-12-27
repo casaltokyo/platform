@@ -75,8 +75,8 @@ class NavigationTest < ApplicationSystemTestCase
     press = page.driver.browser.action(devices: [finger]).move_to(find("h1").native).pointer_down(:left)
     press.perform
     assert_no_text PATUFETS.last
-    press.clear_all_actions
-    page.driver.browser.action(devices: [finger]).pointer_up(:left).perform
+    # Lifted in another way, the finger makes the next tap in this browser get lost.
+    press.release_actions
   end
 
   test "on a phone the button opens the same entries and the languages" do
@@ -271,6 +271,7 @@ class NavigationTest < ApplicationSystemTestCase
     yield
     visit sign_in_path
     assert_button "Envia'm un codi"
+    assert_button "Entra amb una clau d'accés"
     yield
     fill_in "Adreça electrònica", with: "anna@example.com"
     click_on "Envia'm un codi"
@@ -280,11 +281,19 @@ class NavigationTest < ApplicationSystemTestCase
 
   # Without a session each of them shows the form for signing in.
   def open_as_member(path)
-    @_signed_in ||= sign_in(members(:anna))
+    @_signed_in ||= sign_in(members(:anna)).tap { leave_incident }
     visit path
     assert_current_path path
     assert_selector "h1"
+    # Shown only once the browser has said that it has passkeys.
+    assert_button "Afegeix una clau d'accés" if path == new_passkey_path
+    assert_button "Torna-ho a provar" if path == gestio_incidents_path
     yield
+  end
+
+  def leave_incident
+    reason = ApplicationGateway::Refused.new("https://cloudflare.example/#{"a" * 80}: 403 no permission")
+    Incident.leave reason, key: "purge", kind: "edge_request", job: UnfinishedWorkJob.new.serialize
   end
 
   def assert_frames_seen
