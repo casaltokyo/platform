@@ -40,10 +40,10 @@ class ContactMergeTest < ActiveSupport::TestCase
     assert_equal ["roger@work.example.com"], kept.identities.map(&:email_address)
   end
 
-  test "the newsletter goes on to the address that was confirmed last" do
+  test "the newsletter goes on to the address where it arrives" do
     read = Consent.question(:newsletter).to_consent
     @kept.subscribe %w[general], source: :site, **read
-    travel 1.minute
+    @kept.leave_newsletter because: :dead_address
     @other.subscribe %w[general], source: :site, **read
     join
 
@@ -51,8 +51,19 @@ class ContactMergeTest < ActiveSupport::TestCase
     assert_equal %w[roger@example.com roger@work.example.com], @kept.identities.map(&:email_address).sort
 
     third = Contact.create!(name: "Roger P.", email_address: "roger.prova@example.com")
+    third.subscribe %w[general], source: :site, **read
     Contact::Merge.new(@kept, third).call
-    assert_equal "roger@work.example.com", @kept.reload.email_address
+    assert_equal "roger@work.example.com", @kept.reload.email_address, "both arrive, so the one that is kept decides"
+  end
+
+  test "the main address stays when the last word was to leave the newsletter" do
+    read = Consent.question(:newsletter).to_consent
+    @other.subscribe %w[general], source: :site, **read
+    @kept.subscribe %w[general], source: :site, **read
+    @kept.leave_newsletter because: :asked
+    join
+
+    assert_equal ["roger@example.com", []], [@kept.email_address, @kept.subjects]
   end
 
   test "two families become one, and both keep the children" do
