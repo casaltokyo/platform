@@ -42,7 +42,7 @@ class Payment < ApplicationRecord
   validates :way, inclusion: [*WAYS, *BY_HAND], allow_nil: true
   with_options if: :by_hand? do
     validates :received_by, presence: true
-    validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: :in_the_future, allow_nil: true}
+    validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: Expense.refusal(:in_the_future), allow_nil: true}
   end
 
   scope :under_way, -> { where(status: UNDER_WAY) }

@@ -47,7 +47,7 @@ class BookingMailer < ApplicationMailer
 
   def order_details
     rows = {
-      "bookings.details.who" => [@booking.name].compact,
+      "bookings.details.who" => [@booking.name&.then { it if Payment::OrderDetails.prints?(it) }, @booking.email_address].compact,
       "booking_mailer.payment_returned.what" => [name_of_activity(@booking.activity), *pieces_in_words(@booking.pieces_of(@payment), &:amount)],
       "bookings.details.when" => (when_and_where(@booking.activity) unless @refund),
       "order_details.amount" => [yen(@payment.amount)],

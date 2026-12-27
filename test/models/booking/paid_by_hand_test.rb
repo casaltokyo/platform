@@ -35,6 +35,23 @@ class Booking::PaidByHandTest < ActiveSupport::TestCase
     assert_not_includes Booking.unpaid, booking
   end
 
+  test "in Japanese the mail is in Japanese" do
+    booking = confirmed(language: "ja")
+    carry_out_all
+    assert came(booking)
+    carry_out_all
+    assert_equal "お支払い確認のお知らせ：焼き栗の会", mails.last.subject
+    ["お支払いを確認しました。", "現金", "PDF"].each { assert_includes mails.last.text_part.body.decoded, it }
+  end
+
+  test "somebody without an address is sent nothing" do
+    booking = confirmed
+    carry_out_all
+    booking.update_columns email_address: nil
+    assert came(booking)
+    assert_empty booking.messages.money_received
+  end
+
   test "money that comes on the day of the activity or later sends nothing" do
     booking = confirmed
     carry_out_all

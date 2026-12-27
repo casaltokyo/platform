@@ -72,7 +72,7 @@ module Booking::Paid
         next false
       end
 
-      messages.create!(kind: "money_received", payment:) if payment.received_at.to_date < activity.starts_at.to_date
+      messages.create!(kind: "money_received", payment:) if order_details_due?(payment)
       true
     end
   end
@@ -95,6 +95,9 @@ module Booking::Paid
   def last_payment = kept_payments.max_by(&:received_at)
 
   private
+
+  # The law asks for them when somebody pays for what is still to come.
+  def order_details_due?(payment) = payment.received_at.to_date < activity.starts_at.to_date && !activity.cancelled? && email_address
 
   def new_payment
     payments.new(amount: total, accepts: Payment.kinds_for(total), due_at: hold.ends_at, test_data: test_data || StripeGateway.test?)

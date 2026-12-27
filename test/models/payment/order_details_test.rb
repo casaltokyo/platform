@@ -43,11 +43,39 @@ class Payment::OrderDetailsTest < ActiveSupport::TestCase
 
     message = payment.payable.messages.confirmation.sole
     message.update_columns state: "pending"
-    message.carry_out
+    assert_difference(-> { mails.size }) { message.carry_out }
 
     assert_equal [sent, sent], [mails.last.attachments.sole.decoded, payment.reload.order_details.download]
     assert_equal "application/pdf", payment.order_details.content_type
     assert_not_equal StoredFile::PUBLIC, payment.order_details.attachment.service_name
+  end
+
+  test "a name that the font cannot print gives way to the address, and an emoji is left out" do
+    editions(:chestnuts_ca).update_columns title: "🌰 Castanyada"
+    {"𠮷田 花子" => "", "Núria 김" => "", "髙﨑 美子" => "髙﨑 美子"}.each do |name, printed|
+      payment = paying(name:)
+      stripe_says "payment_intent.succeeded", payment
+      assert_match(/A nom de\n#{printed}\n*#{payment.payable.email_address}\n.*\n ?Castanyada\n/m, text_of(mails.last.attachments.sole))
+    end
+  end
+
+  test "the file is kept also when the mail does not leave" do
+    payment = paying
+    payment.payable.update_columns email_address: "nora"
+    assert_no_difference(-> { mails.size }) { stripe_says "payment_intent.succeeded", payment }
+    assert_predicate payment.reload.order_details, :attached?
+  end
+
+  test "it names what was paid, without what was taken out before" do
+    booking = held(adults: 2, aprons: 1)
+    booking.take_out booking.products.sole
+    assert booking.go_to_pay(seen: booking.total, consent: Consent.read_in([booking.mail_question].compact))
+    payment = booking.begin_payment("card").tap(&:start)
+    stripe_says "payment_intent.succeeded", payment
+
+    text = text_of(mails.last.attachments.sole)
+    assert_includes text, "6.000"
+    assert_not_includes text, "Davantal"
   end
 
   test "money that found no place gets a PDF that says so, and what it was for" do

@@ -1,9 +1,4 @@
 ca:
-  activerecord:
-    errors:
-      models:
-        payment:
-          in_the_future: Aquesta data encara no ha arribat.
   booking_mailer:
     attached: T'adjuntem un PDF amb la mateixa informació.
     buttons:
@@ -38,7 +33,7 @@ ca:
         marked_by: apuntat per %{name}
         none: No hi ha res per cobrar.
         of_cancelled: D'activitats anul·lades
-        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí.
+        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí. No s'envia cap correu.
         order_details: Confirmació en PDF
         pay_by: '%{way}, fins al %{time}'
         received: Rebuts

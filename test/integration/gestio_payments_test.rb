@@ -57,7 +57,9 @@ class GestioPaymentsTest < ActionDispatch::IntegrationTest
     assert_select "#of-cancelled li", 1
 
     post gestio_payments_path, params: {booking_id: booking.id, way: "transfer", received_at: Date.current.to_s, seen: booking.total}
+    assert_no_difference(-> { mails.size }) { carry_out_all }
     follow_redirect!
+    assert_select "[role=status]", "Apuntat: 3.000 ¥."
     assert_select "#of-cancelled", 0
     assert_select "#received li", 1
   end

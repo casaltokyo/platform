@@ -195,7 +195,7 @@ bin/rails payments:try    # with these keys, takes, ends and gives back invented
 ```
 
 3. PayPay needs that Stripe accepts it for the account first. Switch its part on only then.
-4. Publish the legal texts "Correu quan un pagament arriba i ja no queden places" and "Nom, adreça i telèfon del Casal als documents de pagament", in both languages. Without them nobody can sign up for what costs money while a part of paying online is on.
+4. Publish the legal texts "Correu quan un pagament arriba i ja no queden places" and "Nom, adreça i telèfon del Casal als documents de pagament", in both languages. Without the first, nobody can sign up for what costs money while a part of paying online is on. Without the second nobody ever can, however it is paid.
 5. After the deploy, switch on "card_payments" in the workspace. Each deploy tells Stripe the addresses of the site, without which Apple Pay and Google Pay do not show.
 
 The part does not go on, and the server does not start, with test keys once the public site and the mail to everybody are on, nor with the real keys while `APP_HOSTS` has only one address. To open: switch the parts of paying online off, put the real keys in with a webhook made in the live mode, deploy with both addresses, and switch them on again.
