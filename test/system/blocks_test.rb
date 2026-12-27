@@ -85,20 +85,40 @@ class BlocksTest < ApplicationSystemTestCase
     visit gestio_post_text_path(@post, "ca")
     assert_selector "section[aria-label='Japonès'] [contenteditable=true]"
     assert_no_button "Ja està al dia"
-    execute_script <<~JS
-      const { fetch } = window
-      window.fetch = async (...request) => {
-        window.fetch = fetch
-        const response = await fetch(...request)
-        await new Promise(resolve => setTimeout(resolve, 4000))
-        return response
-      }
-    JS
+    first_save_answers_late
     within_language("Japonès") { fill_in "Títol", with: "新しい" }
     within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
     wait_until(10) { saved.draft_edition("ca")&.title == "Calçotada nova" && saved.draft_edition("ja")&.title == "新しい" }
     sleep 4
     within_language("Japonès") { assert_button "Ja està al dia" }
+  end
+
+  test "a text that waits for the save of the other one is sent when the tab is left" do
+    open_with []
+    first_save_answers_late
+    within_language("Japonès") { fill_in "Títol", with: "新しい" }
+    within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
+    # Its two seconds are over, and it has its turn after four more.
+    sleep 2.5
+    assert_equal "Calçotada", saved.draft_edition("ca").title
+    execute_script "Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange'))"
+    sleep 0.8
+
+    assert_equal "Calçotada nova", saved.draft_edition("ca").title
+  end
+
+  test "links and dates have the colour of the text in a coloured band" do
+    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a></p>'}, {kind: "list", source: "posts", count: "4"}]]
+    draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada",
+      blocks: %w[yellow navy].map { {kind: "band", title: "Avís", colour: it, columns: inside} })
+    draft.publish(by: nil)
+    visit "/blog/calcotada"
+
+    {"yellow" => "rgb(0, 0, 0)", "navy" => "rgb(255, 255, 255)"}.each do |band, colour|
+      within(".band-#{band}") do
+        [find_link("Vine"), first("time")].each { assert_equal colour, evaluate_script("getComputedStyle(arguments[0]).color", it) }
+      end
+    end
   end
 
   test "both languages are saved before leaving, which happens once" do
@@ -150,6 +170,10 @@ class BlocksTest < ApplicationSystemTestCase
     # A section does not go into another. It stays next to it.
     drag handle(find("section[data-kind=band]", match: :first)), to: all("section[data-kind=band]").last, pointer: :mouse, below: true
     wait_until { places == [["band", [[]]], ["band", [["Fora", "Dins"]]]] }
+
+    # Over a place where it could be, and let go outside.
+    drag handle(block("Dins")), to: block("Fora"), pointer: :mouse, outside: true
+    assert_equal %w[Fora Dins], all("#text-ca section[data-kind=button]", minimum: 2).map { it.find_field("Text").value }
   end
 
   test "a block is dragged with a finger" do
@@ -363,11 +387,25 @@ class BlocksTest < ApplicationSystemTestCase
     click_on "Fet"
   end
 
-  def drag(handle, to:, pointer:, below: false)
+  def drag(handle, to:, pointer:, below: false, outside: false)
     execute_script "arguments[0].scrollIntoView({ block: 'center' })", to
     device = Selenium::WebDriver::Interactions.pointer(pointer, name: "#{pointer} hand")
     height = to.native.rect.height
-    page.driver.browser.action(devices: [device]).move_to(handle.native).pointer_down(:left).move_to(to.native, 0, (below ? 1 : -1) * (height / 2 - 6).to_i).pointer_up(:left).perform
+    hand = page.driver.browser.action(devices: [device]).move_to(handle.native).pointer_down(:left).move_to(to.native, 0, (below ? 1 : -1) * (height / 2 - 6).to_i)
+    hand.move_to_location(5, 5) if outside
+    hand.pointer_up(:left).perform
+  end
+
+  def first_save_answers_late
+    execute_script <<~JS
+      const { fetch } = window
+      window.fetch = async (...request) => {
+        window.fetch = fetch
+        const response = await fetch(...request)
+        await new Promise(resolve => setTimeout(resolve, 4000))
+        return response
+      }
+    JS
   end
 
   # As they are saved: a button by its words, and what holds others with a list for each place.

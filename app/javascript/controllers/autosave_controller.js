@@ -5,6 +5,10 @@ import { Turbo } from '@hotwired/turbo-rails'
 // one may not come after a newer one.
 let last = Promise.resolve()
 
+function hidden () {
+  return document.hidden ? null : new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }))
+}
+
 // Saves a long form by itself some seconds after a change, one request at a time. A phone closes a tab
 // without asking, so a warning alone would lose what was written.
 //
@@ -186,9 +190,9 @@ export default class extends Controller {
     return this.#running
   }
 
-  // A tab that is being closed has no time to wait.
+  // A tab that is left may be closed, and has no time to wait.
   #inTurn (send) {
-    const sent = document.hidden ? send() : last.then(send)
+    const sent = Promise.race([last, hidden()]).then(send)
     last = sent.catch(() => {})
     return sent
   }

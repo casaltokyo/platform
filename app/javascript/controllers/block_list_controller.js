@@ -102,7 +102,8 @@ export default class extends Controller {
   #showPlace () {
     const { clientX: x, clientY: y } = this.#pointer
     const list = this.#listAt(document.elementFromPoint(x, y))
-    if (!list) return
+    // Let go there, it stays where it was.
+    if (!list) return this.#line.remove()
 
     const others = this.blockTargets.filter(block => block.parentElement === list && block !== this.#dragged)
     const next = others.find(block => {

@@ -137,8 +137,14 @@
 .band-navy,
 .band-dark {
   color: white;
+}
 
-  & .rich-text a {
+.band-burgundy,
+.band-dark,
+.band-navy,
+.band-yellow {
+  & .rich-text a,
+  & .text-quiet {
     color: inherit;
   }
 }
