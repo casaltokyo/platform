@@ -105,12 +105,14 @@ class ExpenseTest < ActiveSupport::TestCase
 
   test "a photo that is cut short takes the place of none" do
     expense = approved(receipt(60, 40))
-    whole = File.binread(draw(600, 400, ending: ".png"))
-    cut = upload(in_file("tallada.png") { File.binwrite it, whole.byteslice(0, whole.size / 2) })
+    %w[.jpg .png].each do |ending|
+      whole = File.binread(draw(600, 400, ending:))
+      cut = upload(in_file("tallada#{ending}") { File.binwrite it, whole.byteslice(0, whole.size / 2) })
 
-    assert_not expense.replace_receipt(Expense::Arrival.new(cut), by: members(:anna), seen: expense.version)
-    assert_equal "approved", expense.state
-    assert_match(/malmesa/, expense.errors[:receipt].sole)
+      assert_not expense.replace_receipt(Expense::Arrival.new(cut), by: members(:anna), seen: expense.version), ending
+      assert_equal "approved", expense.state
+      assert_match(/malmesa/, expense.errors[:receipt].sole)
+    end
     assert_equal [60, 40], Vips::Image.new_from_buffer(Expense.find(expense.id).receipt.download, "").size
   end
 
