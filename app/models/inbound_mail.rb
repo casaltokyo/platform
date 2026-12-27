@@ -5,6 +5,7 @@ class InboundMail
   # The mail carries a valid signature of the domain in its From. The group keeps it while it changes nothing.
   SIGNED_BY_AUTHOR = "DKIM_VALID_AU"
   WRITTEN_BY_POSTMARK = %w[X-Spam-Checker-Version X-Spam-Score X-Spam-Status X-Spam-Tests]
+  ADDRESS = /[^\s<>,;"]+@[^\s<>,;"]+/
   LONGEST_TEXT = 100_000
   LONGEST_SUBJECT = 200
   # A thread can name every mail before it.
@@ -41,7 +42,7 @@ class InboundMail
 
   # The member who wrote it, when that is sure.
   def member
-    Member.current.joins(:identity).find_by(identities: {email_address: from}) if signed_by_author?
+    Member.current.joins(:identity).find_by(identities: {email_address: from}) if signed_by_author? && one_author?
   end
 
   def to?(address) = @data.values_at("ToFull", "CcFull").flatten.compact.any? { tidy(it["Email"]) == address }
@@ -50,10 +51,15 @@ class InboundMail
 
   def text = (@data["TextBody"].presence || text_of_html).to_s.truncate(LONGEST_TEXT)
 
-  # Kept as they came. Analysing one would open it.
-  def files
+  # Writes them to the disk in the transaction of the message. Attached in the usual way they are written after it,
+  # when the event has let go of the mail, and a disk that is full would lose them.
+  # They stay as they came: analysing one would open it.
+  def keep_files
     @data["Attachments"].to_a.map do |file|
-      {io: StringIO.new(Base64.decode64(file["Content"].to_s)), filename: file["Name"].presence || "adjunt", content_type: file["ContentType"].presence || "application/octet-stream", identify: false, metadata: {analyzed: true}}
+      key = ActiveStorage::Blob.generate_unique_secure_token
+      ActiveStorage::Blob.current_transaction.after_rollback { ActiveStorage::Blob.service.delete key }
+      ActiveStorage::Blob.create_and_upload! key:, io: StringIO.new(Base64.decode64(file["Content"].to_s)), filename: file["Name"].presence || "adjunt",
+        content_type: file["ContentType"].presence || "application/octet-stream", identify: false, metadata: {analyzed: true}
     end
   end
 
@@ -80,16 +86,23 @@ class InboundMail
     WRITTEN_BY_POSTMARK.all? { headers(it).one? } && header("X-Spam-Tests").split(/[\s,]+/).include?(SIGNED_BY_AUTHOR)
   end
 
+  # A mail can name several, and the signature is of one of them. Without exactly one of these signs nothing says that
+  # Postmark and this class read the same address, also in the name of the person.
+  def one_author? = @data["From"].to_s.count("@") == 1
+
   def headers(name) = @data["Headers"].to_a.select { it["Name"].to_s.casecmp?(name) }.map { it["Value"].to_s }
   def header(name) = headers(name).first
   def ids_in(name) = header(name).to_s.scan(/<([^<>\s]+)>/).flatten
 
-  def address_in(text) = text.to_s[/[^\s<>,;"]+@[^\s<>,;"]+/]&.then { tidy it }
+  def address_in(text) = text.to_s[ADDRESS]&.then { tidy it }
   def tidy(address) = Identity.normalize_value_for(:email_address, address.to_s)
 
   def text_of_html
     html = Nokogiri::HTML5.fragment(@data["HtmlBody"].to_s)
     html.css("noscript, template, title").remove
     ActionText::PlainTextConversion.node_to_plain_text(html).gsub(/\n{3,}/, "\n\n").strip
+  rescue ArgumentError
+    # Tags inside each other deeper than Nokogiri reads. It is still a message.
+    @data["HtmlBody"].gsub(/<[^<>]*>/, " ").squish
   end
 end

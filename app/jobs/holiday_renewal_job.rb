@@ -5,7 +5,7 @@ class HolidayRenewalJob < ApplicationJob
   rescue ApplicationGateway::Failure, HolidayList::Unusable => error
     logger.warn "The list of holidays was not renewed: #{error.message}"
   ensure
-    next_year = Date.current.next_year
-    raise ApplicationGateway::Refused.because(:holidays_missing, year: next_year.year) if Date.current.month == 12 && !Holiday.known?(next_year)
+    needed = (Date.current.month == 12) ? Date.current.next_year : Date.current
+    raise ApplicationGateway::Refused.because(:holidays_missing, year: needed.year) unless Holiday.known?(needed)
   end
 end

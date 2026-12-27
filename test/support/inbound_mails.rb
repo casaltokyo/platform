@@ -8,7 +8,7 @@ module InboundMails
   private
 
   def mail(from: "Marta Prova <marta@example.com>", to: "info@casal.tokyo", cc: nil, subject: "Classes de català", text: "Bon dia! Quan comencen?", html: nil,
-    id: "#{SecureRandom.hex(8)}@mail.example.com", refers_to: [], signed: true, reply_to: nil, headers: {}, files: [], date: Time.current)
+    id: "#{SecureRandom.hex(8)}@mail.example.com", refers_to: [], signed: true, reply_to: nil, headers: {}, files: [], date: Time.current, from_line: from)
     refers_to = Array(refers_to).map { "<#{it}>" }
     written = {
       "Message-ID" => "<#{id}>",
@@ -21,7 +21,7 @@ module InboundMails
       "X-Original-Sender" => address(from)["Email"],
       **headers
     }.compact
-    {FromName: address(from)["Name"], MessageStream: "inbound", From: from, FromFull: address(from), To: to, ToFull: [address(to)], Cc: cc.to_s, CcFull: [cc].compact.map { address it },
+    {FromName: address(from)["Name"], MessageStream: "inbound", From: from_line, FromFull: address(from), To: to, ToFull: [address(to)], Cc: cc.to_s, CcFull: [cc].compact.map { address it },
      OriginalRecipient: "abc@inbound.example.com", Subject: subject, MessageID: SecureRandom.uuid, ReplyTo: reply_to.to_s, MailboxHash: "", Date: date.rfc2822, TextBody: text, HtmlBody: html.to_s,
      StrippedTextReply: "", Tag: "", Headers: written.flat_map { |name, values| Array(values).map { {Name: name, Value: it} } },
      Attachments: files.map { |name, type, content| {Name: name, Content: Base64.strict_encode64(content), ContentType: type, ContentLength: content.bytesize, ContentID: ""} }}

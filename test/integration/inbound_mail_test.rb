@@ -110,13 +110,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     answered_by_mail headers: {"X-Spam-Tests" => ["DKIM_VALID_AU", "SPF_PASS"]}
     answered_by_mail from: "Anna <info@casal.tokyo>", headers: {"X-Original-Sender" => @anna.email_address}
     answered_by_mail headers: {"X-Spam-Score" => nil}
+    ["#{@anna.email_address}, mallory@example.com", "#{@anna.email_address}, mallory @example.com", "\"#{@anna.email_address}\" <mallory@example.com>"].each { answered_by_mail from_line: it }
     answered_by_mail to: "info@casal.tokyo", cc: nil
     @bernat.remove by: @anna
     answered_by_mail from: "Bernat <#{@bernat.email_address}>"
 
     conversation = Conversation.sole
     assert conversation.waiting?
-    assert_equal [*["received"] * 5, "note", "received"], conversation.messages.map(&:kind)
+    assert_equal [*["received"] * 8, "note", "received"], conversation.messages.map(&:kind)
     assert_equal ["message"], BoardNotice.pluck(:kind)
   end
 
@@ -161,6 +162,51 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_equal ["answered", 3], Conversation.sole.then { [it.state, it.messages.count] }
   end
 
+  test "an answer that cannot leave waits again, whatever the members or a program wrote meanwhile" do
+    note = -> { answered_by_mail to: "info@casal.tokyo", cc: nil, text: "Ja li he dit." }
+    program = -> { arrive refers_to: "a@mail.example.com", text: "Soc de vacances.", headers: {"Auto-Submitted" => "auto-replied"} }
+    arrive id: "a@mail.example.com"
+    conversation = Conversation.sole
+    sign_in @anna
+    [note, program].each do |meanwhile|
+      Fake::PostmarkGateway.fail_with ApplicationGateway::Refused.new("Postmark: 406")
+      assert conversation.reload.answer("Al setembre.", by: @anna, seen: conversation.mark)
+      meanwhile.call
+      get gestio_conversation_path(conversation)
+      assert_select "main p", text: /va marcar/, count: 0
+      dispatch = conversation.reload.messages.answer.last.dispatch
+      dispatch.carry_out if dispatch.pending?
+      assert conversation.reload.waiting?
+      assert_equal 1, dispatch.incidents.unsolved.count
+
+      Fake::PostmarkGateway.fail_with nil
+      next unless meanwhile == note
+      perform_enqueued_jobs { dispatch.incidents.unsolved.sole.try_again }
+      assert conversation.reload.answered?
+    end
+  end
+
+  test "a member who wrote as anybody else is answered, not noted" do
+    arrive from: "Anna <anna@example.com>", id: "a@mail.example.com"
+    arrive from: "Anna <anna@example.com>", refers_to: "a@mail.example.com", text: "I una altra cosa."
+    assert_equal ["waiting", %w[received received]], Conversation.sole.then { [it.state, it.messages.map(&:kind)] }
+  end
+
+  test "a file that cannot be written leaves the mail for another try, and nothing on the disk" do
+    keys, disk = [], ActiveStorage::Blob.service
+    disk.define_singleton_method(:upload) { |key, *rest, **options| (keys << key).many? ? raise(Errno::ENOSPC) : super(key, *rest, **options) }
+    arrive files: [["a.pdf", "application/pdf", "%PDF"], ["b.pdf", "application/pdf", "%PDF"]]
+    assert_equal [2, []], [keys.size, keys.select { disk.exist? it }]
+    assert_empty [*Conversation.all, *ActiveStorage::Blob.where(key: keys)]
+
+    disk.singleton_class.remove_method :upload
+    travel 2.minutes
+    perform_enqueued_jobs { UnfinishedWorkJob.perform_now }
+    assert_equal ["%PDF"] * 2, Message.sole.files.map(&:download)
+  ensure
+    disk.singleton_class.remove_method :upload if disk.singleton_methods.include? :upload
+  end
+
   test "scripts and pictures of a mail do nothing in the workspace" do
     script = "<script>alert(1)</script>"
     arrive text: "", html: "<title>Títol</title><style>p{}</style><p>Hola</p>#{script}<img src='https://spy.example.com/x.png' onerror='alert(2)'><p>Adéu &lt;b&gt;</p>",
@@ -180,6 +226,11 @@ class InboundMailTest < ActionDispatch::IntegrationTest
       assert_match(/\Aattachment;/, response.headers["content-disposition"])
     end
     assert_equal "no és una foto".b, response.body.b
+  end
+
+  test "HTML inside HTML without end is still a message" do
+    arrive text: "", html: "#{"<div>" * 500}Hola#{"</div>" * 500}"
+    assert_equal "Hola", Message.sole.body
   end
 
   test "the older mail below is folded" do
@@ -221,6 +272,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_select "#conversations li", 1
     contact.destroy!
     assert_empty Conversation.all
+  end
+
+  test "what a contact wrote in the conversation of somebody else goes with them, and the rest stays" do
+    arrive id: "a@mail.example.com"
+    arrive from: "Nora <nora@example.com>", refers_to: "a@mail.example.com"
+    arrive from: "Nora <nora@example.com>", reply_to: "escola@example.com"
+    Contact.for("nora@example.com", name: "Nora Prova").destroy!
+    assert_equal [["marta@example.com", 1]], Conversation.all.map { [it.email_address, it.messages.count] }
   end
 
   test "while the part is off nothing is kept" do

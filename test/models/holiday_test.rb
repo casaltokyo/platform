@@ -54,11 +54,19 @@ class HolidayTest < ActiveSupport::TestCase
     travel_to Time.zone.parse("2027-12-06 05:00")
     HolidayRenewalJob.perform_now
     assert_match "2028", Incident.unsolved.sole.reason
+    travel_to Time.zone.parse("2028-01-03 05:00")
+    HolidayRenewalJob.perform_now
+    assert_match "2028", Incident.unsolved.sole.reason
 
     Fake::HolidaysGateway.fail_with nil
     Fake::HolidaysGateway.days = known + ["2028-01-01,元日"]
     HolidayRenewalJob.perform_now
     assert_empty Incident.unsolved
+  end
+
+  test "a deploy with a newer file counts more than the list that was brought before" do
+    HolidayList.create! content: Holiday::FILE.read.lines[0..-2].join
+    assert_equal Holiday::FILE.read.lines.last.first(10), Holiday.last.date.iso8601
   end
 
   test "the list comes from the address where the government publishes it" do

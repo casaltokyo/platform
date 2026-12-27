@@ -40,7 +40,7 @@ class Contact < ApplicationRecord
   validate -> { errors.add :roles, :inclusion if (roles - ROLES).any? }
   validate -> { errors.add :email_address, :taken if identity&.contact_id && identity.contact_id != id }
 
-  before_destroy -> { Conversation.of(self).find_each(&:destroy!) }, prepend: true
+  before_destroy -> { Conversation.forget self }, prepend: true
   before_destroy :leave_behind, prepend: true
   before_destroy :stay_with_pending_bookings, prepend: true
   before_destroy :stay_while_owed_money, prepend: true

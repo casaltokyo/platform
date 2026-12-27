@@ -49,13 +49,21 @@ class Conversation < ApplicationRecord
         next conversation.take_in(mail) if conversation
 
         contact = Identity.find_by(email_address: mail.answer_to)&.contact
-        begin_with mail.text, message: {files: mail.files, mail_id: mail.id, email_address: mail.sender, name: mail.name},
+        begin_with mail.text, message: {files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name},
           email_address: mail.answer_to, name: mail.name, subject: mail.subject, contact:, language: mail.language || contact&.language
       end
     end
 
     # Also those that arrived before the person was among the contacts.
     def of(contact) = where(contact:).or(where(contact: nil, email_address: contact.identities.map(&:email_address)))
+
+    # With what they wrote in the conversations of others.
+    def forget(contact)
+      of(contact).find_each(&:destroy!)
+      Message.where(email_address: contact.identities.map(&:email_address)).group_by(&:conversation).each do |conversation, written|
+        written.include?(conversation.messages.first) ? conversation.destroy! : written.each(&:destroy!)
+      end
+    end
 
     def forget_old = where(last_message_at: ...KEPT_FOR.ago).find_each(&:destroy!)
 
@@ -83,10 +91,11 @@ class Conversation < ApplicationRecord
   # A mail that belongs here. What a member wrote to the person is an answer, and what a member wrote only to the
   # others is a note.
   def take_in(mail)
-    member = mail.member
+    # The person can be of the board too.
+    member = mail.member unless mail.sender == email_address
     return mail.to?(email_address) ? answered_by_mail(mail, member) : note_from(mail, member) if member
 
-    receive mail.text, waits: !mail.automatic_reply?, files: mail.files, mail_id: mail.id, email_address: mail.sender, name: mail.name
+    receive mail.text, waits: !mail.automatic_reply?, files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name
   end
 
   # False when the text is empty or too long.
@@ -110,14 +119,14 @@ class Conversation < ApplicationRecord
   # answer is not what the person waits for: something was written since, or a member closed it in another way.
   def answer_lost(message)
     with_lock do
-      next false if messages.last != message || (settled_at && !settled_by_answer?)
+      next false unless message == (waiting? ? last_shared : closing_answer)
 
       update! state: "waiting"
     end
   end
 
   def answer_sent_again(message)
-    with_lock { settled "answered", by: message.member, at: message.created_at if waiting? && messages.last == message }
+    with_lock { settled "answered", by: message.member, at: message.created_at if waiting? && last_shared == message }
   end
 
   # The board is told once each time that it waits for too long.
@@ -143,7 +152,7 @@ class Conversation < ApplicationRecord
   def mark = [messages.last&.id, state, settled_at&.to_f].join(" ")
 
   # An answer closes it at its own time, and a member who marks it does so later.
-  def settled_by_answer? = messages.last.answer? && settled_at == messages.last.created_at
+  def settled_by_answer? = closing_answer.present?
 
   def late? = waiting? && late_from <= Time.current
 
@@ -156,6 +165,11 @@ class Conversation < ApplicationRecord
 
   private
 
+  def closing_answer = messages.select(&:answer?).rfind { it.created_at == settled_at }
+
+  # A note among the members changes nothing for the person.
+  def last_shared = messages.reject(&:note?).last
+
   def change(seen)
     with_lock do
       raise Conflict unless mark == seen
@@ -166,7 +180,7 @@ class Conversation < ApplicationRecord
 
   def note_from(mail, member)
     with_lock do
-      messages.create!(kind: "note", body: mail.text, member:, mail_id: mail.id, files: mail.files)
+      messages.create!(kind: "note", body: mail.text, member:, mail_id: mail.id, files: mail.keep_files)
       update! last_message_at: Time.current
     end
   end
@@ -175,7 +189,7 @@ class Conversation < ApplicationRecord
   def answered_by_mail(mail, member)
     with_lock do
       seen_all = messages.received.where(created_at: mail.sent_at + 1.second..).none?
-      message = messages.create!(kind: "answer", body: mail.text, member:, mail_id: mail.id, files: mail.files)
+      message = messages.create!(kind: "answer", body: mail.text, member:, mail_id: mail.id, files: mail.keep_files)
       update! last_message_at: Time.current
       settled "answered", by: member, at: message.created_at if seen_all
     end

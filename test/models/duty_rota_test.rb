@@ -86,6 +86,11 @@ class DutyRotaTest < ActiveSupport::TestCase
     assert_empty BoardNotice.all
 
     travel_to Time.zone.parse("2027-01-12 11:00")
+    parts(:inbox).switch_off
+    LateConversationsJob.perform_now
+    assert_empty BoardNotice.all
+
+    parts(:inbox).switch_on
     LateConversationsJob.perform_now
     assert_equal [late], BoardNotice.all.map(&:subject)
   end
