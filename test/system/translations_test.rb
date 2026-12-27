@@ -20,6 +20,7 @@ class TranslationsTest < ApplicationSystemTestCase
     within_language("Català") { fill_in "Títol", with: "Calçotada nova" }
     ask
     assert_text "L'assistent està fent la traducció"
+    until_the_page_has_looked
     work
 
     within_language("Japonès") do
@@ -92,5 +93,13 @@ class TranslationsTest < ApplicationSystemTestCase
 
   def within_language(name, &) = within("section[aria-label='#{name}']", &)
   def ask = within_language("Japonès") { click_on "Tradueix el text en Català amb l'assistent" }
+
+  # Once in vain, so that what arrives later is seen by a second look.
+  def until_the_page_has_looked
+    looked = "performance.getEntriesByType('resource').some(it => it.name.endsWith('/traduccio') && it.responseEnd > 0)"
+    50.times { evaluate_script(looked) ? (return assert(true)) : sleep(0.2) }
+    flunk "The page never asked for the translation"
+  end
+
   def work = perform_enqueued_jobs(only: ProposalJob)
 end

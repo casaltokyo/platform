@@ -93,6 +93,7 @@ ca:
         open: Obre-la
         outdated: L'altre text ha canviat mentre l'assistent el traduïa, i la traducció no s'ha fet servir. Torna-la a demanar.
         replace: Posa-hi la traducció
+        replace_confirm: "La traducció serà l'esborrany en %{language}. Si ja n'hi ha un, el substituirà i no es podrà recuperar. El que està publicat no canvia. Vols continuar?"
         same_as_live: La traducció de l'assistent diu el mateix que el text publicat. Si hi estàs d'acord, digues que ja està al dia.
         understood: Entesos
         waiting: La traducció de l'assistent està feta, però algú ha canviat aquest text mentre es feia. No s'ha substituït res.

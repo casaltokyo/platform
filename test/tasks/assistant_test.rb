@@ -48,6 +48,12 @@ class AssistantTaskTest < ActiveSupport::TestCase
     assert_empty Edition.draft
   end
 
+  test "try translates a page in Japanese that has no Catalan yet" do
+    stub_request(:post, OpenRouterGateway::ADDRESS).to_return { |request| {body: Fake::OpenRouterGateway.new.send(:post, JSON.parse(request.body, symbolize_names: true)).to_json} }
+    output = with_keys(openrouter_api_key: "key") { capture_io { try_with posts(:only_japanese).path } }.first
+    ["into Catalan", "== Published today\nNothing"].each { assert_includes output, it }
+  end
+
   test "try with an address where nothing is raises, and one that is refused fails" do
     with_keys(openrouter_api_key: "key") { assert_raises(ArgumentError) { try_with "/res" } }
     stub_request(:post, OpenRouterGateway::ADDRESS).to_return(status: 404, body: "{}")

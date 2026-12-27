@@ -140,14 +140,13 @@ class TranslationsTest < ActionDispatch::IntegrationTest
     assert_select "#up-to-date-ja"
   end
 
-  test "to put a translation where there is no draft asks for no confirmation" do
+  test "to put a translation there asks first, also when there is no draft yet: one can be saved while the page is open" do
     ask
-    draft = record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [{kind: "text", body: "<p>訳</p>"}])
-    draft.publish by: members(:bernat)
+    record.save_draft("ja", seen: editions(:calcotada_ja).mark, by: members(:bernat), title: "ベルナット", blocks: [{kind: "text", body: "<p>訳</p>"}]).publish by: members(:bernat)
     work
     get gestio_post_text_path(@post, "ja")
-    assert_select "#replace-ja"
-    assert_select "#replace-ja[data-turbo-confirm]", 0
+    assert_nil record.draft_edition("ja")
+    assert_select "#replace-ja[data-turbo-confirm*='Si ja n\\'hi ha un']"
   end
 
   test "a translation that could not be made says why" do

@@ -16,7 +16,7 @@
     <% when "waiting", "not_written" %>
       <p><%= t "gestio.texts.translation.#{stage}" %></p>
       <div class="flex flex-wrap gap-2">
-        <%= tag.button t("gestio.texts.translation.replace"), id: "replace-#{language}", formaction: translation_path_of(language, proposal: asked.latest), class: "button-quiet", data: { turbo_confirm: (t("gestio.texts.translate.confirm", language: language_name(language)) if @record.draft_edition(language)) } %>
+        <%= tag.button t("gestio.texts.translation.replace"), id: "replace-#{language}", formaction: translation_path_of(language, proposal: asked.latest), class: "button-quiet", data: { turbo_confirm: t("gestio.texts.translation.replace_confirm", language: language_name(language)) } %>
         <%= tag.button t("gestio.texts.translation.discard"), id: "discard-translation-#{language}", formaction: translation_path_of(language, proposal: asked.latest), name: "_method", value: "delete", class: "button-quiet" %>
       </div>
     <% when "outdated" %>
