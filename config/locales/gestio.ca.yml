@@ -34,7 +34,8 @@ ca:
         "on": "«%{part}» està encesa."
         refused: "No es pot encendre «%{part}»: %{reason}."
       names:
-        activities: Activitats i calendari
+        activities: Activitats
+        calendars: Calendaris de Google
         card_payments: Pagament amb targeta
         community_page: Pàgina de la comunitat
         discord: Discord

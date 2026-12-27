@@ -36,6 +36,16 @@ class PartTest < ActiveSupport::TestCase
     end
   end
 
+  test "the activities open without the key of Google, which only the calendars need" do
+    %i[activities calendars].each { Part[it].switch_off }
+
+    on_the_server do
+      assert Part[:activities].switch_on
+      assert_not Part[:calendars].switch_on
+      assert_equal %i[google_service_account], Part[:calendars].missing_keys
+    end
+  end
+
   test "a part with its keys goes on" do
     Part[:card_payments].switch_off
 
@@ -51,6 +61,6 @@ class PartTest < ActiveSupport::TestCase
   end
 
   test "every part has a name for the board" do
-    assert_equal 11, Part.list.map(&:label).uniq.size
+    assert_equal 12, Part.list.map(&:label).uniq.size
   end
 end
