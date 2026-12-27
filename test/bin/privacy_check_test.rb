@@ -18,7 +18,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     git! "init", "--initial-branch=topic"
     git! "config", "core.hooksPath", ".githooks"
     git! "config", "casal.privateNames", @names
-    File.write @names, "# Invented\nZorblax\nBlue Heron\n架空\nカザリー\n"
+    File.write @names, "\u{FEFF}Quuxley\n# Invented\nZorblax\nBlue Heron\nNúria Zorb\n架空\nカザリー\n"
     git! "add", "."
     git! "commit", "--message=Start"
   end
@@ -32,7 +32,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
   end
 
   test "invented people pass" do
-    assert_passes commit("a.txt" => "anna@example.com, pere@mail.example.com, 090-0000-0000, info@casal.tokyo, 連絡先はanna@example.comまで")
+    assert_passes commit("a.txt" => "anna@example.com, pere@mail.example.com, 090-0000-0000, info@casal.tokyo, 連絡先はanna@example.comまで, flowbite@2.5.10")
   end
 
   test "phone numbers are refused" do
@@ -55,6 +55,8 @@ class PrivacyCheckTest < ActiveSupport::TestCase
       "-----BEGIN OPENSSH " + "PRIVATE KEY-----" => "a private key",
       "sk_" + "live_#{"a1" * 12}" => "a Stripe key",
       "RAILS_MASTER_KEY=" + "0123456789abcdef" * 2 => "a key of the application",
+      "ENV[\"RAILS_MASTER_KEY\"] = \"" + "0123456789abcdef" * 2 => "a key of the application",
+      "\"SECRET_KEY_BASE\" => \"" + "0123456789abcdef" * 2 => "a key of the application",
       "鍵AKIA" + "ABCDEFGHIJKLMNOP" => "an AWS key",
       "AIza" + "a1" * 17 + "b" => "a Google key",
       "ghp_" + "a1" * 18 => "a GitHub token",
@@ -81,10 +83,10 @@ class PrivacyCheckTest < ActiveSupport::TestCase
   end
 
   test "a private name is refused without printing it" do
-    ["the zorblax app", "ZORBLAX_HOST", "blue-heron", "blue\nheron", "代表の架空さん", "カザリーさん"].each do |text|
+    ["the zorblax app", "ZORBLAX_HOST", "blue-heron", "blue\nheron", "代表の架空さん", "カザリーさん", "代表Zorblaxです", "Blue・Heron", "blue.heron", "Núria Zorb", "nuria-zorb", "Quuxley"].each do |text|
       result = commit "a.txt" => text
       assert_refused result, "a.txt:1: a name from the private list"
-      assert_no_match(/zorblax|heron|架空|カザリー/i, result.output)
+      assert_no_match(/zorb|heron|架空|カザリー|quux/i, result.output)
     end
     assert_passes commit("a.txt" => "zorblaxian")
   end
@@ -99,6 +101,22 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   test "a folder called home is not a path on a machine" do
     assert_passes commit("a.txt" => "app/views/home/show.html.erb")
+  end
+
+  test "an address at a Japanese domain is refused" do
+    assert_refused commit("a.txt" => ["anna", "架空会.invalid"].join("@")), "a.txt:1: an email address"
+  end
+
+  test "the whole repository is checked from any folder" do
+    commit! files: {"a.txt" => ADDRESS, "docs/b.txt" => "x"}
+    result = run_in_repo "bash", "-c", "cd docs && ../bin/privacy_check"
+    assert_refused result, "a.txt:1: an email address"
+  end
+
+  test "a branch with an accent is pushed whatever the language of the machine" do
+    remote
+    git! "branch", "pàgina"
+    assert_passes git("push", "origin", "pàgina", env: {"LC_ALL" => "C"})
   end
 
   test "somebody's folder in a path is hidden" do

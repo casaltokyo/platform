@@ -70,6 +70,13 @@ jobs:
           bin/privacy_check --commits "$BASE..$HEAD"
           printf '%s\n\n%s\n' "$TITLE" "$BODY" | bin/privacy_check --text
 
+      # The message of a merge is written in GitHub, where no hook runs.
+      - name: Check the commits that reached main
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: bin/privacy_check --commits "$BEFORE..$GITHUB_SHA"
+
       - name: Run every check and test
         run: bin/ci
 

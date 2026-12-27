@@ -1,0 +1,39 @@
+name: Pull request text
+
+# CI checks the title and the text when commits arrive. An edit brings no commits.
+on:
+  pull_request:
+    types: [edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: text-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+
+      - name: Check the title and the text
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ -n "$PRIVATE_NAMES" ]; then
+            printf '%s\n' "$PRIVATE_NAMES" > "$RUNNER_TEMP/private_names.txt"
+            export CASAL_PRIVATE_NAMES="$RUNNER_TEMP/private_names.txt"
+          fi
+          printf '%s\n\n%s\n' "$TITLE" "$BODY" | bin/privacy_check --text

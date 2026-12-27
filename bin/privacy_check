@@ -40,7 +40,7 @@ SECRETS = {
   /#{START}whsec_[A-Za-z0-9+\/]{24,}/ => "a webhook secret",
   /#{START}sk-[\w-]{20,}/ => "an API key",
   /#{START}xox[abeoprs]-[A-Za-z0-9-]{10,}/ => "a Slack token",
-  /(master_key|secret_key_base)["']?\s*[:=]\s*["']?\h{32}/i => "a key of the application",
+  /(master_key|secret_key_base)["'\]]*\s*(=>|[:=,])?\s*["']?\h{32}/i => "a key of the application",
   %r{://[^\s/:@]*:[^\s/@]+@} => "a password in an address"
 }.freeze
 
@@ -52,7 +52,7 @@ LOCAL_PATH = %r{(?<!\w)/(?:home|Users)/(?!(?:rails|runner)\b)\w+}
 # Japanese puts no space between an address, a name or a number and the next word.
 UNSPACED = /[\p{Han}\p{Hiragana}\p{Katakana}\u30FC]/
 LETTER = /[\p{Alnum}&&[^\p{Han}\p{Hiragana}\p{Katakana}\u30FC]]/
-EMAIL = /(?<!#{LETTER}|[._%+-])(?:#{LETTER}|[._%+-])+@(?:(?:#{LETTER}|-)+\.)+#{LETTER}{2,}/
+EMAIL = /(?<!#{LETTER}|[._%+-])(?:#{LETTER}|[._%+-])+@(?:[\p{Alnum}-]+\.)+(?!\d)#{LETTER}{2,}/
 
 SEPARATOR = /[-\u2010-\u2015\u2212\u30FC. \t()]/
 PHONES = [
@@ -102,20 +102,23 @@ class PrivateNames
   end
 
   def initialize(path)
-    names = File.readlines(path, chomp: true, encoding: "UTF-8").map(&:strip)
+    names = File.readlines(path, chomp: true, encoding: "BOM|UTF-8").map(&:strip)
     names = names.reject { it.empty? || it.start_with?("#") }
     abort "The private list of names is empty." if names.empty?
-    @pattern = Regexp.union(names.map { whole_word it.unicode_normalize(:nfkc) })
+    @pattern = Regexp.union(names.flat_map { [it, without_accents(it)] }.uniq.map { whole_word it.unicode_normalize(:nfkc) })
   end
 
   def hide(text) = text.gsub(@pattern, "[hidden]")
 
   private
 
+  # In Japanese the marks are part of the letter.
+  def without_accents(name) = name.match?(UNSPACED) ? name : name.unicode_normalize(:nfd).gsub(/\p{Mn}/, "")
+
   def whole_word(name)
-    words = name.split.map { Regexp.escape it }.join("[\\s_-]*")
-    before = "(?<![[:alnum:]])" unless name[0].match?(UNSPACED)
-    after = "(?![[:alnum:]])" unless name[-1].match?(UNSPACED)
+    words = name.split.map { Regexp.escape it }.join("[\\s._・-]*")
+    before = "(?<!#{LETTER})" unless name[0].match?(UNSPACED)
+    after = "(?!#{LETTER})" unless name[-1].match?(UNSPACED)
     /#{before}#{words}#{after}/i
   end
 end
@@ -174,7 +177,7 @@ class PrivacyCheck
   end
 
   def index
-    git("ls-files", "--stage", "-z").split("\0").to_h do |entry|
+    git("ls-files", "--stage", "--full-name", "-z", ":/").split("\0").to_h do |entry|
       details, path = entry.split("\t", 2)
       [path, details.split[1]]
     end
@@ -277,7 +280,7 @@ class PrivacyCheck
       puts "Privacy: checked #{subject}, nothing to refuse."
     else
       warn "Privacy: checked #{subject}, but NOT the private names: this clone has no list."
-      puts "::warning title=Private names not checked::A maintainer runs bin/privacy_check before merging." if ENV["GITHUB_ACTIONS"]
+      puts "::warning title=Private names not checked::Before merging, a maintainer does what AGENTS.md says about a missing list." if ENV["GITHUB_ACTIONS"]
     end
   end
 end
@@ -286,7 +289,7 @@ case ARGV
 in [] then PrivacyCheck.new.tracked
 in ["--staged"] then PrivacyCheck.new.staged
 in ["--message", file] then PrivacyCheck.new.message file
-in ["--push", remote] then PrivacyCheck.new.push remote, $stdin.map(&:split)
+in ["--push", remote] then PrivacyCheck.new.push remote, $stdin.set_encoding("UTF-8").map(&:split)
 in ["--commits", range] then PrivacyCheck.new.commits range
 in ["--text"] then PrivacyCheck.new.text $stdin.read
 else abort USAGE
