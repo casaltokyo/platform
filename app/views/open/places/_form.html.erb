@@ -1,0 +1,11 @@
+<%# locals: (activity:, capacity:, numbers:) -%>
+<% full = capacity.left_to_book == 0 %>
+<%= form_with url: new_booking_path(slug: slug_of(activity)), method: :get, class: "space-y-4", data: { turbo_frame: "_top" } do |form| %>
+  <% if full %>
+    <p><%= t ".full" %></p>
+  <% elsif capacity.left_to_book && activity.bands_on_offer.any? %>
+    <p><%= t ".left", count: capacity.left_to_book %></p>
+  <% end %>
+  <%= render "open/places/numbers", activity:, capacity: (full ? Activity::Capacity.whole(activity) : capacity), numbers: %>
+  <%= form.submit t(full ? ".next_to_wait" : ".next"), name: nil, class: "button w-full" %>
+<% end %>

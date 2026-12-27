@@ -12,8 +12,12 @@ module Booking::WaitingList
   # Offered at once when there is place for it after all.
   def wait
     answered_change do
+      next refuse(:waiting_already) if browser && Booking.waiting.exists?(activity:, browser:, email_address:)
+
+      begun_before&.destroy!
       keep_contact
       update! state: "waiting", waiting_since: Time.current
+      messages.create! kind: "waiting"
     end
   end
 
@@ -21,6 +25,7 @@ module Booking::WaitingList
   def offer
     update! offer_ends_at: OFFERED_FOR.from_now
     offer_until_its_end
+    messages.create! kind: "offer"
   end
 
   # The person has the time of the last screen, and never more than what is left of the offer. The same click

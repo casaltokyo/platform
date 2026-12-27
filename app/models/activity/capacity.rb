@@ -5,9 +5,11 @@ class Activity::Capacity
   FEW = 10
 
   class << self
-    def of(activity)
+    # Without the places of one booking, for another that comes instead of it.
+    def of(activity, without: nil)
       ApplicationRecord.uncached do
-        new activity, people: Attendee.taking_places_in(activity).group(:category).count, products: Booking::Product.taking_places_in(activity).group(:rate_id).count
+        people, products = [Attendee, Booking::Product].map { it.taking_places_in(activity).where.not(booking: without) }
+        new activity, people: people.group(:category).count, products: products.group(:rate_id).count
       end
     end
 

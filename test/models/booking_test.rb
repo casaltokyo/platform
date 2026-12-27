@@ -88,6 +88,7 @@ class BookingTest < ActiveSupport::TestCase
   end
 
   test "what costs money needs a way to pay that the activity takes" do
+    @activity.update! pay_later: []
     booking = held
     [nil, "cash", "anything"].each do |way_to_pay|
       assert_not booking.confirm(way_to_pay:)

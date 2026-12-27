@@ -8,6 +8,7 @@ chestnuts:
   sign_up_opens_at: 2026-01-10T10:00:00+09:00
   sign_up_closes_at: 2126-10-29T23:59:00+09:00
   places: 25
+  pay_later: [cash]
   series: chestnut_party
   venue: hall
   poster: poster

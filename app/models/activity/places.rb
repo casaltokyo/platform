@@ -5,6 +5,7 @@ module Activity::Places
 
   QUESTIONS = %w[allergies children language phone photos]
   WAYS_TO_PAY_LATER = %w[cash transfer]
+  REFUND_DAYS = 7.days
   LISTS = {asks: QUESTIONS, bands_without_place: Rate::AGE_BANDS, pay_later: WAYS_TO_PAY_LATER}
 
   included do
@@ -15,6 +16,9 @@ module Activity::Places
     validates :most_adults, :most_minors, :most_infants, numericality: {only_integer: true, greater_than_or_equal_to: 0}, allow_nil: true
     LISTS.each { |name, values| validate -> { errors.add name, :inclusion if (self[name] - values).any? } }
     validate -> { errors.add :rates, :ordered, message: self.class.refusal(:ordered) }, if: :ordered_product_removed?
+
+    normalizes :pay_until, :refund_until, with: -> { it.change(sec: 0) }
+    validates :pay_until, :refund_until, comparison: {less_than_or_equal_to: :starts_at, message: refusal(:after_starting)}, allow_nil: true, if: :starts_at
 
     before_destroy :stay_with_bookings, prepend: true
     after_save -> { bookings.unconfirmed.find_each(&:end_with_activity) }, if: -> { saved_change_to_cancelled_at? && cancelled? }
@@ -32,6 +36,13 @@ module Activity::Places
   end
 
   def most_of(band) = public_send(:"most_#{band}s")
+
+  # Until then whoever cancels gets everything back without asking.
+  def refund_ends_at = refund_until || starts_at - REFUND_DAYS
+  def pay_ends_at = pay_until || refund_ends_at
+
+  # Whether somebody can finish a sign-up here. What costs money needs a way to pay.
+  def payable? = rates.none? { it.price.positive? } || pay_later.any?
 
   def price_of(band) = rates.any? ? rates.find { it.category == band }.price : 0
 

@@ -13,6 +13,7 @@
 class Booking < ApplicationRecord
   include Sensitive
   include WaitingList
+  include Form
 
   HELD_FOR = 30.minutes
   UNCONFIRMED = %w[held offered]
@@ -24,6 +25,7 @@ class Booking < ApplicationRecord
   belongs_to :cancelled_by, class_name: "Member", optional: true
   has_many :attendees, dependent: :destroy, inverse_of: :booking
   has_many :products, class_name: "Booking::Product", dependent: :destroy, inverse_of: :booking
+  has_many :messages, class_name: "Booking::Message", dependent: :destroy, inverse_of: :booking
   has_one :hold, class_name: "Booking::Hold", dependent: :destroy, inverse_of: :booking
 
   accepts_nested_attributes_for :attendees, :products
@@ -52,13 +54,22 @@ class Booking < ApplicationRecord
   scope :unconfirmed, -> { where(state: UNCONFIRMED) }
   scope :pending, -> { where.not(state: OVER).joins(:activity).merge(Activity.where.not(ends_at: ..Time.current)) }
 
+  # Opens this booking alone, until the activity has finished.
+  generates_token_for :link
+
+  def self.from_link(secret) = find_by_token_for(:link, secret)&.then { it unless it.activity.finished? }
+
+  def secret = generate_token_for(:link)
+
   # False with the error full when there is no place for all of them. The person can then wait.
   def take_places
     answered_change do
       # Nothing runs when a sign-up opens, and those who wait already come first.
       activity.follow_bookings
-      next refuse(:full) unless Activity::Capacity.of(activity).fits?(self)
+      begun = begun_before
+      next refuse(:full) unless Activity::Capacity.of(activity, without: begun).fits?(self)
 
+      begun&.destroy!
       keep_contact
       charge
       update! state: "held"
@@ -66,22 +77,28 @@ class Booking < ApplicationRecord
     end
   end
 
-  # way_to_pay is for what is paid later. The same click twice is not refused.
-  def confirm(way_to_pay: nil)
+  # way_to_pay is for what is paid later, and seen the total that the person read. The same click twice is not
+  # refused.
+  def confirm(way_to_pay: nil, seen: total)
     change do
       next true if confirmed?
       next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:other_total) unless seen.to_i == total
       next refuse(:way_to_pay) unless free? || activity.pay_later.include?(way_to_pay)
 
       update! state: "confirmed", confirmed_at: Time.current, way_to_pay: (way_to_pay unless free?)
       hold.destroy!
       keep_photo_refusals
-      true
+      messages.create! kind: "confirmation"
     end
   end
 
   def cancel(by: nil)
-    change { given_up? ? refuse(:changed_meanwhile) : give_up(pieces, by:) }
+    change do
+      next refuse(:changed_meanwhile) if given_up?
+
+      give_up_and_tell(pieces, by:)
+    end
   end
 
   # Some of the people or the products. Without any left, the booking is cancelled. Products do not stay when the
@@ -94,7 +111,7 @@ class Booking < ApplicationRecord
       left = pieces - now
       next refuse(:nobody_left) if left.any? && now.any?(Attendee) && left.none?(Attendee)
 
-      give_up now, by:
+      give_up_and_tell(now, by:)
     end
   end
 
@@ -111,6 +128,16 @@ class Booking < ApplicationRecord
   def pieces = [*attendees, *products].reject(&:cancelled_at)
   def total = pieces.sum(&:amount)
   def free? = total.zero?
+
+  # Until the places are taken it costs what the activity asks today: nil when it no longer offers all of it.
+  def price_now
+    return total if held? || confirmed?
+
+    pieces.sum(&:price) if on_offer?
+  end
+
+  # Whoever signs up when the date has passed has until the activity begins.
+  def pay_by = [activity.pay_ends_at, activity.starts_at].find { it.after?(confirmed_at || Time.current) }
 
   # The person was deleted. How many came and what they paid stays, and nobody waits any more: the activity
   # can get another date.
@@ -152,7 +179,10 @@ class Booking < ApplicationRecord
     end
   end
 
-  def keep_contact = self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
+  def keep_contact
+    self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
+    Consent.give contact, questions, answer: consent, form: "sign_up"
+  end
 
   def on_offer?
     products, people = pieces.partition { it.is_a? Product }
@@ -170,6 +200,14 @@ class Booking < ApplicationRecord
   def keep_places_until(time)
     hold&.destroy!
     create_hold! ends_at: time, due_at: time
+  end
+
+  # Whoever leaves the form before the end never got a mail about it.
+  def give_up_and_tell(gone, by:)
+    in_the_form = held? && offer_ends_at.nil?
+    give_up(gone, by:)
+    messages.create! kind: cancelled? ? "cancellation" : "change" unless in_the_form
+    true
   end
 
   def give_up(gone, by:)
