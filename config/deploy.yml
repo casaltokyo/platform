@@ -1,119 +1,86 @@
-# Name of your application. Used to uniquely configure containers.
+<%# This repository is public: whatever says where the application runs comes from the environment.
+    An empty value has to stop the deploy. An empty METRICS_BIND_IP, for one, would open the port of
+    the figures to the whole internet. %>
+<% setting = ->(name) { ENV[name].to_s.empty? ? raise("#{name} is missing") : ENV[name] } -%>
 service: casal
-
-# Name of the container image (use your-user/app-name on external registries).
 image: casal
 
-# Deploy to these servers.
 servers:
   web:
-    - 192.168.0.1
-  # job:
-  #   hosts:
-  #     - 192.168.0.1
-  #   cmd: bin/jobs
+    hosts:
+      - <%= setting["DEPLOY_HOST"] %>
+    options:
+      init: true
+      memory: 1g
 
-# Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
-# If used with Cloudflare, set encryption mode in SSL/TLS setting to "Full" to enable CF-to-app encryption.
-#
-# Using an SSL proxy like this requires turning on config.assume_ssl and config.force_ssl in production.rb!
-#
-# Don't use this when deploying to multiple web servers (then you have to terminate SSL at your load balancer).
-#
-# proxy:
-#   ssl: true
-#   host: app.example.com
+ssh:
+  user: deploy
+  port: <%= setting["DEPLOY_SSH_PORT"] %>
 
-# Where you keep your container images.
+# Visitors come through a tunnel, which ends their TLS and reaches the proxy over HTTP.
+proxy:
+  hosts: <%= setting["APP_HOSTS"].split(",") %>
+  app_port: 80
+  healthcheck:
+    path: /up
+
+# Kamal's own registry, which lives as long as the deploy.
 registry:
-  # Alternatives: hub.docker.com / registry.digitalocean.com / ghcr.io / ...
-  server: localhost:5555
+  server: localhost:<%= setting["REGISTRY_PORT"] %>
 
-  # Needed for authenticated registries.
-  # username: your-user
-
-  # Always use an access token rather than real password when possible.
-  # password:
-  #   - KAMAL_REGISTRY_PASSWORD
-
-# Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
   secret:
     - RAILS_MASTER_KEY
   clear:
-    # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
-    # When you start using multiple servers, you should split out job processing to a dedicated machine.
+    APP_HOSTS: <%= setting["APP_HOSTS"] %>
+    # Thruster would write every address a second time.
+    LOG_REQUESTS: false
+    PROMETHEUS_EXPORTER_HOST: casal-prometheus-exporter
     SOLID_QUEUE_IN_PUMA: true
 
-    # Set number of processes dedicated to Solid Queue (default: 1)
-    # JOB_CONCURRENCY: 3
+volumes:
+  - casal_storage:/rails/storage
 
-    # Set number of cores available to the application on each server (default: 1).
-    # WEB_CONCURRENCY: 2
+accessories:
+  # Copies the databases to another machine. Only this container has the key to that machine: whoever
+  # breaks into the web process must not reach the copies.
+  litestream:
+    image: litestream/litestream@sha256:1d27972093a7f6c0f2ca2f0af051b22520f8dcc7322cc84014776a3d0cdb9575 # 0.5.21
+    host: <%= setting["DEPLOY_HOST"] %>
+    port: <%= setting["METRICS_BIND_IP"] %>:<%= setting["LITESTREAM_METRICS_PORT"] %>:9093
+    cmd: replicate -config /etc/litestream.yml
+    options:
+      # Root, which can read the key. As a number, because the image has no list of users.
+      user: "0:0"
+    env:
+      clear:
+        LITESTREAM_REPLICA_ROOT: <%= setting["LITESTREAM_REPLICA_ROOT"] %>
+        LITESTREAM_SFTP_HOST: <%= setting["LITESTREAM_SFTP_HOST"] %>
+        LITESTREAM_SFTP_HOST_KEY: <%= setting["LITESTREAM_SFTP_HOST_KEY"] %>
+        LITESTREAM_SFTP_USER: <%= setting["LITESTREAM_SFTP_USER"] %>
+    files:
+      - config/litestream.yml:/etc/litestream.yml
+    volumes:
+      - casal_storage:/rails/storage
+      - <%= setting["LITESTREAM_SSH_KEY_HOST_PATH"] %>:/etc/litestream/sftp_key:ro
 
-    # Match this to any external database server to configure Active Record correctly
-    # Use casal-db for a db accessory server on same machine via local kamal docker network.
-    # DB_HOST: 192.168.0.2
+  prometheus-exporter:
+    image: localhost:<%= setting["REGISTRY_PORT"] %>/casal:latest
+    host: <%= setting["DEPLOY_HOST"] %>
+    port: <%= setting["METRICS_BIND_IP"] %>:<%= setting["METRICS_PORT"] %>:9394
+    cmd: bundle exec prometheus_exporter --prefix ruby_ --histogram --bind 0.0.0.0 --port 9394
 
-    # Log everything from Rails
-    # RAILS_LOG_LEVEL: debug
-
-# Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
-# "bin/kamal logs -r job" will tail logs from the first server in the job section.
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
-  shell: app exec --interactive --reuse "bash"
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
   logs: app logs -f
-  dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
+  shell: app exec --interactive --reuse "bash"
 
-# Use a persistent storage volume for sqlite database files and local Active Storage files.
-# Recommended to change this to a mounted volume path that is backed up off server.
-volumes:
-  - "casal_storage:/rails/storage"
-
-# Bridge fingerprinted assets, like JS and CSS, between versions to avoid
-# hitting 404 on in-flight requests. Combines all files from new and old
-# version inside the asset_path.
+# A page loaded before a deploy still finds its styles and scripts after it.
 asset_path: /rails/public/assets
 
-# Configure the image builder.
 builder:
   arch: amd64
-
-  # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
-  # remote: ssh://docker@docker-builder-server
-  #
-  # # Pass arguments and secrets to the Docker build process
-  # args:
-  #   RUBY_VERSION: ruby-4.0.10
-  # secrets:
-  #   - GITHUB_TOKEN
-  #   - RAILS_MASTER_KEY
-
-# Use a different ssh user than root
-# ssh:
-#   user: app
-
-# Use accessory services (secrets come from .kamal/secrets).
-# accessories:
-#   db:
-#     image: mysql:8.0
-#     host: 192.168.0.2
-#     # Change to 3306 to expose port to the world instead of just local network.
-#     port: "127.0.0.1:3306:3306"
-#     env:
-#       clear:
-#         MYSQL_ROOT_HOST: '%'
-#       secret:
-#         - MYSQL_ROOT_PASSWORD
-#     files:
-#       - config/mysql/production.cnf:/etc/mysql/my.cnf
-#       - db/production.sql:/docker-entrypoint-initdb.d/setup.sql
-#     directories:
-#       - data:/var/lib/mysql
-#   redis:
-#     image: valkey/valkey:8
-#     host: 192.168.0.2
-#     port: 6379
-#     directories:
-#       - data:/data
+  cache:
+    type: gha
+    options: mode=max
