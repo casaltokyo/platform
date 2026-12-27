@@ -425,6 +425,29 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     assert_equal %w[link_dropped], reasons("una").map(&:first)
   end
 
+  test "a post that is saved there again with the same words has not changed" do
+    saved = ->(time) { old_post("una", "Una").tap { it["richContent"] = it["richContent"].merge("metadata" => {"updatedTimestamp" => time}) } }
+    import posts: [saved["2021-05-02T01:00:00Z"]]
+
+    assert_equal 1, import(posts: [saved["2026-12-01T01:00:00Z"]])[:same]
+  end
+
+  test "a text that was taken off the site here waits for a choice when it changes there" do
+    import posts: [old_post("una", "Una")]
+    here("una").record.then { it.withdraw("ca", seen: it.newest_edition("ca").mark) }
+
+    assert_equal 1, import(posts: [old_post("una", "La seva")])[:changed_on_both_sides]
+    assert_equal ["La seva", nil], here("una").then { [it.their_edition.title, it.edition] }
+  end
+
+  test "two files with one page stop, also when the page is here already" do
+    page = "{address: /x, title: {ca: X}, blocks: []}"
+    2.times do
+      assert_stops("There is more than one ca /x") { import files: {"pages/a.yml" => page, "pages/b.yml" => page} }
+      import files: {"pages/a.yml" => page}
+    end
+  end
+
   test "a place that the board has already is the one of the activity" do
     hall = venues(:hall)
     import events: [old_event("sopar", "Sopar", location: {name: hall.name_ca, address: {formattedAddress: hall.address}})]

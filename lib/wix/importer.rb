@@ -10,6 +10,9 @@ class Wix::Importer
 
   def run
     texts = [*read(:posts, Wix::OldPost), *read(:events, Wix::OldEvent), *@folder.pages]
+    twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
+    raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
+
     ApplicationRecord.transaction { EdgePurge.once_for_everything { bring texts } }
     @counts
   rescue Wix::RichContent::Refused => refusal
