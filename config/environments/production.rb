@@ -24,7 +24,7 @@ Rails.application.configure do
   config.x.live_services = true
 
   # The addresses the platform answers at, the platform's own first.
-  config.hosts = ENV.fetch("APP_HOSTS").split(",")
+  config.hosts = config.x.site_hosts = ENV.fetch("APP_HOSTS").split(",")
   config.host_authorization = {exclude: ->(request) { request.path == "/up" }}
   config.action_mailer.default_url_options = {host: config.hosts.first, protocol: "https"}
   config.x.passkeys.domain = "casal.tokyo"

@@ -2,20 +2,31 @@ require "test_helper"
 
 class StoringTest < ActionDispatch::IntegrationTest
   test "a page is not stored unless it says so" do
-    get root_path
+    %w[/gestio /up].each do |path|
+      get path
 
-    assert_response :success
+      assert_response :success
+      assert_equal "no-store", response.headers["cache-control"], path
+    end
+  end
+
+  test "an answer that never reached a controller is not stored" do
+    get "/nowhere"
+
+    assert_response :not_found
     assert_equal "no-store", response.headers["cache-control"]
   end
 
-  test "a public page opens no session" do
-    protection = ActionController::Base.allow_forgery_protection
-    ActionController::Base.allow_forgery_protection = true
-    get root_path
+  test "only a complete answer that says public, without a cookie, keeps its header" do
+    public_header = {"cache-control" => "public, max-age=60"}
 
-    assert_response :success
-    assert_empty response.cookies
-  ensure
-    ActionController::Base.allow_forgery_protection = protection
+    assert_equal "public, max-age=60", header_after(200, public_header)
+    [[200, {}], [200, {"cache-control" => "max-age=60, private"}], [200, {**public_header, "set-cookie" => "a=1"}], [301, public_header], [500, public_header]].each do |status, headers|
+      assert_equal "no-store", header_after(status, headers), [status, headers].inspect
+    end
   end
+
+  private
+
+  def header_after(status, headers) = NoStoreByDefault.new(->(_) { [status, headers.dup, []] }).call({}).second["cache-control"]
 end
