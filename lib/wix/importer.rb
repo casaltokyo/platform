@@ -9,7 +9,7 @@ class Wix::Importer
   end
 
   def run
-    texts = [*read(:posts, Wix::OldPost), *read(:events, Wix::OldEvent), *@folder.pages]
+    texts = [*read(:posts, Wix::OldPost), *read(:events, Wix::OldEvent), *pages]
     twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
     raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
 
@@ -30,6 +30,8 @@ class Wix::Importer
     @counts[name] = there
     list.items.map { kind.new(it, old_addresses:) }
   end
+
+  def pages = @folder.pages.tap { @counts[:pages] = it.map(&:new_path).uniq.size }
 
   def bring(texts)
     @rows = ImportedRecord.wix.of_texts.includes(:record).index_by(&:outside_id)

@@ -11,14 +11,18 @@
 class Wix::OldPage < Wix::OldText
   def self.all_in(file, old_addresses:)
     page = YAML.safe_load_file(file)
-    languages_in(page.values_at("title", "blocks")).uniq.map { |language| new(page.merge("language" => language), old_addresses:) }
+    languages = languages_in(page.values_at("title", "blocks")).uniq
+    raise ArgumentError, "#{file.basename} says no language" if languages.empty?
+
+    languages.map { |language| new(page.merge("language" => language), old_addresses:) }
   end
 
-  # Those of the blocks count too, so that a page whose title lacks one stops.
+  # Those of the blocks count too, so that a page whose title lacks one stops. What is no block is a
+  # text in several languages.
   def self.languages_in(content)
     case content
     when Array then content.flat_map { languages_in it }
-    when Hash then (content.keys.all? { it.in? Edition::LANGUAGES }) ? content.keys : content.values.flat_map { languages_in it }
+    when Hash then content.key?("kind") ? languages_in(content.values) : content.assert_valid_keys(*Edition::LANGUAGES).keys
     else []
     end
   end

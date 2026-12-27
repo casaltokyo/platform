@@ -442,6 +442,13 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "a page file that does not say its languages, or says one that is not of the site, stops" do
+    ["title: X, blocks: []", "title: X, blocks: [{kind: text, body: {ca: <p>Hola</p>}}]", "title: {ca: X, jp: 頁}, blocks: []", "title: {ca: X}, blocks: [{kind: text, body: {ca: <p>Hola</p>, jp: <p>はい</p>}}]"].each do |page|
+      assert_no_difference(-> { Page.count }) { assert_raises(ArgumentError, NoMethodError) { import files: {"pages/x.yml" => "{address: /x, #{page}}"} } }
+    end
+    assert_equal 1, import(files: {"pages/x.yml" => "{address: /x, title: {ca: X, ja: 頁}, blocks: []}"})[:pages]
+  end
+
   test "what is told about our text stays while somebody has to choose" do
     import posts: [old_post("una", "Una", paragraph(words("mapa", link("mapa:"))))]
     edit here("una").record, "La nostra"
