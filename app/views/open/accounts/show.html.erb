@@ -10,13 +10,13 @@
   <p class="mb-4"><%= t ".passkeys_intro" %></p>
 
   <% if @passkeys.present? %>
-    <ul class="mb-6 divide-y divide-gray-300 border-y border-gray-300">
+    <ul class="mb-6 divide-y divide-line border-y border-line">
       <% @passkeys.each do |passkey| %>
         <li id="<%= dom_id passkey %>" class="flex items-center justify-between gap-4 py-3">
           <div>
-            <h3 class="font-semibold"><%= device_of passkey %></h3>
-            <p class="text-sm text-gray-700"><%= t ".added", time: l(passkey.created_at.to_date, format: :long) %></p>
-            <p class="text-sm text-gray-700">
+            <h3 class="font-bold"><%= device_of passkey %></h3>
+            <p class="text-sm text-quiet"><%= t ".added", time: l(passkey.created_at.to_date, format: :long) %></p>
+            <p class="text-sm text-quiet">
               <%= passkey.last_used_at ? t(".last_used", time: l(passkey.last_used_at.to_date, format: :long)) : t(".never_used") %>
             </p>
           </div>
@@ -28,7 +28,7 @@
   <% end %>
   <p><%= link_to t(".add"), new_passkey_path, class: "underline" %></p>
 
-  <div class="mt-10 border-t border-gray-300 pt-6">
-    <%= button_to t(".sign_out"), session_path, method: :delete, class: AccessHelper::SECOND_BUTTON %>
+  <div class="mt-10 border-t border-line pt-6">
+    <%= button_to t(".sign_out"), session_path, method: :delete, class: "button-quiet w-full" %>
   </div>
 </div>

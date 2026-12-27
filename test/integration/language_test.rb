@@ -30,6 +30,12 @@ class LanguageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a page for signing in names itself and the Casal once in its title" do
+    get sign_in_path
+
+    assert_select "title", text: "Entra · Casal Català Tokyo", count: 1
+  end
+
   test "the page of a link keeps its secret in the other language" do
     get "/entra/enllac?secret=a%26b&other=1"
 

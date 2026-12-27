@@ -193,10 +193,11 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   test "every text can be read on its background, with the menus open too" do
-    [root_path, root_path(locale: "ja"), gestio_parts_path, gestio_incidents_path, *Rails.root.glob("public/*.html").map { "/#{it.basename}" }].each do |path|
+    [root_path, root_path(locale: "ja"), sign_in_path, *error_pages].each do |path|
       visit path
       assert_readable
     end
+    pages_of_a_member.each { |path| open_as_member(path) { assert_readable } }
 
     visit root_path
     find_button("Patufets").hover
@@ -212,12 +213,11 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   test "the frame around what the keyboard is on can be seen everywhere" do
-    [root_path, gestio_parts_path, *Rails.root.glob("public/*.html").map { "/#{it.basename}" }].each do |path|
+    [root_path, sign_in_path, *error_pages].each do |path|
       visit path
-      frames = page.execute_script(Contrast::FRAMES)
-      assert_not_empty frames
-      assert_empty frames.select { |_, contrast| contrast < 3 }, path
+      assert_frames_seen
     end
+    pages_of_a_member.each { |path| open_as_member(path) { assert_frames_seen } }
   end
 
   test "a text that is hard to read is noticed" do
@@ -239,13 +239,11 @@ class NavigationTest < ApplicationSystemTestCase
     assert evaluate_script("performance.getEntriesByType('resource').every(entry => new URL(entry.name).origin === location.origin)")
   end
 
-  test "the workspace fits a phone" do
+  test "the workspace and the pages for signing in fit a phone" do
     on_a_phone
-    [gestio_parts_path, gestio_incidents_path].each do |path|
-      visit path
-      assert_selector "h1"
-      assert_no_sideways_scroll
-    end
+    visit sign_in_path
+    assert_no_sideways_scroll
+    pages_of_a_member.each { |path| open_as_member(path) { assert_no_sideways_scroll } }
   end
 
   test "an error page has its look, both languages and links, and asks the application for nothing" do
@@ -260,6 +258,24 @@ class NavigationTest < ApplicationSystemTestCase
   end
 
   private
+
+  def error_pages = Rails.root.glob("public/*.html").map { "/#{it.basename}" }
+  def pages_of_a_member = [account_path, account_path(locale: "ja"), new_passkey_path, gestio_parts_path, gestio_incidents_path, gestio_members_path]
+
+  # Without a session each of them shows the form for signing in.
+  def open_as_member(path)
+    @_signed_in ||= sign_in(members(:anna))
+    visit path
+    assert_current_path path
+    assert_selector "h1"
+    yield
+  end
+
+  def assert_frames_seen
+    frames = page.execute_script(Contrast::FRAMES)
+    assert_not_empty frames
+    assert_empty frames.select { |_, contrast| contrast < 3 }, current_url
+  end
 
   def assert_patufets_open
     PATUFETS.each { assert_text it }
