@@ -25,18 +25,19 @@ class StartTest < ActiveSupport::TestCase
   end
 
   test "production loads without a database" do
-    output, status = production "puts Rails.application.routes.url_helpers.gestio_parts_path"
+    output, status = production "puts Rails.application.routes.url_helpers.gestio_parts_path, Rails.configuration.x.mail_allow_list.inspect", "MAIL_ALLOW_LIST" => "Anna@example.com, @example.org"
 
     assert_predicate status, :success?, output
     assert_includes output, "/gestio/parts"
+    assert_includes output, '["anna@example.com", "@example.org"]'
   end
 
   private
 
-  def production(script)
+  def production(script, **variables)
     databases = {"DATABASE_URL" => "main", "CACHE_DATABASE_URL" => "cache", "QUEUE_DATABASE_URL" => "queue"}
     environment = databases.transform_values { "sqlite3:#{@folder}/#{it}.sqlite3" }
-      .merge("APP_HOSTS" => "example.com", "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1")
+      .merge("APP_HOSTS" => "example.com", "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1", **variables)
     Open3.capture2e environment, "bin/rails", "runner", "Rails.application.credentials = {}\n#{script}", chdir: Rails.root.to_s
   end
 end

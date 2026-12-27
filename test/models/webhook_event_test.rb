@@ -3,6 +3,24 @@ require "support/sample_webhook"
 
 # Also the tests of Claimable, on the first model that has it.
 class WebhookEventTest < ActiveJob::TestCase
+  # Stands for a newsletter, which sends many rows in one request.
+  class Batch < ApplicationRecord
+    self.table_name = "webhook_events"
+    include Claimable
+
+    default_scope { where source: "batch" }
+
+    cattr_accessor :requests, default: []
+
+    def self.carry_out_unfinished
+      rows = claim(limit: 100)
+      requests << rows.map(&:outside_id)
+      rows.each(&:finish)
+    end
+
+    def carry_out_later = nil
+  end
+
   setup { SampleWebhook.failure = nil }
 
   test "the same message delivered twice runs once" do
@@ -60,6 +78,25 @@ class WebhookEventTest < ActiveJob::TestCase
     assert_equal events.last(1), WebhookEvent.claim(limit: 2)
   end
 
+  test "a model that sends its rows together does not send them one by one" do
+    Batch.requests = []
+    %w[1 2].each { Batch.create! outside_id: it }
+    assert_no_enqueued_jobs
+
+    Batch.carry_out_unfinished
+    assert_equal [%w[1 2]], Batch.requests
+    assert_equal 2, Batch.done.count
+  end
+
+  test "a row claimed with others that stops the process each time ends as an incident too" do
+    receive
+    5.times { WebhookEvent.claim(limit: 1).then { travel 11.minutes } }
+
+    assert_empty WebhookEvent.claim(limit: 1)
+    assert_predicate WebhookEvent.sole, :failed?
+    assert_equal 1, Incident.unsolved.count
+  end
+
   test "a worker that was so slow that another took its row changes nothing" do
     slow = receive
     slow.claim
@@ -97,7 +134,8 @@ class WebhookEventTest < ActiveJob::TestCase
   test "work that fails five times leaves one incident, and a retry that works closes it" do
     event = fail_for_good
     incident = Incident.sole
-    assert_equal [event, "ArgumentError: wrong"], [incident.record, incident.reason]
+    assert_equal event, incident.record
+    assert_match(/\AArgumentError, test/, incident.reason)
     assert_equal 5, event.attempts
 
     SampleWebhook.failure = nil
@@ -129,6 +167,7 @@ class WebhookEventTest < ActiveJob::TestCase
 
   test "the content of a message that failed goes after 30 days, and with it the retry" do
     event = fail_for_good
+    waiting = WebhookEvent.create!(source: "sample", outside_id: "waiting", payload: "{}", due_at: 1.year.from_now)
 
     travel 29.days
     RetentionJob.perform_now
@@ -138,6 +177,7 @@ class WebhookEventTest < ActiveJob::TestCase
     travel 1.day + 1.minute
     RetentionJob.perform_now
     assert_nil event.reload.payload
+    assert_equal "{}", waiting.reload.payload
     assert_equal "message-1", event.outside_id
     assert_not_predicate Incident.sole, :retryable?
   end

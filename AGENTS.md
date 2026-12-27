@@ -72,7 +72,7 @@ The private list of names is a file outside the repository, one name per line. I
 - Saving the row starts the work. `UnfinishedWorkJob` looks every minute for rows that are due, and for rows claimed more than 10 minutes ago by a worker that died.
 - An error means another try after 1, 4, 9 and 16 minutes. The fifth, or a `Refused` at once, makes the row `failed` and leaves an incident.
 - `due_at` in the future makes a row wait.
-- To send many rows in one request, override `carry_out_unfinished` and use `claim(limit:)`, then `finish` or `give_back(error)` on each row.
+- To send many rows in one request, override `carry_out_later` to do nothing and `carry_out_unfinished` to send them, and use `claim(limit:)`, then `finish` or `give_back(error)` on each row.
 - If work must not be repeated after a crash, override the scope `unfinished` with `due` alone, and handle the `abandoned` rows.
 
 **Incidents.** A job that fails five times, or once with `Refused`, leaves an incident. So does a failed row. The same failure again adds to the open one, and the incident closes when a new try works. Give every job and every `Claimable` model a name for the board in your part's own file, under `gestio.incidents.what`. Pass records to jobs, not texts: an open incident keeps the arguments. `BoardNotice` records what is worth telling the board.

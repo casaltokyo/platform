@@ -1,6 +1,8 @@
 # Signs in to Google as the service account. Each Google service adds its scope and its calls.
 class GoogleGateway < ApplicationGateway
   TOKEN_URI = URI("https://oauth2.googleapis.com/token")
+  # Google accepts it for an hour.
+  TOKEN_KEPT_FOR = 50.minutes
   RATE_LIMITS = %w[rateLimitExceeded userRateLimitExceeded]
 
   self.keys = %i[google_service_account]
@@ -14,11 +16,12 @@ class GoogleGateway < ApplicationGateway
   end
 
   def token
-    @_token ||= begin
-      request = Net::HTTP::Post.new(TOKEN_URI)
-      request.set_form_data grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: assertion
-      JSON.parse(exchange(request).body).fetch("access_token")
-    end
+    return @token if @token_renewed_at&.after? TOKEN_KEPT_FOR.ago
+
+    request = Net::HTTP::Post.new(TOKEN_URI)
+    request.set_form_data grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: assertion
+    @token_renewed_at = Time.current
+    @token = JSON.parse(exchange(request).body).fetch("access_token")
   end
 
   def assertion

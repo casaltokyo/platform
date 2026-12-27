@@ -12,7 +12,8 @@ module LeavesIncident
     # Nothing is left to do for a record that was deleted.
     discard_on(ActiveJob::DeserializationError) { |job, error| job.leave_incident error unless error.cause.is_a? ActiveRecord::RecordNotFound }
 
-    after_perform { Incident.solve key: incident_key }
+    # An error here must not repeat work that is done.
+    after_perform { Rails.error.handle { Incident.solve key: incident_key } }
   end
 
   def leave_incident(error)

@@ -26,8 +26,8 @@ module Claimable
   end
 
   class_methods do
-    # Called every minute. A model that sends many rows in one request overrides it, and uses claim
-    # with finish and give_back.
+    # Called every minute. A model that sends many rows in one request overrides this, with claim,
+    # finish and give_back, and carry_out_later, which would send each new row by itself.
     def carry_out_unfinished = unfinished.find_each(&:carry_out_later)
 
     def claim(limit:) = unfinished.order(:due_at).limit(limit).select(&:claim)
@@ -39,7 +39,6 @@ module Claimable
     return unless claim
 
     begin
-      raise ApplicationGateway::Refused.because(:abandoned) if attempts > ATTEMPTS
       work_and_finish
     rescue ClaimLost
       # It took so long that another worker has the row now.
@@ -55,7 +54,10 @@ module Claimable
     return false unless taken == 1
 
     reload
-    true
+    return true if attempts <= ATTEMPTS
+
+    give_back ApplicationGateway::Refused.because(:abandoned)
+    false
   end
 
   def finish(**changes)
@@ -74,6 +76,7 @@ module Claimable
       end
     else
       settle state: "pending", due_at: (attempts**2).minutes.from_now
+      logger.warn "#{incident_key} failed #{attempts} times: #{Incident.describe error}"
     end
   rescue ClaimLost
     # As above.

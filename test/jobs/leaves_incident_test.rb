@@ -54,11 +54,36 @@ class LeavesIncidentTest < ActiveJob::TestCase
     assert_equal 1, Incident.unsolved.count
   end
 
-  test "an error of our own names its class" do
-    CalendarJob.failure = ArgumentError.new("wrong")
+  test "two clicks start one retry, and a retry that was lost can be started again" do
+    perform_enqueued_jobs { CalendarJob.perform_later "2027-03-14" }
+    first, second = Array.new(2) { Incident.sole }
+
+    assert_enqueued_jobs(1) { [first, second].each(&:try_again) }
+    assert_not_predicate first, :retryable?
+
+    travel 61.minutes
+    assert_predicate first, :retryable?
+    assert_enqueued_jobs(1) { first.try_again }
+  end
+
+  test "work that is done is not repeated when its incident cannot be closed" do
+    CalendarJob.failure = nil
+    solve = Incident.method(:solve)
+    Incident.define_singleton_method(:solve) { |**| raise ActiveRecord::StatementTimeout }
     perform_enqueued_jobs { CalendarJob.perform_later "2027-03-14" }
 
-    assert_equal "ArgumentError: wrong", Incident.sole.reason
+    assert_equal "2027-03-14", CalendarJob.written
+    assert_performed_jobs 1
+  ensure
+    Incident.define_singleton_method :solve, solve
+  end
+
+  test "an error of our own names its class and place, and not its message, which can quote somebody's data" do
+    CalendarJob.failure = ArgumentError.new("anna@example.com")
+    perform_enqueued_jobs { CalendarJob.perform_later "2027-03-14" }
+
+    assert_match(/\AArgumentError, test\/jobs\/leaves_incident_test.rb:\d+/, Incident.sole.reason)
+    assert_not_includes Incident.sole.reason, "anna"
   end
 
   test "a job whose record was deleted leaves nothing" do
@@ -74,7 +99,7 @@ class LeavesIncidentTest < ActiveJob::TestCase
   test "what each job and each kind of row does has a name for the board" do
     Rails.autoloaders.main.eager_load
     kinds = [*ApplicationJob.descendants, MailJob].map(&:name).grep_v(/Test::/).map(&:underscore)
-    kinds += ApplicationRecord.descendants.select { it.include? Claimable }.map { it.model_name.singular }
+    kinds += ApplicationRecord.descendants.select { it.include?(Claimable) && !it.name.include?("Test::") }.map { it.model_name.singular }
 
     assert_includes kinds, "carry_out_job"
     assert_includes kinds, "webhook_event"

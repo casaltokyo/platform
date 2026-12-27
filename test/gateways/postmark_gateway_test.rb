@@ -1,4 +1,5 @@
 require "test_helper"
+require "mail"
 
 class PostmarkGatewayTest < ActiveSupport::TestCase
   ADDRESS = "https://api.postmarkapp.com/email"

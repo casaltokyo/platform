@@ -21,7 +21,7 @@ class HooksTest < ActionDispatch::IntegrationTest
     def authentic? = discord_signature?(:sample_public_key)
   end
 
-  BODY = {id: "message-1", text: "bon dia"}.to_json
+  BODY = {id: "message-1", text: "Què fas, 日本?"}.to_json
   KEY = OpenSSL::PKey.generate_key("ED25519")
   KEYS = {sample_password: "secret", sample_secret: "whsec", sample_public_key: KEY.raw_public_key.unpack1("H*")}
 
@@ -85,7 +85,7 @@ class HooksTest < ActionDispatch::IntegrationTest
   def deliver(hook, headers, keys: KEYS)
     with_routing do |routes|
       routes.draw { post "hook", to: "hooks_test/#{hook}#create" }
-      with_keys(**keys) { post "/hook", params: BODY, headers: {"Content-Type" => "application/json", **headers} }
+      with_keys(**keys) { post "/hook", params: BODY.dup, headers: {"Content-Type" => "application/json", **headers} }
     end
   end
 

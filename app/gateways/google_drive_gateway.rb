@@ -31,7 +31,8 @@ class GoogleDriveGateway < GoogleGateway
   # A Google document has no content of its own and is read as: another type, such as text/markdown.
   def read(id, as: nil)
     uri = as ? address("#{FILES}/#{id}/export", mimeType: as) : address("#{FILES}/#{id}", alt: "media")
-    exchange_as_account(Net::HTTP::Get.new(uri)).body
+    content = exchange_as_account(Net::HTTP::Get.new(uri)).body
+    as&.start_with?("text/") ? content.force_encoding("UTF-8") : content
   end
 
   # In two requests, because Drive takes at most 5 MB in one.

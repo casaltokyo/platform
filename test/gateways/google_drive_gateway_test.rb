@@ -48,9 +48,16 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
 
   test "a file is read, and a Google document as another type" do
     stub_request(:get, "#{FILES}/1").with(query: hash_including("alt" => "media")).to_return(body: "bytes")
-    stub_request(:get, "#{FILES}/2/export").with(query: hash_including("mimeType" => "text/markdown")).to_return(body: "# Manual")
+    stub_request(:get, "#{FILES}/2/export").with(query: hash_including("mimeType" => "text/markdown")).to_return(body: "# Guió".b)
 
-    assert_equal ["bytes", "# Manual"], drive { [it.read("1"), it.read("2", as: "text/markdown")] }
+    assert_equal ["bytes", "# Guió"], drive { [it.read("1"), it.read("2", as: "text/markdown")] }
+  end
+
+  test "work that lasts more than an hour asks for another token" do
+    stub_request(:get, "#{FILES}/1").with(query: hash_including("alt" => "media")).to_return(body: "bytes")
+    drive { |gateway| 2.times { gateway.read("1").then { gateway.read("1") }.then { travel 1.hour } } }
+
+    assert_requested :post, "https://oauth2.googleapis.com/token", times: 2
   end
 
   test "a file is uploaded in the session that Drive opens" do

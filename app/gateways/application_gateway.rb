@@ -29,7 +29,8 @@ class ApplicationGateway
 
   def exchange(request)
     uri = request.uri
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60) { it.request request }
+    # Without retries of its own: they would send a file again from where the first try stopped.
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60, max_retries: 0) { it.request request }
     return response if response.is_a? Net::HTTPSuccess
 
     raise (temporary?(response) ? Unavailable : Refused).new("#{uri.host}: #{response.code} #{explain response}".strip)
