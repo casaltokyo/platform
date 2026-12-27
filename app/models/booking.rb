@@ -81,7 +81,7 @@ class Booking < ApplicationRecord
   end
 
   def cancel(by: nil)
-    change { over? ? refuse(:changed_meanwhile) : give_up(pieces, by:) }
+    change { given_up? ? refuse(:changed_meanwhile) : give_up(pieces, by:) }
   end
 
   # Some of the people or the products. Without any left, the booking is cancelled. Products do not stay when the
@@ -89,7 +89,7 @@ class Booking < ApplicationRecord
   def take_out(*gone, by: nil)
     change do
       now = pieces.select { it.in? gone }
-      next refuse(:changed_meanwhile) if over? || now.size < gone.size
+      next refuse(:changed_meanwhile) if given_up? || now.size < gone.size
 
       left = pieces - now
       next refuse(:nobody_left) if left.any? && now.any?(Attendee) && left.none?(Attendee)
@@ -121,6 +121,9 @@ class Booking < ApplicationRecord
   end
 
   private
+
+  # One that was never saved holds nothing to give up.
+  def given_up? = new_record? || over?
 
   def change
     transaction do

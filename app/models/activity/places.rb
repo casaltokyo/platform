@@ -64,8 +64,9 @@ module Activity::Places
     EdgePurge.ask purge_tags
   end
 
+  # Also when it would become the price of an age.
   def ordered_product_removed?
-    removed = rates.select(&:marked_for_destruction?)
+    removed = rates.select { it.marked_for_destruction? || (it.persisted? && it.category_changed?) }
     removed.any? && Booking::Product.exists?(rate: removed)
   end
 

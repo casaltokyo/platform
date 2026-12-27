@@ -192,6 +192,24 @@ class Activity::CapacityTest < ActiveSupport::TestCase
     assert @activity.save
   end
 
+  test "a product that somebody asked for does not become the price of an age" do
+    rates(:chestnuts_infant).destroy!
+    held aprons: 1
+    @activity.reload.rates_attributes = {"0" => {"id" => rates(:chestnuts_apron).id, "category" => "infant", "price" => "100"}}
+    assert_not @activity.save
+    assert_equal %i[ordered], @activity.errors.details[:rates].pluck(:error)
+  end
+
+  test "the activities from before there were bookings say too when nothing is left" do
+    @activity.update! most_adults: 0, most_minors: 0, most_infants: 0
+    rates(:chestnuts_apron).update! stock: 0
+    @activity.update_columns availability: "places"
+    require Rails.root.join("db/migrate/20261228180200_note_availability_of_activities")
+    NoteAvailabilityOfActivities.new.up
+
+    assert_equal ["none", "places"], [@activity.reload.availability, activities(:dinner).availability]
+  end
+
   test "an activity with bookings is not deleted" do
     held.cancel
 
