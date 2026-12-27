@@ -18,6 +18,10 @@ bin/ci      # every check and test
 
 The site is then at <http://localhost:3000>.
 
+## Put it on a server
+
+[docs/first_start.md](docs/first_start.md) has the first start, the restore and what to do when a step stops.
+
 ## Contribute
 
 Read [AGENTS.md](AGENTS.md) first, whether you are a person or an agent. It says what never goes into this repository and how the code is laid out.

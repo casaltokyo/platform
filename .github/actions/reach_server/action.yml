@@ -1,0 +1,60 @@
+name: Reach the server
+description: >-
+  Prepares the runner to build the image and to talk to the server. The job checks out the code and
+  sets up Ruby before, and has the values of the server in its environment.
+
+inputs:
+  ssh_private_key:
+    description: The key that the server knows
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # GitHub hides a secret in the log only where all of it appears, and Kamal prints each address alone.
+    - name: Hide each address
+      shell: bash
+      run: |
+        for address in ${APP_HOSTS//,/ } "${LITESTREAM_SFTP_HOST%:*}"; do
+          echo "::add-mask::$address"
+        done
+
+    # With a key that does not open them, the image is built and sent, and dies when it starts.
+    - name: Check that the key opens the credentials
+      shell: bash
+      run: |
+        if ! bundle exec ruby -ractive_support -ractive_support/encrypted_configuration -e '
+          exit ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials.yml.enc", key_path: "none",
+            env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true).secret_key_base.present?' 2> /dev/null; then
+          echo "::error::RAILS_MASTER_KEY does not open config/credentials.yml.enc, or secret_key_base is not in it"
+          exit 1
+        fi
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: Let Docker use the cache of GitHub Actions
+      uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+    - name: Load the key of the server
+      uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+      with:
+        ssh-private-key: ${{ inputs.ssh_private_key }}
+
+    # Asking the server for its key, with ssh-keyscan, would trust whatever machine answers. The
+    # settings name the address too, because Kamal connects to it and would accept an unknown key.
+    - name: Tell SSH which server to trust
+      shell: bash
+      run: |
+        install -d -m 700 ~/.ssh
+        # SSH looks for the name alone when the port is 22.
+        printf '%s %s\n' \
+          "$DEPLOY_HOST" "$DEPLOY_HOST_KEY" \
+          "[$DEPLOY_HOST]:$DEPLOY_SSH_PORT" "$DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts
+        printf '%s\n' \
+          "Host server $DEPLOY_HOST" \
+          "  HostName $DEPLOY_HOST" \
+          "  Port $DEPLOY_SSH_PORT" \
+          "  User deploy" \
+          "  StrictHostKeyChecking yes" \
+          "  ServerAliveInterval 15" >> ~/.ssh/config
