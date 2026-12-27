@@ -127,6 +127,9 @@ class Edition < ApplicationRecord
     go_live(published_by: by)
   end
 
+  # Also when the text that it came from is gone.
+  def translation? = source_version.present?
+
   def withdraw = update!(state: "archived")
 
   # Gives up a draft. A translation of it goes back to the text that stays, and is behind that one.

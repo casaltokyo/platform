@@ -68,6 +68,24 @@ class ActivityTest < ActiveSupport::TestCase
     assert activity.draft_edition("ca")
   end
 
+  test "a phase does not publish a translation whose original draft was given up, nor the copy of one" do
+    activity = new_activity
+    activity.save_draft("ja", seen: nil, by: @anna, title: "焼き栗", blocks: [])
+    activity.discard_draft "ca", seen: activity.newest_edition("ca").mark
+
+    [activity.reload, activity.duplicate(by: @anna, starts_at: 1.year.from_now)].each do |alone|
+      assert_not alone.enter("save_the_date", by: @anna)
+      assert_equal %i[only_translation], alone.errors.details[:phase].pluck(:error)
+    end
+  end
+
+  test "what has a recap does not get a date in the future, and one in the past can be corrected" do
+    activity = Activity.recap.sole
+    assert_not activity.update(starts_at: 1.day.from_now, ends_at: 2.days.from_now)
+    assert_equal %i[ends_at], activity.errors.attribute_names
+    assert activity.reload.update(starts_at: 2.days.ago, ends_at: 1.day.ago)
+  end
+
   test "a phase does not publish a translation that is left alone, and goes on once somebody has published it" do
     activity = activities(:chestnuts)
     activity.update! starts_at: 2.days.ago, ends_at: 1.day.ago, sign_up_closes_at: 3.days.ago

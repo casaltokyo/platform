@@ -38,7 +38,7 @@ module Editioned
   def source_to_translate(language) = source_in_other_language(language)
 
   # The one that is not a translation, or the only one.
-  def first_text = newest_editions.find { !it.source_id } || newest_editions.first
+  def first_text = newest_editions.find { !it.translation? } || newest_editions.first
 
   # That of its first text, or the one a new text begins with.
   def language_written = first_text&.language || Edition::LANGUAGES.first
@@ -138,7 +138,7 @@ module Editioned
       originals.each_with_object({}) do |original, copies|
         # A translation that is behind stays behind.
         source = original.source && copies[original.source.language]&.then { {source: it, source_version: original.outdated? ? 0 : 1} }
-        copies[original.language] = original.copy(owner: copy, title: title_to_duplicate(original.name, **changes), source: nil, source_version: nil, version: 1, saved_by: by, **source.to_h).tap(&:save!)
+        copies[original.language] = original.copy(owner: copy, title: title_to_duplicate(original.name, **changes), source: nil, source_version: (0 if original.translation?), version: 1, saved_by: by, **source.to_h).tap(&:save!)
         copies[original.language].blocks.each(&:save!)
       end
       copy.reload.tap { it.give_address if is_a? Addressed }

@@ -183,10 +183,13 @@ class EditionTest < ActiveSupport::TestCase
     assert_equal copy.newest_edition("ca"), copy.newest_edition("ja").source
   end
 
-  test "a copy of a translation whose source was withdrawn has no source" do
+  test "a copy of a translation whose source was withdrawn has no source, and is still a translation" do
     editions(:calcotada_ca).withdraw
 
-    assert_equal [nil, nil], post.duplicate(by: @anna).newest_edition("ja").values_at(:source_id, :source_version)
+    copy = post.duplicate(by: @anna).newest_edition("ja")
+    assert_nil copy.source_id
+    assert_predicate copy, :translation?
+    assert_not copy.outdated?
   end
 
   test "a save that is repeated because its answer was lost is no conflict, and somebody else's is" do
