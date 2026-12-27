@@ -103,10 +103,11 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     assert_passes commit("a.txt" => "app/views/home/show.html.erb")
   end
 
-  test "an address at a Japanese domain is refused" do
+  test "an address with Japanese letters is refused" do
     ["架空会.invalid", "casal.invalidとwww.example.com"].each do |domain|
       assert_refused commit("a.txt" => ["anna", domain].join("@")), "a.txt:1: an email address"
     end
+    assert_refused commit("a.txt" => ["架空", "casal.invalid"].join("@")), "a.txt:1: an email address"
   end
 
   test "the whole repository is checked from any folder" do

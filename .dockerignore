@@ -3,10 +3,13 @@
 
 /.bundle
 
-/.env*
+**/.env*
+**/*.key
+**/*.sqlite3*
 
-/config/master.key
-/config/credentials/*.key
+/.claude/
+/.compound-engineering/*.local.yaml
+/import/
 
 /log/*
 /tmp/*

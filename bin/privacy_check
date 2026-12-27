@@ -52,7 +52,7 @@ LOCAL_PATH = %r{(?<!\w)/(?:home|Users)/(?!(?:rails|runner)\b)\w+}
 # Japanese puts no space between an address, a name or a number and the next word.
 UNSPACED = /[\p{Han}\p{Hiragana}\p{Katakana}\u30FC]/
 LETTER = /[\p{Alnum}&&[^\p{Han}\p{Hiragana}\p{Katakana}\u30FC]]/
-EMAIL = /(?<!#{LETTER}|[._%+-])(?:#{LETTER}|[._%+-])+@(?:[\p{Alnum}-]+\.)+(?!\d)#{LETTER}{2,}/
+EMAIL = /(?:#{UNSPACED}|(?<!#{LETTER}|[._%+-])(?:#{LETTER}|[._%+-])+)@(?:[\p{Alnum}-]+\.)+(?!\d)#{LETTER}{2,}/
 
 SEPARATOR = /[-\u2010-\u2015\u2212\u30FC. \t()]/
 PHONES = [

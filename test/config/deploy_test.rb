@@ -82,6 +82,13 @@ class DeployTest < ActiveSupport::TestCase
     assert_includes Rails.root.join("Dockerfile").read, "ARG RUBY_VERSION=#{Rails.root.join(".ruby-version").read.strip.delete_prefix "ruby-"}\n"
   end
 
+  test "what git ignores stays out of the image" do
+    ignored, kept_out = %w[.gitignore .dockerignore].map { Rails.root.join(it).readlines(chomp: true).grep_v(/\A(#|!|\z)/) }
+
+    assert_includes ignored, "/import/"
+    assert_empty ignored.map { it.start_with?("/") ? it : "**/#{it}" } - kept_out
+  end
+
   test "the first start and every other one ask the same question, with a program the image has" do
     question = "select count(*) from sqlite_schema"
 

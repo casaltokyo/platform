@@ -143,9 +143,9 @@ jobs:
       - name: Check that the database is being copied
         run: |
           for _ in $(seq 12); do
-            copies=$(ssh server docker exec casal-litestream \
-              litestream ltx -level all /rails/storage/production.sqlite3)
-            if [ "$(wc --lines <<< "$copies")" -gt 1 ]; then
+            if copies=$(ssh server docker exec casal-litestream \
+              litestream ltx -level all /rails/storage/production.sqlite3) &&
+              [ "$(wc --lines <<< "$copies")" -gt 1 ]; then
               echo "The database has a copy."
               exit 0
             fi
