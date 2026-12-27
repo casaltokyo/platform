@@ -17,6 +17,17 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert Booking.exists?(second.id)
   end
 
+  test "what a browser holds or waits for in another activity stays" do
+    other = activities(:dinner)
+    other.update! phase: "details", sign_up_opens_at: 1.day.ago
+    [@activity, other].each { held activity: it, browser: "one" }
+    assert_equal 2, Booking.held.count
+
+    [@activity, other].each { |activity| activity.update! places: 1 }
+    [@activity, other].each { waiting activity: it, adults: 1, browser: "two", email_address: "nora@example.com" }
+    assert_equal 2, Booking.waiting.count
+  end
+
   test "a place that was offered is not given back by filling in the form again" do
     @activity.update! places: 2
     first = confirmed(adults: 2)
@@ -108,6 +119,28 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal "offered", booking.state
 
     assert_equal({"waiting" => false, "offer" => true}, booking.messages.to_h { [it.kind, it.current?] })
+  end
+
+  test "a mail that is no longer true does not leave" do
+    booking = confirmed
+    ended = {"offer" => "lapsed", "change" => "cancelled", "cancellation" => "confirmed", "waiting" => "offered", "confirmation" => "cancelled"}
+    ended.each do |kind, state|
+      booking.update! state: state
+      message = booking.messages.create!(kind:)
+      message.carry_out
+      assert_equal ["done", []], [message.reload.state, Fake::PostmarkGateway.sent], kind
+    end
+    booking.update! state: "cancelled"
+    booking.messages.create!(kind: "cancellation").carry_out
+    assert_equal 1, Fake::PostmarkGateway.sent.size
+  end
+
+  test "whoever accepted an offer and then gives it up gets the mail about it" do
+    booking = waiting
+    assert booking.accept
+    assert booking.cancel
+
+    assert_includes booking.messages.map(&:kind), "cancellation"
   end
 
   test "an address that no mail reaches yet gets none, and leaves no incident" do

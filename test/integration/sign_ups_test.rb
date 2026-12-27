@@ -197,14 +197,16 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   end
 
   test "whoever goes back finds the answers, and sending them again changes the places instead of taking more" do
-    @activity.update! asks: %w[allergies children phone photos], places: 3
+    @activity.update! asks: %w[allergies children language phone photos], places: 3
     answers = {phone: "090-0000-0000", people: [{name: "Nora Prova", allergies: "Cacauets", photos_allowed: "false"}, {name: "Quim", age: "8", photos_allowed: "true"}]}
     send_answers(places: {adult: 1, minor: 1}, **answers)
     first = booked
+    first.update! language: "ja"
     follow_redirect!
     get css_select("a:contains('Canvia les dades')").sole["href"]
     {"name" => "Nora Prova", "phone" => "090-0000-0000", "attendees_attributes][0][allergies" => "Cacauets", "attendees_attributes][1][name" => "Quim"}.each { |field, value| assert_select "input[name='booking[#{field}]'][value='#{value}']" }
     assert_select "select[name='booking[attendees_attributes][1][age]'] option[selected]", "8"
+    assert_select "select[name='booking[language]'] option[selected]", "日本語"
     assert_select "input[name='booking[attendees_attributes][0][photos_allowed]'][value=false][checked]"
     assert_select "input[name=wait]", 0
 
@@ -428,6 +430,94 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_not booked.contact.consents.any?(&:proven)
   end
 
+  test "the first step offers no more than there are, says what is sold out, and gives the list when it is full" do
+    @activity.update! places: 6, most_minors: 2
+    held adults: 1, aprons: 10
+    options = -> { css_select("select[name^=places]").map { it.css("option").size - 1 } }
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_equal [5, 2, 5], options.call
+    assert_select "main span", "Esgotat"
+    assert_select "select[name^=products]", 0
+    assert_select "input[type=submit][value='Continua']"
+
+    held adults: 5
+    get "/activitats/castanyada-2126/inscripcio"
+    assert_select "main p", /No queden places/
+    assert_equal [6, 2, 6], options.call
+    assert_select "input[type=submit][value=\"Apunta'm a la llista d'espera\"]"
+  end
+
+  test "whoever can pay in two ways chooses one, and the mail speaks of that one alone" do
+    @activity.update! pay_later: %w[cash transfer]
+    send_answers
+    confirm
+    assert_select "[role=alert]", "Tria com vols pagar."
+    assert_equal %w[cash transfer], css_select("input[type=radio][name=way_to_pay][required]").pluck("value")
+    confirm way_to_pay: "transfer"
+    assert_equal ["confirmed", "transfer"], [booked.state, booked.way_to_pay]
+
+    sign_up_and_pay_with "cash", email_address: "nova@example.com"
+    deliver_mail
+    {"nora@example.com" => ["Transferència bancària", "Efectiu"], "nova@example.com" => ["Efectiu", "Transferència bancària"]}.each do |address, (chosen, other)|
+      mail = mails.find { it.to == [address] }
+      [mail.text_part, mail.html_part].map { CGI.unescapeHTML it.body.decoded }.each do |body|
+        assert_includes body, chosen
+        assert_not_includes body, other
+        assert_equal chosen == "Transferència bancària", body.include?("[banc, sucursal")
+      end
+    end
+  end
+
+  test "the places that are held keep the price that was read when the board changes it" do
+    send_answers
+    rates(:chestnuts_adult).update! price: 4000
+    follow_redirect!
+    assert_select "dd", "Adult (18+) × 1: 3.000 ¥"
+    assert_select "input[type=submit][value='Confirma la inscripció (3.000 ¥ a pagar)']"
+    confirm
+
+    assert_equal ["confirmed", 3000], [booked.state, booked.total]
+  end
+
+  test "the page of a booking has what can still be done with it" do
+    open = ->(booking) { get booking_path(secret: booking.reload.secret) }
+    @activity.update! places: 1
+    lapsed = held
+    in_line = waiting
+    open[in_line]
+    assert_equal ["Surt de la llista d'espera"], css_select("main form button").map(&:text)
+
+    travel Booking::HELD_FOR + 1.minute
+    look_for_unfinished_work
+    open[lapsed]
+    assert_select "h1", "S'ha acabat el temps"
+    assert_select "main a[href='/activitats/castanyada-2126']", "Torna a començar"
+    assert_select "main form", 0
+
+    assert in_line.reload.accept
+    open[in_line]
+    assert_select "input[type=submit][value^='Confirma']"
+    assert_select "main a", {text: "Canvia les dades", count: 0}
+    assert in_line.reload.confirm(way_to_pay: "cash")
+    @activity.reload.cancel by: members(:anna)
+    open[in_line]
+    assert_select "h1", "Inscripció confirmada"
+    assert_select "main p", "Aquesta activitat s'ha anul·lat."
+    assert_select "main form", 0
+  end
+
+  test "a change that cannot be made says why" do
+    booking = confirmed(minors: 1, aprons: 1)
+    patch booking_change_path, params: {secret: booking.secret, pieces: booking.attendees.map(&:id)}
+    follow_redirect!
+    assert_select "[role=alert]", /No es poden deixar només els productes/
+
+    booking.reload.cancel
+    delete booking_change_path, params: {secret: booking.secret}
+    follow_redirect!
+    assert_select "[role=alert]", /ha canviat mentrestant/
+  end
+
   test "an activity that is not public, or that was renamed, is found or not as its page is" do
     get "/activitats/no-existeix/inscripcio"
     assert_response :not_found
@@ -497,6 +587,11 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def sign_up_and_pay_with(way_to_pay, **)
+    send_answers(**)
+    confirm way_to_pay:
+  end
 
   def booked = Booking.all.select { it.email_address.match?(/nora|nova|merce/) || it.name == "Nora Prova" }.max_by(&:created_at)
 
