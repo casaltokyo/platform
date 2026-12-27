@@ -63,14 +63,22 @@ class PasskeyTest < ActiveSupport::TestCase
     assert_nil Passkey.authenticate(answer, request.challenge_token)
   end
 
-  test "an answer to a challenge is accepted for 10 minutes" do
+  test "the browser gives up while the oldest challenge of a page still counts" do
+    renewed_after = 2.5.minutes
+
+    [Passkey.request, Passkey.request_for(identities(:anna))].each do |request|
+      assert_operator renewed_after + (request.options.timeout / 1000).seconds, :<, PasskeyChallenge::LIFETIME
+    end
+  end
+
+  test "an answer to a challenge of more than 5 minutes ago is refused" do
     add
     request = Passkey.request
-    travel 9.minutes
+    travel 4.minutes
     assert_predicate Passkey.authenticate(@device.answer(request), request.challenge_token), :present?
 
     request = Passkey.request
-    travel 10.minutes + 1.second
+    travel 5.minutes + 1.second
     assert_nil Passkey.authenticate(@device.answer(request), request.challenge_token)
   end
 

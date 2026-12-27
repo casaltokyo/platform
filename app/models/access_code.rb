@@ -31,7 +31,7 @@ class AccessCode < ApplicationRecord
   def use = with_lock { identity.tap { update! used_at: Time.current } if usable? }
 
   # A Japanese keyboard can write the digits in full width. When somebody has guessed too much, the
-  # link in the mail still opens, so nobody is locked out.
+  # link in the mail still opens.
   def use_with(typed)
     with_lock do
       right = ActiveSupport::SecurityUtils.secure_compare(typed.to_s.unicode_normalize(:nfkc).gsub(/\D/, ""), code)

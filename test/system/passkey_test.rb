@@ -60,7 +60,7 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_field "Adreça electrònica"
   end
 
-  test "a page that has been open for more than 4 minutes asks for a new challenge" do
+  test "a page that has been open for some minutes asks for a new challenge" do
     visit sign_in_path
     before = request_in_page
     execute_script "const now = Date.now; Date.now = () => now() + 5 * 60 * 1000"
@@ -110,10 +110,10 @@ class PasskeySystemTest < ApplicationSystemTestCase
     assert_field "Adreça electrònica"
   end
 
-  test "a new challenge is asked for once, and only when the old one is 4 minutes old" do
+  test "a new challenge is asked for once, and only when the old one is getting old" do
     visit sign_in_path
     execute_script "window.requests = 0; window.fetch = () => { window.requests++; return new Promise(() => {}) }"
-    come_back_after 3
+    come_back_after 2
     assert_equal 0, evaluate_script("window.requests")
 
     come_back_after 5
@@ -205,6 +205,19 @@ class PasskeySystemTest < ApplicationSystemTestCase
 
     assert_selector "h1", text: "El meu compte"
     assert evaluate_script("window.signal.aborted")
+  end
+
+  test "a passkey that the server refuses leaves the reason and a button that works" do
+    sign_in identities(:anna)
+    visit new_passkey_path
+    click_on "Afegeix una clau d'accés"
+    assert_selector "h1", text: "El meu compte"
+    Passkey.delete_all
+    click_on "Surt"
+    click_on "Entra amb una clau d'accés"
+
+    assert_text "Aquesta clau d'accés no serveix"
+    assert_button "Entra amb una clau d'accés", disabled: false
   end
 
   test "while the browser asks for the finger, the page neither renews its challenge nor leaves" do

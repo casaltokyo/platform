@@ -306,7 +306,7 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   test "a passkey is added only from a session opened by email in the last 15 minutes" do
     device = PasskeyDevice.new
-    sign_in identities(:anna), created_at: 26.minutes.ago
+    sign_in identities(:anna), created_at: 21.minutes.ago
     add_passkey device
     assert_redirected_to new_passkey_path
     assert_empty Passkey.all
@@ -361,7 +361,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     sign_in identities(:anna), created_at: 14.minutes.ago
     request = Passkey.request_for(identities(:anna))
     answer = PasskeyDevice.new.make(request)
-    travel 9.minutes
+    travel 4.minutes
 
     post passkeys_path, params: {answer: answer.to_json, challenge_token: request.challenge_token}
     assert_redirected_to account_path

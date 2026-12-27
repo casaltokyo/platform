@@ -2,8 +2,9 @@
 # when an answer to it arrives: the unique index then lets one answer through. A row for each page
 # would let any visitor fill the table.
 class PasskeyChallenge < ApplicationRecord
-  # A page renews it after 4 minutes, and the window of the browser that asks for the finger stays open for 5.
-  LIFETIME = 10.minutes
+  # A page renews it after two and a half minutes, and the window of the browser that asks for the finger
+  # closes after 2 (config/initializers/webauthn.rb). Together they stay under this.
+  LIFETIME = 5.minutes
 
   def self.sign(challenge, purpose:) = verifier.generate(challenge, purpose:, expires_in: LIFETIME)
 

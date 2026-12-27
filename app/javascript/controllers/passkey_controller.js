@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 
-// A challenge lasts 10 minutes, and the window of the browser that asks for the finger up to 5.
-const REFRESH_AFTER = 4 * 60 * 1000
+// A challenge lasts 5 minutes, and the window of the browser that asks for the finger up to 2.
+const REFRESH_AFTER = 2.5 * 60 * 1000
 
 // Asks the browser for a passkey and submits its form with the answer. The challenge is in the page
 // before the button is pressed, because Safari refuses a passkey when the page waits for the server
