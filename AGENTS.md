@@ -37,7 +37,7 @@ The private list of names is a file outside the repository, one name per line. I
 ## Decisions that bind
 
 - **One Rails application** on SQLite, with Solid Queue in the web process, Propshaft, importmap, Turbo, Stimulus, Tailwind 4, and Minitest with fixtures. There is no Node build.
-- **Every table has a UUIDv7 key in a string column.** Never use `:uuid` on SQLite: it empties `db/schema.rb` without an error.
+- **Every table has a UUIDv7 key in a string column.** Only the tables of Solid Queue and Solid Cache keep their own keys. Never use `:uuid` on SQLite: it empties `db/schema.rb` without an error.
   - Write `type: :string` in every hand-written `t.references` and every `*_id` column, also in the migrations of gems. SQLite stores a UUID in an integer column as a wrong number and does not complain.
   - Use a join model with its own key, never `create_join_table`.
   - `insert_all` and `upsert_all` skip callbacks: give each row `id: SecureRandom.uuid_v7(extra_timestamp_bits: 12)`.
