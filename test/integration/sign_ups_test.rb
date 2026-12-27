@@ -466,6 +466,23 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_not booked.contact.consents.any?(&:proven)
   end
 
+  test "whoever still has to agree to the mail is told so when its sentence is withdrawn before the last click" do
+    make_free
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    rates(:chestnuts_adult).update! price: 3000
+    first.cancel
+    get booking_path(secret: booked.secret)
+    consent = css_select("input[name=consent]").sole["value"]
+    confirm
+    legal_texts(:confirmation_by_email).editions.update_all state: "draft"
+    confirm(consent:)
+    assert_select "[role=alert]", booked.errors.generate_message(:base, :closed)
+    assert_select "form[action='/la-meva-inscripcio/confirmacio']", 0
+    assert_equal ["held", false], booked.values_at(:state, :agreed_to_mail)
+  end
+
   test "the first step offers no more than there are, says what is sold out, and gives the list when it is full" do
     @activity.update! places: 6, most_minors: 2
     held adults: 1, aprons: 10
@@ -849,6 +866,20 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     look_for_unfinished_work
     assert_equal ["Inscripció cancel·lada: Castanyada"], mails.map(&:subject)
     assert_equal %w[done done], booking.messages.map(&:state)
+  end
+
+  test "an offer whose mail could not leave in time is not sent any more" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    offer = booked.messages.offer.sole
+    assert_predicate offer, :current?
+    booked.accept
+    assert_predicate offer.reload, :current?
+    travel_to booked.offer_end + 1.second
+    assert_equal "held", booked.state
+    assert_not_predicate offer.reload, :current?
   end
 
   test "neither the names nor what they are allergic to reach the log" do

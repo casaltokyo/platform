@@ -15,7 +15,7 @@ class Booking::Message < ApplicationRecord
     when "confirmation" then booking.confirmed?
     when "change" then !booking.over?
     when "waiting" then booking.waiting?
-    when "offer" then booking.offered? || (booking.held? && booking.offer_ends_at)
+    when "offer" then (booking.offered? || booking.held?) && booking.offer_open?
     when "cancellation" then booking.cancelled?
     end
   end
