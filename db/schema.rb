@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_145100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_150200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -29,7 +29,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_145100) do
     t.boolean "exported", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "contact_id"
     t.index ["child_id"], name: "index_access_records_on_child_id"
+    t.index ["contact_id"], name: "index_access_records_on_contact_id"
     t.index ["identity_id"], name: "index_access_records_on_identity_id"
     t.index ["member_id"], name: "index_access_records_on_member_id"
     t.index ["personal_link_id"], name: "index_access_records_on_personal_link_id"
@@ -588,6 +590,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_145100) do
     t.index ["state", "due_at"], name: "index_stored_files_on_state_and_due_at"
   end
 
+  create_table "subscription_requests", id: :string, force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "language", null: false
+    t.string "edition_id", null: false
+    t.string "policy_edition_id", null: false
+    t.datetime "confirmed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["edition_id"], name: "index_subscription_requests_on_edition_id"
+    t.index ["email_address"], name: "index_subscription_requests_on_email_address"
+    t.index ["policy_edition_id"], name: "index_subscription_requests_on_policy_edition_id"
+  end
+
+  create_table "subscriptions", id: :string, force: :cascade do |t|
+    t.string "contact_id", null: false
+    t.string "consent_id"
+    t.string "subject", null: false
+    t.string "source", null: false
+    t.datetime "left_at"
+    t.string "left_because"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["consent_id"], name: "index_subscriptions_on_consent_id"
+    t.index ["contact_id"], name: "index_subscriptions_on_contact_id"
+    t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
+  end
+
   create_table "translation_requests", id: :string, force: :cascade do |t|
     t.string "owner_type", null: false
     t.string "owner_id", null: false
@@ -630,6 +661,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_145100) do
 
   add_foreign_key "access_codes", "identities"
   add_foreign_key "access_records", "children"
+  add_foreign_key "access_records", "contacts", on_delete: :nullify
   add_foreign_key "access_records", "identities", on_delete: :nullify
   add_foreign_key "access_records", "members"
   add_foreign_key "access_records", "personal_links", on_delete: :nullify
@@ -674,5 +706,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_145100) do
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "rates", "activities"
   add_foreign_key "sessions", "identities"
+  add_foreign_key "subscription_requests", "editions"
+  add_foreign_key "subscription_requests", "editions", column: "policy_edition_id"
+  add_foreign_key "subscriptions", "consents"
+  add_foreign_key "subscriptions", "contacts"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"
 end
