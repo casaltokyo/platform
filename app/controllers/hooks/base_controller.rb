@@ -11,9 +11,9 @@ class Hooks::BaseController < ApplicationController
     head :ok
   end
 
-  # Only what is in the body, because nobody signs the address: with another number there, an old
-  # message would count as new.
-  def params = @_params ||= ActionController::Parameters.new(request.request_parameters)
+  # Read from what is signed. The address and the content type are not: with another number there, an
+  # old message would count as new.
+  def params = @_params ||= ActionController::Parameters.new(JSON.parse(request.raw_post))
 
   private
 

@@ -116,8 +116,9 @@ class LeavesIncidentTest < ActiveJob::TestCase
     log = StringIO.new
     before, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
     Rails.error.handle { raise ArgumentError, "anna@example.com" }
+    Rails.error.report ArgumentError.new("anna@example.com"), handled: false
 
-    assert_match(/ArgumentError, test/, log.string)
+    assert_match(/^Handled: ArgumentError, test.*^Unhandled: ArgumentError, test/m, log.string)
     assert_not_includes log.string, "anna"
   ensure
     Rails.logger = before

@@ -1,14 +1,15 @@
 # The log names an error as an incident does: without the message of an unexpected one, which can
 # quote somebody's data.
 
-# An error that the code handles and goes on from would otherwise be told to nobody.
-class HandledErrorLog
+# An error that the code goes on from, or one in the queue's own threads, would otherwise be told to
+# nobody.
+class ReportedErrorLog
   def report(error, handled:, **)
-    Rails.logger.error "Handled: #{Incident.describe error}" if handled
+    Rails.logger.error "#{handled ? "Handled" : "Unhandled"}: #{Incident.describe error}"
   end
 end
 
-Rails.error.subscribe HandledErrorLog.new
+Rails.error.subscribe ReportedErrorLog.new
 
 # In place of three lines of Active Job that write the message.
 module JobErrorLog
