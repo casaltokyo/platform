@@ -289,10 +289,4 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_empty Conversation.all
     assert_nil WebhookEvent.sole.payload
   end
-
-  private
-
-  def answered_by_mail(from: "Anna <#{@anna.email_address}>", to: "marta@example.com", cc: "info@casal.tokyo", refers_to: "a@mail.example.com", text: "Al setembre.", **)
-    arrive(from:, to:, cc:, refers_to:, text:, **)
-  end
 end

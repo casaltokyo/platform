@@ -21,6 +21,15 @@
   </section>
 <% end %>
 
+<% if @needless.any? %>
+  <section id="needless" class="mb-10">
+    <h2 class="mb-1 text-xl font-bold"><%= t ".needless" %> (<%= @needless.size %>)</h2>
+    <p class="mb-3 text-quiet"><%= t ".needless_help" %></p>
+    <%= render "gestio/conversations/list", conversations: @needless, show_member: true %>
+    <%= gestio_button_to t(".close_needless"), gestio_conversations_clearance_path, params: { conversations: @needless.map { { id: it.id, seen: it.mark } } }, form_class: "mt-3" %>
+  </section>
+<% end %>
+
 <% if @settled.any? %>
   <section id="settled">
     <h2 class="mb-3 text-xl font-bold"><%= t ".settled" %></h2>

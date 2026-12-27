@@ -32,7 +32,7 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
 
       kept(:public).shown_in(Edition::LANGUAGES).not_cancelled.for_calendar.map do |activity|
         texts = Edition::LANGUAGES.filter_map { activity.live_edition(it) }
-        links = texts.map { I18n.t("public.calendar_feeds.more", address: activity_page(activity, it.language), locale: it.language) }
+        links = texts.map { I18n.t("public.calendar_feeds.more", address: activity.web_address(it.language), locale: it.language) }
         of activity, title: texts.map(&:name).uniq.join(" / "), description: links.join("\n")
       end
     end
@@ -59,8 +59,6 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
       venue = activity.venue
       new(id: activity.id.delete("-"), location: venue && venue.name_and_address([venue.name_ca, venue.name_ja].uniq.join(" / ")), starts: activity.starts_at.utc, ends: activity.ends_at.utc, **)
     end
-
-    def activity_page(activity, language) = URI.join(routes.root_url(**host), Address.in_language(language.to_sym, activity.path)).to_s
 
     def routes = Rails.application.routes.url_helpers
 

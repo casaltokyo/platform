@@ -32,8 +32,8 @@ class Conversation < ApplicationRecord
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }
   scope :late, -> { where(state: "waiting", late_from: ..Time.current, reminded_at: nil) }
-  scope :for_list, -> { includes(:member, :messages) }
-  scope :for_page, -> { includes(messages: [:member, dispatch: :incidents, files_attachments: :blob]) }
+  scope :for_list, -> { includes(:member, messages: :proposals) }
+  scope :for_page, -> { includes(messages: [:member, :proposals, dispatch: :incidents, files_attachments: :blob]) }
 
   class << self
     def begin_with(text, message: {}, **)
@@ -80,11 +80,12 @@ class Conversation < ApplicationRecord
 
   # waits is false for what needs no answer, such as the one that a mail program gives by itself.
   def receive(text, waits: true, email_address: nil, name: nil, **)
-    author = {email_address:, name:} unless email_address == self.email_address
+    author = {email_address:, name:} if email_address && email_address != self.email_address
     with_lock do
       messages.create!(kind: "received", body: text, **author.to_h, **)
       wait if waits && !(waiting? && late_from)
       update! last_message_at: Time.current
+      ask_assistant if waits && author.nil?
     end
   end
 
@@ -98,13 +99,18 @@ class Conversation < ApplicationRecord
     receive mail.text, waits: !mail.automatic_reply?, files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name
   end
 
-  # False when the text is empty or too long.
-  def answer(text, by:, seen:)
+  # What the assistant says of the last message of the person, while they wait.
+  def reading = (last_of_person&.reading if waiting?)
+  def being_read? = waiting? && last_of_person&.being_read?
+
+  # False when the text is empty or too long. reading is the one whose draft was in the form.
+  def answer(text, by:, seen:, reading: nil)
     change seen do
       message = messages.build(kind: "answer", body: text, member: by)
       next false unless message.save
 
       message.create_dispatch!
+      Proposal.to_decide.where(id: reading, record: messages.received.to_a).find_each { it.accept by: }
       update! last_message_at: Time.current
       settled "answered", by:, at: message.created_at
     end
@@ -142,9 +148,11 @@ class Conversation < ApplicationRecord
   # What the person can see of it: what they wrote, and what was answered to them. Somebody else in the thread may not
   # have written to them.
   def shared_messages
-    person = messages.received.first.email_address
     messages.where(kind: "answer").or(messages.where(kind: "received", email_address: person))
   end
+
+  # Nil for the one that the conversation is with.
+  def person = messages.find(&:received?).email_address
 
   def assign(member) = update!(member:)
 
@@ -169,6 +177,23 @@ class Conversation < ApplicationRecord
 
   # A note among the members changes nothing for the person.
   def last_shared = messages.reject(&:note?).last
+
+  def last_of_person = messages.select { it.received? && it.email_address == person }.last
+
+  def ask_assistant
+    leave_readings by: nil
+    return unless OpenRouterGateway.ready?(part: :inbox) && last_of_person.new_text.present?
+
+    # Read again: one that has files cannot be locked in the transaction that brings them.
+    Message.find(last_of_person.id).propose :message_reading
+  end
+
+  def leave_readings(by:)
+    messages.received.each do
+      it.discard_undecided_proposals(by:)
+      it.close_incidents_of_failed_proposals
+    end
+  end
 
   def change(seen)
     with_lock do
@@ -197,6 +222,7 @@ class Conversation < ApplicationRecord
 
   def settled(state, by:, at: Time.current)
     messages.answer.includes(:dispatch).filter_map(&:dispatch).select(&:failed?).each(&:give_up)
+    leave_readings(by:)
     update! state:, settled_by: by, settled_at: at, member: responsible || by
   end
 

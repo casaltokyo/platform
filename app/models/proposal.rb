@@ -11,6 +11,9 @@ class Proposal < ApplicationRecord
   belongs_to :record, polymorphic: true
   belongs_to :decided_by, class_name: "Member", optional: true
 
+  # A message is in it as somebody wrote it.
+  encrypts :sent, :answer, support_unencrypted_data: true
+
   enum :decision, %w[accepted discarded].index_by(&:itself)
 
   validates :decided_by, presence: true, if: :accepted?

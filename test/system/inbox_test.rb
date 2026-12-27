@@ -43,6 +43,33 @@ class InboxTest < ApplicationSystemTestCase
     assert_equal ["nuria@example.com"], ActionMailer::Base.deliveries.last.to
   end
 
+  test "a draft of the assistant is completed and sent from a phone" do
+    Fake::OpenRouterGateway.answers["message_reading"] = {topic: "classes", needs_answer: true, urgent: true, summary: "Vol saber quan comencen les classes.",
+      draft: "こんにちは。[data]", draft_in_catalan: "Bon dia. [data]"}
+    sign_in members(:anna)
+    asked = conversation("授業はいつ始まりますか。")
+    visit gestio_conversation_path(asked)
+    assert_text "L'assistent està llegint el missatge."
+    fill_in "Respon", with: "Hola"
+    perform_enqueued_jobs
+    # The page asks every three seconds.
+    assert_text "Vol saber quan comencen les classes.", wait: 10
+    assert_field "Respon", with: "Hola"
+
+    visit gestio_conversations_path
+    assert_selector "#unassigned li", text: "Urgent"
+    assert_no_horizontal_scroll
+    click_on asked.name
+    assert_field "Respon", with: "こんにちは。[data]"
+    find("summary", text: "Llegeix-lo en català").click
+    assert_text "Bon dia. [data]"
+    assert_no_horizontal_scroll
+    fill_in "Respon", with: "こんにちは。9月です。"
+    click_on "Envia la resposta"
+    assert_text "Resposta enviada."
+    assert_equal "accepted", Proposal.sole.decision
+  end
+
   private
 
   def assert_no_horizontal_scroll

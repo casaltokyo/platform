@@ -6,6 +6,7 @@ class Fake::OpenRouterGateway < OpenRouterGateway
   include Fake::Recorder
 
   INVENTED = {
+    "message_reading" => {topic: "other", needs_answer: true, urgent: false, summary: "Un missatge de prova", draft: "Bon dia,\n\n[resposta de prova]\n\nCasal Català Tokyo", draft_in_catalan: nil},
     "receipt_reading" => {supplier: "Botiga de prova", registration_number: "T1234567890123", number: "R-0042", date: "2026-10-02", currency: "JPY", total: 1_100, tax: 100, bought: "Gots i plats de paper", category: "material", several_receipts: false},
     "translation" => ->(fields) { {texts: fields["texts"].map { |text| {name: text["name"], text: text["text"].to_s.sub(/\A(?:<[^>]+>)*(?=.)/) { "#{it}[#{fields["translate_into"]}] " }} }} }
   }
