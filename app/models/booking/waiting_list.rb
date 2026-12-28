@@ -6,30 +6,38 @@ module Booking::WaitingList
   OFFERED_FOR = 24.hours
 
   included do
+    scope :offered_a_place, -> { unconfirmed.where.not(offer_ends_at: nil) }
     scope :in_line, -> { waiting.order(:waiting_since, :id) }
   end
 
   # Offered at once when there is place for it after all.
   def wait
     answered_change do
+      next refuse(:waiting_already) if browser && Booking.waiting.or(Booking.offered_a_place).exists?(activity:, browser:, email_address:)
+
+      begun_before&.destroy!
       keep_contact
       update! state: "waiting", waiting_since: Time.current
+      messages.create! kind: "waiting"
     end
   end
 
   # Called with the activity locked, by Activity#follow_bookings.
-  def offer
+  def offer(capacity)
+    leave_out_sold_out capacity
     update! offer_ends_at: OFFERED_FOR.from_now
     offer_until_its_end
+    messages.create! kind: "offer"
   end
 
   # The person has the time of the last screen, and never more than what is left of the offer. The same click
   # twice is not refused.
   def accept
     change do
-      next true if held? && offer_ends_at && !hold.over?
+      next true if confirmed? || (held? && offer_ends_at && !hold.over?)
       next refuse(:offer_ended) unless state.in?(self.class::UNCONFIRMED) && offer_open?
       next refuse(:not_on_offer) unless on_offer?
+      next refuse(obstacle) if obstacle
 
       charge
       update! state: "held"
@@ -44,6 +52,13 @@ module Booking::WaitingList
   # The board moved the closing of the sign-up. Whoever has accepted gets no more time than before.
   def move_end_of_offer
     offered? ? offer_until_its_end : keep_places_until([hold.ends_at, offer_end].min)
+  end
+
+  # Whoever waits for a place gets it also when the product has gone meanwhile. The page and the mail say so.
+  def leave_out_sold_out(capacity)
+    pieces.grep(Booking::Product).group_by(&:rate_id).each do |rate_id, units|
+      units.drop(capacity.stock_left(rate_id) || units.size).each { it.update! cancelled_at: Time.current }
+    end
   end
 
   def offer_until_its_end

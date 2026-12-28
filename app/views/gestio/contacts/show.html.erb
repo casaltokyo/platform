@@ -66,6 +66,9 @@
         <li id="<%= dom_id consent %>" class="px-4 py-3">
           <h3 class="font-bold"><%= consent.sentence.label %></h3>
           <p class="text-sm text-quiet"><%= t(consent.current? ? ".accepted" : ".accepted_before", time: l(consent.created_at, format: :long)) %></p>
+          <% unless consent.proven? %>
+            <p class="text-sm text-quiet"><%= t ".typed_address" %></p>
+          <% end %>
           <ul class="mt-1 text-sm">
             <% [consent.edition, consent.policy_edition].compact.each do |edition| %>
               <li><%= link_to t(".text_read", name: edition.owner.label, language: language_name(edition.language)), gestio_legal_text_text_edition_path(edition.owner, text_language: edition.language, id: edition), class: "underline" %></li>

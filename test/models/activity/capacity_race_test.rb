@@ -9,7 +9,7 @@ class Activity::CapacityRaceTest < ActiveSupport::TestCase
 
   # Without a wait one writer has counted and written before the other begins, and they never meet.
   module SlowCount
-    def of(activity) = super.tap { sleep 0.02 if Thread.current[:slow_count] }
+    def of(...) = super.tap { sleep 0.02 if Thread.current[:slow_count] }
   end
   Activity::Capacity.singleton_class.prepend SlowCount
 
@@ -18,7 +18,7 @@ class Activity::CapacityRaceTest < ActiveSupport::TestCase
   setup { Booking::HELD_FOR }
 
   teardown do
-    [Booking::Hold, Booking::Product, Attendee, Booking, EdgePurge, GoogleCalendar].each(&:delete_all)
+    [Booking::Message, Booking::Hold, Booking::Product, Attendee, Booking, EdgePurge, GoogleCalendar].each(&:delete_all)
     Contact.all.select { it.name == "Persona Prova" }.each(&:destroy!)
   end
 

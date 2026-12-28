@@ -57,13 +57,13 @@ bin/deploy_settings ~/casal-deploy.txt -- bin/kamal console
 Member.create! name: "Anna Prova", email_address: "anna@example.com"
 ```
 
-Without Postmark's key the mail with the code cannot leave. Ask for a code at `/entra`, leave that page open, and read the code in the console within 15 minutes:
+Until Postmark's real key is in (see "The mail, before Postmark's real key"), the mail with the code reaches nobody. Ask for a code at `/entra`, leave that page open, and read the code in the console within 15 minutes:
 
 ```ruby
 AccessCode.order(:created_at).last.code
 ```
 
-Each code asked for this way leaves an incident in the workspace, because its mail failed. Close it there.
+With no key at all, each code asked for this way also leaves an incident in the workspace, because its mail failed. Close it there.
 
 ## 4. Try a restore
 
@@ -140,6 +140,14 @@ bin/service_key google_service_account=file:~/account.json      # takes a file, 
 A key that is there already is replaced. Several names in one command are asked for in turn. Delete the file of the last example afterwards.
 
 Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key when the deploy of that merge has ended. Then the board can switch the part on in the workspace.
+
+### The mail, before Postmark's real key
+
+Until the Casal has its account, `postmark_api_token` holds `POSTMARK_API_TEST`. This is the public test token of Postmark's documentation and no secret. Postmark says yes to every mail and delivers none, so the board can switch on the public site and the sign-ups and try them, but **nobody gets a mail, and nothing in the workspace says so**: not the code to sign in, not the confirmation of a sign-up. Replace it with the real key before the site opens:
+
+```sh
+bin/service_key postmark_api_token
+```
 
 ### The second copy of the files, in R2
 

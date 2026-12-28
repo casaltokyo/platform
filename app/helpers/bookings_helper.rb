@@ -1,0 +1,83 @@
+module BookingsHelper
+  def sign_up_here?(activity) = part_on?(:sign_ups) && Booking.open_for?(activity)
+
+  # For the workspace: what is missing when the dates say that the sign-up is open and the form is not shown.
+  def missing_for_sign_up(activity)
+    # A form that was refused can lack a date or a price.
+    return [] if activity.changed_for_autosave? || activity.sign_up_state != :open
+
+    way, texts = Booking.missing_for(activity).partition { it == :way_to_pay }
+    scope = "gestio.activities.missing"
+    [(link_to t("part", scope:), gestio_parts_path(anchor: "sign_ups"), class: "underline", data: {turbo_frame: "_top"} unless part_on?(:sign_ups)),
+      *way.map { link_to t(it, scope:), "#pay_later", class: "underline", data: {turbo: false} },
+      *texts.map { LegalText.of it }.map { link_to t("text", scope:, name: it.label), gestio_legal_text_text_path(it, "ja"), class: "underline", data: {turbo_frame: "_top"} }].compact
+  end
+
+  def slug_of(activity) = activity.path.delete_prefix("#{Activity.folder}/")
+
+  def places_to_choose(left) = 0..[left, Booking::MOST_OF_ONE].compact.min
+
+  def name_of_activity(activity) = (activity.edition_for(I18n.locale) || activity).name
+
+  # Two products can have the same name in one language.
+  def by_kind(pieces) = pieces.group_by { it.is_a?(Booking::Product) ? it.rate_id : it.category }.values.map { [kind_of_piece(it.first), it] }
+
+  # "Adult (18+) · 2" for the second one, without a name.
+  def name_of_piece(piece)
+    label = kind_of_piece(piece)
+    return label if piece.is_a?(Booking::Product)
+
+    alike = piece.booking.attendees.select { it.category == piece.category }
+    (alike.size > 1) ? t("bookings.details.person", band: label, number: alike.index(piece) + 1) : label
+  end
+
+  def name_of_guest(piece) = [name_of_piece(piece), (piece.name if piece.is_a?(Attendee))].compact_blank.join(": ")
+
+  # What the law wants on the screen whose button completes the order, and what the mail repeats. Each row is a
+  # label with its lines.
+  def booking_rows(booking)
+    price = booking.price_now
+    rows = {what: what_is_booked(booking, price), when: [activity_times(booking.activity), *booking.activity.venue&.then { [it.name, it.address] }]}
+    if price&.positive?
+      rows[:total] = [yen(price)]
+      rows[:payment] = booking_payment_in_words(booking)
+    end
+    rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
+    rows[:cancelling] = [cancelling_rule(booking.activity, price)]
+    rows[:returns] = [t("bookings.details.returns_rule")] if booking.pieces.any?(Booking::Product)
+    rows.transform_keys { t(it, scope: "bookings.details") }
+  end
+
+  def way_to_pay_in_words(way) = t(way, scope: "bookings.details.ways")
+
+  # The page of one of the legal texts, or nil while nobody can open it.
+  def legal_path(purpose) = LegalText.of(purpose).then { page_of(it) if part_on?(:public_site) && it.edition_for(I18n.locale) }
+
+  private
+
+  def kind_of_piece(piece) = piece.is_a?(Booking::Product) ? piece.rate.name : t(piece.category, scope: "public.activities.rates")
+
+  def what_is_booked(booking, price)
+    booked = by_kind(booking.pieces).map do |label, alike|
+      cost = alike.sum { booking.cost_of it } if price
+      "#{label} × #{alike.size}#{": #{yen cost}" if price&.positive?}"
+    end
+    gone = booking.confirmed? ? [] : booking.products.select(&:cancelled_at)
+    booked + by_kind(gone).map { |label, alike| "#{label} × #{alike.size}: #{t("open.places.form.sold_out")}" }
+  end
+
+  # For a mail without HTML: strip_tags would run the lines of a bank account together.
+  def on_lines(html) = html && ActionText::Fragment.wrap(html).to_plain_text
+
+  def booking_payment_in_words(booking)
+    ways = booking.confirmed? ? [booking.way_to_pay] : booking.activity.ways_on_offer
+    [ways.map { way_to_pay_in_words it }.join(" / ").presence, t("bookings.details.pay_by", time: l(booking.pay_by, format: :long)),
+      (t("bookings.details.account_comes") if !booking.confirmed? && ways.include?("transfer"))].compact
+  end
+
+  def cancelling_rule(activity, price)
+    return t("bookings.details.rule_free") unless price&.positive?
+
+    t activity.refund_ends_at.future? ? "rule_before" : "rule_after", scope: "bookings.details", time: l(activity.refund_ends_at, format: :long)
+  end
+end
