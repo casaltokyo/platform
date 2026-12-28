@@ -112,7 +112,7 @@ class Conversation < ApplicationRecord
     return false unless reading&.needs_answer? == false
 
     unanswered = messages.reverse.take_while { !it.answer? }.select(&:received?)
-    unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address == person && it.seen_whole_by_assistant? }
+    unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address.in?(addresses_of_person) && it.seen_whole_by_assistant? }
   end
 
   # False when the text is empty or too long. reading is the one whose draft was in the form.
@@ -158,13 +158,13 @@ class Conversation < ApplicationRecord
   end
 
   # What the person can see of it: what they wrote, and what was answered to them. Somebody else in the thread may not
-  # have written to them.
+  # have written to them. A message without an address came from the one that gets the answers.
   def shared_messages
-    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: person))
+    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: addresses_of_person))
   end
 
-  # Nil for the one that the conversation is with.
-  def person = messages.find(&:received?).email_address
+  # Nil stands for the one that gets the answers.
+  def addresses_of_person = [messages.find(&:received?).email_address, nil]
 
   def assign(member) = update!(member:)
 
@@ -194,7 +194,7 @@ class Conversation < ApplicationRecord
 
   def ask_assistant_about(message)
     leave_readings by: nil
-    return unless message.email_address == person && message.new_text.present? && OpenRouterGateway.ready?(part: :inbox)
+    return unless message.email_address.in?(addresses_of_person) && message.new_text.present? && OpenRouterGateway.ready?(part: :inbox)
 
     # Read again: one that has files cannot be locked in the transaction that brings them.
     Message.find(message.id).propose :message_reading

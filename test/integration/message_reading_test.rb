@@ -124,7 +124,9 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     arrive id: "a@mail.example.com", reply_to: "escola@example.com", text: "Podem venir?"
     assert_equal ["Podem venir?"], questions
     arrive from: "Escola <escola@example.com>", refers_to: "a@mail.example.com", text: "Som trenta."
-    assert_equal ["Podem venir?"], questions
+    assert_equal ["Podem venir?", "Som trenta."], questions
+    arrive from: "Pol <pol@example.com>", refers_to: "a@mail.example.com", text: "Jo també vinc."
+    assert_equal ["Podem venir?", "Som trenta."], questions
     assert_nil Conversation.sole.reading
   end
 
