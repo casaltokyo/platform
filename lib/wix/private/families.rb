@@ -84,7 +84,7 @@ class Wix::Private::Families < Wix::Private::Step
   end
 
   def family_of(newest)
-    parent = Contact.for(newest.address, test_data: @test_data)
+    parent = real(Contact.for(newest.address, test_data: @test_data))
     parent.update! family: parent.family || Family.new(test_data: @test_data), **newest.to_h.slice(:name, :phone, :language).reject { |field, _| parent[field] }
     parent.family
   end

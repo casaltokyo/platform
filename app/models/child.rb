@@ -8,6 +8,8 @@ class Child < ApplicationRecord
   self.ignored_columns += ["lock_version"]
 
   belongs_to :family
+
+  invented_with :family
   has_many :access_records, dependent: :delete_all
   has_many :attendees, dependent: :nullify
 

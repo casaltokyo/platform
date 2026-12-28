@@ -20,6 +20,8 @@ class Conversation < ApplicationRecord
   belongs_to :contact, optional: true
   belongs_to :member, optional: true
   belongs_to :settled_by, class_name: "Member", optional: true
+
+  invented_with :contact
   has_many :messages, -> { order(:id) }, dependent: :destroy, inverse_of: :conversation
   has_many :board_notices, as: :subject, dependent: :delete_all
   # One that was approved is ours by now, and stays on the page without what was written about it.

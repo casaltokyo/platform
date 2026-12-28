@@ -34,7 +34,7 @@ class Wix::Private::People < Wix::Private::Step
 
   def gone?(id: nil, addresses: []) = @gone_ids.include?(id) || addresses.any? { @gone_addresses.include? it }
 
-  def known_by(addresses) = Identity.where(email_address: addresses).where.not(contact: nil).in_order_of(:email_address, addresses).first&.contact
+  def known_by(addresses) = Identity.where(email_address: addresses).where.not(contact: nil).in_order_of(:email_address, addresses).first&.contact&.then { real it }
 
   # After the families, which say who reads about the Patufets.
   def subscribe(subscriptions)
@@ -96,7 +96,7 @@ class Wix::Private::People < Wix::Private::Step
       main, *others = person.addresses
       @counts[:contacts_with_more_addresses] += 1 if others.any?
       attributes = {name: person.name, phone: person.phone, language: person.language, test_data: @test_data}
-      main ? Contact.for(main, **attributes) : Contact.create!(**attributes)
+      main ? real(Contact.for(main, **attributes)) : Contact.create!(**attributes)
     end
   end
 

@@ -5,6 +5,8 @@ class PersonalLink < ApplicationRecord
   belongs_to :added_by, class_name: "Member", default: -> { Current.member }
   belongs_to :cancelled_by, class_name: "Member", optional: true
 
+  invented_with :subject
+
   has_many :expenses, dependent: :restrict_with_exception
   has_many :lessons, dependent: :nullify
   has_many :openings, class_name: "PersonalLink::Opening", dependent: :delete_all

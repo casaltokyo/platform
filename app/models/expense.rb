@@ -60,6 +60,8 @@ class Expense < ApplicationRecord
   belongs_to :decided_by, class_name: "Member", optional: true
   belongs_to :activity, optional: true
   belongs_to :grant_year, optional: true
+
+  invented_with :activity, :outside_entity
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   has_one_attached :receipt

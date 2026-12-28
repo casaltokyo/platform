@@ -22,6 +22,9 @@ class Wix::Private::Step
     end
   end
 
+  # Somebody can have tried the site with the address that they have in the old one.
+  def real(contact) = contact.tap { it.keep_for_good if it.test_data && !@test_data }
+
   def row(kind, id) = @rows["#{kind} #{id}"]
 
   # A record that is nil was deleted here, and does not come back.

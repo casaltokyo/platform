@@ -26,6 +26,8 @@ class Photo < ApplicationRecord
   before_destroy -> { PhotoUpload.find_by(photo: self)&.photo_gone }
 
   belongs_to :album
+
+  invented_with :album
   has_one :photo_upload
   has_many :web_versions, dependent: :destroy
   has_many :social_posts, dependent: :nullify

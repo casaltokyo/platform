@@ -98,6 +98,9 @@ class Contact < ApplicationRecord
   # Whether what they send now is only a trial. The contact itself can be one that was here before.
   def trying? = test_data || Part.trying?
 
+  # Somebody who tried the site, and is a real person of the Casal. What they tried stays invented.
+  def keep_for_good = [self, *identities].each { it.update! test_data: false }
+
   def join_or_begin_family = with_lock { family || update!(family: Family.new(test_data:)) && family }
 
   def last_of_family? = family.present? && family.contacts.excluding(self).none?
