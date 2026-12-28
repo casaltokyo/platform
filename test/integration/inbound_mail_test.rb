@@ -62,6 +62,24 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_equal "marta@example.com", Conversation.sole.email_address
   end
 
+  test "a name that looks like an address does not get the answer" do
+    ['"altra@example.com" <oficina@example.com>', "altra@example.com <oficina@example.com>", '"Prova, \\"altra@example.com\\"" <oficina@example.com>',
+      "Prova, Marta <oficina@example.com>", "oficina@example.com, altra@example.com"].each do |reply_to|
+      arrive reply_to: reply_to
+      assert_equal "oficina@example.com", Conversation.order(:id).last.email_address, reply_to
+    end
+  end
+
+  test "a reply that names no mail that we know goes to the conversation that we answered last" do
+    2.times { arrive id: "#{it}@mail.example.com" }
+    first, second = Conversation.order(:id).to_a
+    [first, second].each { it.reload.answer "Al setembre.", by: @anna, seen: it.mark }
+    arrive refers_to: "0@mail.example.com", text: "I el preu?"
+    assert_operator first.reload.last_message_at, :>, second.reload.last_message_at
+    arrive refers_to: "unknown@mail.example.com", text: "D'acord."
+    assert_equal "D'acord.", second.messages.reload.last.body
+  end
+
   test "somebody who is a contact is found, and a text in Japanese is answered in Japanese" do
     arrive from: "Mercè <#{contacts(:merce).email_address}>", text: "こんにちは。授業はいつですか。"
     assert_equal [contacts(:merce), "ja"], Conversation.sole.then { [it.contact, it.language] }
@@ -311,8 +329,10 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     parts(:inbox).switch_off
     arrive
     assert_response :ok
+    arrive password: "wrong"
+    assert_response :unauthorized
     assert_empty Conversation.all
-    assert_nil WebhookEvent.sole.payload
+    assert_empty WebhookEvent.all
   end
 
   private
