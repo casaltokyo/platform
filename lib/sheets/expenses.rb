@@ -53,6 +53,9 @@ class Sheets::Expenses
   def compare_totals
     lists = {**@folder.expense_lists, "form" => @folder.expense_form}.reject { |_, rows| rows.empty? }
     totals = @folder.expense_totals.index_by { it["list"] }
+    totals.except(*lists.keys).each do |name, total|
+      raise Stopped, "expenses/totals.tsv says that #{name} has #{total.yen("lines") || "some"} lines, and expenses/#{name}.tsv is missing or empty" unless total.yen("lines") == 0
+    end
     lists.each do |name, rows|
       total = totals[name] or raise Stopped, "expenses/totals.tsv does not say how many lines #{name} has"
       right = {"lines" => rows.size}

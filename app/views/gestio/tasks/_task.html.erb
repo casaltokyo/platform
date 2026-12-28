@@ -14,6 +14,11 @@
     <% if task.kind == Recap::TASK && !task.done? %>
       <p class="mt-1"><%= link_to t("gestio.recaps.write"), gestio_activity_recap_path(task.subject), class: "font-bold underline" %></p>
     <% end %>
+    <% if task.kind == Activity::LOOK_AT_TEXTS && !task.done? %>
+      <% task.subject.live_texts_to_look_at.each do |edition| %>
+        <p class="mt-1"><%= link_to "#{t("gestio.photo_checks.look")} (#{t(edition.language, scope: "public.languages")})", gestio_activity_text_photo_check_path(task.subject, text_language: edition.language, edition_id: edition), class: "font-bold underline" %></p>
+      <% end %>
+    <% end %>
     <% if task.kind == Activity::UNPAID && !task.done? %>
       <p class="mt-1"><%= link_to t("gestio.menu.payments"), gestio_payments_path, class: "font-bold underline" %></p>
     <% end %>

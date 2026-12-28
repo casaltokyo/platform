@@ -3,8 +3,7 @@
 class Open::FamilyDeletionsController < Open::BaseController
   signed_in_only
   rate_limit to: 5, within: 1.day, only: :create, by: -> { Current.identity.id }, with: -> { redirect_to family_path, status: :see_other, alert: t("open.too_many_tries") }
-  # Whoever began to read the page in time can finish.
-  before_action(only: :create) { redirect_to family_deletion_path, status: :see_other unless Current.session.fresh_from_email?(at: Session::FRESH_FOR.ago) }
+  before_action(only: :create) { redirect_to family_deletion_path, status: :see_other unless Session.find_by_token_for(:family_deletion, params[:page_token]) == Current.session }
 
   def show
     @deletion = Family::Deletion.new(Current.identity) if Current.session.fresh_from_email?

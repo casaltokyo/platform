@@ -27,9 +27,11 @@
   <% end %>
 
   <% ready, unseen = @checks.partition { it.photo.ready? } %>
-  <% if ready.any? && @activity.visible? %>
-    <%= render "gestio/photo_checks/form", checks: ready, url: gestio_activity_gallery_publication_path(@activity), submit: t(".pass_and_publish"),
-          fields: { photo_ids: @waiting.map(&:id) - unseen.map(&:photo_id) } %>
+  <% if ready.any? %>
+    <% publish_ids = @activity.visible? ? @waiting.map(&:id) - unseen.map(&:photo_id) : [] %>
+    <%= render "gestio/photo_checks/form", checks: ready, url: gestio_activity_gallery_publication_path(@activity),
+          fields: { photo_ids: ready.map(&:photo_id) | publish_ids, publish_ids: },
+          submit: publish_ids.any? ? t(".pass_and_publish") : t("gestio.photo_checks.pass") %>
   <% end %>
 
   <%= render "gestio/photos/upload", album: @album, list: "photos", choosing: "gallery" %>

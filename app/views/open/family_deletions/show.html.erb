@@ -4,10 +4,11 @@
   <% if @deletion.nil? %>
     <%= render "open/shared/code_first", purpose: :to_delete_family, intro: t(".first_a_code", email: Current.identity.email_address) %>
   <% else %>
-    <% children, coming, galleries = @deletion.saved_children, @deletion.coming, @deletion.galleries %>
+    <% children, coming, unfinished, galleries = @deletion.saved_children, @deletion.coming, @deletion.unfinished, @deletion.galleries %>
     <p class="mb-6"><%= t ".intro" %></p>
 
     <%= form_with url: family_deletion_path, class: "space-y-10", data: { turbo_confirm: t(".sure") } do %>
+      <%= hidden_field_tag :page_token, Current.session.generate_token_for(:family_deletion), id: nil, autocomplete: "off" %>
       <fieldset>
         <legend class="mb-3 text-xl font-bold"><%= t ".what" %></legend>
         <% children.each do |child| %>
@@ -37,6 +38,8 @@
                 <p class="text-sm"><%= pieces_in_words(given_up.gone).join(" · ") %></p>
                 <% if given_up.returned.positive? %>
                   <p class="text-sm"><%= t ".returned", amount: yen(given_up.returned) %></p>
+                <% elsif given_up.asked.positive? %>
+                  <p class="text-sm"><%= t ".asked", amount: yen(given_up.asked) %></p>
                 <% elsif given_up.kept.positive? %>
                   <p class="text-sm"><%= t ".not_returned", amount: yen(given_up.kept) %> <%= link_to t(".ask_first"), booking_path(secret: given_up.booking.secret), class: "underline" %></p>
                 <% end %>
@@ -46,12 +49,12 @@
         </section>
       <% end %>
 
-      <% if @deletion.unfinished.any? || coming.any? %>
+      <% if unfinished.any? || coming.any? %>
         <section id="unfinished" aria-labelledby="unfinished-title" class="border-l-4 border-yellow bg-line px-5 py-4">
           <h2 id="unfinished-title" class="mb-2 font-bold"><%= t ".unfinished" %></h2>
           <ul class="list-disc space-y-1 pl-5">
             <% if coming.any? %><li><%= t ".reasons.cancelling" %></li><% end %>
-            <% @deletion.unfinished.each do |reason| %>
+            <% unfinished.each do |reason| %>
               <li><%= t reason, scope: "open.family_deletions.show.reasons" %></li>
             <% end %>
           </ul>

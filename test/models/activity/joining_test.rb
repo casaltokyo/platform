@@ -92,6 +92,26 @@ class Activity::JoiningTest < ActiveSupport::TestCase
     assert_equal [[], [@path, shown].sort_by(&:id)], [ours.shown_photos.to_a, ours.to_publish.to_a]
   end
 
+  test "the board is asked once to look at a public text where a guest of the other may be, and the text stays" do
+    guest_of @kept, contacts(:merce)
+    guest_of @walk, Contact.create!(name: "Pol Inventat")
+    %w[ca ja].each { public_text_with_photo it }
+    refuse contact: contacts(:merce)
+    assert_empty @walk.reload.live_texts_to_look_at
+    join
+
+    assert_equal %w[ca ja], @kept.live_texts_to_look_at.map(&:language).sort
+    assert_equal [@kept], Task.undone.where(kind: Activity::LOOK_AT_TEXTS).map(&:subject)
+  end
+
+  test "nobody is asked when there is nobody to look for in the public texts" do
+    guest_of @kept, contacts(:merce)
+    public_text_with_photo "ca"
+    join
+    assert_predicate @kept.live_editions, :any?
+    assert_not Task.exists?(kind: Activity::LOOK_AT_TEXTS)
+  end
+
   test "the photos of a second gallery go into the kept one and wait, with the credit and the origin that they had" do
     ours, shown = gallery_of_ours(photographer: "Pau Inventat")
     held = new_photo(album: @gallery, held_at: Time.current)
@@ -211,6 +231,12 @@ class Activity::JoiningTest < ActiveSupport::TestCase
   def join
     assert Activity::Joining.new(@kept, @walk.reload).call
     @kept.reload
+  end
+
+  # Of the gallery, and taken once the activity had begun, so that only its guests can be in it.
+  def public_text_with_photo(language)
+    @path.update_columns created_at: @walk.ends_at
+    @walk.save_draft(language, seen: @walk.newest_edition(language)&.mark, by: nil, title: "Passejada", blocks: [{kind: "picture", photo_id: @path.id}]).publish(by: nil)
   end
 
   def guest_of(activity, contact)

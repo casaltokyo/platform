@@ -6,9 +6,11 @@
 #
 # carry_out says whether it was done, and otherwise refusal says why nothing was.
 class Family::Deletion
-  # A sign-up that is given up, or some of its people. returned is what goes back by itself, and kept what was paid and
-  # does not, because the date has passed.
-  Coming = Data.define(:booking, :gone, :returned, :kept)
+  # A sign-up that is given up, or some of its people. returned is what goes back by itself, asked what a member has to
+  # decide, and kept what was paid and does not go back, because the date has passed.
+  Coming = Data.define(:booking, :gone, :returned, :asked, :kept) do
+    def initialize(returned: 0, asked: 0, kept: 0, **) = super
+  end
 
   # They go for everybody, and for good, so whoever wants more of them away writes to the board.
   MOST_PHOTOS = 10
@@ -48,8 +50,7 @@ class Family::Deletion
       next if gone.empty?
 
       amount = booking.paid_for(gone)
-      returned = booking.refunded_without_asking? ? amount : 0
-      Coming.new(booking:, gone:, returned:, kept: amount - returned)
+      Coming.new(booking:, gone:, **(amount.positive? ? {booking.money_of_given_up(staying: booking.pieces - gone) => amount} : {}))
     end
   end
 
@@ -59,14 +60,16 @@ class Family::Deletion
 
     # An activity that was called off can be taken up again, so its sign-ups stay.
     others = contact.bookings.pending.where.not(id: pending_bookings)
-    contact.unfinished.reject { it == :booked && pending_bookings.any? && others.none? }
+    reasons = contact.unfinished.reject { it == :booked && pending_bookings.any? && others.none? }
+    reasons |= %i[transfer_to_come] if coming.any? { it.booking.contact_id == contact.id && it.booking.unpaid? && it.booking.way_to_pay == "transfer" }
+    reasons
   end
 
   # The photos that visitors see of the activities where somebody of the family was.
   def galleries
     return [] if contact.nil? || contact.asked_to_leave_at
 
-    came = Booking.confirmed.where(contact: adults).select(:activity_id)
+    came = Booking.confirmed.where(contact: contact.household).select(:activity_id)
     Album.published.where(activity: Activity.where(id: came)).includes(activity: :live_editions)
       .map { [it.activity, it.shown_photos.to_a] }.reject { |_, photos| photos.empty? }
   end
@@ -86,19 +89,18 @@ class Family::Deletion
 
   private
 
-  def adults = contact.family&.contacts || contact
-
   def pending_bookings
     return [] unless contact
 
-    Booking.pending.merge(Activity.not_cancelled).where(contact: adults).includes(:products, :hold, attendees: :child, payments: :refunds, activity: :live_editions).sort_by { it.activity.starts_at }
+    Booking.pending.merge(Activity.not_cancelled).where(contact: contact.household).includes(:products, :hold, attendees: :child, payments: :refunds, activity: :live_editions).sort_by { it.activity.starts_at }
   end
 
   def what_goes_of(booking)
     return booking.pieces if account? && booking.contact_id == contact.id
 
     people = booking.pieces.grep(Attendee)
-    gone = people.select { it.child_id.in? children.map(&:id) }
+    chosen = children.map(&:id)
+    gone = people.select { it.child_id.in? chosen }
     # Products do not stay without anybody who comes for them.
     (gone.any? && gone.size == people.size) ? booking.pieces : gone
   end
@@ -111,6 +113,8 @@ class Family::Deletion
 
   # One can go with another that is the same picture.
   def remove_photos
+    return if @photo_ids.empty?
+
     galleries.flat_map(&:last).select { it.id.in? @photo_ids }.each { |photo| PhotoRemoval.carry_out(photo, by: nil) if Photo.exists?(photo.id) }
   end
 

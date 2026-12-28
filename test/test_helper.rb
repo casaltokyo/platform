@@ -1,4 +1,6 @@
 ENV["RAILS_ENV"] ||= "test"
+# The clock of the server, whatever the one of this computer is. Active Model reads a time by it, and Active Record by Time.zone.
+ENV["TZ"] = "UTC"
 require_relative "../config/environment"
 require_relative "fixture_uuids"
 require "rails/test_help"

@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/patufets"
 require "support/sample_bookings"
 require "support/sample_conversations"
 require "support/sample_expenses"
@@ -8,6 +9,7 @@ require "support/sent_photos"
 # Each limit of the privacy policy, from both sides.
 class RetentionJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include Patufets
   include SampleBookings
   include SampleConversations
   include SampleExpenses
@@ -34,6 +36,53 @@ class RetentionJobTest < ActiveSupport::TestCase
     assert_equal %w[adult minor], booking.attendees.map(&:category).sort
   end
 
+  test "a family that takes back its yes to photos is heard for a session of long ago, whenever it says so" do
+    two_weeks_before_the_session
+    [@pau, @laia].each { it.update! photos_allowed: true }
+    booking = session_confirmed(@pau, @laia)
+    came = [@pau, @laia].map { |child| booking.attendees.find_by!(child:) }
+    @pau.update! photos_allowed: false
+    photo = photos(:hill).tap { it.update_columns created_at: @session.starts_at + 1.hour }
+    travel_to @session.ends_at + 3.years + 1.day
+    retain
+    assert_equal [false, true], came.map { it.reload.photos_allowed }
+
+    @laia.update! photos_allowed: false
+    assert_includes Activity.find(@session.id).photo_refusals(photo).map(&:record), @laia
+  end
+
+  test "a night that stops halfway leaves nothing of anybody for ever" do
+    booking = confirmed
+    pack = bought
+    sale = PastSale.create!(contact: contacts(:merce), kind: "shop", title: "Samarreta", sold_at: Time.current)
+    gift = Donation.create!(amount: 1000, language: "ca", name: "Persona Prova", email_address: "persona@example.com", contact: contacts(:roger))
+    row = contacts(:merce).subscriptions.create!(subject: "general", source: "site")
+    {booking => :forget_words_of_payments, pack => :forget_words_of_payments, gift => :forget_words_of_payments, sale => :update_columns}.each do |record, last|
+      record.payments.create! accepts: [], amount: 100, way: "cash", status: "succeeded", state: "done", received_at: Time.current, received_by: members(:anna), due_at: Time.current
+      record.payments.reset
+      record.define_singleton_method(last) { |*| raise Interrupt }
+      assert_raises(Interrupt) { record.forget_person }
+      kept = record.class.find(record.id)
+      assert_equal [true, nil], [kept.contact_id.present?, kept.payments.order(:created_at).last.person], record.class.name
+    end
+
+    row.define_singleton_method(:consent) { raise Interrupt }
+    assert_raises(Interrupt) { row.outlive_contact }
+    assert_predicate Subscription.find(row.id).contact_id, :present?
+  end
+
+  test "the text that somebody accepted goes with the subscription, or neither does" do
+    contacts(:merce).subscribe %w[general], source: "site", **Consent.question(:newsletter, language: "ca").to_consent
+    row = contacts(:merce).subscriptions.sole
+    row.leave :asked
+    travel_to 4.years.from_now
+    Consent.set_callback :destroy, :before, stop = -> { raise Interrupt }
+    assert_raises(Interrupt) { Subscription.forget_old }
+    assert Subscription.exists?(row.id)
+  ensure
+    Consent.skip_callback :destroy, :before, stop
+  end
+
   test "somebody who asks for money, or still has to get it, is known until that is over" do
     asking, owed = Array.new(2) { paying.tap { stripe_says "payment_intent.succeeded", it }.reload }
     asking.payable.refund_requests.create! payment: asking, amount: 100
@@ -47,6 +96,66 @@ class RetentionJobTest < ActiveSupport::TestCase
     retain
     assert_equal [nil, nil], [asking, owed].map { it.payable.reload.name }
     assert_equal ["Persona Prova"] * 2, [asking, owed].map { it.reload.person }
+  end
+
+  test "whoever paid for an activity that was cancelled is known until the board gives the money back" do
+    booking = confirmed
+    assert booking.money_came(way: "cash", received_at: Time.current, seen: booking.total, by: members(:anna))
+    @activity.update_columns cancelled_at: Time.current
+    travel_to @activity.ends_at + 4.years
+    retain
+    assert_equal ["Persona Prova", [booking]], [booking.reload.name, Activity::RefundList.new(@activity.reload).bookings]
+
+    booking.give_back_all by: members(:anna)
+    Refund.update_all state: "done", refunded_at: Time.current
+    retain
+    assert_nil booking.reload.name
+  end
+
+  test "a refusal of photos stays however old, and goes once it is lifted" do
+    standing, lifted = %w[a b].map { PhotoRefusal.create! name: "Persona Prova", email_address: "#{it}@example.com", source: "photo_page" }
+    lifted.lift by: members(:anna)
+    travel_to 20.years.from_now
+    retain
+    assert_equal [true, false], [standing, lifted].map { PhotoRefusal.exists? it.id }
+  end
+
+  test "who took the list of what changed is known for three years" do
+    taken = ChangesExport.create!(member: members(:anna), list: "payments", since: 1.day.ago, number: 0)
+    assert_equal [true, false], around(3.years.from_now, "changes_exports", 1) { ChangesExport.exists? taken.id }
+  end
+
+  test "a payment stays past ten years while somebody waits for an answer about it, or the board owes it" do
+    asking, owed = Array.new(2) { confirmed.tap { |booking| assert booking.money_came(way: "cash", received_at: Time.current, seen: booking.total, by: members(:anna)) } }
+    payments = [asking, owed].map { it.reload.last_payment }
+    request = asking.refund_requests.create!(payment: payments.first, amount: 100)
+    asking.update_columns state: "cancelled", cancelled_at: Time.current
+    @activity.update_columns cancelled_at: Time.current
+    travel_to LAST_DAY_OF_ACCOUNTS + 1.year
+    retain
+    assert_equal [true, true, true], [RefundRequest.exists?(request.id), *payments.map { Payment.exists?(it.id) }]
+
+    request.update_columns state: "refused"
+    owed.reload.give_back_all by: members(:anna)
+    Refund.update_all refunded_at: Time.current, state: "done"
+    retain
+    assert_equal [false, false], payments.map { Payment.exists?(it.id) }
+  end
+
+  test "a payment asks again what it still owes once nobody else can change it" do
+    booking = confirmed
+    assert booking.money_came(way: "cash", received_at: Time.current, seen: booking.total, by: members(:anna))
+    payment = Payment.find(booking.reload.last_payment.id)
+    booking.refund_requests.create! payment:, amount: 100
+    assert_not payment.forget
+    assert Payment.exists?(payment.id)
+  end
+
+  test "a pack with its lessons goes with its payment after ten years" do
+    pack = with_given(1)
+    travel_to LAST_DAY_OF_ACCOUNTS + 1.day
+    retain
+    assert_equal [false, 0, 0], [LessonPack.exists?(pack.id), Lesson.where(lesson_pack_id: pack.id).count, Payment.where(payable_id: pack.id).count]
   end
 
   test "what else says who had to do with an activity goes with it" do

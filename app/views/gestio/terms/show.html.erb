@@ -68,7 +68,8 @@
   <h2 class="mb-4 text-xl font-bold"><%= t ".settings" %></h2>
   <%= form_with model: @term, url: gestio_term_path(@term), class: "grid gap-4 sm:grid-cols-2" do |form| %>
     <%= render "gestio/terms/fields", form: %>
-    <div class="sm:col-span-2"><%= photo_picker form, :poster_id, label: t("gestio.terms.fields.poster"), multiple: false %></div>
+    <div class="sm:col-span-2"><%= photo_picker form, :poster_id, label: t("gestio.terms.fields.poster"), multiple: false %>
+      <%= render "gestio/texts/errors", id: "poster-errors", messages: @term.errors[:poster_id] %></div>
     <div class="contents *:sm:col-span-2"><%= render "gestio/settings/guard", record: @term, save: t(".save") %></div>
     <%= form.submit t(".save"), class: "button justify-self-start" %>
   <% end %>

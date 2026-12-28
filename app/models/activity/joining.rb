@@ -36,10 +36,11 @@ class Activity::Joining
       @kept.prepare_cancellation if expected && @kept.cancelled? && !@kept.finished?
       @other.reload.destroy!
       # It has its one of the old site now, and no other is offered to it.
-      @kept.activity_pairs.waiting.delete_all
+      @kept.activity_pairs.undecided.delete_all
       @kept.reload.follow_bookings
       # Nobody has looked in the photos of one for the guests of the other.
       @kept.album&.hide_those_to_look_at
+      @kept.ask_to_look_at_texts
       (paths - [@kept.path]).each { MenuEntry.repoint it, @kept.path } if @kept.path
       @kept.follow_in_menu
       EdgePurge.ask tags

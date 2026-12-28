@@ -23,8 +23,8 @@ class Donation < ApplicationRecord
 
   normalizes :name, with: Contact::TIDY
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it) }
-  # A yen has no decimals: a point or a comma stands before three digits, or the amount is refused.
-  normalizes :other_amount, with: -> { it.unicode_normalize(:nfkc).gsub(/[\s¥円]|(?<=\d)[.,](?=\d{3}(?!\d))/, "") }
+  # A yen has no decimals: a point or a comma stands before three digits, or the amount is refused. So are two amounts.
+  normalizes :other_amount, with: -> { it.unicode_normalize(:nfkc).gsub(/\A[\s¥]+|[\s¥円]+\z|(?<=\d)[.,\s](?=\d{3}(?!\d))/, "") }
 
   before_validation -> { self.amount = (chosen == OTHER) ? other_amount : chosen }, on: :create, if: :chosen
 
@@ -91,9 +91,11 @@ class Donation < ApplicationRecord
 
   # The person was deleted. The money stays in the accounts, and says who gave it.
   def forget_person
-    remember_payer
-    update_columns contact_id: nil, name: nil, email_address: nil
-    forget_words_of_payments
+    transaction do
+      remember_payer
+      update_columns contact_id: nil, name: nil, email_address: nil
+      forget_words_of_payments
+    end
   end
 
   private

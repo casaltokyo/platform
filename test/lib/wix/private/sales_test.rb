@@ -102,6 +102,43 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_equal 5000, there(:order, "A1").payments.sole.amount
   end
 
+  test "cash goes back by hand, and is no task for Square" do
+    import events: [@event, old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")]
+    orders = [old_order("A1", "caminada", method: "offline", payment: nil), old_order("A2", "caminada", method: "offline"), old_order("A3", "caminada")]
+    sell event_orders: orders, payments: [old_payment("pay-A2"), old_payment("pay-A3", status: "OFFLINE")]
+
+    %w[A1 A2 A3].each do |id|
+      booking = there(:order, id)
+      assert_equal ["cash", nil], booking.payments.sole.then { [it.way, it.received_by] }
+      assert_no_difference(-> { Task.count }) { assert booking.cancel(by: members(:anna), seen: booking.standing) }
+      assert_equal [5000, true, nil], booking.payments.sole.refunds.sole.then { [it.owed, it.by_hand?, it.refunded_at] }
+    end
+  end
+
+  test "cash that went back there already is owed to nobody" do
+    lists = {event_orders: [old_order("A1", "sopar", method: "offline")], payments: [old_payment("pay-A1", status: "REFUND")]}
+    assert_nothing_leaves { sell(**lists) }
+    assert_equal [0, 0, true], there(:order, "A1").payments.sole.then { [it.left, it.refunds.sole.owed, it.refunds.sole.given_back?] }
+  end
+
+  test "a ticket that was cancelled there later gives up its place here, once" do
+    import events: [@event, old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")]
+    tickets = [old_ticket(guest: "Prova Gran"), old_ticket(guest: "Prova Segona"), old_ticket(guest: "Prova Tercera"), old_ticket("Menor 子供 6-17", 2000)]
+    lists = ->(*gone) { {event_orders: [old_order("A1", "caminada", tickets: tickets.map.with_index { |ticket, n| gone.include?(n) ? ticket.merge("canceled" => true) : ticket })], payments: [old_payment("pay-A1", 17_000)]} }
+    coming = -> { there(:order, "A1").attendees.reject(&:cancelled_at).map(&:name).compact.sort }
+    sell(**lists.call)
+
+    2.times { sell(**lists.call(1)) }
+    assert_equal ["Prova Gran", "Prova Tercera"], coming.call
+    assert_equal 3, Attendee.taking_places_in(here("caminada").record).count
+    sell(**lists.call(0, 1))
+    assert_equal ["Prova Tercera"], coming.call
+    assert_predicate there(:order, "A1"), :confirmed?
+
+    assert_nothing_leaves { sell(**lists.call(0, 1, 2, 3)) }
+    assert_equal "cancelled", there(:order, "A1").state
+  end
+
   test "the totals that somebody wrote have to be right" do
     lists = {event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1"), old_payment("late", 300, at: "2025-12-30T01:00:00Z"), old_payment("before", 70, at: "2024-12-30T01:00:00Z")]}
     assert_stops_privately(/\AUp to 2025-12-26 the payments add up to 5000, and totals.tsv says 5001\z/) { sell(**lists, files: {"totals.tsv" => "day\tamount\n26/12/2025\t5.001\n"}) }

@@ -46,7 +46,7 @@ class Refund < ApplicationRecord
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
-  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? || payment.at_square? }
+  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { !given_back? && (payment.by_hand? || payment.at_square?) }
   after_create_commit :carry_out_later, if: :pending?
   after_update_commit -> { carry_out_later }, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
@@ -62,8 +62,8 @@ class Refund < ApplicationRecord
   def payer = payment ? payment.payer : [person, email_address].compact.join(" · ").presence
 
   def outlive_payment
-    known = payment.payable
-    update_columns person: payment.person || known.try(:name) || known.contact&.name, email_address: payment.email_address || known.try(:email_address) || known.contact&.email_address, payment_id: nil
+    known = payment.payable.payer_details
+    update_columns person: payment.person || known[:name], email_address: payment.email_address || known[:email_address], payment_id: nil
   end
 
   def owed = by_hand? ? amount : 0
@@ -92,6 +92,8 @@ class Refund < ApplicationRecord
       # Its work is writing down an older answer at this moment. The news comes again in a minute.
       raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: status) if status.in?(FAILED) && in_progress?
 
+      # A member sent it another way, or is about to, after Stripe had not answered.
+      Incident.leave ApplicationGateway::Refused.because(:refund_twice), key: incident_key, kind: incident_kind, record: self if by_hand? && status == "succeeded"
       update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone || (failed? && status == "succeeded")
     end
   end

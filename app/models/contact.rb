@@ -106,6 +106,9 @@ class Contact < ApplicationRecord
   # The family that this person is in, or a new one.
   def join_or_begin_family(test_data: self.test_data) = with_lock { family || update!(family: Family.new(test_data:)) && family }
 
+  # Whoever sees the same children and sign-ups.
+  def household = family&.contacts || self
+
   def last_of_family? = family.present? && family.contacts.excluding(self).none?
 
   def searched_in = [name, phone, phone&.delete("^0-9"), *identities.map(&:email_address), *kinds].compact

@@ -53,13 +53,14 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
     assert_equal ["1", nil], drive { |gateway| Array.new(2) { gateway.find(mark: "m", folder: "f")&.id } }
   end
 
-  test "a folder gets another name, and a file goes to the bin, also when somebody deleted it before" do
+  test "a folder gets another name, and a file goes to the bin, unless Drive does not find it" do
     renamed = stub_request(:patch, "#{FILES}/1").with(query: hash_including("supportsAllDrives" => "true"), body: {name: "Nou"}).to_return(body: file("1", "Nou", GoogleDriveGateway::FOLDER).to_json)
     removed = stub_request(:patch, "#{FILES}/2").with(query: hash_including({}), body: {trashed: true}).to_return({body: file("2", "a", "image/jpeg").to_json}, {status: 404, body: {error: {code: 404}}.to_json})
 
     drive do |gateway|
       gateway.rename "1", "Nou"
-      2.times { gateway.remove "2" }
+      gateway.remove "2"
+      assert_raises(GoogleDriveGateway::NotThere) { gateway.remove "2" }
     end
     assert_requested renamed
     assert_requested removed, times: 2

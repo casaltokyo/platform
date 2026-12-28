@@ -20,14 +20,18 @@ ca:
         submit: Envia-les
         until: "Les envies com a %{name}. Pots enviar-ne fins al %{day}."
     photo_senders:
+      unavailable:
+        write_html: "Ara mateix no s'hi poden enviar fotos. Escriu-nos a %{address}."
       new:
         title: Envia les teves fotos
         intro: "Vas fer fotos a l'activitat? Comparteix-les amb el Casal. No cal cap compte."
         name: El teu nom
         name_hint: Només el veu la junta. No surt a la web.
         submit: Continua
-        terms: "Envia només fotos que hagis fet tu. En enviar-les, acceptes que el Casal les publiqui a la web i a les xarxes socials. Abans de publicar-les les mirem una per una, i podem no fer-les servir totes."
   gestio:
+    legal_texts:
+      purposes:
+        photo_sending: Enllaç per enviar fotos
     activities:
       photo_links:
         create:
@@ -49,11 +53,13 @@ ca:
     incidents:
       what:
         activity_folder: "La carpeta d'una activitat al Drive, que no s'ha pogut crear o canviar de nom"
-        photo_upload: "La còpia al Drive d'una foto enviada, que no s'ha pogut fer o esborrar"
+        photo_copy_job: Una foto enviada que no s'ha pogut començar a copiar al Drive
+        photo_upload: "La còpia al Drive d'una foto enviada, que no s'ha pogut fer o esborrar. Si la foto s'havia de retirar, busca-la al Drive i esborra-la"
     parts:
       names:
         photo_uploads: Fotos enviades pels assistents
     photo_links:
+      no_sentence_html: "Abans d'enviar l'enllaç, cal publicar la frase que diu que qui envia fotos accepta que es publiquin: %{link}. Mentrestant la pàgina dona una adreça de correu."
       title: Fotos de la gent que va venir
       everybody: Tothom que va venir
       help: "Amb un enllaç, qui va venir pot enviar les seves fotos sense tenir cap compte. Cap no surt a la web fins que algú de la junta l'hagi mirat i l'hagi triat."

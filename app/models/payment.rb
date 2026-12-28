@@ -46,7 +46,6 @@ class Payment < ApplicationRecord
   # What the person got when it was paid. It is never made again: the activity can change later.
   has_one_attached :order_details
 
-  # See remember_payer.
   encrypts :person, :email_address
 
   enum :status, %w[starting open succeeded cancelled].index_by(&:itself), default: "starting", prefix: :money
@@ -54,7 +53,8 @@ class Payment < ApplicationRecord
   validates :amount, numericality: {only_integer: true, greater_than: 0}
   validates :way, inclusion: [*WAYS, *BY_HAND, OLD_SITE], allow_nil: true
   with_options if: :by_hand? do
-    validates :received_by, presence: true
+    # The old site does not say which member took it.
+    validates :received_by, presence: true, on: :create, unless: -> { EdgeTags.importing }
     validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: Expense.refusal(:in_the_future), allow_nil: true}
   end
 
@@ -85,7 +85,7 @@ class Payment < ApplicationRecord
   def forget
     with_lock do
       # One can have begun since the list was read.
-      next if refunds.unsettled.any?
+      next if refunds.unsettled.any? || refund_requests.waiting.any? || payable.owed_after_cancelling?
 
       refunds.each(&:outlive_payment)
       refunds.reset

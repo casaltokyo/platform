@@ -10,7 +10,7 @@ module Booking::SavedChildren
 
   class_methods do
     # The sessions that this person or another adult of the family signed up for.
-    def of_family(contact) = where(contact: contact.family&.contacts || contact).joins(:activity).merge(Activity.of_terms)
+    def of_family(contact) = where(contact: contact.household).joins(:activity).merge(Activity.of_terms)
   end
 
   def picks_children? = activity.for_families? && asked_by.present?

@@ -4,6 +4,8 @@ class Open::PhotoSendersController < Open::BaseController
   include SpamGuarded
 
   opened_by_personal_link Activity::PhotoSending::LINK_TASK
+  # The board has not published what whoever sends a photo agrees to.
+  before_action { render :unavailable unless Consent.published?(:photo_sending) }
   guarded_against_spam only: :create
 
   def new

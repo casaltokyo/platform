@@ -46,6 +46,18 @@ class Family::DeletionTest < ActiveSupport::TestCase
     assert_not Contact.exists?(@merce.id)
   end
 
+  test "a child that goes leaves in each activity the answer about photos that its family gave last" do
+    booking = session_confirmed(@pau, @laia)
+    travel_to @session.ends_at + 1.day
+    came = [@pau, @laia].map { |child| booking.attendees.find_by!(child:) }
+    [[@pau, false], [@laia, true]].each { |child, answer| child.update! photos_allowed: answer }
+    assert delete
+
+    assert_equal [false, true], came.map { it.reload.photos_allowed }
+    refused = Activity.find(@session.id).photo_refusals(photo_of_the_day).map(&:record)
+    assert_equal [came.first], refused.grep(Attendee)
+  end
+
   test "whoever is the only adult takes all the children along" do
     @jordi.update! family: nil
     assert delete(children: [])
@@ -85,7 +97,23 @@ class Family::DeletionTest < ActiveSupport::TestCase
   test "after the date the page says that the money does not go back" do
     pay_in_cash session_confirmed(@pau)
     travel_to Time.zone.local(2027, 1, 20, 12)
-    assert_equal [[0, 1500]], deletion.coming.map { [it.returned, it.kept] }
+    assert_equal [[0, 0, 1500]], deletion.coming.map { [it.returned, it.asked, it.kept] }
+  end
+
+  test "the page says when somebody has to decide about the money: after a change of the Casal, or when a part had gone back" do
+    booking = session_confirmed(@pau, @laia)
+    pay_in_cash booking
+    travel 1.minute
+    assert_equal [[3000, 0, 0]], amounts
+    booking.last_payment.refund_by_member(amount: 500, reason: "other", note: "Un detall", seen: 3000, by: members(:anna)).then { assert it.persisted?, it.errors.full_messages.to_s }
+    assert_equal [[0, 1500, 0]], amounts(children: [@pau.id], account: false)
+    assert_equal [[2500, 0, 0]], amounts
+
+    @session.update_columns moved_at: Time.current
+    travel_to Time.zone.local(2027, 1, 20, 12)
+    assert_equal [[0, 2500, 0]], amounts
+    delete
+    assert_equal [2500, true], booking.reload.refund_requests.sole.then { [it.amount, it.waiting?] }
   end
 
   test "a mail or a refund that has not left yet holds the name, and the messages are gone at once" do
@@ -118,14 +146,92 @@ class Family::DeletionTest < ActiveSupport::TestCase
     assert_includes deletion.unfinished, :booked
   end
 
-  test "whoever comes back before it is finished stays" do
+  test "whoever signs up for something before it is finished stays" do
     pay_in_cash session_confirmed(@pau)
+    travel 1.minute
     delete
     travel 1.day
-    Current.reset
-    conversation "Encara hi som!"
+    booking = booking(contact: @merce, email_address: "merce@example.com")
+    assert booking.take_places, booking.errors.full_messages.to_s
     assert_equal 0, Contact.let_go_of_those_who_asked
     assert_nil @merce.reload.asked_to_leave_at
+  end
+
+  test "whoever answers the mail about their money still leaves, once somebody of the board has read it" do
+    session_confirmed(@pau)
+    travel 1.minute
+    delete
+    look_for_unfinished_work
+    travel 1.day
+    Current.reset
+    message = conversation "Al compte de sempre, gràcies."
+    assert_equal [0, true], [Contact.let_go_of_those_who_asked, @merce.reload.asked_to_leave_at.present?]
+    message.update_columns state: "answered"
+    assert_equal 1, Contact.let_go_of_those_who_asked
+    assert_not Contact.exists?(@merce.id)
+  end
+
+  test "a child that is saved before it is finished stays, with its parent" do
+    @jordi.update! family: nil
+    session_confirmed(@pau)
+    travel 1.minute
+    delete
+    look_for_unfinished_work
+    travel 1.day
+    child = @merce.reload.family.children.create!(name: "Ona Inventada", birth_date: "2022-05-01", test_data: true)
+    assert_equal 0, Contact.let_go_of_those_who_asked
+    assert_equal [true, nil], [Child.exists?(child.id), @merce.reload.asked_to_leave_at]
+  end
+
+  test "a transfer that nobody has seen yet is waited for, and the page says so" do
+    booking = session_confirmed(@pau)
+    booking.update_columns way_to_pay: "transfer"
+    assert_includes deletion.unfinished, :transfer_to_come
+    travel 1.minute
+    delete
+    look_for_unfinished_work
+    travel_to booking.reload.cancelled_at + 89.days
+    assert_equal [0, %i[transfer_to_come]], [Contact.let_go_of_those_who_asked, @merce.reload.unfinished]
+    travel 2.days
+    assert_equal 1, Contact.let_go_of_those_who_asked
+  end
+
+  test "a transfer that comes after the family left goes back to who sent it" do
+    booking = session_confirmed(@pau)
+    booking.update_columns way_to_pay: "transfer"
+    travel 1.minute
+    delete
+    look_for_unfinished_work
+    travel 1.day
+    Contact.let_go_of_those_who_asked
+    assert booking.reload.money_came(way: "transfer", received_at: Time.current, seen: booking.total, amount: 1500, by: members(:anna)), booking.errors.full_messages.to_s
+    look_for_unfinished_work
+    assert_equal [1500, %i[money_owed]], [booking.last_payment.refunds.sole.amount, @merce.reload.unfinished & %i[money_owed]]
+  end
+
+  test "money that is still to go back holds the name" do
+    travel_back
+    Part.where(name: Part::PAID_ONLINE).find_each(&:switch_on)
+    given_up, asking = Array.new(2) { paying(contact: @merce, email_address: "merce@example.com").tap { stripe_says "payment_intent.succeeded", it }.payable.reload }
+    [given_up, asking].each { it.update_columns state: "cancelled", cancelled_at: Time.current }
+    look_for_unfinished_work
+    assert_empty @merce.reload.unfinished
+
+    refund = given_up.last_payment.return_money("cancelled")
+    assert_includes @merce.reload.unfinished, :money_to_return
+    refund.update_columns state: "done", refunded_at: Time.current
+    assert_empty @merce.reload.unfinished & %i[money_to_return]
+
+    asking.refund_requests.create! payment: asking.last_payment, amount: 100
+    assert_includes @merce.reload.unfinished, :money_to_return
+  end
+
+  test "the last adult stays while a child comes to something, also when an adult who left had signed it up" do
+    session_confirmed(@pau, by: @jordi).update_columns contact_id: nil
+    @jordi.update! family: nil
+    assert_includes @merce.reload.unfinished, :booked
+    assert_not @merce.destroy
+    assert @merce.errors.of_kind?(:base, :children_booked)
   end
 
   test "lessons that are left keep the pupil" do
@@ -161,7 +267,9 @@ class Family::DeletionTest < ActiveSupport::TestCase
 
   private
 
+  def photo_of_the_day = photos(:hill).tap { it.update_columns created_at: @session.starts_at + 1.hour }
   def pay_in_cash(booking) = assert(booking.reload.money_came(way: "cash", received_at: Time.current, seen: booking.total, by: members(:anna)), booking.errors.full_messages.to_s)
+  def amounts(**) = deletion(**).coming.map { [it.returned, it.asked, it.kept] }
   def deletion(**) = Family::Deletion.new(identities(:merce), **)
   def delete(...) = (@deletion = deletion(...)).carry_out
 end
