@@ -177,7 +177,7 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /No s'ha publicat res/
     assert_nil @photo.reload.published_at
 
-    post gestio_activity_gallery_publication_path(@walk), params: {photo_ids: [@photo.id], people: ["PhotoRefusal/#{late.id}"]}
+    post gestio_activity_gallery_publication_path(@walk), params: {photo_ids: [@photo.id], publish_ids: [@photo.id], people: ["PhotoRefusal/#{late.id}"]}
     assert_not_nil @photo.reload.published_at
     assert_includes PhotoCheck.sole.people, "PhotoRefusal/#{refusal.id}"
   end
@@ -326,6 +326,43 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     pass_check gestio_activity_gallery_path(@walk), to: gestio_activity_gallery_publication_path(@walk)
     post gestio_activity_visibility_path(@walk)
     assert_nil @walk.reload.hidden_at
+  end
+
+  test "looking at the photos of a hidden page publishes none, also when somebody opens the page meanwhile" do
+    @walk.update! hidden_at: Time.current
+    @photo.update! published_at: nil
+    refuse
+    sign_in members(:anna)
+    get gestio_activity_gallery_path(@walk)
+    assert_select "#photo-check input[type=submit][value*='publica']", 0
+    form = css_select("#photo-check form input[type=hidden]").map { [it["name"], it["value"]] }
+
+    @walk.update! hidden_at: nil
+    post gestio_activity_gallery_publication_path(@walk), params: URI.encode_www_form(form)
+    assert_equal [1, nil], [PhotoCheck.where(photo: @photo).count, @photo.reload.published_at]
+  end
+
+  test "a photo that left the site while a member was looking does not come back" do
+    refuse
+    sign_in members(:anna)
+    get gestio_activity_gallery_path(@walk)
+    form = css_select("#photo-check form input[type=hidden]").map { [it["name"], it["value"]] }
+
+    @album.withdraw
+    post gestio_activity_gallery_publication_path(@walk), params: URI.encode_www_form(form)
+    assert_equal [1, nil], [PhotoCheck.where(photo: @photo).count, @photo.reload.published_at]
+  end
+
+  test "a page with a photo that is not ready yet does not open while somebody has to be looked for in it" do
+    @walk.update! hidden_at: Time.current
+    @photo.update! mark: nil, state: "pending"
+    @photo.web_versions.delete_all
+    refuse
+    sign_in members(:anna)
+    post gestio_activity_visibility_path(@walk)
+    assert @walk.reload.hidden_at
+    follow_redirect!
+    assert_select "[role=alert]", /continua amagada/
   end
 
   test "a term says why a photo cannot be its poster" do
