@@ -11,6 +11,7 @@ class PhotoRemovalTest < ActiveSupport::TestCase
     photo, other, different = ready_photo(path), ready_photo(path, album: albums(:dibuixos)), ready_photo(draw(800, 600))
     held = new_photo(path, held_at: Time.current)
     keys = [photo, other].flat_map { [it.original.key, *keys_of(it)] }
+    originals = [photo, other].map { it.original.key }
     EdgePurge.delete_all
 
     removal = nil
@@ -19,6 +20,9 @@ class PhotoRemovalTest < ActiveSupport::TestCase
     assert_equal [different], Photo.where(id: [photo, other, held, different]).to_a
     assert keys.none? { on_disk it }
     assert_empty keys & Fake::R2Gateway.files.keys
+    public_keys = keys - originals
+    assert_equal 8, public_keys.size
+    assert_empty public_keys.map { StoredFile.edge_tag_of it } - EdgePurge.pluck(:tag)
     keys_of(different).each { assert on_disk(it) }
     assert_not removal.open?
     assert_equal [@anna, albums(:castanyada).name], [removal.removed_by, removal.album_name]
