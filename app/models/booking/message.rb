@@ -33,6 +33,7 @@ class Booking::Message < ApplicationRecord
   private
 
   def work
-    BookingMailer.with(booking:, payment:, refund:, refund_request:).public_send(kind).deliver_now if current?
+    # Nothing of a receipt that was undone meanwhile.
+    BookingMailer.with(booking:, payment: (payment if payment&.money_succeeded?), refund:, refund_request:).public_send(kind).deliver_now if current?
   end
 end

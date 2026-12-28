@@ -104,8 +104,9 @@ class Booking < ApplicationRecord
     end
   end
 
-  # What a member has read of it. Money that has come since then is not given back by an old page.
-  def standing = "#{state} #{unpaid? ? "unpaid" : "settled"}"
+  # What a member has read of it. Money that has come since then is not given back by an old page, and nobody loses
+  # their place by one from before they got more time to pay.
+  def standing = [state, *("overdue" if overdue?), unpaid? ? "unpaid" : "settled"].join(" ")
 
   # seen is the state or the standing that was read: whoever declines an offer in an old page can have confirmed it
   # since. reason is why somebody who cancels after the date asks for the money.
