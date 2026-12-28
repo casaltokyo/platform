@@ -359,10 +359,6 @@ class InboundMailTest < ActionDispatch::IntegrationTest
 
   private
 
-  def answered_by_mail(from: "Anna <#{@anna.email_address}>", to: "marta@example.com", cc: "info@casal.tokyo", refers_to: "a@mail.example.com", text: "Al setembre.", **)
-    arrive(from:, to:, cc:, refers_to:, text:, **)
-  end
-
   def came_back(report)
     with_keys postmark_webhook_password: PASSWORD do
       perform_enqueued_jobs do

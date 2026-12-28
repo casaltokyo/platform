@@ -16,6 +16,8 @@
   <p class="mt-4 font-bold wrap-anywhere"><%= @conversation.subject %></p>
 <% end %>
 
+<div id="reading" class="mt-4"><%= render "gestio/conversations/reading", late: false %></div>
+
 <ol id="messages" class="my-6 space-y-4">
   <%= render partial: "gestio/conversations/message", collection: @conversation.messages %>
 </ol>
@@ -50,8 +52,20 @@
 
 <%= form_with url: gestio_conversation_answer_path(@conversation), scope: :message, class: "flex flex-col gap-3" do |form| %>
   <%= hidden_field_tag :seen, @conversation.mark, id: nil, autocomplete: "off" %>
+  <%= hidden_field_tag :reading, params[:reading] || @conversation.reading.id, id: nil, autocomplete: "off" if @draft || params[:reading] %>
   <%= form.label :body, t(@conversation.waiting? ? ".answer" : ".write_again"), class: "text-xl font-bold" %>
-  <%= form.text_area :body, value: @typed, required: true, rows: 8, maxlength: Message::LONGEST_ANSWER, class: "field" %>
+  <% if @draft && @typed.nil? %>
+    <div id="draft" class="border-l-4 border-yellow bg-line px-4 py-3">
+      <p><%= t ".draft" %> <%= link_to t(".blank"), gestio_conversation_path(@conversation, blank: 1), class: "underline" %></p>
+      <% if (catalan = @conversation.reading.draft_in_catalan) %>
+        <details>
+          <summary class="cursor-pointer py-2 underline"><%= t ".in_catalan" %></summary>
+          <p class="whitespace-pre-wrap wrap-anywhere"><%= catalan %></p>
+        </details>
+      <% end %>
+    </div>
+  <% end %>
+  <%= form.text_area :body, value: @typed || @draft, required: true, rows: 8, maxlength: Message::LONGEST_ANSWER, class: "field" %>
   <p class="text-sm text-quiet"><%= t ".answer_help" %></p>
   <%= form.submit t(".send"), class: "button", data: { turbo_submits_with: t(".sending") } %>
 <% end %>

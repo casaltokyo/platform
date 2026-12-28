@@ -1,7 +1,8 @@
 class Gestio::ConversationsController < Gestio::BaseController
   def index
     @on_duty = DutyTurn.member
-    waiting = Conversation.waiting.for_list.to_a
+    waiting = Conversation.waiting.for_list.partition { it.reading&.urgent? }.flatten
+    @needless, waiting = waiting.partition(&:seems_to_need_no_answer?)
     @mine, others = waiting.partition { it.responsible == Current.member }
     @unassigned, others = others.partition { it.responsible.nil? }
     @late, @others = others.partition(&:late?)
@@ -10,6 +11,7 @@ class Gestio::ConversationsController < Gestio::BaseController
 
   def show
     @conversation = Conversation.for_page.find(params[:id])
+    @draft = @conversation.reading&.draft unless params[:blank]
   end
 
   def destroy

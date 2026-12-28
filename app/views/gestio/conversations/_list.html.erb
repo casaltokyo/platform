@@ -7,7 +7,10 @@
           <h3 class="min-w-0 truncate font-bold"><%= conversation.writer %></h3>
           <p class="shrink-0 text-sm text-quiet"><%= l conversation.last_message_at.to_date, format: :short %></p>
         </div>
-        <p class="line-clamp-2 text-sm wrap-anywhere"><%= conversation.label %></p>
+        <p class="line-clamp-2 text-sm wrap-anywhere"><%= conversation.reading&.summary || conversation.label %></p>
+        <% if (reading = conversation.reading) %>
+          <p class="text-sm text-quiet"><%= render "gestio/conversations/labels", reading: %></p>
+        <% end %>
         <% if conversation.late? %>
           <p class="text-sm font-bold text-red-900"><%= t "gestio.conversations.late" %></p>
         <% end %>

@@ -32,8 +32,8 @@ class Conversation < ApplicationRecord
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }
   scope :late, -> { where(state: "waiting", late_from: ..Time.current, reminded_at: nil) }
-  scope :for_list, -> { includes(:member, :messages) }
-  scope :for_page, -> { includes(messages: [:member, dispatch: :incidents, files_attachments: :blob]) }
+  scope :for_list, -> { includes(:member, messages: [:proposals, :dispatch, :files_attachments]) }
+  scope :for_page, -> { includes(messages: [:member, :proposals, dispatch: :incidents, files_attachments: :blob]) }
 
   class << self
     def begin_with(text, message: {}, **)
@@ -82,11 +82,12 @@ class Conversation < ApplicationRecord
 
   # waits is false for what needs no answer, such as the one that a mail program gives by itself.
   def receive(text, waits: true, email_address: nil, name: nil, **)
-    author = {email_address:, name:} unless email_address == self.email_address
+    author = {email_address:, name:} if email_address && email_address != self.email_address
     with_lock do
-      messages.create!(kind: "received", body: text, **author.to_h, **)
+      message = messages.create!(kind: "received", body: text, **author.to_h, **)
       wait if waits && !(waiting? && late_from)
       update! last_message_at: Time.current
+      ask_assistant_about message if waits
     end
   end
 
@@ -100,13 +101,31 @@ class Conversation < ApplicationRecord
     receive mail.text, waits: !mail.automatic_reply?, files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name
   end
 
-  # False when the text is empty or too long.
-  def answer(text, by:, seen:)
+  # What the assistant says, while the person waits. Nil when the newest message is one that it did not read, such as
+  # that of somebody else: what it said of an older one would hide it.
+  def reading = (newest_received&.reading if waiting?)
+  def being_read? = waiting? && newest_received&.being_read?
+
+  def waits_for_reading_of?(message) = waiting? && newest_received == message
+
+  # The assistant says so, and it saw all that came since our last answer: not what somebody else wrote, nor a
+  # file, nor more than fits in what it gets. It can have taken an answer that never arrived for one that did.
+  def seems_to_need_no_answer?
+    return false unless reading&.needs_answer? == false
+
+    since_answer = messages.reverse.take_while { !it.answer? || it.lost? }
+    unanswered = since_answer.select(&:received?)
+    since_answer.none?(&:lost?) && unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address.in?(addresses_of_person) && it.seen_whole_by_assistant? }
+  end
+
+  # False when the text is empty or too long. reading is the one whose draft was in the form.
+  def answer(text, by:, seen:, reading: nil)
     change seen do
       message = messages.build(kind: "answer", body: text, member: by)
       next false unless message.save
 
       message.create_dispatch!
+      Proposal.to_decide.where(id: reading, record: messages.received.to_a).find_each { it.accept by: }
       update! last_message_at: Time.current
       settled "answered", by:, at: message.created_at
     end
@@ -144,9 +163,11 @@ class Conversation < ApplicationRecord
   # What the person can see of it: what they wrote, and what was answered to them. Somebody else in the thread may not
   # have written to them. A message without an address came from the one that gets the answers.
   def shared_messages
-    person = messages.received.first.email_address
-    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: [person, nil]))
+    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: addresses_of_person))
   end
+
+  # Nil stands for the one that gets the answers.
+  def addresses_of_person = [messages.find(&:received?).email_address, nil]
 
   def assign(member) = update!(member:)
 
@@ -171,6 +192,22 @@ class Conversation < ApplicationRecord
 
   # A note among the members changes nothing for the person.
   def last_shared = messages.reject(&:note?).last
+
+  def newest_received = messages.to_a.rfind(&:received?)
+
+  def ask_assistant_about(message)
+    leave_readings by: nil
+    return unless message.email_address.in?(addresses_of_person) && message.new_text.present? && OpenRouterGateway.ready?(part: :inbox)
+
+    # Read again: one that has files cannot be locked in the transaction that brings them.
+    Message.find(message.id).propose :message_reading
+  end
+
+  def leave_readings(by:)
+    received = messages.received.to_a
+    Proposal.to_decide.where(record: received).find_each { it.discard by: }
+    Incident.unsolved.where(record: Proposal.failed.where(record: received)).find_each(&:close)
+  end
 
   def change(seen)
     with_lock do
@@ -199,6 +236,7 @@ class Conversation < ApplicationRecord
 
   def settled(state, by:, at: Time.current)
     messages.answer.includes(:dispatch).filter_map(&:dispatch).select(&:failed?).each(&:give_up)
+    leave_readings(by:)
     update! state:, settled_by: by, settled_at: at, member: responsible || by
   end
 

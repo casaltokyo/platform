@@ -33,12 +33,22 @@ ca:
       conflict: "Mentre tenies la pàgina oberta hi ha hagut canvis en aquesta conversa. Mira com està ara i, si encara cal, torna a prémer el botó."
       answers:
         create:
+          gap: "A la resposta encara hi ha %{gap}. Posa-hi el que falta o treu-ho, i torna-la a enviar."
           not_sent: "Escriu la resposta. Hi caben com a màxim %{most} caràcters."
           sent: Resposta enviada.
+      clearances:
+        create:
+          closed:
+            zero: No se n'ha tancat cap.
+            one: S'ha tancat 1 conversa.
+            other: "S'han tancat %{count} converses."
       destroy:
         deleted: La conversa s'ha esborrat.
       index:
         title: Bústia
+        close_needless: Tanca-les totes
+        needless: Sembla que no cal respondre
+        needless_help: "Ho diu l'assistent, que es pot equivocar. Mira-te-les abans de tancar-les."
         on_duty: "De guàrdia: %{name}, fins al %{day}."
         nobody_on_duty: Ara no hi ha ningú de guàrdia, i els missatges nous no són de ningú.
         see_rota: Mira els torns
@@ -61,6 +71,14 @@ ca:
         quoted: Mostra el text citat
         try_again: Torna-ho a provar des de les incidències.
       no_text: (sense text)
+      reading:
+        by_assistant: "Segons l'assistent:"
+        see_draft: "Té un esborrany de resposta. Obre'l (perdràs el que hagis escrit aquí)."
+        working: L'assistent està llegint el missatge.
+      readings:
+        show:
+          changed: Mentre tenies la pàgina oberta hi ha hagut canvis en aquesta conversa.
+          see: "Mira com està ara (perdràs el que hagis escrit aquí)."
       responsibilities:
         update:
           given: "Ara ho porta %{name}."
@@ -77,11 +95,14 @@ ca:
         answer: Respon
         answer_help: "Surt per correu des d'info@casal.tokyo. A sota hi va el missatge de la persona."
         back: Torna a la bústia
+        blank: Escriu-la de zero
         confirm_deletion: "Vols esborrar la conversa i tots els seus missatges? No es podran recuperar."
         contact: Fitxa del contacte
         delete: Esborra la conversa
+        draft: "L'assistent ha escrit aquest esborrany. Repassa'l i omple el que hi ha entre claudàtors abans d'enviar-lo."
         give: Passa-ho a algú altre
         give_it: Passa-ho
+        in_catalan: Llegeix-lo en català
         language: "El correu de resposta surt en: %{language}"
         of: "Ho porta %{name}."
         of_nobody: Encara no ho porta ningú.
@@ -96,6 +117,16 @@ ca:
         write_again: Escriu una altra resposta
         yours: Ho portes tu.
       somebody: El Casal
+      topics:
+        activities: Activitats
+        advertising: Publicitat
+        classes: Classes
+        collaboration: Col·laboració
+        other: Altres
+        payment: Pagaments
+        report: Avís automàtic
+        spread_the_word: Difusió
+      urgent: Urgent
     contacts:
       show:
         conversations: Missatges
@@ -116,6 +147,7 @@ ca:
         late_conversations_job: Els recordatoris dels missatges sense resposta
         contact_message: Un missatge del formulari de contacte
         message_dispatch: Una resposta de la bústia
+        proposal_message_reading: Un missatge que l'assistent no ha pogut llegir
     menu:
       conversations: Bústia
       duty_rota: Torns de guàrdia

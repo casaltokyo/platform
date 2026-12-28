@@ -7,9 +7,11 @@ end
 
 namespace :gestio do
   resource :duty_rota, path: "guardies", only: %i[show update]
+  resource :conversations_clearance, path: "bustia/tancament", only: :create, controller: "conversations/clearances"
   resources :conversations, path: "bustia", only: %i[index show destroy] do
     scope module: :conversations do
       resource :answer, path: "resposta", only: :create
+      resource :reading, path: "lectura", only: :show
       resource :responsibility, path: "responsable", only: :update
       resource :settlement, path: "tancament", only: %i[create destroy]
     end

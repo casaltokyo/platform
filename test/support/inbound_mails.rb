@@ -32,11 +32,15 @@ module InboundMails
     {"Email" => email, "Name" => name.to_s, "MailboxHash" => ""}
   end
 
-  def arrive(data = nil, password: PASSWORD, **)
+  def arrive(data = nil, password: PASSWORD, only: nil, **)
     with_keys postmark_webhook_password: PASSWORD do
-      perform_enqueued_jobs do
+      perform_enqueued_jobs(only:) do
         post hooks_postmark_inbound_path, params: (data || mail(**)).to_json, headers: {"Content-Type" => "application/json", "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("postmark", password)}
       end
     end
+  end
+
+  def answered_by_mail(from: "Anna <#{@anna.email_address}>", to: "marta@example.com", cc: "info@casal.tokyo", refers_to: "a@mail.example.com", text: "Al setembre.", **)
+    arrive(from:, to:, cc:, refers_to:, text:, **)
   end
 end

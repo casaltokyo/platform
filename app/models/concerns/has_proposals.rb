@@ -53,6 +53,9 @@ module HasProposals
   def proposal_answered(proposal)
   end
 
+  # False leaves out one that has no answer yet, without an incident.
+  def waits_for?(_proposal) = true
+
   def task_for(purpose)
     raise ArgumentError, "A #{self.class.name} never goes to the assistant" if Assistant.off_limits? self.class
 
