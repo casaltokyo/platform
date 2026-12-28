@@ -51,6 +51,7 @@ module BookingsHelper
       rows[:payment] = booking.confirmed? ? how_it_was_paid(booking) : booking_paid_in_words(booking, ways)
     end
     rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
+    rows[:minimum] = [course_minimum(booking.activity)] if booking.activity.goes_ahead_state
     rows[:cancelling] = [cancelling_rule(booking.activity, price)]
     rows[:returns] = [t("bookings.details.returns_rule")] if booking.pieces.any?(Booking::Product)
     rows.transform_keys { t(it, scope: "bookings.details") }

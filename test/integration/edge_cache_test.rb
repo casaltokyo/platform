@@ -287,6 +287,28 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the page of a course is purged when its decision ends, also without a change in the course" do
+    course = activities(:chestnuts)
+    course.update! kind_name: "course"
+    path = activity_path(slug: "castanyada-2126")
+    reads = reads_of { get path }
+    assert_includes reads.keys, CourseDecision
+    assert_empty without_purge(reads)
+
+    tags = tags_of(path)
+    EdgePurge.delete_all
+    decision = course.course_decision
+    decision.update_columns due_at: Time.current
+    decision.claim
+    decision.give_back RuntimeError.new("Another try can help")
+    assert_empty EdgePurge.all
+
+    decision.update_columns due_at: Time.current
+    decision.claim
+    decision.give_back ApplicationGateway::Refused.because(:abandoned)
+    assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags
+  end
+
   test "a page with photos is purged when one changes, and reads nothing that does not purge" do
     without_other_photos
     photo, other = [ready_photo, ready_photo]

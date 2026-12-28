@@ -99,6 +99,7 @@ class InventedContent
       activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago,
         asks: %w[allergies children phone photos], pay_later: %w[cash transfer], **common
       activity "Taller de panellets", "パネレッツ教室", noon + 40.days, "details", rates: {adult: 2000}, poster: @photos[5], sign_up_opens_at: 10.days.from_now, places: 12, **common
+      activity "Curs de català per a principiants", "カタルーニャ語入門コース", noon + 25.days, "details", kind_name: "course", ends_at: noon + 60.days, rates: {adult: 24_000}, sign_up_opens_at: 2.days.ago, places: 8, **common
       activity "Sopar de Nadal", "クリスマスディナー", noon + 70.days, "save_the_date", rates: {adult: 6000}, **common
       activity "Una sorpresa", nil, noon + 90.days, nil, kind_name: "free"
       activity "Reunió de la junta", nil, noon + 7.days, nil, kind_name: "internal"
@@ -126,8 +127,8 @@ class InventedContent
       Task.create! name: "Renovar el domini de prova", due_on: 3.days.from_now.to_date, test_data: true
     end
 
-    def activity(title, title_ja, starts_at, phase, kind_name: "paid", rates: {}, product: nil, **)
-      record = Activity.create!(kind_name:, starts_at:, ends_at: starts_at + 4.hours, test_data: true, **)
+    def activity(title, title_ja, starts_at, phase, kind_name: "paid", ends_at: starts_at + 4.hours, rates: {}, product: nil, **)
+      record = Activity.create!(kind_name:, starts_at:, ends_at:, test_data: true, **)
       rates.each { |category, price| record.rates.create! category:, price: }
       record.rates.create!(category: "product", name_ca: product[0], name_ja: product[1], price: product[2], stock: 10) if product
       record.save_draft("ca", seen: nil, by: nil, title:, blocks: [{kind: "text", body: "<p>#{LONG}</p>"}])

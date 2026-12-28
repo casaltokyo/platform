@@ -73,7 +73,7 @@ module Booking::Paid
   def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.
-  def expects_payment?(payment) = held? || offered? || (confirmed? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
+  def expects_payment?(payment) = held? || offered? || (confirmed? && !activity.cancelled? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
 
   # Those who wait have been offered what was free already.
   def takes_place_after_all? = missed_the_places? && contact.present? && Activity::Capacity.of(activity).fits?(self)

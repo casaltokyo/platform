@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -108,6 +108,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000100) do
     t.datetime "pay_until"
     t.datetime "refund_until"
     t.datetime "moved_at"
+    t.integer "fewest"
+    t.datetime "goes_ahead_at"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -373,6 +375,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000100) do
     t.index ["member_id"], name: "index_conversations_on_member_id"
     t.index ["settled_by_id"], name: "index_conversations_on_settled_by_id"
     t.index ["state", "member_id"], name: "index_conversations_on_state_and_member_id"
+  end
+
+  create_table "course_decisions", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_course_decisions_on_activity_id", unique: true
+    t.index ["state", "due_at"], name: "index_course_decisions_on_state_and_due_at"
   end
 
   create_table "duty_turns", id: :string, force: :cascade do |t|
@@ -1356,6 +1370,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000100) do
   add_foreign_key "conversations", "contacts"
   add_foreign_key "conversations", "members"
   add_foreign_key "conversations", "members", column: "settled_by_id"
+  add_foreign_key "course_decisions", "activities"
   add_foreign_key "duty_turns", "members"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
