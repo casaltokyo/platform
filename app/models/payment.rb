@@ -131,6 +131,8 @@ class Payment < ApplicationRecord
 
   def return_money(reason, amount: left, note: nil, by: nil) = refunds.create!(amount:, reason:, note:, decided_by: by, test_data:)
 
+  def returned_by_member? = refunds.any? { it.reason.in? Refund::BY_MEMBER }
+
   # What a member decides by themselves. seen is what was left when they opened the form. The answer is a refund with
   # errors when it could not be done.
   def refund_by_member(by:, seen:, reason:, amount:, note:)

@@ -115,6 +115,24 @@ ca:
     menu:
       newsletter_issues: Butlletins
       registered_address: Adreça registrada
+    mailings:
+      results:
+        title: Com ha anat
+        refused: "Postmark no els ha pogut escriure, i no l'han rebut:"
+        sent:
+          one: Ha sortit per a 1 persona.
+          other: "Ha sortit per a %{count} persones."
+        skipped:
+          one: "Quan havia de sortir, 1 persona ja no l'havia de rebre."
+          other: "Quan havia de sortir, %{count} persones ja no l'havien de rebre."
+        stopped:
+          one: "Encara no ha sortit per a 1 persona, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
+          other: "Encara no ha sortit per a %{count} persones, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
+        somebody_deleted: algú que ja no és als contactes
+        unclear: "No se sap si els ha arribat, i no els el tornem a enviar:"
+        waiting:
+          one: "Falta 1 persona. Torna a obrir la pàgina d'aquí a un minut."
+          other: "Falten %{count} persones. Torna a obrir la pàgina d'aquí a un minut."
     newsletter_issues:
       above_texts:
         title: Enviament
@@ -167,23 +185,6 @@ ca:
           mail: El correu
           subject: "Assumpte:"
           versions: Idioma del correu
-      results:
-        title: Com ha anat
-        refused: "Postmark no els ha pogut escriure, i no l'han rebut:"
-        sent:
-          one: Ha sortit per a 1 persona.
-          other: "Ha sortit per a %{count} persones."
-        skipped:
-          one: "Quan havia de sortir, 1 persona ja no l'havia de rebre."
-          other: "Quan havia de sortir, %{count} persones ja no l'havien de rebre."
-        stopped:
-          one: "Encara no ha sortit per a 1 persona, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
-          other: "Encara no ha sortit per a %{count} persones, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
-        somebody_deleted: algú que ja no és als contactes
-        unclear: "No se sap si els ha arribat, i no els el tornem a enviar:"
-        waiting:
-          one: "Falta 1 persona. Torna a obrir la pàgina d'aquí a un minut."
-          other: "Falten %{count} persones. Torna a obrir la pàgina d'aquí a un minut."
       sendings:
         create:
           done:
@@ -243,11 +244,11 @@ ca:
       explanations:
         newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."
     refusals:
-      mail_turned_off: "El butlletí s'estava enviant a tothom i els correus han deixat de sortir per a tothom. Quan tornin a sortir, torna-ho a provar."
+      mail_turned_off: "L'enviament era per a tothom i els correus han deixat de sortir per a tothom. Quan tornin a sortir, torna-ho a provar."
       suppression: "Postmark no ha volgut canviar si una adreça rep un tema. Passa quan la persona havia marcat un correu com a brossa: Postmark ja no li escriu més."
       unclear_deliveries:
-        one: "No se sap si ha arribat 1 correu d'un butlletí. No es torna a enviar."
-        other: "No se sap si han arribat %{count} correus d'un butlletí. No es tornen a enviar."
+        one: "No se sap si ha arribat 1 correu. No es torna a enviar."
+        other: "No se sap si han arribat %{count} correus. No es tornen a enviar."
       needed:
         newsletter_issue_sent: "Aquest butlletí ja s'ha enviat. No es pot canviar ni esborrar."
         newsletter_issue: "El primer butlletí no es pot retirar ni esborrar: és el que diu que la web és nova. Si cal canviar-lo, aprova'n una versió nova."

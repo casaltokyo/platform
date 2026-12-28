@@ -24,6 +24,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
     "activities_page" => {page: 2},
     "activity" => {slug: "castanyada-2126"},
+    "edit_gestio_pack_offer" => {id: ActiveRecord::FixtureSet.identify(:private_5, :string)},
+    "gestio_lesson_pack" => {id: ActiveRecord::FixtureSet.identify(:offered, :string)},
     "gestio_outside_entity" => {id: ActiveRecord::FixtureSet.identify(:friends, :string)},
     "gestio_reimbursement" => {id: ActiveRecord::FixtureSet.identify(:spring, :string)},
     "outside_expense" => {id: "none"},
@@ -57,7 +59,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["gestio_#{kind}_text_editions"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
-    **%w[budget manual recap supplies tasks].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    **%w[budget guest_list guest_notices manual other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
     "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
@@ -65,7 +67,10 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_manual_source" => {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
     "gestio_manual_source_stage" => {manual_id: MANUAL, source_id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
     **{budget_line: :hall, mail_text: :reminder, manual_task: :cook, shopping_item: :pasta, supplier: :kitchen}.to_h { |kind, name| ["edit_gestio_manual_#{kind}", {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(name, :string)}] },
+    "gestio_guest_notice" => {id: ActiveRecord::FixtureSet.identify(:thanks, :string)},
+    "new_gestio_activity_guest" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "gestio_activity_refunds" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
+    "new_gestio_lesson_pack_stop" => {lesson_pack_id: "none"},
     "new_gestio_payment_refund" => {payment_id: "none"},
     "gestio_activity_social_post" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "gestio_social_draft" => {id: ActiveRecord::FixtureSet.identify(:chestnuts_x_ca, :string)},
@@ -286,6 +291,28 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       assert_empty without_purge(reads), address.path
       assert_empty without_records(reads), "#{address.path} needs fixtures: what it does with each record was not seen"
     end
+  end
+
+  test "the page of a course is purged when its decision ends, also without a change in the course" do
+    course = activities(:chestnuts)
+    course.update! kind_name: "course"
+    path = activity_path(slug: "castanyada-2126")
+    reads = reads_of { get path }
+    assert_includes reads.keys, CourseDecision
+    assert_empty without_purge(reads)
+
+    tags = tags_of(path)
+    EdgePurge.delete_all
+    decision = course.course_decision
+    decision.update_columns due_at: Time.current
+    decision.claim
+    decision.give_back RuntimeError.new("Another try can help")
+    assert_empty EdgePurge.all
+
+    decision.update_columns due_at: Time.current
+    decision.claim
+    decision.give_back ApplicationGateway::Refused.because(:abandoned)
+    assert_not_empty EdgePurge.pluck(:tag).map { "t-#{it}" } & tags
   end
 
   test "a page with photos is purged when one changes, and reads nothing that does not purge" do

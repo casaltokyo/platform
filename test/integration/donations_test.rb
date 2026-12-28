@@ -23,6 +23,7 @@ class DonationsTest < ActionDispatch::IntegrationTest
       assert_select "turbo-frame#donation[src='#{language}/donatius/import'] a[href='#{language}/donatius/import']"
       places = [first, "<turbo-frame", last].map { css_select("main").to_s.index it }
       assert_equal places.compact.sort, places
+      assert_select "main a[href='https://www.es.emb-japan.go.jp/itpr_es/00_000378.html']", 1
       assert_select "header a[href='#{language}/donatius']"
     end
   end
@@ -47,7 +48,7 @@ class DonationsTest < ActionDispatch::IntegrationTest
     assert_empty Donation.all
 
     send_donation other_amount: "50"
-    assert_redirected_to new_donation_payment_path
+    assert_redirected_to new_payment_path
     assert_equal 50, Donation.sole.amount
   end
 
@@ -94,17 +95,17 @@ class DonationsTest < ActionDispatch::IntegrationTest
       assert_select "form button[value=card]", button
       start_donation
       assert_response :success
-      get donation_payment_check_path(locale: (language unless language == "ca"))
+      get payment_check_path(locale: (language unless language == "ca"))
       assert_select "h1", I18n.t("open.payments.show.title", locale: language)
       assert_select "meta[http-equiv=refresh]"
 
-      stripe_says "payment_intent.succeeded", Donation.find(session[:donating]).payments.sole
-      get donation_payment_check_path(locale: (language unless language == "ca"))
+      stripe_says "payment_intent.succeeded", Payable.named(session[:paying]).payments.sole
+      get payment_check_path(locale: (language unless language == "ca"))
       assert_select "h1", thanks
       assert_select "main p", amount
       assert_select "meta[http-equiv=refresh]", 0
-      get new_donation_payment_path
-      assert_redirected_to donation_payment_check_path
+      get new_payment_path
+      assert_redirected_to payment_check_path
       reset!
     end
     given = Donation.first
@@ -117,8 +118,8 @@ class DonationsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     ["secret=", "Nora", "nora@example.com"].each { assert_not_includes response.body, it }
     assert_match %r{script-src 'self' https://js.stripe.com}, response.headers["Content-Security-Policy"]
-    assert_equal "/donatius/pagament", request.fullpath
-    get donation_payment_check_path
+    assert_equal new_payment_path, request.fullpath
+    get payment_check_path
     assert_no_match(/stripe/i, response.headers["Content-Security-Policy"])
   end
 
@@ -131,7 +132,7 @@ class DonationsTest < ActionDispatch::IntegrationTest
     with_rate_limits do
       3.times do |number|
         given = donation
-        get donation_payment_door_path(secret: given.generate_token_for(:paying))
+        get payment_door_path(secret: given.generate_token_for(:paying))
         10.times { start_donation donation: given, place: "203.0.113.7" }
         travel 1.minute
         assert_response :success, number
@@ -148,11 +149,11 @@ class DonationsTest < ActionDispatch::IntegrationTest
     given = Donation.sole
     stripe_says "payment_intent.succeeded", given.begin_payment("card").tap(&:start)
     start_donation
-    assert_equal({"paid" => true, "done_url" => donation_payment_check_path}, response.parsed_body)
+    assert_equal({"paid" => true, "done_url" => payment_check_path}, response.parsed_body)
 
     other = donation
     start_donation donation: other
-    assert_match(/un altre donatiu/, response.parsed_body["problem"])
+    assert_match(/un altre pagament/, response.parsed_body["problem"])
     assert_equal 1, Payment.count
   end
 
@@ -162,7 +163,7 @@ class DonationsTest < ActionDispatch::IntegrationTest
     done = URI(response.parsed_body["done_url"]).request_uri
     first = Donation.sole
     send_donation other_amount: "800"
-    assert_not_equal first.id, session[:donating]
+    assert_not_equal first.key_to_pay, session[:paying]
 
     stripe_says "payment_intent.succeeded", first.payments.sole
     get done
@@ -177,18 +178,16 @@ class DonationsTest < ActionDispatch::IntegrationTest
     door = URI(response.parsed_body["return_url"]).request_uri
     reset!
     get "#{door}&redirect_status=succeeded"
-    assert_redirected_to donation_payment_check_path
+    assert_redirected_to payment_check_path
     get "#{door}&redirect_status=failed"
     follow_redirect!
     assert_select "[role=alert]", I18n.t("open.payments.refusals.general", locale: :ca)
 
     reset!
     travel 61.minutes
-    get door
-    assert_redirected_to new_donation_path
-    [new_donation_payment_path, donation_payment_check_path].each do |path|
+    [door, new_payment_path, payment_check_path].each do |path|
       get path
-      assert_redirected_to new_donation_path
+      assert_redirected_to booking_path
     end
   end
 
@@ -196,13 +195,13 @@ class DonationsTest < ActionDispatch::IntegrationTest
     send_donation chosen: "1000"
     given = Donation.sole
     given.begin_payment("card").update!(status: "cancelled", state: "done")
-    get donation_payment_check_path
-    assert_select "main a[href='#{new_donation_payment_path}']"
+    get payment_check_path
+    assert_select "main a[href='#{new_payment_path}']"
 
     given.payments.sole.update! refused_cards: 5
-    get new_donation_payment_path
+    get new_payment_path
     follow_redirect!
-    assert_select "main a[href='#{new_donation_payment_path}']", 0
+    assert_select "main a[href='#{new_payment_path}']", 0
     assert_select "main p", /info@casal.tokyo/
   end
 

@@ -14,8 +14,8 @@ class Open::DonationsController < Open::BaseController
   def create
     return try_again unless asked.send_in(known:, questions: @questions, answer: params[:consent])
 
-    session[:donating] = @donation.id
-    redirect_to new_donation_payment_path, status: :see_other
+    session[:paying] = @donation.key_to_pay
+    redirect_to new_payment_path, status: :see_other
   end
 
   private

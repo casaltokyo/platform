@@ -8,27 +8,20 @@ class NewsletterIssue::Delivery < ApplicationRecord
   # For somebody who has not said a language.
   belongs_to :other_edition, class_name: "Edition", optional: true
 
-  # Skipped are those whose mail was no longer wanted when it would leave: see wanted?.
-  enum :state, %w[waiting sent refused skipped].index_by(&:itself), default: "waiting"
+  include Mailing::Delivery
 
-  # Nobody knows whether these arrived, and they are not sent again.
-  scope :unclear, -> { waiting.where(batch: NewsletterIssue::Batch.failed.where.not(left_at: nil)) }
-  # These wait for the board to try again.
-  scope :stopped, -> { waiting.where(batch: NewsletterIssue::Batch.failed.where(left_at: nil)) }
+  scope :with_recipients, -> { includes(contact: :identity) }
+
+  alias_method :recipient, :contact
 
   # One address that mail does not reach would stop the whole batch.
   def wanted?
     contact&.identity.present? && contact.subjects.include?(batch.subject) && PostmarkGateway.reaches?(contact.email_address) && !twice?
   end
 
-  def mail
-    NewsletterMailer.issue([edition, other_edition].compact, to: contact.email_address, secret: contact.identity.newsletter_secret, subject: batch.subject).message.tap do
-      it.message_stream = batch.stream
-      it.metadata = {"batch" => batch_id, "delivery" => id}
-    end
-  end
-
   private
+
+  def written = NewsletterMailer.issue([edition, other_edition].compact, to: contact.email_address, secret: contact.identity.newsletter_secret, subject: batch.subject)
 
   # Two contacts that were joined meanwhile had one each.
   def twice? = newsletter_issue.deliveries.where(contact:).where.not(id:).where.not(state: "skipped").exists?(["state != 'waiting' OR id < ?", id])

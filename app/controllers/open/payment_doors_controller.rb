@@ -3,22 +3,14 @@
 # in another browser.
 class Open::PaymentDoorsController < Open::BaseController
   def show
-    payable = payables.find_by_token_for(:paying, params[:secret]) or return redirect_to(path_without_it, status: :see_other)
+    payable = Payable.from_door(params[:secret]) or return redirect_to(booking_path, status: :see_other)
 
-    session[session_key] = payable.id
+    session[:paying] = payable.key_to_pay
     # What the address says is only a hint for the next page. Stripe tells the server itself whether it was paid.
     case params[:redirect_status]
-    when nil then redirect_to path_to_pay, status: :see_other
-    when "failed" then redirect_to path_to_pay, status: :see_other, alert: t("open.payments.refusals.general")
-    else redirect_to path_to_wait, status: :see_other
+    when nil then redirect_to new_payment_path, status: :see_other
+    when "failed" then redirect_to new_payment_path, status: :see_other, alert: t("open.payments.refusals.general")
+    else redirect_to payment_check_path, status: :see_other
     end
   end
-
-  private
-
-  def payables = Booking
-  def session_key = :paying
-  def path_to_pay = new_payment_path
-  def path_to_wait = payment_check_path
-  def path_without_it = booking_path
 end

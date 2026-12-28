@@ -4,8 +4,9 @@ class DonationMailer < ApplicationMailer
   self.part = nil
 
   helper ActivitiesHelper, BookingsHelper
+  include WritesAboutRefunds
 
-  before_action { @donation, @refund = params.values_at(:donation, :refund) }
+  before_action { @donation = params[:donation] }
   around_action(prepend: true) { |mailer, action| I18n.with_locale(mailer.params[:donation].language, &action) }
 
   def thanks
@@ -13,17 +14,10 @@ class DonationMailer < ApplicationMailer
     write
   end
 
-  def refunded
-    @opening = @refund.by_hand? ? t("booking_mailer.refunded.by_hand") : t("booking_mailer.refunded.intro", way: t(@refund.payment.way, scope: "booking_mailer.payment_returned.ways"))
-    write template_name: "refund"
-  end
-
-  def refund_by_hand
-    @opening = t("booking_mailer.refund_by_hand.intro")
-    write template_name: "refund"
-  end
-
   private
+
+  def what = t("donation_mailer.refunds.which", day: l(@donation.created_at.to_date, format: :long))
+  def what_label = t("donation_mailer.refunds.what")
 
   # The person can have been deleted, and invented people of the site that is tried get no mail.
   def write(**)

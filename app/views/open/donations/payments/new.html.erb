@@ -1,8 +1,0 @@
-<% total = yen(@donation.amount) %>
-<div class="mx-auto max-w-md space-y-6">
-  <%= render "open/shared/heading", title: t(".title", total:) %>
-  <p><%= t ".gift" %></p>
-  <%= render "open/payments/form", url: donation_payment_path, payable: @donation, amount: @donation.amount,
-        pay: t(".pay", total:), pay_with_paypay: t(".pay_with_paypay", total:), wallet: t(".wallet", total:) %>
-  <p><%= link_to t(".back"), new_donation_path, class: "underline" %></p>
-</div>

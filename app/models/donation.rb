@@ -62,20 +62,21 @@ class Donation < ApplicationRecord
   end
 
   def label = name || email_address
-  def paid_for_in_words = I18n.t("gestio.donations.one", locale: :ca)
+  def name_for_board = I18n.t("gestio.donations.one", locale: :ca)
 
   def reasons_to_return = super - %w[faulty]
 
   def paid? = payments.any?(&:money_succeeded?)
-  def ready_to_pay? = !paid? && payments.none?(&:too_many_cards?) && Payment.kinds_for(amount).any?
+  alias_method :paid_already?, :paid?
 
-  # Before Stripe is asked, as for a booking. False when it cannot be paid now.
-  def begin_payment(way)
-    with_lock do
-      errors.clear
-      paid? ? refuse(:paid_already) : payment_by(way, amount:, due_at: TIME_TO_PAY.from_now)
-    end
-  end
+  def total = amount
+  def late = (:paid_already if paid?)
+  def online? = Payment.kinds_for(amount).any?
+  def obstacle = (:too_many_cards if payments.any?(&:too_many_cards?))
+  # The box of the form had all of them.
+  def mail_question = nil
+  def payment_ends_at = TIME_TO_PAY.from_now
+  def link_over? = false
 
   def paid(payment)
     messages.create! kind: "thanks"
@@ -85,13 +86,10 @@ class Donation < ApplicationRecord
   # It holds nothing for anybody.
   def payment_cancelled(_payment) = true
 
-  def refunded(refund) = messages.create!(kind: "refunded", refund:)
-  def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
-
   # The money stays in the accounts, without the person.
   def forget_person
     update_columns contact_id: nil, name: nil, email_address: nil
-    Refund.where(payment: payments).update_all note: nil
+    forget_words_of_payments
   end
 
   private

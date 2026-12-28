@@ -155,7 +155,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     [first, second].each { get payment_door_path(secret: it.generate_token_for(:paying)) }
 
     start_payment booking: first
-    assert_equal [422, I18n.t("open.payments.create.another", locale: :ca)], [status, response.parsed_body["problem"]]
+    assert_equal [422, I18n.t("open.payments.create.another_payment", locale: :ca)], [status, response.parsed_body["problem"]]
     start_payment booking: second, seen: first.total
     assert_response :unprocessable_content
     assert_empty Payment.all
@@ -344,7 +344,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     follow_redirect! if response.redirect?
   end
 
-  def start_payment(way = "card", booking: Booking.find(session[:paying]), seen: booking.total, **)
+  def start_payment(way = "card", booking: Payable.named(session[:paying]), seen: booking.total, **)
     post_guarded(payment_path, {way:, payable: booking.id, seen:}, **)
   end
 

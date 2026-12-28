@@ -172,10 +172,10 @@ donations:
       body:
         ca: |
           <p>El Casal Català Tokyo és una <strong>entitat sense ànim de lucre</strong> gestionada per voluntaris que hi dediquen part del seu temps a organitzar activitats per a grans i menuts, donar suport als nouvinguts, i a visibilitzar la cultura i llengua catalana al Japó. Trobareu més informació a <a href="/qui-som">qui som i què fem</a>.</p>
-          <p>Atès el nombre limitat d'activitats que organitzem i l'alt nombre de població flotant, i en especial des de la introducció del visat Working Holiday, de moment hem desestimat un sistema de pagament per quotes. Per tant, us demanem que contribuïu al funcionament i creixement del Casal en la mesura que en feu ús i de les vostres possibilitats.</p>
+          <p>Atès el nombre limitat d'activitats que organitzem i l'alt nombre de població flotant, i en especial des de la introducció del visat <a href="https://www.es.emb-japan.go.jp/itpr_es/00_000378.html">Working Holiday</a>, de moment hem desestimat un sistema de pagament per quotes. Per tant, us demanem que contribuïu al funcionament i creixement del Casal en la mesura que en feu ús i de les vostres possibilitats.</p>
         ja: |
           <p>カザル・東京カタルーニャ会は、ボランティアが運営する<strong>非営利団体</strong>です。大人も子供も参加できるイベントの企画、日本に来たばかりの方の支援、カタルーニャの文化と言語の紹介に取り組んでいます。詳しくは<a href="/qui-som">「私たちについて」</a>をご覧ください。</p>
-          <p>イベントの数が限られていることと、ワーキングホリデーの導入以降、短期で滞在する方が多いことから、現在は会費をいただいていません。ご利用の程度とご事情に合わせて、カザルの運営と発展にご協力をお願いいたします。</p>
+          <p>イベントの数が限られていることと、<a href="https://www.es.emb-japan.go.jp/itpr_es/00_000378.html">ワーキングホリデー</a>の導入以降、短期で滞在する方が多いことから、現在は会費をいただいていません。ご利用の程度とご事情に合わせて、カザルの運営と発展にご協力をお願いいたします。</p>
 
 menu:
   - { link: /, ca: Inici, ja: ホーム }

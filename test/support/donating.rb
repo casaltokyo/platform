@@ -5,7 +5,6 @@ module Donating
   include GuardedForms
 
   FORM = "/donatius/import"
-  PAY = "/donatius/pagament"
 
   private
 
@@ -26,5 +25,5 @@ module Donating
     post_guarded(path, {consent:, donation: {chosen:, other_amount:, name:, email_address:}}, **)
   end
 
-  def start_donation(way = "card", donation: Donation.find(session[:donating]), **) = post_guarded(PAY, {way:, payable: donation.id}, **)
+  def start_donation(way = "card", donation: Payable.named(session[:paying]), **) = post_guarded(payment_path, {way:, payable: donation.id, seen: donation.amount}, **)
 end

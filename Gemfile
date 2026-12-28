@@ -31,6 +31,9 @@ gem "prawn", require: false
 # prawn 2.4 asks for it without saying so, and Ruby does not bring it along.
 gem "matrix", require: false
 
+# The guest list, for Excel and Google Sheets.
+gem "caxlsx", require: false
+
 # Outside services. aws-sigv4 signs the requests to R2, which speaks the language of S3.
 gem "aws-sigv4"
 gem "postmark"

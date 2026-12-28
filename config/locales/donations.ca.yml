@@ -17,6 +17,7 @@ ca:
               too_much: és massa alt per pagar-lo en línia. Escriu-nos a info@casal.tokyo
             base:
               consent: "Per fer el donatiu cal que llegeixis els textos i marquis la casella."
+              other_total: L'import ha canviat. Mira'l abans de continuar.
               paid_already: Ja hem rebut aquest donatiu. Gràcies!
               payment_ending: Encara s'està tancant l'intent de pagament d'abans. Torna-ho a provar d'aquí a un minut.
               too_many_cards: S'han rebutjat massa targetes i aquest donatiu ja no es pot pagar en línia. Escriu-nos a info@casal.tokyo.
@@ -27,11 +28,13 @@ ca:
       intro: Hem rebut el teu donatiu. Moltes gràcies per ajudar el Casal!
       amount: Import del donatiu
       mistake: Si t'has equivocat d'import o has pagat dues vegades, contesta aquest correu o escriu-nos a info@casal.tokyo.
-    refund_by_hand:
-      subject: Com vols rebre els diners del donatiu?
-    refunded:
-      subject: T'hem tornat diners del donatiu
+    refunds:
+      what: Pagament
+      which: "donatiu del %{day}"
   gestio:
+    board_notices:
+      kinds:
+        donation: "Ha arribat un donatiu de %{amount}."
     donations:
       one: Donatiu
     incidents:
@@ -45,8 +48,7 @@ ca:
         new:
           donation: Els diners tornen pel mateix mitjà amb què es van pagar.
     refunds:
-      of:
-        donation: Devolució d'un donatiu
+      of_donation: Devolució d'un donatiu
   open:
     donations:
       new:
@@ -56,19 +58,16 @@ ca:
         submit: Continua cap al pagament
       unavailable:
         write_html: "Ara mateix no es poden fer donatius en línia. Escriu-nos a %{address}."
-      payments:
-        create:
-          another: En una altra finestra has començat un altre donatiu, i aquí no s'ha cobrat res. Per pagar aquest, torna a triar l'import.
-        new:
-          title: "Donatiu de %{total}"
-          back: Canvia l'import
-          gift: És un donatiu per a les activitats del Casal. En rebràs la confirmació per correu.
-          pay: "Dona %{total}"
-          pay_with_paypay: "Dona %{total} amb PayPay"
-          wallet: "Si pagues amb un d'aquests botons, fas un donatiu de %{total}."
-        show:
-          not_now: Aquest donatiu ja no es pot pagar en línia. Si vols ajudar el Casal, escriu-nos a info@casal.tokyo.
-          not_received: No hem rebut el donatiu
-          received: "Hem rebut el teu donatiu de %{amount}. T'hem enviat la confirmació per correu."
-          thanks: Moltes gràcies!
-          try_again: Torna-ho a provar
+    payments:
+      donation:
+        change: Canvia l'import
+        gift: És un donatiu per a les activitats del Casal. En rebràs la confirmació per correu.
+        not_now: Aquest donatiu ja no es pot pagar en línia. Si vols ajudar el Casal, escriu-nos a info@casal.tokyo.
+        not_received: No hem rebut el donatiu
+        pay: "Dona %{total}"
+        pay_with_paypay: "Dona %{total} amb PayPay"
+        received: "Hem rebut el teu donatiu de %{amount}. T'hem enviat la confirmació per correu."
+        thanks: Moltes gràcies!
+        try_again: Torna-ho a provar
+        wallet: "Si pagues amb un d'aquests botons, fas un donatiu de %{total}."
+        what: "Donatiu de %{total}"

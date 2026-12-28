@@ -70,7 +70,7 @@ class DonationTest < ActiveSupport::TestCase
     assert_not again.persisted?
     assert_equal [{refund: refund.id, amount: 5000}], asked(:refund).map { it.slice(:refund, :amount) }
     assert_equal [5000, 0], [kept, double].map { it.payments.sole.reload.left }
-    assert_equal "T'hem tornat diners del donatiu", mails.last.subject
+    assert_equal "Devolució feta: #{the_donation}", mails.last.subject
     assert_match(/Havies pagat dues vegades/, mails.last.text_part.body.decoded)
     assert_equal 1, Contact.joins(:donations).distinct.count
   end
@@ -84,11 +84,11 @@ class DonationTest < ActiveSupport::TestCase
     assert refund.reload.by_hand?
     reimbursement = given.contact.pending_reimbursement
     assert_equal [refund], reimbursement.items
-    assert_equal "Com vols rebre els diners del donatiu?", mails.last.subject
+    assert_equal "Com vols rebre els diners?: #{the_donation}", mails.last.subject
 
     refund.money_sent on: Date.current
     carry_out_all
-    assert_equal "T'hem tornat diners del donatiu", mails.last.subject
+    assert_equal "Devolució feta: #{the_donation}", mails.last.subject
     assert_match(/Ja t'hem enviat els diners/, mails.last.text_part.body.decoded)
   end
 
@@ -151,14 +151,14 @@ class DonationTest < ActiveSupport::TestCase
     refund = by_hand
     refund.money_sent on: Date.current
     carry_out_all
-    assert_equal ["T'hem tornat diners del donatiu"], mails.map(&:subject).grep(/diners/)
+    assert_equal ["Devolució feta: #{the_donation}"], about_refunds
 
     undone = by_hand
     undone.money_sent on: Date.current
     undone.wait_again
     carry_out_all
-    assert_equal "Com vols rebre els diners del donatiu?", mails.last.subject
-    assert_equal 2, mails.map(&:subject).grep(/diners/).size
+    assert_equal "Com vols rebre els diners?: #{the_donation}", mails.last.subject
+    assert_equal 2, about_refunds.size
   end
 
   test "what an invented person gives is invented" do
@@ -180,13 +180,19 @@ class DonationTest < ActiveSupport::TestCase
   end
 
   test "each refusal has its sentence in both languages" do
-    used = [Donation, Payable].flat_map { Rails.root.join("app/models/#{it.name.underscore}.rb").read.scan(/refuse\(:(\w+)\)|:base, :(\w+)/) }.flatten.compact.uniq
+    used = Rails.root.glob("app/models/{donation,concerns/payable}.rb").flat_map { it.read.scan(/refuse\(:(\w+)\)|:base, :(\w+)|def (?:late|obstacle) = \(:(\w+)/) }.flatten.compact.uniq
+    # The form has no second box.
+    used -= %w[mail_not_accepted]
+    assert_operator used.size, :>=, 6
     %w[ca ja].each do |language|
       assert_equal used.sort, I18n.t("activerecord.errors.models.donation.attributes.base", locale: language).keys.map(&:to_s).sort
     end
   end
 
   private
+
+  def the_donation = "donatiu del #{I18n.l(Date.current, format: :long, locale: :ca)}"
+  def about_refunds = mails.map(&:subject).grep(/diners|Devolució/)
 
   # A refund that Stripe has refused for good. Its mail has not left.
   def by_hand

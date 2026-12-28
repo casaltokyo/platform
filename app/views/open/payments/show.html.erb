@@ -10,9 +10,11 @@
     <p role="status"><%= t ".wait" %></p>
     <p><%= t ".mail" %></p>
     <p><%= link_to t(".not_paid"), new_payment_path, class: "underline" %></p>
+  <% elsif @payable.is_a? Donation %>
+    <%= render "open/payments/end_of_donation", donation: @payable %>
   <% else %>
-    <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>
-    <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
-    <p><%= t ".to_the_link" %></p>
+    <%= render "open/shared/heading", title: t(@payable.stage, scope: "open.#{@payable.model_name.plural}.show.titles") %>
+    <p class="font-bold wrap-anywhere"><%= name_of_payable @payable %></p>
+    <p><%= t "open.payments.#{@payable.model_name.singular}.to_the_link" %></p>
   <% end %>
 </div>

@@ -23,7 +23,7 @@ class DonationOnAPhoneTest < ApplicationSystemTestCase
     assert_no_sideways_scroll
     click_on "Continua cap al pagament"
 
-    assert_selector "h1", text: "Donatiu de 3.000 ¥"
+    assert_selector "main p", text: "Donatiu de 3.000 ¥"
     assert_no_sideways_scroll
     fill_in "card-number", with: "4242 4242 4242 4242"
     click_on "Dona 3.000 ¥"
@@ -47,7 +47,7 @@ class DonationOnAPhoneTest < ApplicationSystemTestCase
     assert_no_field "ご希望の金額（円）"
     check "consent"
     click_on "お支払いに進む"
-    assert_selector "h1", text: "5,000円のご寄付"
+    assert_selector "main p", text: "5,000円のご寄付"
   end
 
   private

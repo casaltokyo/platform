@@ -1,7 +1,0 @@
-<%= @opening %>
-
-<%= t "booking_mailer.refunded.amount" %>: <%= yen @refund.amount %>
-<% if @refund.note %>
-<%= t "booking_mailer.refunded.words" %>
-<%= @refund.note %>
-<% end %>

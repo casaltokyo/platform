@@ -20,7 +20,10 @@ module Booking::WaitingList
     answered_change do
       next refuse(:waiting_already) if browser && Booking.waiting.or(Booking.offered_a_place).exists?(activity:, browser:, email_address:)
 
-      begun_before&.make_way
+      begun = begun_before
+      next false unless use_code(without: begun)
+
+      begun&.make_way
       keep_contact
       update! state: "waiting", waiting_since: Time.current
       messages.create! kind: "waiting"

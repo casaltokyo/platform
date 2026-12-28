@@ -2,7 +2,7 @@
 <%= form_with model: task, url:, class: "mb-8 flex flex-wrap items-end gap-3 bg-line p-4" do |form| %>
   <div class="grow basis-60">
     <%= form.label :name, t(".name"), class: "mb-1 block font-bold" %>
-    <%= form.text_field :name, required: true, maxlength: PlanPiece::LONGEST_NAME, autocomplete: "off", class: "field", aria: { describedby: "name-errors" } %>
+    <%= form.text_field :name, required: true, maxlength: PlanPiece::LONGEST_NAME, autocomplete: "off", class: "field", aria: { describedby: "name-errors name-hint" } %>
     <%= render "gestio/texts/errors", id: "name-errors", messages: task.errors[:name] %>
   </div>
   <div>
@@ -15,4 +15,5 @@
     <%= form.collection_select :responsible_id, members_to_choose, :id, :name, { include_blank: t("gestio.tasks.nobody") }, class: "field" %>
   </div>
   <%= form.submit t(".add"), class: "button" %>
+  <p id="name-hint" class="basis-full text-sm"><%= t "gestio.tasks.name_goes_to_discord" %></p>
 <% end %>
