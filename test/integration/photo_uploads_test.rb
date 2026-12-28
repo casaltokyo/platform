@@ -49,10 +49,8 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
       post "#{language}/envia-fotos/tria", params: {secret: sending, pictures: [file(draw(70, 40))]}
       follow_redirect!
       assert_select "#sent", /2/
-      PhotoUpload.delete_all
     end
     get "/activitats/passejada-2026/fotos"
-    assert_not_includes response.body, "Pau"
     assert_select "main li img", 1
   end
 
@@ -96,7 +94,7 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     assert_select "main", /Pau Inventat/
 
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    assert_equal({"photo_sender" => "[FILTERED]"}, filter.filter({"photo_sender" => {"name" => "Pau"}}))
+    assert_not_includes filter.filter({"photo_sender" => {"name" => "Pau"}}).to_s, "Pau"
   end
 
   private

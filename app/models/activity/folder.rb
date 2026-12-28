@@ -5,7 +5,7 @@ class Activity::Folder < ApplicationRecord
 
   include Claimable
 
-  YEAR = /[\s,]*(?<!\d)20\d\d(?!\d)/
+  YEAR = /[\s,]*#{Activity::Duplication::YEAR}/
 
   belongs_to :activity, optional: true
   has_many :photo_uploads, dependent: :restrict_with_exception
@@ -14,7 +14,7 @@ class Activity::Folder < ApplicationRecord
   scope :due, -> { GoogleDriveGateway.ready?(part: nil) ? pending.where(due_at: ..Time.current) : none }
 
   class << self
-    def of(activity) = create_or_find_by!(activity:) { it.test_data = activity.test_data }
+    def of(activity) = find_by(activity:) || create_or_find_by!(activity:) { it.test_data = activity.test_data }
 
     # Every minute it looks for what has no folder yet, or has one with another name, so that nobody has to say what
     # changed.
@@ -32,8 +32,8 @@ class Activity::Folder < ApplicationRecord
 
     def follow_activities
       coming = Activity.where(kind_name: Activity::Kind.names(&:folder?)).upcoming.not_cancelled
-      coming.where.missing(:drive_folder).find_each { of it if name_for it }
-      done.where(activity: coming).includes(:activity).find_each { |folder| folder.start_again unless [nil, folder.name].include? name_for(folder.activity) }
+      coming.where.missing(:drive_folder).includes(:current_editions).find_each { of it if name_for it }
+      done.where(activity: coming).includes(activity: :current_editions).find_each { |folder| folder.start_again unless [nil, folder.name].include? name_for(folder.activity) }
     end
   end
 

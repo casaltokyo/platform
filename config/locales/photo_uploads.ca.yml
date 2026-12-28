@@ -49,6 +49,7 @@ ca:
     incidents:
       what:
         activity_folder: "La carpeta d'una activitat al Drive, que no s'ha pogut crear o canviar de nom"
+        photo_copy_job: Una foto enviada que no s'ha pogut començar a copiar al Drive
         photo_upload: "La còpia al Drive d'una foto enviada, que no s'ha pogut fer o esborrar"
     parts:
       names:

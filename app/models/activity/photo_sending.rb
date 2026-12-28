@@ -9,9 +9,9 @@ module Activity::PhotoSending
     has_one :drive_folder, class_name: "Activity::Folder", dependent: :nullify
   end
 
-  def photo_link = personal_links.usable.where(task: LINK_TASK).order(:id).first
+  def photo_links = personal_links.usable.where(task: LINK_TASK).order(:id)
+  def photo_link = photo_links.first
 
-  # The one that is open, or a new one.
   def open_photo_link(by:)
     with_lock do
       photo_link || personal_links.create!(task: LINK_TASK, person: I18n.t("gestio.photo_links.everybody", locale: :ca), added_by: by,

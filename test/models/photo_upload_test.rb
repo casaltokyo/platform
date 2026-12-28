@@ -155,6 +155,19 @@ class PhotoUploadTest < ActiveSupport::TestCase
     assert_empty PhotoUpload.all
   end
 
+  test "one copy at a time, and none is asked for while a photo is held back" do
+    from = sender
+    assert_no_enqueued_jobs(only: PhotoCopyJob) { 2.times { |number| send_photo draw(60 + number, 40), from: } }
+    uploads = PhotoUpload.order(:id).to_a
+    jobs = uploads.map { PhotoCopyJob.new it }
+    assert_equal [1, 1], [jobs.first.concurrency_limit, jobs.map(&:concurrency_key).uniq.size]
+
+    uploads.first.folder.update_columns drive_id: "folder"
+    assert_enqueued_jobs(2, only: PhotoCopyJob) { @album.look_through shown: uploads.map(&:photo_id), refused: [] }
+    assert uploads.first.claim
+    assert_no_enqueued_jobs(only: PhotoCopyJob) { PhotoUpload.carry_out_unfinished }
+  end
+
   test "the board hears once of the photos that arrive together" do
     from = sender
     2.times { |number| send_photo draw(60 + number, 40), from: }

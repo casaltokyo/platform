@@ -3,6 +3,8 @@
 class PhotoUpload < ApplicationRecord
   include Claimable
 
+  self.one_at_a_time = true
+
   # For each link, from everybody together.
   MOST_PHOTOS = 300
   MOST_BYTES = 3.gigabytes
@@ -58,11 +60,12 @@ class PhotoUpload < ApplicationRecord
       false
     end
 
-    # Once for all that arrive in some hours.
     def tell_board(activity)
       activity.board_notices.create! kind: "photos_sent", due_at: 1.hour.from_now unless activity.board_notices.pending.exists?(kind: "photos_sent")
     end
   end
+
+  def carry_out_later = (PhotoCopyJob.perform_later(self) unless photo&.held_at)
 
   # The copy stays in Drive until it has been looked for there.
   def photo_gone
