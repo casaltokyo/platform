@@ -13,6 +13,7 @@ namespace :gestio do
   resources :lesson_packs, path: "paquets-de-classes", path_names: {new: "nou"}, only: %i[index new create show update] do
     scope module: :lesson_packs do
       resource :cancellation, path: "anullacio", only: :create
+      resource :stop, path: "final", path_names: {new: "formulari"}, only: %i[new create]
       resources :lessons, path: "classes", only: %i[create destroy]
       resources :teacher_links, path: "enllacos", only: %i[create destroy]
     end

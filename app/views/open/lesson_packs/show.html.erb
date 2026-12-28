@@ -6,13 +6,16 @@
     <% state = @pack.stage %>
     <%= render "open/shared/heading", title: t(state, scope: "open.lesson_packs.show.titles") %>
     <p class="font-bold wrap-anywhere"><%= @pack.title %></p>
-    <% if @pack.returned_payments.any? && !@pack.paid? %>
+    <% if @pack.returned_payments.any? && (@pack.offered? || @pack.cancelled?) %>
       <p><%= t ".paid_too_late" %></p>
     <% end %>
     <% if @pack.paid? %>
       <%= render "lessons", pack: @pack %>
       <p><%= t ".called_off" %></p>
       <%= render "details", pack: @pack %>
+    <% elsif @pack.stopped? %>
+      <p><%= pack_stands @pack %></p>
+      <p><%= (refund = @pack.refund_of_stop) ? t(".goes_back", amount: yen(refund.amount)) : t(".nothing_back") %></p>
     <% elsif @pack.open_to_pay? %>
       <% obstacle = @pack.obstacle %>
       <% if obstacle %>

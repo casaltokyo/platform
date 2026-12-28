@@ -1,7 +1,13 @@
 module LessonPacksHelper
   def pack_in_words(pack) = "#{pack.title}: #{t "lesson_packs.lessons", count: pack.lesson_count}"
   def pack_ends(pack) = t("lesson_packs.ends", day: l(pack.expires_on, format: :long))
-  def pack_stands(pack) = pack.expired? ? t("lesson_packs.expired", day: l(pack.expires_on, format: :long)) : pack_ends(pack)
+
+  def pack_stands(pack)
+    if pack.stopped? then t("lesson_packs.stopped", day: l(pack.stopped_at.to_date, format: :long))
+    elsif pack.expired? then t("lesson_packs.expired", day: l(pack.expires_on, format: :long))
+    else pack_ends(pack)
+    end
+  end
 
   # For the teacher, who is not shown an address: a contact can have no name.
   def pupil_name(pack) = pack.contact&.name || t("open.lessons.index.no_name")
@@ -27,6 +33,15 @@ module LessonPacksHelper
     way, texts = LessonPack.missing.partition { it == :way_to_pay }
     [*way.map { link_to t("gestio.lesson_packs.missing.way_to_pay"), gestio_parts_path(anchor: "card_payments"), class: "underline" },
       *texts.map { LegalText.of it }.map { link_to t("gestio.activities.missing.text", name: it.label), gestio_legal_text_text_path(it, "ja"), class: "underline" }]
+  end
+
+  def stop_in_words(pack)
+    {
+      stopped_because: t(pack.stopped_because, scope: "gestio.lesson_packs.stops.new.reasons"),
+      stopped_by: pack.stopped_by&.name,
+      goes_back: pack.refund_of_stop&.then { yens it.amount } || t("gestio.lesson_packs.stops.new.nothing"),
+      note: pack.note&.then { simple_format h(it) }
+    }
   end
 
   private

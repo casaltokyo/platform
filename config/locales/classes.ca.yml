@@ -85,7 +85,11 @@ ca:
         language: Idioma dels correus
         pack_offer: Paquet
         paid_at: Pagat el
+        goes_back: Es torna
+        note: Explicació per a l'alumne
         state: Estat
+        stopped_because: Per què s'ha acabat
+        stopped_by: Ho ha fet
         teacher: Professor
       help:
         contact: Només hi surten els contactes que tenen correu.
@@ -115,7 +119,10 @@ ca:
         to_offers: Ves als preus de les classes
       refusals:
         already_over: ha de ser després d'avui
+        because: Tria per què s'acaba el paquet.
+        how_many: Tria quantes classes es tornen.
         no_address: ha de tenir un correu, per rebre l'enllaç
+        no_note: Escriu per què no es torna tot. L'alumne ho llegirà.
         no_teacher: ha de ser un contacte marcat com a professorat
         offer_gone: Aquest paquet ja no és a la venda. Tria'n un altre.
         only_later: només pot ser més tard, perquè l'alumne ja ha llegit la data d'abans
@@ -135,6 +142,7 @@ ca:
         only_later: Només es pot allargar.
         save: Desa
         settings: Canvis
+        stop: Acaba el paquet abans d'hora
         teacher_link: Enllaç del professor
         teacher_link_help: Amb aquest enllaç, el professor apunta les classes que ha fet. Hi veu el nom dels seus alumnes, els paquets i les classes que en queden. Un enllaç nou funciona fins al %{day}.
         undo: Desfés
@@ -142,6 +150,30 @@ ca:
         cancelled: Anul·lat
         offered: Per pagar
         paid: Pagat
+        stopped: Acabat abans d'hora
+      stops:
+        over: Aquest paquet ja no es pot acabar abans d'hora.
+        create:
+          done: Paquet acabat. L'alumne rebrà un correu amb el que se li torna.
+        new:
+          title: Acaba el paquet abans d'hora
+          all_left: Es tornen totes les que queden, %{amount}.
+          back: Torna al paquet
+          because: Per què s'acaba?
+          before_the_first: Encara no ha fet cap classe. Es torna tot, %{amount}.
+          choose: Tria
+          confirm: Vols acabar aquest paquet? No es pot desfer, i la devolució surt de seguida.
+          note: Explicació per a l'alumne
+          note_help: Surt al correu que rebrà l'alumne.
+          note_needed: Surt al correu que rebrà l'alumne. Cal escriure-la si no es torna tot.
+          nothing: Res
+          number: Quantes classes es tornen
+          number_help: Només compta si és l'alumne qui ho deixa.
+          reasons:
+            casal: El Casal no pot fer les classes que queden
+            pupil: L'alumne ho deixa
+          save: Acaba el paquet
+          you_decide: Tria aquí sota quantes de les que queden es tornen.
       teacher_links:
         create:
           made: Ja tens l'enllaç per a %{person}. Copia'l i envia-l'hi.
@@ -149,6 +181,9 @@ ca:
           cancelled: L'enllaç de %{person} ja no funciona.
       update:
         saved: Canvis desats.
+    refunds:
+      reasons:
+        lessons_not_given: El Casal no ha pogut fer les classes
     long_contract: No es pot vendre. Unes classes de més de 50.000 ¥ que duren més de dos mesos són, per la llei japonesa, un contracte llarg, amb unes obligacions que el Casal no pot complir. Abaixa el preu fins a 50.000 ¥ o escurça la durada fins a dos mesos.
     menu:
       lesson_packs: Paquets de classes
@@ -208,6 +243,14 @@ ca:
       intro: Hem rebut aquest pagament quan el paquet ja s'havia anul·lat, havia caducat o ja estava pagat. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
     refunded:
       what: Paquet de classes
+    stopped:
+      subject: El teu paquet de classes s'ha acabat
+      because:
+        casal: No podem fer les classes que et queden d'aquest paquet, i l'hem acabat. Et demanem disculpes.
+        pupil: Hem acabat el teu paquet de classes, com ens vas demanar.
+      goes_back: Et tornem %{amount}. T'escriurem un altre correu quan la devolució estigui feta.
+      nothing: No et tornem cap import.
+      questions: Si tens cap dubte, escriu-nos a info@casal.tokyo.
   lesson_packs:
     ends: Caduca el %{day}.
     expired: Aquest paquet va caducar el %{day}.
@@ -221,6 +264,7 @@ ca:
       one: "%{count} classe"
       other: "%{count} classes"
     none_on_sale: Ara mateix no hi ha cap paquet a la venda.
+    stopped: Aquest paquet es va acabar el %{day}.
     rows:
       agreed_days: Els dies i les hores són els que has acordat amb el Casal.
       money_back: Si ho deixes
@@ -255,6 +299,8 @@ ca:
           cancelled: Ja no es pot pagar. Si encara vols fer classes, escriu-nos a info@casal.tokyo.
           over: Ja no es pot pagar. Si encara vols fer classes, escriu-nos a info@casal.tokyo.
         given: Classes fetes
+        goes_back: Et tornem %{amount}. T'ho hem explicat per correu.
+        nothing_back: No et tornem cap import. T'ho hem explicat per correu.
         go_to_pay: Continua cap al pagament
         gone: Aquest enllaç ja no funciona
         gone_why: Els enllaços dels paquets funcionen fins a 30 dies després de la caducitat. Obre l'enllaç de l'últim correu que t'hem enviat. Si no va, escriu-nos a info@casal.tokyo.
@@ -266,6 +312,7 @@ ca:
           offered: El teu paquet de classes
           over: Aquest paquet ha caducat
           paid: Les teves classes
+          stopped: Paquet acabat
     accounts:
       show:
         lesson_packs: Els teus paquets de classes

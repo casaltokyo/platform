@@ -5,7 +5,8 @@
 
 <dl class="mb-6 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
   <% { state: t(@pack.state, scope: "gestio.lesson_packs.states"), pack_offer: "#{pack_in_words @pack}, #{yens @pack.price}", contact: @pack.contact&.then { link_to it.email_address || it.label, gestio_contact_path(it), class: "underline" },
-       teacher: @pack.teacher&.label, expires_on: l(@pack.expires_on_in_database, format: :long), paid_at: @pack.paid_at&.then { l it, format: :long }, activity: @pack.activity&.then { "#{it.name}, #{it.grant_year.name}" } }.compact.each do |name, value| %>
+       teacher: @pack.teacher&.label, expires_on: l(@pack.expires_on_in_database, format: :long), paid_at: @pack.paid_at&.then { l it, format: :long }, activity: @pack.activity&.then { "#{it.name}, #{it.grant_year.name}" },
+       **(@pack.stopped? ? stop_in_words(@pack) : {}) }.compact.each do |name, value| %>
     <dt class="font-bold"><%= t name, scope: "gestio.lesson_packs.fields" %></dt>
     <dd class="wrap-anywhere"><%= value %></dd>
   <% end %>
@@ -20,10 +21,12 @@
     </div>
     <div class="mt-4"><%= gestio_button_to t(".cancel"), gestio_lesson_pack_cancellation_path(@pack), form: { data: { turbo_confirm: t(".confirm_cancelling") } } %></div>
   </section>
-<% elsif @pack.paid? %>
+<% elsif @pack.paid? || @pack.stopped? %>
   <section id="lessons">
     <h2 class="mb-2 text-xl font-bold"><%= t "lesson_packs.left", count: @pack.left, total: @pack.lesson_count %></h2>
-    <% if @pack.expired? %>
+    <% if @pack.stopped? %>
+      <p class="mb-3"><%= pack_stands @pack %></p>
+    <% elsif @pack.expired? %>
       <p class="mb-3"><%= t "lesson_packs.expired", day: l(@pack.expires_on_in_database, format: :long) %> <%= t ".extend" %></p>
     <% elsif @pack.left.positive? %>
       <p class="mb-3 text-sm text-quiet"><%= t ".mark_help" %></p>
@@ -42,15 +45,18 @@
           <li id="<%= dom_id lesson %>" class="flex items-center justify-between gap-4 px-4 py-2">
             <p><%= l lesson.given_on, format: :long %>
               <span class="block text-sm text-quiet"><%= t ".marked_by", name: lesson.marked_by&.name || lesson.personal_link&.person || t("gestio.lesson_packs.forgotten") %></span></p>
-            <%= gestio_button_to t(".undo"), gestio_lesson_pack_lesson_path(@pack, lesson), method: :delete, form: { data: { turbo_confirm: t(".confirm_undoing") } } %>
+            <% if @pack.paid? %><%= gestio_button_to t(".undo"), gestio_lesson_pack_lesson_path(@pack, lesson), method: :delete, form: { data: { turbo_confirm: t(".confirm_undoing") } } %><% end %>
           </li>
         <% end %>
       </ul>
     <% end %>
+    <% if @pack.can_be_stopped? %>
+      <p class="mt-4"><%= link_to t(".stop"), new_gestio_lesson_pack_stop_path(@pack), class: "underline" %></p>
+    <% end %>
   </section>
 <% end %>
 
-<% unless @pack.cancelled? %>
+<% if @pack.offered? || @pack.paid? %>
   <% links = LessonPack.links_of(@pack.teacher) if @pack.teacher %>
   <% if @pack.teacher&.teacher? || links.present? %>
     <section id="teacher" class="mt-10">

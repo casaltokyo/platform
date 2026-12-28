@@ -7,14 +7,14 @@ class LessonPack::Message < ApplicationRecord
   belongs_to :payment, optional: true
   belongs_to :refund, optional: true
 
-  enum :kind, %w[offer confirmation payment_returned refunded refund_by_hand].index_by(&:itself), validate: true
+  enum :kind, %w[offer confirmation payment_returned refunded refund_by_hand stopped].index_by(&:itself), validate: true
 
   # What it says can be over before it leaves.
   def current?
     case kind
     when "offer" then lesson_pack.open_to_pay?
     when "confirmation" then lesson_pack.paid?
-    when "payment_returned" then true
+    when "payment_returned", "stopped" then true
     when "refunded" then refund.refunded_at.present?
     when "refund_by_hand" then refund.by_hand? && refund.refunded_at.nil?
     end

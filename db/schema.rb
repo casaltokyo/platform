@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000300) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -643,11 +643,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000200) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "stopped_at"
+    t.string "stopped_by_id"
+    t.string "stopped_because"
+    t.text "note"
     t.index ["activity_id"], name: "index_lesson_packs_on_activity_id"
     t.index ["cancelled_by_id"], name: "index_lesson_packs_on_cancelled_by_id"
     t.index ["contact_id"], name: "index_lesson_packs_on_contact_id"
     t.index ["offered_by_id"], name: "index_lesson_packs_on_offered_by_id"
     t.index ["state", "expires_on"], name: "index_lesson_packs_on_state_and_expires_on"
+    t.index ["stopped_by_id"], name: "index_lesson_packs_on_stopped_by_id"
     t.index ["teacher_id"], name: "index_lesson_packs_on_teacher_id"
   end
 
@@ -1391,6 +1396,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000200) do
   add_foreign_key "lesson_packs", "contacts", column: "teacher_id"
   add_foreign_key "lesson_packs", "members", column: "cancelled_by_id"
   add_foreign_key "lesson_packs", "members", column: "offered_by_id"
+  add_foreign_key "lesson_packs", "members", column: "stopped_by_id"
   add_foreign_key "lessons", "lesson_packs"
   add_foreign_key "lessons", "members", column: "marked_by_id"
   add_foreign_key "lessons", "personal_links"

@@ -56,6 +56,13 @@ class ClassesOnAPhoneTest < ApplicationSystemTestCase
     find("summary", text: "Classes apuntades").click
     click_on "Desfés"
     assert_text "Classe desfeta. A Nora Prova li queden 5 classes."
+
+    visit gestio_lesson_pack_path(LessonPack.newest_first.first)
+    click_on "Acaba el paquet abans d'hora"
+    choose "L'alumne ho deixa"
+    accept_confirm { click_on "Acaba el paquet" }
+    assert_text "Paquet acabat."
+    assert_selector "dd", text: "20.000 ¥"
     assert evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
   end
 end

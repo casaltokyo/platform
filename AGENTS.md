@@ -198,11 +198,12 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - A mail about a booking is a `Booking::Message`, written in the transaction of the change. It leaves only while it is still true. A new one is a kind there and an action of `BookingMailer`.
 - `pay_by` is the date for whoever pays later: `pay_until`, or else the date to cancel with all the money back (`refund_ends_at`, seven days before unless the board sets it), or else the beginning of the activity, or its end when it has begun.
 
-**Classes.** A `PackOffer` is a pack on sale, and a `LessonPack` is the one of a pupil: `offered`, `paid` or `cancelled`.
+**Classes.** A `PackOffer` is a pack on sale, and a `LessonPack` is the one of a pupil: `offered`, `paid`, `stopped` or `cancelled`.
 - A `LessonPack` copies its name, price and lessons, so a new price changes no pack that was made. To correct one that is not paid, cancel it and make another.
 - Change it only with `go_to_pay(seen:, consent:, reader:)`, `begin_payment(way)`, `cancel(by:)`, `mark_lesson(given_on:, seen:, by:)` (or `link:`) and `undo_lesson(id)`. Each is false when it was not done, with the reason in `errors[:base]`. `seen` of a lesson is how many were left on the page, so a button that is pressed twice marks one.
 - `pack.left` counts the rows of `lessons` each time. A lesson that was called off has no row.
 - The day when it expires can only move later. `LongContract` is the one place of the rule of the law: above 50,000 yen and longer than two months, both at once, cannot be sold. Whatever sells classes asks it.
+- `pack.stop(because:, by:, seen: pack.mark_to_stop, number:, note:)` ends a paid pack before its lessons do. `number` of the lessons that are left are paid back at `value_of(number)`, rounded up to a whole yen. Before the first lesson, and when it is the Casal that cannot give them (`"casal"`), all that is left goes back and nobody decides it. Paying back less needs a note, which the pupil reads in the mail.
 - What is paid belongs to the standing activity `adult_classes` of the grant year of that day.
 - `LessonPack.missing` names what a pack needs before it can be paid. Until then none is offered, because the mail with the link leaves at once. It is paid only online.
 - The teacher is a contact with the role `teacher`, and marks lessons at `/les-classes-que-faig` with a personal link of the task `lessons`, whose subject is that contact. The link opens nothing once the contact has no longer that role. The page shows the names of their own pupils, their packs and what is left: add nothing else about a pupil.

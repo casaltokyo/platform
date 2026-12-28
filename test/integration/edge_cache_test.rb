@@ -66,6 +66,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_manual_source_stage" => {manual_id: MANUAL, source_id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
     **{budget_line: :hall, mail_text: :reminder, manual_task: :cook, shopping_item: :pasta, supplier: :kitchen}.to_h { |kind, name| ["edit_gestio_manual_#{kind}", {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(name, :string)}] },
     "gestio_activity_refunds" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
+    "new_gestio_lesson_pack_stop" => {lesson_pack_id: "none"},
     "new_gestio_payment_refund" => {payment_id: "none"},
     "gestio_activity_social_post" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "gestio_social_draft" => {id: ActiveRecord::FixtureSet.identify(:chestnuts_x_ca, :string)},

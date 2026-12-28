@@ -23,6 +23,13 @@ class LessonPackMailer < ApplicationMailer
     write
   end
 
+  def stopped
+    pack, refund = params.values_at(:lesson_pack, :refund)
+    @intro = t(".because.#{pack.stopped_because}")
+    @money = refund ? t(".goes_back", amount: yen(refund.amount)) : t(".nothing")
+    write template_name: "stopped"
+  end
+
   private
 
   def what = @lesson_pack.title

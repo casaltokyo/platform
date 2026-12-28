@@ -2,12 +2,14 @@
 #
 #   offered    since a member made it, until it is paid
 #   paid       each lesson that is given is marked, until none is left or it expires
+#   stopped    when it ended before its lessons did, and what goes back was decided
 #   cancelled  when a member took the offer back, or the pupil was deleted
 #
 # A lesson that was called off is not marked, so it uses none. What is left is counted each time.
 class LessonPack < ApplicationRecord
   include Sensitive
   include Payable
+  include Stopping
 
   TIME_TO_PAY = 30.minutes
   # The pupil can look at what was given for some time after it ended.
@@ -28,7 +30,7 @@ class LessonPack < ApplicationRecord
   has_many :lessons, -> { order(:given_on, :id) }, dependent: :destroy, inverse_of: :lesson_pack
   has_many :messages, class_name: "LessonPack::Message", dependent: :destroy, inverse_of: :lesson_pack
 
-  enum :state, %w[offered paid cancelled].index_by(&:itself), default: "offered"
+  enum :state, %w[offered paid stopped cancelled].index_by(&:itself), default: "offered"
 
   delegate :email_address, :name, to: :contact, allow_nil: true
 
@@ -50,7 +52,7 @@ class LessonPack < ApplicationRecord
   # What the teacher sees: also those that have just ended, to know why no lesson can be marked.
   scope :to_teach, -> { paid.where(expires_on: LINK_LASTS.ago.to_date..) }
   scope :to_be_paid, -> { offered.where(expires_on: Date.current..) }
-  scope :over, -> { cancelled.or(where(expires_on: ...Date.current)) }
+  scope :over, -> { cancelled.or(stopped).or(where(expires_on: ...Date.current)) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
   class << self
@@ -134,6 +136,7 @@ class LessonPack < ApplicationRecord
   # teacher marks it, and otherwise a member.
   def mark_lesson(given_on:, seen:, by: nil, link: nil)
     change do
+      next refuse(:changed_meanwhile) if stopped?
       next refuse(:not_paid) unless paid?
       next refuse(:expired, day: I18n.l(expires_on, format: :long)) if expired?
       next refuse(:changed_meanwhile) unless seen.to_i == left
@@ -160,7 +163,7 @@ class LessonPack < ApplicationRecord
   # The person was deleted. What was paid and given stays.
   def forget_person
     cancel by: nil if offered?
-    update_columns contact_id: nil
+    update_columns contact_id: nil, note: nil
     forget_words_of_payments
   end
 

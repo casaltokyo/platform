@@ -131,6 +131,45 @@ class GestioLessonPacksTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Paquet anul·lat"
   end
 
+  test "a member stops a pack, and everybody sees what goes back" do
+    pack = bought
+    get new_gestio_lesson_pack_stop_path(pack)
+    assert_select "form", /Encara no ha fet cap classe. Es torna tot, 40.000 ¥./
+    assert_select "select", 0
+
+    post gestio_lesson_pack_lessons_path(pack), params: {seen: 10, given_on: Date.current.to_s}
+    get gestio_lesson_pack_path(pack)
+    assert_select "#lessons a[href=?]", new_gestio_lesson_pack_stop_path(pack)
+    get new_gestio_lesson_pack_stop_path(pack)
+    assert_select "option", "3 classes: 12.000 ¥"
+    seen = css_select("input[name=seen]").sole["value"]
+    post gestio_lesson_pack_stop_path(pack), params: {seen:, stop: {because: "pupil", number: "3", note: ""}}
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Escriu per què no es torna tot/
+    assert_select "option[selected][value='3']"
+    assert_select "input[type=radio][value=pupil][checked]"
+
+    post gestio_lesson_pack_stop_path(pack), params: {seen:, stop: {number: "3", note: "Fins aviat."}}
+    assert_response :unprocessable_content
+    assert_select "input[type=radio][checked]", 0
+
+    post gestio_lesson_pack_stop_path(pack), params: {seen:, stop: {because: "pupil", number: "3", note: "Fins aviat."}}
+    follow_redirect!
+    assert_select "dl", /Acabat abans d'hora.*L'alumne ho deixa.*Anna Prova.*12.000 ¥.*Fins aviat\./m
+    assert_select "#lessons form, #settings, #teacher", 0
+    get gestio_lesson_packs_path
+    assert_select "#over li", /Acabat abans d'hora/
+    get gestio_refunds_path
+    assert_select "main", /Paquet de 10 classes particulars/
+    get lesson_pack_path(secret: pack.secret)
+    assert_select "main", /Paquet acabat.*Et tornem 12.000 ¥/m
+    assert_select "main form", 0
+
+    post gestio_lesson_pack_stop_path(pack), params: {seen:, stop: {because: "casal", note: ""}}
+    assert_redirected_to gestio_lesson_pack_path(pack)
+    assert_equal 1, Refund.count
+  end
+
   test "the lists say what is missing before a pack can be paid, and the payments name the pack" do
     pack = bought
     get gestio_lesson_packs_path

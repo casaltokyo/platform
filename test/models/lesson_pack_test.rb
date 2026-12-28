@@ -209,7 +209,7 @@ class LessonPackTest < ActiveSupport::TestCase
   end
 
   test "each refusal has its sentence in both languages" do
-    used = %w[lesson_pack.rb concerns/payable.rb].flat_map { Rails.root.join("app/models", it).read.scan(/refuse\(?\s?:(\w+)/) }.flatten.uniq
+    used = %w[lesson_pack.rb lesson_pack/stopping.rb concerns/payable.rb].flat_map { Rails.root.join("app/models", it).read.scan(/refuse\(?\s?:(\w+)/) }.flatten.uniq
     assert_operator used.size, :>=, 10
 
     %w[ca ja].each { |language| assert_equal (used + %w[not_ready too_late]).sort, I18n.t("activerecord.errors.models.lesson_pack.attributes.base", locale: language).keys.map(&:to_s).sort }

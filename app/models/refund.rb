@@ -24,7 +24,7 @@ class Refund < ApplicationRecord
 
   encrypts :note
 
-  enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", *BY_MEMBER].index_by(&:itself), prefix: :because
+  enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", "lessons_not_given", *BY_MEMBER].index_by(&:itself), prefix: :because
 
   normalizes :note, with: -> { it.gsub("\r\n", "\n").strip.presence }
 
