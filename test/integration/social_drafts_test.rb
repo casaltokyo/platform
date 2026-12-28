@@ -115,6 +115,8 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     open_post
     assert_select "#photo-check li", /Pau Inventat/
     assert_select "p", /Proposta de l'assistent/
+    get gestio_social_draft_path(@draft)
+    assert_select "p", /Proposta de l'assistent/
   end
 
   test "a text that somebody else has changed is not saved over, nor marked as posted" do
@@ -178,6 +180,10 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     open_post
     assert_select "img[src*=imatges], a[download]", 0
+    assert_equal [nil], css_select("input[name=photo_id][form]").pluck("value").uniq
+    get gestio_social_draft_path(@draft)
+    assert_nil css_select("input[name=photo_id]").sole["value"]
+    open_post
     assert_select "#photo-check li", /Dolors Prova\s+\(no vol sortir a les fotos\)/
     people = css_select("#photo-check input[name='people[]']").pluck("value")
     PhotoRefusal.create! name: "Pere Prova", source: "message"
@@ -190,6 +196,8 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     get address
     assert_response :success
     assert_equal @anna, PhotoCheck.sole.checked_by
+    get gestio_social_draft_path(@draft)
+    assert_equal photo.id, css_select("input[name=photo_id]").sole["value"]
   end
 
   test "whoever sees the name of a child in the check is written down" do
@@ -201,6 +209,36 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_no_difference(-> { AccessRecord.count }) { get gestio_social_posts_path }
     assert_difference(-> { AccessRecord.count }, family.children.count) { open_post }
     assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
+  end
+
+  test "two children with one name are two lines of the check, as many as the button answers for" do
+    PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
+    @activity.update! asks: %w[children]
+    confirmed(people: [{category: "minor", name: "Pere", age: 7}, {category: "minor", name: "Pere", age: 9}])
+    @activity.update! asks: []
+    booking = confirmed(people: [{category: "infant"}], email_address: "altra@example.com")
+    @post.picture.update_columns created_at: @activity.starts_at
+
+    open_post
+    assert_equal ["Algú sense nom, de la reserva de #{booking.name}", "Pere", "Pere"], css_select("#photo-check li").map { it.text.squish.delete_suffix(" (menor sense permís)") }.sort
+    assert_select "#photo-check input[name='people[]']", 3
+  end
+
+  test "a child that is only compared with a booking is not written down as opened or downloaded" do
+    PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
+    family = families(:patufet)
+    @activity.update! asks: %w[children]
+    booking = confirmed(people: [{category: "minor", name: "Pau", age: 7}], email_address: family.contacts.first.email_address)
+    assert_equal [nil], booking.attendees.map(&:photos_allowed)
+    @post.update! photo: ready_photo
+
+    assert_no_difference -> { AccessRecord.count } do
+      open_post
+      get css_select("img[src*=imatges]").first["src"]
+      assert_equal "image/jpeg", response.media_type
+    end
   end
 
   test "the list says what is missing, and which photos have to go until somebody has done it" do
