@@ -4,9 +4,11 @@ class Launch::Waiting
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
   NEEDED = %i[activities sign_ups mail_to_everybody]
 
-  def initialize(mail_records: Launch::MailRecords.new) = @mail_records = mail_records
+  def initialize(mail_records: Launch::MailRecords.new, sentences: Wording.new.waiting)
+    @mail_records, @sentences = mail_records, sentences
+  end
 
-  def list = [*parts, *mail, *payments, *texts, *imports, *photos, *open_work, *assistant, *Launch::Confirmations.waiting.map(&:to_s)].compact
+  def list = [*parts, *mail, *payments, *texts, *sentences, *imports, *photos, *open_work, *assistant, *Launch::Confirmations.waiting.map(&:to_s)].compact
 
   private
 
@@ -44,6 +46,8 @@ class Launch::Waiting
     end
     [*legal, ("The address of the association is missing. Write it under \"Adreça registrada\"." unless RegisteredAddress.known?)]
   end
+
+  def sentences = counted(@sentences.size, "sentence of the platform is not approved", "sentences of the platform are not approved", "docs/runbook.md says how, under \"Approve the wording\".")
 
   def imports
     corrections = Correction::List.new

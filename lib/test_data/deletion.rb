@@ -55,6 +55,8 @@ class TestData::Deletion
 
   # The database does not know that these columns point at another table.
   UNDECLARED = {"blocks" => {"parent_id" => "blocks"}, "identities" => {"contact_id" => "contacts"}, "tasks" => {"manual_task_id" => "manual_tasks"}}
+  # What is real goes on without these.
+  LEFT_EMPTY = {"contacts" => %w[family_id]}
   # Texts that can hold the identifier of another record.
   MENTIONS = {"blocks" => "settings", "grant_samples" => "photo_ids", "incidents" => "job"}
   IDENTIFIER = /\h{8}(?:-\h{4}){3}-\h{12}/
@@ -103,10 +105,10 @@ class TestData::Deletion
 
     @tables = connection.tables.grep_v(OF_RAILS)
     @links = @tables.to_h { [it, links_of(it)] }
-    @rows = @tables.to_h { [it, connection.select_all("SELECT #{columns_of(it).map { |column| connection.quote_column_name column }.join ", "} FROM #{it}").to_a] }
+    @rows = @tables.to_h { [it, rows_of(it)] }
     @gone = @tables.to_h { [it, Set.new] }
     @identifiers = Set.new
-    TestData.tables.each { |table| mark_as_going table, connection.select_values("SELECT id FROM #{table} WHERE #{TestData::MARK} = 1") }
+    TestData.tables.each { |table| mark_as_going table, model_of(table).where(TestData::MARK => true).ids }
     @obstacles = nil
     nil while pieces_of_what_goes + files_without_owner > 0
   end
@@ -165,19 +167,29 @@ class TestData::Deletion
 
   def links_of(table)
     columns = connection.columns(table).map(&:name)
-    declared = connection.foreign_keys(table).map { Link.new(column: it.column, to: it.to_table, type: nil, cleared: it.on_delete == :nullify && TestData.tables.exclude?(table)) }
+    declared = connection.foreign_keys(table).map { Link.new(column: it.column, to: it.to_table, type: nil, cleared: (it.on_delete == :nullify && TestData.tables.exclude?(table)) || it.column.in?(LEFT_EMPTY.fetch(table, []))) }
     polymorphic = columns.filter_map { |type| Link.new(column: type.sub(/_type\z/, "_id"), to: nil, type:, cleared: false) if type.end_with?("_type") && columns.include?(type.sub(/_type\z/, "_id")) }
     declared + polymorphic + UNDECLARED.fetch(table, {}).map { |column, to| Link.new(column:, to:, type: nil, cleared: false) }
   end
 
+  # The table alone, without what its real model does.
+  def model_of(table) = (@_models ||= {})[table] ||= Class.new(ApplicationRecord) { self.table_name = table }
+
+  def rows_of(table) = columns_of(table).then { |columns| model_of(table).pluck(*columns).map { |values| columns.zip(Array(values)).to_h } }
+
   def columns_of(table) = ["id", *@links[table].flat_map { [it.column, it.type] }, MENTIONS[table]].compact.uniq
+
+  def empty(table, link)
+    @gone[link.to].each_slice(500) { |ids| model_of(table).where(link.column => ids).update_all(link.column => nil) }
+  end
 
   # The order does not matter: the database looks at what points where when the transaction ends.
   def delete_rows
     connection.execute "PRAGMA defer_foreign_keys = ON"
+    LEFT_EMPTY.each { |table, columns| @links[table].select { columns.include? it.column }.each { |link| empty table, link } }
     files = @gone["active_storage_blobs"]
     @gone.except("active_storage_blobs").each do |table, ids|
-      ids.each_slice(500) { |some| connection.execute "DELETE FROM #{table} WHERE id IN (#{some.map { |id| connection.quote id }.join ", "})" }
+      ids.each_slice(500) { |some| model_of(table).where(id: some).delete_all }
     end
     # With their callbacks, which take the file from the disk, Cloudflare and R2.
     ActiveStorage::Blob.where(id: files.to_a).find_each(&:destroy!)

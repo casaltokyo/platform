@@ -1,0 +1,190 @@
+name: Move rehearsal
+
+# Moves the platform with invented data to an empty server, as docs/runbook.md says, and measures it. Somebody starts it.
+# Both servers are invented and share this runner's Docker, so all that the first one had is deleted before the second
+# begins. The files stay behind: their copies are in R2, which has no key here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: move_rehearsal
+
+jobs:
+  move_rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Nothing here is real, and no secret of the repository is used.
+    env:
+      APP_HOSTS: one.example.com,two.example.com
+      DEPLOY_HOST: 192.0.2.2
+      DEPLOY_SSH_PORT: 2222
+      LITESTREAM_METRICS_PORT: 9001
+      LITESTREAM_REPLICA_ROOT: /litestream
+      LITESTREAM_SFTP_HOST: 192.0.2.2:2222
+      LITESTREAM_SFTP_USER: copier
+      LITESTREAM_SSH_KEY_HOST_PATH: /etc/rehearsal/copies
+      MAIL_ALLOW_LIST: "@example.com"
+      METRICS_BIND_IP: 192.0.2.1
+      METRICS_PORT: 9002
+      REGISTRY_PORT: 5001
+      STORAGE: /var/lib/docker/volumes/casal_storage/_data
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
+      # Kamal builds what is committed.
+      - name: Invent the credentials of the application
+        run: |
+          export RAILS_MASTER_KEY=$(openssl rand -hex 16)
+          echo "RAILS_MASTER_KEY=$RAILS_MASTER_KEY" >> "$GITHUB_ENV"
+          rm config/credentials.yml.enc
+          bundle exec ruby -ryaml -ractive_support -ractive_support/encrypted_configuration -e '
+            ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials.yml.enc", key_path: "none",
+              env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true).write({
+                "secret_key_base" => SecureRandom.hex(64),
+                "active_record_encryption" => %w[primary_key deterministic_key key_derivation_salt].to_h { [it, SecureRandom.alphanumeric(32)] }
+              }.to_yaml)'
+          git -c user.name=Rehearsal -c user.email=rehearsal@example.com commit --quiet --all --message "Invent credentials"
+
+      # They have a network of their own, because the tunnel for the image needs the same port at both ends. The login for
+      # the copies is locked in its folder.
+      - name: Invent two servers, the first with the disk for the copies
+        id: server
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y openssh-server
+          sudo useradd --create-home --shell /bin/bash --groups docker deploy
+          sudo useradd --no-create-home --shell /usr/sbin/nologin copier
+
+          # Kamal's proxy would also take port 443, which is not free on every runner. Nothing here asks for it.
+          sudo -u deploy mkdir --parents ~deploy/.kamal/proxy
+          echo "--publish 80:80 --log-opt max-size=10m" | sudo -u deploy tee ~deploy/.kamal/proxy/options > /dev/null
+
+          sudo install -d -m 755 /etc/rehearsal /run/sshd /srv/copies
+          sudo install -d -m 700 -o copier /srv/copies/litestream
+          for name in deploy copies host new_host; do
+            sudo ssh-keygen -q -t ed25519 -N '' -C '' -f "/etc/rehearsal/$name"
+          done
+          sudo cp /etc/rehearsal/deploy.pub /etc/rehearsal/deploy.logins
+          sudo cp /etc/rehearsal/copies.pub /etc/rehearsal/copier.logins
+
+          sudo tee /etc/rehearsal/sshd_config > /dev/null <<'END'
+          Port 2222
+          HostKey /etc/rehearsal/host
+          AuthorizedKeysFile /etc/rehearsal/%u.logins
+          PasswordAuthentication no
+          UsePAM yes
+          PidFile none
+          Subsystem sftp internal-sftp
+          Match User copier
+            ChrootDirectory /srv/copies
+            ForceCommand internal-sftp
+            AllowTcpForwarding no
+          END
+
+          sudo ip netns add server
+          sudo ip link add to-server type veth peer name eth0 netns server
+          sudo ip addr add 192.0.2.1/24 dev to-server
+          sudo ip link set to-server up
+          sudo ip -n server addr add 192.0.2.2/24 dev eth0
+          sudo ip -n server link set eth0 up
+          sudo ip -n server link set lo up
+          sudo ip -n server route add default via 192.0.2.1
+          sudo ip netns exec server /usr/sbin/sshd -f /etc/rehearsal/sshd_config
+
+          # The new one has an address and a key of its own.
+          sudo ip -n server addr add 192.0.2.3/24 dev eth0
+          sed -e 's|^Port .*|ListenAddress 192.0.2.3:2223|' -e 's|^HostKey .*|HostKey /etc/rehearsal/new_host|' /etc/rehearsal/sshd_config |
+            sudo tee /etc/rehearsal/new_sshd_config > /dev/null
+          sudo ip netns exec server /usr/sbin/sshd -f /etc/rehearsal/new_sshd_config
+
+          host_key=$(sudo cat /etc/rehearsal/host.pub)
+          echo "DEPLOY_HOST_KEY=$host_key" >> "$GITHUB_ENV"
+          echo "LITESTREAM_SFTP_HOST_KEY=$host_key" >> "$GITHUB_ENV"
+          {
+            echo "key<<END"
+            sudo cat /etc/rehearsal/deploy
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Reach the server
+        uses: ./.github/actions/reach_server
+        with:
+          ssh_private_key: ${{ steps.server.outputs.key }}
+
+      - name: Start the first server
+        uses: ./.github/actions/first_boot
+        with:
+          no_database: create
+
+      - name: Fill it with invented data, and count it
+        run: |
+          bin/kamal app exec --primary --reuse "bin/rails rehearsal:fill"
+          bin/kamal app exec --primary --reuse "bin/rails rehearsal:count" | tr --delete '\r' | grep --extended-regexp --only-matching '(table|children) .*: [0-9]+$' > before
+          cat before
+          grep --quiet --line-regexp 'table children: 1' before
+          grep --quiet --line-regexp 'children whose name can be read: 1' before
+
+      - name: Stop the first server, with its last change in the copies
+        run: |
+          echo "STOPPED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          bin/kamal app stop
+          sleep 30
+          bin/kamal accessory stop litestream
+
+      - name: Delete everything that it had
+        run: |
+          bin/kamal app remove
+          for name in litestream prometheus-exporter; do bin/kamal accessory remove "$name" --confirmed; done
+          docker volume rm casal_storage
+          docker image prune --all --force
+          sudo test ! -e "$STORAGE"
+          sudo test ! -e ~deploy/casal-litestream
+
+      # As somebody corrects the values of the deploy. SSH would go on to the first server that it finds in its settings.
+      - name: Say where the new server is
+        run: |
+          rm ~/.ssh/config ~/.ssh/known_hosts
+          {
+            echo "DEPLOY_HOST=192.0.2.3"
+            echo "DEPLOY_SSH_PORT=2223"
+            echo "DEPLOY_HOST_KEY=$(sudo cat /etc/rehearsal/new_host.pub)"
+          } >> "$GITHUB_ENV"
+
+      - name: Reach the new server
+        uses: ./.github/actions/reach_server
+        with:
+          ssh_private_key: ${{ steps.server.outputs.key }}
+
+      - name: Restore the database there and start
+        uses: ./.github/actions/first_boot
+        with:
+          no_database: restore
+
+      - name: Everything is there, and this is how long it took
+        run: |
+          curl --fail --silent --show-error --output /dev/null --header "Host: one.example.com" http://localhost/up
+          took=$(($(date +%s) - STOPPED_AT))
+          bin/kamal app exec --primary --reuse "bin/rails rehearsal:count" | tr --delete '\r' | grep --extended-regexp --only-matching '(table|children) .*: [0-9]+$' > after
+          diff before after
+          echo "The move took $((took / 60)) minutes and $((took % 60)) seconds, and the database is whole. Write both in docs/runbook.md." | tee --append "$GITHUB_STEP_SUMMARY"
+
+      - name: What the containers said
+        if: failure()
+        run: |
+          for name in $(docker ps --all --format '{{.Names}}' --filter name=casal); do
+            echo "== $name"
+            docker logs --tail 80 "$name" 2>&1
+          done

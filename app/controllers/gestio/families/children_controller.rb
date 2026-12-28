@@ -7,9 +7,12 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
   end
 
   def create
-    @child = @family.children.new(child_params)
-    saved = @child.save
-    @family.keep_for_good if saved
+    saved = Family.transaction do
+      # Before the child, which would be invented as its family is.
+      @family.keep_for_good
+      @child = @family.children.new(child_params)
+      @child.save || raise(ActiveRecord::Rollback)
+    end
     save_or_show :new, saved, t(".added")
   end
 

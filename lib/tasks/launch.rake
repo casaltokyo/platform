@@ -38,6 +38,14 @@ namespace :launch do
     abort not_checked.call(error)
   end
 
+  desc "Save pictures of the same pages of a site, to compare it with another one: launch:captures[www.example.com,FOLDER,/blog/a-post]"
+  task :captures, %i[host folder post] => :environment do |_, arguments|
+    abort "It needs the site, a folder outside the repository and the address of a post, as docs/moving_day.md says." unless arguments.to_h.size == 3
+    puts Launch::Captures.new(arguments[:host], folder: arguments[:folder], post: arguments[:post]).take
+  rescue Launch::Captures::InTheRepository => error
+    abort error.message
+  end
+
   desc "Say that you have seen something that no program can see: launch:confirm[phones], or launch:confirm for the list"
   task :confirm, [:name] => :environment do |_, arguments|
     next puts Launch::Confirmations::ALL.map { "#{LaunchStep.done?(it.name) ? "[x]" : "[ ]"} #{it.name}: #{it.words}" } unless arguments[:name]

@@ -16,6 +16,7 @@ class LaunchWaitingTest < ActiveSupport::TestCase
     Photo.where.not(held_at: nil).delete_all
     DutyTurn.create_with(member: members(:anna)).find_or_create_by!(starts_on: DutyTurn.beginning_on(Date.current))
     Launch::Confirmations::ALL.each { LaunchStep.finish it.name }
+    @sentences = []
     @recipient = "somebody@example.com"
     @offers = [{model_id: "anthropic/claude-sonnet-5.6", tag: "google-vertex/global", safety_retention: false}]
     answer_for_services
@@ -23,6 +24,12 @@ class LaunchWaitingTest < ActiveSupport::TestCase
 
   test "when everybody has done their part nothing waits" do
     assert_empty waiting
+  end
+
+  test "a sentence of the platform that nobody has approved waits" do
+    @sentences = Wording.new.sentences.first(1)
+    assert_equal ["1 sentence of the platform is not approved. docs/runbook.md says how, under \"Approve the wording\"."], waiting
+    assert_includes Rails.root.join("docs/runbook.md").read, "## Approve the wording"
   end
 
   test "each part that the opening needs is named while it is off" do
@@ -151,7 +158,7 @@ class LaunchWaitingTest < ActiveSupport::TestCase
   private
 
   def waiting(**keys)
-    on_the_server(**KEYS, **keys) { Launch::Waiting.new(mail_records:).list }
+    on_the_server(**KEYS, **keys) { Launch::Waiting.new(mail_records:, sentences: @sentences).list }
   end
 
   def publish(text, language)

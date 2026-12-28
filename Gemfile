@@ -55,6 +55,8 @@ group :development, :test do
   gem "bundler-audit", require: false
   gem "debug", require: "debug/prelude"
   gem "herb", require: false
+  # Drives Chrome in the browser tests, and for the pictures of launch:captures.
+  gem "selenium-webdriver"
   gem "standard", require: false
   gem "standard-rails", require: false
 end
@@ -67,7 +69,6 @@ group :test do
   gem "capybara"
   # Reads the text of the PDFs back.
   gem "pdf-reader", require: false
-  gem "selenium-webdriver"
   # No test reaches a real service: a call without a prepared answer fails.
   gem "webmock"
 end

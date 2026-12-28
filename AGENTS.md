@@ -33,6 +33,7 @@ The private list of names is a file outside the repository, one name per line. I
 | `bin/rails test`, `bin/rails test:system` | Tests; browser tests in headless Chrome |
 | `bin/standardrb --fix` | Ruby style |
 | `bin/herb analyze app` | Checks the templates |
+| `bin/rails wording:page` | A page with every sentence that visitors read, in Catalan and English |
 | `bin/service_key NAME` | Asks for the key of an outside service and puts it in the credentials |
 
 `main` changes only through a pull request with green checks. While the repository is private, the tests of CI do not run on a draft, only its privacy checks: run `bin/ci` yourself, and mark the pull request ready when it is finished. GitHub shows such a skipped `ci` as passed, so look for one that ran before you merge. A merge is not tested again when `main` has not changed since its pull request passed, within a day.
@@ -517,6 +518,17 @@ The others are added in the workspace, under "Membres".
 
 **Invented data.** A table that can hold invented people, or bookings and payments made with test keys, has `t.boolean :test_data, null: false, default: false`. Everything with that mark is deleted before the platform opens.
 - What a visitor sends counts as invented while `Part.trying?`: until the public site and the mail to everybody are both on, or `APP_HOSTS` has the address of visitors too. `Contact.of_visitor(address, ...)` gives the contact of a form with the mark, and never marks one that was here before, nor that of a member. `contact.keep_for_good` takes the mark away from somebody who tried the site and turns out to be real: a member, or who is on the list that a member writes, or comes with an import. What they tried keeps it. A form that makes a row of its own marks it too, and `test/integration/trying_the_site_test.rb` sends every form: add yours.
+
+**Deleting what was invented.** `test_data:look` shows what would go, and `test_data:delete` deletes it, with its files, in one transaction. `docs/runbook.md` says when.
+- It finds the tables by the column `test_data`. A new table without it goes in `TestData::Deletion::PIECES`, with the columns that say what it belongs to, or in `KEPT`: a test fails until it does. A column with an identifier that the database does not know as a foreign key goes in `UNDECLARED`, and a text that can hold one in `MENTIONS`.
+- No callback runs, because those tell people and services. When something without the mark needs what would go, nothing is deleted and it is named. Of `LEFT_EMPTY` only the column is emptied.
+- `invented_with :owner` gives a record the mark of what it belongs to.
+
+**The guides.** `config/guides.yml` has a page of help for each part, under "Guies" in the workspace. Write a word of the screen as its key, such as `[[menu.posts]]`, never as text: the page shows what the button says today. A new entry of the menu needs its place in a guide, and a test finds a key that no page uses any more.
+
+**The wording.** `config/wording/english.yml` has the English of each sentence that visitors read, for the person who approves them. After you write or change one, run `bin/rails wording:english` and fill in what is empty: a test fails otherwise. `bin/rails wording:page` writes the page to read, and only that person approves, with the mark that it shows. `launch:open` waits for it.
+
+**Rehearsals.** `move_rehearsal.yml` moves invented data to an empty server, and somebody starts it by hand. A table that changes while nobody does anything goes in `Rehearsal::BY_ITSELF`, or both sides look different.
 
 **Before the site opens.** `bin/rails "launch:check[host]"` looks at the live address and says what the platform does wrong. `launch:open` adds what waits for a person, and only says yes when nothing does. Both only look, and `LIST=file` adds old addresses that are not in the repository.
 - Each answer is one line for somebody who writes no programs: what is wrong, and what to do.

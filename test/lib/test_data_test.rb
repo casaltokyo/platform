@@ -108,6 +108,16 @@ class TestDataTest < ActiveSupport::TestCase
     assert_match(/"posts" without the mark/, assert_raises(TestData::Deletion::Refused) { TestData::Deletion.new.run }.message)
   end
 
+  test "somebody real in an invented family stays, without the family" do
+    jordi = contacts(:jordi)
+    family = Family.create!(test_data: true)
+    jordi.update_columns family_id: family.id
+
+    TestData::Deletion.new.run
+    assert_not Family.exists?(family.id)
+    assert_nil jordi.reload.family_id
+  end
+
   test "the place that somebody invented had goes to whoever waits for it" do
     activity = activities(:castells)
     activity.update! places: 1
@@ -176,10 +186,13 @@ class TestDataTest < ActiveSupport::TestCase
     in_folder({}) { |folder| Wix::Private::Importer.new(gateway: WixGateway.current(part: nil), folder:, test_data: true).run }
   end
 
-  def assert_nobody_hears(&)
+  def assert_nobody_hears
     clear_enqueued_jobs
     Fake::PostmarkGateway.sent.clear
-    assert_no_difference([Task, SuppressionUpdate, Refund].map { |model| -> { model.where.not(created_at: ...Time.current).count } }, &)
+    told = -> { [Task, SuppressionUpdate, Refund, BoardNotice].flat_map { |model| model.all.map(&:to_gid) } }
+    before = told.call
+    yield
+    assert_empty told.call - before
     assert_empty Fake::PostmarkGateway.sent
     assert_empty enqueued_jobs.pluck("job_class").uniq - %w[EdgePurgeJob StoredFileJob CarryOutJob]
   end

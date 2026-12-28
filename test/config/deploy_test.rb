@@ -22,6 +22,19 @@ class DeployTest < ActiveSupport::TestCase
   INSIDE = %w[/etc/litestream.yml /etc/litestream/sftp_key /rails/public/assets /rails/storage /up]
   INSIDE_PORTS = %w[80 9093 9394]
 
+  test "the rehearsal of a move starts only by hand, with no secret and on the same steps as a first start" do
+    workflow = YAML.load_file(Rails.root.join(".github/workflows/move_rehearsal.yml"))
+    # YAML reads the word "on" as true.
+    assert_equal({"workflow_dispatch" => nil}, workflow.fetch(true))
+    assert_equal({"contents" => "read"}, workflow["permissions"])
+    assert_not_includes workflow.to_json, "secrets."
+
+    steps = workflow.dig("jobs", "move_rehearsal", "steps")
+    assert_equal [{"no_database" => "create"}, {"no_database" => "restore"}], steps.select { it["uses"] == "./.github/actions/first_boot" }.pluck("with")
+    assert_empty SETTINGS.keys - workflow.dig("jobs", "move_rehearsal", "env").keys - %w[LITESTREAM_SFTP_HOST_KEY]
+    steps.filter_map { it["run"] }.each { |script| assert system("bash", "-n", "-c", script), script }
+  end
+
   setup do
     @environment = ENV.to_h
     ENV.update SETTINGS
