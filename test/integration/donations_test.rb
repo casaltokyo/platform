@@ -53,11 +53,11 @@ class DonationsTest < ActionDispatch::IntegrationTest
   end
 
   test "an amount is understood as people write it, and one that is none is refused" do
-    {"1.500.000" => 1_500_000, "3.000" => 3000, "3,000 ¥" => 3000, "５０００円" => 5000, " 700 " => 700}.each do |typed, amount|
+    {"1.500.000" => 1_500_000, "3.000" => 3000, "3,000 ¥" => 3000, "５０００円" => 5000, " 700 " => 700, "¥ 1 500" => 1500}.each do |typed, amount|
       send_donation other_amount: typed
       assert_equal amount, Donation.order(:created_at).last.amount, typed
     end
-    ["", "molt", "-500", "50.00", "1000,00", "1.0000", "12abc", "9" * 30].each do |typed|
+    ["", "molt", "-500", "50.00", "1000,00", "1.0000", "12abc", "500円1000円", "500 1000", "9" * 30].each do |typed|
       assert_no_difference(-> { Donation.count }, typed) { send_donation other_amount: typed }
       assert_response :unprocessable_content
     end
