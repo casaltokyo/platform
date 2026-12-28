@@ -56,9 +56,10 @@ module Activity::PhotoRefusals
     name.present? && attendees.any? { Contact.fold(it.name) == name }
   end
 
-  # A booking can have the first name alone.
+  # A booking can have the first name alone. child.name would write down that a member opened the child, or downloaded
+  # its data when the answer is a picture, and nobody gets to see the name here.
   def named_as?(attendee, child)
-    words, all = [attendee, child].map { Contact.fold(it.name).split }
+    words, all = [attendee.name, child[:name]].map { Contact.fold(it).split }
     words.any? && all.first(words.size) == words
   end
 

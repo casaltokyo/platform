@@ -211,6 +211,21 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
   end
 
+  test "a child that is only compared with a booking is not written down as opened or downloaded" do
+    PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
+    family = families(:patufet)
+    booking = confirmed(people: [{category: "minor", name: "Pau"}], email_address: family.contacts.first.email_address)
+    assert_equal [nil], booking.attendees.map(&:photos_allowed)
+    @post.update! photo: ready_photo
+
+    assert_no_difference -> { AccessRecord.count } do
+      open_post
+      get css_select("img[src*=imatges]").first["src"]
+      assert_equal "image/jpeg", response.media_type
+    end
+  end
+
   test "the list says what is missing, and which photos have to go until somebody has done it" do
     get gestio_social_posts_path
     assert_select "##{dom_id @post}", /Falta publicar: Instagram en català, .*X en japonès/
