@@ -21,7 +21,7 @@ class HolidayTest < ActiveSupport::TestCase
     published = ["国民の祝日・休日月日,国民の祝日・休日名称", *kept.map { |line| line.split(",").then { |date, name| "#{Date.iso8601(date).strftime("%Y/%-m/%-d")},#{name}" } }].join("\r\n") + "\r\n"
 
     assert_equal Holiday::FILE.read, Holiday.tidy(published.encode("Windows-31J").b)
-    assert_raises(ArgumentError) { Holiday.tidy("<html>") }
+    ["<html>", ""].each { |other| assert_raises(ArgumentError) { Holiday.tidy(other) } }
   end
 
   test "the job brings a new year, and asks for the calendars to be written again" do

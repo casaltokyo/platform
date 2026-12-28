@@ -214,7 +214,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     came_back({"Type" => "HardBounce", "Metadata" => {"delivery" => "none"}})
     assert conversation.reload.answered?
 
-    2.times { came_back({"Type" => "HardBounce", "Metadata" => left}) }
+    dispatch = Message::Dispatch.sole
+    dispatch.update! state: "in_progress"
+    came_back({"Type" => "HardBounce", "Metadata" => left})
+    assert conversation.reload.answered?
+    dispatch.update! state: "done"
+    travel(2.minutes) { perform_enqueued_jobs { UnfinishedWorkJob.perform_later } }
+    assert conversation.reload.waiting?
+    came_back({"Type" => "HardBounce", "Metadata" => left})
     assert conversation.reload.waiting?
     get gestio_conversation_path(conversation)
     assert_select "#messages li:last-child", /aquesta adreça no existeix/
