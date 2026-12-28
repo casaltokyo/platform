@@ -1,8 +1,10 @@
 require "test_helper"
 require "support/private_lists"
+require "support/sample_bookings"
 
 class PrivateSalesTest < ActiveSupport::TestCase
   include PrivateLists
+  include SampleBookings
 
   setup do
     # Of the fixtures, which another activity to come would change.
@@ -115,6 +117,19 @@ class PrivateSalesTest < ActiveSupport::TestCase
 
     sell event_orders: [order.merge("status" => "CANCELED")], payments: [old_payment("pay-A1", at: 1.week.ago.iso8601)]
     assert_empty Attendee.taking_places_in(activity)
+  end
+
+  test "a place that an import frees shows in the page, and is offered to nobody by mail" do
+    activity = activities(:chestnuts)
+    ImportedRecord.create! source: "wix", outside_id: "chestnuts", record: activity, language: "ca"
+    activity.update! places: 1
+    lists = {event_orders: [old_order("A1", "chestnuts", at: 1.day.ago.iso8601)], payments: [old_payment("pay-A1", at: 1.day.ago.iso8601)]}
+    sell(**lists)
+    assert_equal "none", activity.reload.availability
+    line = waiting(activity:)
+
+    assert_nothing_leaves { sell(**lists, event_orders: [lists[:event_orders].first.merge("status" => "CANCELED")]) }
+    assert_equal %w[few waiting], [activity.reload.availability, line.reload.state]
   end
 
   test "an order of somebody who was deleted here keeps the money and no name" do

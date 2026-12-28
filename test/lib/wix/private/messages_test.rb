@@ -33,6 +33,14 @@ class PrivateMessagesTest < ActiveSupport::TestCase
     assert_equal 1, assert_no_difference(-> { Conversation.count }) { import_private submissions: [old_message("m1")] }[:messages_deleted_here]
   end
 
+  test "one of somebody who was deleted here stays there" do
+    contacts = [old_contact("ona")]
+    import_private(contacts:)
+    there(:contact, "ona").destroy!
+    counts = assert_no_difference(-> { Conversation.count }) { import_private(contacts:, submissions: [old_message("m1", email: "ona@example.com")]) }
+    assert_equal 1, counts[:messages_deleted_here]
+  end
+
   test "a field that nobody knows stops, until the folder says what it is" do
     submissions = [old_message("m1", camp_9z: "Tardes")]
     assert_stops_privately(/\AThe forms have a field camp_9z/) { import_private(submissions:) }
