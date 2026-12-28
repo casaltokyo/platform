@@ -189,6 +189,11 @@ class DiscordTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a receipt that somebody else posted is not saved, because its money would be owed to the wrong person" do
+    assert_said(/Només qui ha penjat/, send_message([attachment], by: "1", author: "2"))
+    assert_empty DiscordReceipt.all
+  end
+
   private
 
   def deliver(body, signature: KEY, keys: {discord_public_key: KEY.raw_public_key.unpack1("H*")})
@@ -215,8 +220,8 @@ class DiscordTest < ActionDispatch::IntegrationTest
     deliver({type: 2, token: "a-token", **from(by), data: {name: "rebut", options: [{name: "fitxer", type: 11, value: "7"}], resolved: {attachments: {"7": attachment}}}})
   end
 
-  def send_message(files, by: "1")
-    deliver({type: 2, token: "a-token", **from(by), data: {name: "Desa el rebut", type: 3, target_id: "50", resolved: {messages: {"50": {id: "50", attachments: files}}}}})
+  def send_message(files, by: "1", author: by)
+    deliver({type: 2, token: "a-token", **from(by), data: {name: "Desa el rebut", type: 3, target_id: "50", resolved: {messages: {"50": {id: "50", author: {id: author}, attachments: files}}}}})
   end
 
   def link_with(code, by:)

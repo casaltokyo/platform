@@ -65,6 +65,8 @@ class DiscordInteraction
   end
 
   def take_receipts
+    return say("receipts.not_yours") if command?(RECEIPT_OF_MESSAGE) && message_of_receipt["author"]["id"] != user["id"]
+
     files = attachments
     return say("no_file") if files.empty?
 
@@ -73,10 +75,12 @@ class DiscordInteraction
   end
 
   def attachments
-    return data["resolved"]["messages"][data["target_id"]]["attachments"] if command?(RECEIPT_OF_MESSAGE)
+    return message_of_receipt["attachments"] if command?(RECEIPT_OF_MESSAGE)
 
     data["resolved"]["attachments"].values
   end
+
+  def message_of_receipt = data["resolved"]["messages"][data["target_id"]]
 
   def pressed = data["custom_id"].split(":")
 

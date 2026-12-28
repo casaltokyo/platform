@@ -50,6 +50,7 @@ ca:
         complete: Completa la despesa
         here_already: Aquest rebut ja s'havia desat.
         kept: "«%{name}» s'ha desat. Encara falta dir per a què era i enviar-ho."
+        not_yours: Només qui ha penjat el rebut el pot desar, perquè els diners se li deuran a aquesta persona.
         refused: "«%{name}» no s'ha pogut desar. %{reason}"
         saving:
           one: "S'està desant el rebut…"
