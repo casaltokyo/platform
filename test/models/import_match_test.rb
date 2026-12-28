@@ -152,6 +152,26 @@ class ImportMatchTest < ActiveSupport::TestCase
     assert_equal [here("botifarrada").record, members(:anna)], ActivityPair.sole.then { [it.old, it.apart_by] }
   end
 
+  test "a pair whose two activities have each a line by now is offered no more, and cannot be joined" do
+    own = own_activity
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    match = ImportMatch.waiting.sole
+    [own, here("botifarrada").record].each { |activity| ImportedRecord.create! source: "calendar", outside_id: "line of #{activity.id}", record: activity, language: "ca" }
+
+    assert_empty ImportMatch.waiting
+    assert_no_difference(-> { Activity.count }) { assert_not ImportMatch.join(match.key_of(match.candidates.sole)) }
+  end
+
+  test "a line that a member keeps apart takes nothing from the manual of its series, and goes to the calendars" do
+    travel_to Time.zone.local(2027, 1, 10, 12)
+    Manual.create!(series: series(:chestnut_party)).manual_tasks.create! name: "Comprar castanyes", days_before: 7
+    import events: [old_event("castanyada", "Castanyada", status: "UPCOMING", starts: "2027-03-14T02:00:00Z", ends: "2027-03-14T06:00:00Z")]
+    import_activities calendar(2027, {name: "Castanyada", dates: "14/3", kind: "paid", series: "Castanyada"})
+    GoogleCalendar.delete_all
+    assert_no_difference(-> { Task.count }) { assert ImportMatch.keep_apart(ImportMatch.waiting.sole.key, by: members(:anna)) }
+    assert_equal [series(:chestnut_party), 2], [in_calendar("2027-03-14 castanyada").record.series, GoogleCalendar.pending.count]
+  end
+
   test "of two old ones with one name and day none is marked" do
     own_activity
     import events: %w[a b].map { old_event(it, "Botifarrada #{it}", **EVENT) }
