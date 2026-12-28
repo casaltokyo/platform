@@ -48,6 +48,7 @@ class PrivatePeopleTest < ActiveSupport::TestCase
 
     assert_equal [[], [], []], [there(:contact, "ona"), there(:contact, "pau"), contacts(:merce)].map(&:subjects)
     assert_equal %w[asked], contacts(:merce).subscriptions.map(&:left_because).uniq
+    assert_predicate there(:contact, "pau"), :family_messages_stopped_at
     # Nor what the families are told, which the other parent still gets.
     assert_equal [contacts(:jordi)], Contact.hearing_of_patufets.where(family: families(:patufet)).to_a
   end
