@@ -108,9 +108,20 @@ class Payment < ApplicationRecord
   end
 
   # A member took one booking for another, or the wrong day. Who asked for that money gets an answer
-  # first.
-  def undoable? = by_hand? && money_succeeded? && refunds.none? && RefundRequest.waiting.where(payment: self).none?
-  def undo_receipt = with_lock { undoable? && update!(status: "cancelled") }
+  # first. What was going to be given back of it, and was not sent yet, had never come either.
+  def undoable? = by_hand? && money_succeeded? && refunds.none?(&:refunded_at) && RefundRequest.waiting.where(payment: self).none?
+
+  def undo_receipt
+    with_lock do
+      next false unless undoable?
+
+      refunds.each do |refund|
+        payable.refund_withdrawn refund
+        refund.destroy!
+      end
+      update! status: "cancelled"
+    end
+  end
 
   def order_details_once(filename:)
     order_details.attach(io: StringIO.new(yield), filename:, content_type: "application/pdf") unless order_details.attached?
