@@ -79,7 +79,7 @@ class Expense < ApplicationRecord
 
   before_validation :settle_grant
   # After the line above, which finds the activity of what has no date.
-  before_validation :follow_mark_of_activity, if: :activity_id_changed?
+  before_validation :follow_mark_of_activity, if: :activity_id_changed?, unless: :outside?
   before_update -> { self.version += 1 }
   after_update :pass_mark_on, if: :saved_change_to_test_data?
 
@@ -280,10 +280,11 @@ class Expense < ApplicationRecord
 
   private
 
-  # One that was corrected from an invented activity to a real one is real.
+  # One that was corrected from an invented activity to a real one is real. One from outside never takes the mark of its
+  # activity, because nobody could tell it afterwards from that of a trial.
   def follow_mark_of_activity
     if activity&.test_data then self.test_data = true
-    elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = false unless outside?
+    elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = false
     end
   end
 

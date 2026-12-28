@@ -45,17 +45,18 @@ class Activity::JoiningTest < ActiveSupport::TestCase
     assert_equal [true, true], [@kept, receipt].map { it.reload.test_data }
   end
 
-  test "a receipt that an outside group sent in the trial stays invented, also when its activity is corrected" do
+  test "a receipt that an outside group sent keeps the mark that it came with, whatever its activity is" do
     group = OutsideEntity.create!(name: "Colla de prova")
     link = group.personal_links.create!(task: "outside_expenses", person: "Pau Inventat", added_by: @anna, expires_at: 1.day.from_now)
     receipt = receipt_of(@walk).tap { it.update_columns outside_entity_id: group.id, personal_link_id: link.id, submitted_by_id: nil }
     join
     assert receipt.reload.test_data
 
-    receipt.update_columns activity_id: Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true).id
+    receipt.update_columns test_data: false
     receipt.reload.receipt.attach io: File.open(draw(300, 300)), filename: "rebut.jpg"
-    receipt.update! activity: @kept
-    assert receipt.test_data
+    receipt.update! activity: Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)
+    assert_not receipt.test_data
+    assert_raises(TestData::Deletion::Refused) { TestData::Deletion.new.run }
   end
 
   test "a gallery that was hidden with its activity does not appear with the kept one" do

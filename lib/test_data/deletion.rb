@@ -81,6 +81,7 @@ class TestData::Deletion
   # Gives how many rows went from each table, and what is left in Drive: folders of invented activities, and those of real
   # ones with a photo that somebody sent in a trial.
   def run
+    tags = []
     EdgePurge.once_for_everything do
       ApplicationRecord.transaction do
         find_all
@@ -89,13 +90,14 @@ class TestData::Deletion
         folders = Activity::Folder.where(id: @gone["activity_folders"].to_a).where.not(drive_id: nil).pluck(:name)
         copies = PhotoUpload.where(id: @gone["photo_uploads"].to_a).where.not(drive_id: nil).where.not(folder_id: @gone["activity_folders"].to_a).joins(:folder).group("activity_folders.name").count
         lost_guests = (Booking.where(id: @gone["bookings"].to_a).distinct.pluck(:activity_id) - @gone["activities"].to_a)
+        tags = ActiveStorage::Blob.where(id: @gone["active_storage_blobs"].to_a, service_name: StoredFile::PUBLIC).pluck(:key).map { StoredFile.edge_tag_of it }
         delete_rows
         Activity.where(id: lost_guests).find_each(&:follow_bookings)
         MenuEntry.find_each(&:save!)
         GoogleCalendar.ask
         [counts, folders.sort, copies.sort]
       end
-    end
+    end.tap { EdgePurge.ask tags if tags.any? }
   end
 
   private

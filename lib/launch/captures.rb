@@ -13,7 +13,7 @@ class Launch::Captures
     @site = host.include?("://") ? host : "https://#{host}"
     @folder = Pathname(folder).expand_path
     @pages = {**PAGES, "post" => post}
-    raise InTheRepository, "Choose a folder outside the repository: some pictures show children." if @folder.ascend.include?(Rails.root)
+    raise InTheRepository, "Choose a folder outside the repository: some pictures show children." if @folder.ascend.find(&:exist?).realpath.ascend.include?(Rails.root.realpath)
   end
 
   def take

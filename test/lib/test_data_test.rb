@@ -221,7 +221,16 @@ class TestDataTest < ActiveSupport::TestCase
     TestData::Deletion.new.run
 
     assert_not Photo.exists?(copy.id)
+    assert_not EdgePurge.exists?(tag: StoredFile.edge_tag_of(real.original.blob.key))
     assert StoredFile.on_disk?(real.reload.original.blob)
+  end
+
+  test "visitors do not see a public file that went" do
+    poster = SiteFile.create!(upload: upload(in_file("cartell.pdf") { File.write it, "%PDF-1.4" }), test_data: true)
+    blob = ActiveStorage::Attachment.find_by!(record: poster).blob
+    assert_equal StoredFile::PUBLIC, blob.service_name
+    TestData::Deletion.new.run
+    assert EdgePurge.exists?(tag: StoredFile.edge_tag_of(blob.key))
   end
 
   test "a lesson that a teacher marked with a link of the trial stays" do

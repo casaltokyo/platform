@@ -16,5 +16,10 @@ class CapturesTest < ApplicationSystemTestCase
 
   test "no picture enters the repository" do
     assert_raises(Launch::Captures::InTheRepository) { Launch::Captures.new("example.com", folder: Rails.root.join("tmp/captures"), post: "/blog") }
+
+    Dir.mktmpdir do |folder|
+      File.symlink Rails.root.join("tmp"), "#{folder}/pictures"
+      assert_raises(Launch::Captures::InTheRepository) { Launch::Captures.new("example.com", folder: "#{folder}/pictures/new", post: "/blog") }
+    end
   end
 end

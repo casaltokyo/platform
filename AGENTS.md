@@ -522,7 +522,7 @@ The others are added in the workspace, under "Membres".
 **Deleting what was invented.** `test_data:look` shows what would go, and `test_data:delete` deletes it, with its files, in one transaction. `docs/runbook.md` says when.
 - It finds the tables by the column `test_data`. A new table without it goes in `TestData::Deletion::PIECES`, with the columns that say what it belongs to, or in `KEPT`: a test fails until it does. A column with an identifier that the database does not know as a foreign key goes in `UNDECLARED`, and a text that can hold one in `MENTIONS`.
 - No callback runs, because those tell people and services. When something without the mark needs what would go, nothing is deleted and it is named. Of `LEFT_EMPTY` only the column is emptied.
-- `invented_with :owner` gives a new record the mark of what it belongs to. One that is joined to something invented later stays real. Only an expense follows its activity, also when that is corrected or joined with a real one.
+- `invented_with :owner` gives a new record the mark of what it belongs to. One that is joined to something invented later stays real. Only an expense follows its activity, also when that is corrected or joined with a real one, unless it came from outside.
 
 **The guides.** `config/guides.yml` has a page of help for each part, under "Guies" in the workspace. Write a word of the screen as its key, such as `[[menu.posts]]`, never as text: the page shows what the button says today. A new entry of the menu needs its place in a guide, and a test finds a key that no page uses any more.
 
