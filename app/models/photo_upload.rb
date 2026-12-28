@@ -1,0 +1,101 @@
+# A photo that somebody sent with the link of an activity. It is held back until a member has looked at it, and then
+# its work puts a copy in the folder of the activity in Drive. When the photo is deleted, the copy goes too.
+class PhotoUpload < ApplicationRecord
+  include Claimable
+
+  # For each link, from everybody together.
+  MOST_PHOTOS = 300
+  MOST_BYTES = 3.gigabytes
+
+  belongs_to :photo_sender
+  belongs_to :photo, optional: true
+  belongs_to :folder, class_name: "Activity::Folder"
+
+  scope :due, -> {
+    next none unless GoogleDriveGateway.ready?(part: nil)
+
+    pending.where(due_at: ..Time.current, folder: Activity::Folder.where.not(drive_id: nil)).and(where(photo: nil).or(where.not(photo: Photo.held)))
+  }
+  scope :with_link, ->(link) { where(photo_sender: PhotoSender.where(personal_link: link)) }
+
+  class << self
+    # Gives the photo, with the reason in its errors when it was not accepted.
+    def receive(picture, from:)
+      photo = Photo.new(album: from.activity.begin_gallery, picture:, held_at: Time.current, test_data: from.activity.test_data)
+      return photo unless photo.valid? && room_for?(photo, from)
+
+      # Before the transaction, because it takes a second.
+      photo.make_preview
+      save photo, from
+      photo
+    rescue Vips::Error
+      photo.tap { it.errors.add :base, I18n.t("photos.refusals.broken", name: picture.original_filename) }
+    end
+
+    # What a member has not looked at does not leave.
+    def waiting_for_keys?(activity) = !GoogleDriveGateway.ready?(part: nil) && pending.where(folder: activity.drive_folder).exists?
+
+    private
+
+    def save(photo, from)
+      transaction do
+        # The lock of the link counts those that arrive at once one by one.
+        from.personal_link.lock!
+        next photo.preview.blob.purge_later unless room_for?(photo, from)
+
+        photo.save!
+        create! photo:, photo_sender: from, folder: Activity::Folder.of(from.activity), byte_size: photo.original.blob.byte_size, test_data: photo.test_data
+        tell_board from.activity
+      end
+    end
+
+    def room_for?(photo, from)
+      sent = with_link(from.personal_link)
+      return true if sent.count < MOST_PHOTOS && sent.sum(:byte_size) + photo.original.blob.byte_size <= MOST_BYTES
+
+      photo.errors.add :base, I18n.t("open.photo_uploads.full")
+      false
+    end
+
+    # Once for all that arrive in some hours.
+    def tell_board(activity)
+      activity.board_notices.create! kind: "photos_sent", due_at: 1.hour.from_now unless activity.board_notices.pending.exists?(kind: "photos_sent")
+    end
+  end
+
+  # The copy stays in Drive until it has been looked for there.
+  def photo_gone
+    return destroy! if attempts.zero?
+
+    self.class.where(id:).start_again photo_id: nil, claimed_at: nil
+    ActiveRecord.after_all_transactions_commit { reload.carry_out_later }
+  end
+
+  def finish!(**)
+    transaction do
+      super(drive_id:, **)
+      destroy! unless photo_id
+    end
+  end
+
+  private
+
+  def work
+    drive = GoogleDriveGateway.current(part: nil)
+    there = drive_id || drive.find(mark:, folder: folder.drive_id)&.id
+    if photo
+      self.drive_id = there || copy_to(drive).id
+    elsif there
+      drive.remove there
+    end
+  end
+
+  def mark = "photo-#{id}"
+
+  # A JPEG, which everybody can open, without the position that the phone wrote.
+  def copy_to(drive)
+    photo.original.open do |original|
+      drive.upload StringIO.new(Photo::Copy.of(original.path)), name: "#{photo.original.filename.base}.jpg", content_type: "image/jpeg", folder: folder.drive_id, mark:
+    end
+  end
+end

@@ -4,19 +4,20 @@
 # whether it can have a price, and price_needed whether it must. newsletter says who is told:
 # everybody, only its own list, or nobody. calendar says who sees it there.
 # recap says whether the board is asked how it went: of one session among many, nobody is.
+# folder says whether it gets one in the shared drive.
 # grant_line is where its expenses usually go: a standing one says it by its purpose.
-class Activity::Kind < Data.define(:name, :page, :sign_up, :payment, :price_needed, :newsletter, :social_drafts, :calendar, :recap, :grant_line)
+class Activity::Kind < Data.define(:name, :page, :sign_up, :payment, :price_needed, :newsletter, :social_drafts, :calendar, :recap, :folder, :grant_line)
   ALL = [
-    new(name: "paid", page: true, sign_up: :always, payment: true, price_needed: true, newsletter: :everybody, social_drafts: true, calendar: :public, recap: true, grant_line: "L2"),
-    new(name: "free", page: true, sign_up: :if_wanted, payment: false, price_needed: false, newsletter: :everybody, social_drafts: true, calendar: :public, recap: true, grant_line: "L2"),
+    new(name: "paid", page: true, sign_up: :always, payment: true, price_needed: true, newsletter: :everybody, social_drafts: true, calendar: :public, recap: true, folder: true, grant_line: "L2"),
+    new(name: "free", page: true, sign_up: :if_wanted, payment: false, price_needed: false, newsletter: :everybody, social_drafts: true, calendar: :public, recap: true, folder: true, grant_line: "L2"),
     # One of many, such as a class for children or a book club. People sign up for each.
-    new(name: "session", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public, recap: false, grant_line: "L3"),
+    new(name: "session", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public, recap: false, folder: true, grant_line: "L3"),
     # From its first day to its last. People sign up once for all of them.
-    new(name: "course", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public, recap: true, grant_line: "L3"),
+    new(name: "course", page: true, sign_up: :always, payment: true, price_needed: false, newsletter: :own_list, social_drafts: false, calendar: :public, recap: true, folder: true, grant_line: "L3"),
     # A meeting of the board, or a date to avoid.
-    new(name: "internal", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :board, recap: false, grant_line: "L1"),
+    new(name: "internal", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :board, recap: false, folder: false, grant_line: "L1"),
     # Without a date, for what belongs to a whole grant year.
-    new(name: "standing", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :nobody, recap: false, grant_line: nil)
+    new(name: "standing", page: false, sign_up: :never, payment: false, price_needed: false, newsletter: :nobody, social_drafts: false, calendar: :nobody, recap: false, folder: false, grant_line: nil)
   ].index_by(&:name)
 
   class << self
@@ -28,5 +29,6 @@ class Activity::Kind < Data.define(:name, :page, :sign_up, :payment, :price_need
   def payment? = payment
   def price_needed? = price_needed
   def recap? = recap
+  def folder? = folder
   def dated? = name != "standing"
 end

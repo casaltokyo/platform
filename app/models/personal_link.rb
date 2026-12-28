@@ -6,6 +6,7 @@ class PersonalLink < ApplicationRecord
   belongs_to :cancelled_by, class_name: "Member", optional: true
 
   has_many :expenses, dependent: :restrict_with_exception
+  has_many :photo_senders, dependent: :nullify
 
   validates :expires_at, :person, :task, presence: true
 

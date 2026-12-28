@@ -59,7 +59,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
   test "the board sees every part and switches one off and on" do
     get gestio_parts_path
-    assert_select "li h2", 12
+    assert_select "li h2", 13
 
     patch gestio_part_path("newsletter"), params: {on: "0"}
     assert_not Part.on?(:newsletter)

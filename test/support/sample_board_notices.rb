@@ -22,6 +22,7 @@ module SampleBoardNotices
     "late_message" => -> { conversation("Vull saber els preus").tap { it.update! late_from: 1.day.ago } },
     "message" => -> { conversation("Vull saber els preus") },
     "payment_returned" => -> { payment_of_somebody },
+    "photos_sent" => -> { activities(:walk).tap { |walk| photos(:path).dup.tap { it.assign_attributes held_at: Time.current, in_gallery: false }.save!(validate: false) } },
     "recap" => -> { activities(:chestnuts) },
     "refund_list" => -> { payment_of_somebody.payable.activity.tap { it.reload.cancel by: members(:anna) } },
     "refund_request" => -> { payment_of_somebody.then { |payment| payment.payable.refund_requests.create!(payment:, amount: 1_000, reason: "Estic malalta") } },

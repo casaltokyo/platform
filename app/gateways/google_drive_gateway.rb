@@ -5,6 +5,9 @@ class GoogleDriveGateway < GoogleGateway
   FIELDS = "id,name,mimeType"
 
   self.scope = "https://www.googleapis.com/auth/drive"
+  self.keys = %i[google_activities_folder_id google_service_account]
+
+  NotThere = Class.new(Refused)
 
   Entry = Data.define(:id, :name, :content_type) do
     def self.from(file) = new(id: file["id"], name: file["name"], content_type: file["mimeType"])
@@ -23,9 +26,27 @@ class GoogleDriveGateway < GoogleGateway
     end
   end
 
-  # Drive allows two folders with one name: look with list before creating one again.
-  def create_folder(name:, parent:)
-    entry_from json_request(address(FILES, fields: FIELDS), {name:, mimeType: FOLDER, parents: [parent]})
+  # The one folder that was given to us for those of the activities.
+  def activities_folder = ServiceKeys[:google_activities_folder_id]
+
+  # What was made with this mark, which only we see. Drive takes two files with one name, so look before making one
+  # again.
+  def find(mark:, folder:)
+    query = "'#{folder}' in parents and appProperties has { key='casal' and value='#{mark}' } and trashed = false"
+    request = Net::HTTP::Get.new(address(FILES, q: query, fields: "files(#{FIELDS})", includeItemsFromAllDrives: true))
+    JSON.parse(exchange_as_account(request).body)["files"].first&.then { Entry.from it }
+  end
+
+  def create_folder(name:, parent:, mark:)
+    entry_from json_request(address(FILES, fields: FIELDS), {name:, mimeType: FOLDER, parents: [parent], appProperties: {casal: mark}})
+  end
+
+  def rename(id, name) = change(id, name:)
+
+  # To the bin of the drive, which empties itself after 30 days. One that somebody deleted before is gone already.
+  def remove(id)
+    change id, trashed: true
+  rescue NotThere
   end
 
   # A Google document has no content of its own and is read as: another type, such as text/markdown.
@@ -36,8 +57,8 @@ class GoogleDriveGateway < GoogleGateway
   end
 
   # In two requests, because Drive takes at most 5 MB in one.
-  def upload(file, name:, content_type:, folder:)
-    start = json_request(address(UPLOADS, uploadType: "resumable", fields: FIELDS), {name:, parents: [folder]})
+  def upload(file, name:, content_type:, folder:, mark:)
+    start = json_request(address(UPLOADS, uploadType: "resumable", fields: FIELDS), {name:, parents: [folder], appProperties: {casal: mark}})
     start["X-Upload-Content-Type"] = content_type
     content = Net::HTTP::Put.new(URI(exchange_as_account(start)["Location"]), "Content-Type" => content_type, "Content-Length" => file.size.to_s)
     file.rewind
@@ -46,6 +67,10 @@ class GoogleDriveGateway < GoogleGateway
   end
 
   private
+
+  def change(id, **changes) = entry_from(json_request(address("#{FILES}/#{id}", fields: FIELDS), changes, method: Net::HTTP::Patch))
+
+  def failure_in(response, host) = (response.code == "404") ? NotThere.new(super.message) : super
 
   # 308 says that only a part of an upload arrived.
   def temporary?(response) = super || response.code == "308"

@@ -6,6 +6,9 @@
   <div>
     <%= render "thumbnail", photo: @photo %>
     <p class="mt-2 text-sm wrap-anywhere"><%= link_to t(".original", name: @photo.original.filename), private_file_path(@photo.original.attachment), class: "underline", target: "_blank" %></p>
+    <% if @photo.photo_upload %>
+      <p class="text-sm wrap-anywhere"><%= t "gestio.held_albums.show.sent_by", name: @photo.photo_upload.photo_sender.name %></p>
+    <% end %>
   </div>
 
   <div>
@@ -24,7 +27,7 @@
         <div>
           <%= form.label :photographer, t(".photographer"), class: "mb-1 block font-bold" %>
           <%= form.text_field :photographer, maxlength: Album::LONGEST_PHOTOGRAPHER, autocomplete: "off", class: "field", aria: { describedby: "photographer-help" } %>
-          <p id="photographer-help" class="mt-1 text-sm text-quiet"><%= @album.photographer ? t(".photographer_help", name: @album.photographer) : t(".photographer_help_alone") %></p>
+          <p id="photographer-help" class="mt-1 text-sm text-quiet"><%= (@album.photographer && !@photo.photo_upload) ? t(".photographer_help", name: @album.photographer) : t(".photographer_help_alone") %></p>
         </div>
       <% end %>
       <%= form.submit t(".save"), class: "button-quiet self-start" %>

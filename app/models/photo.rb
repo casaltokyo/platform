@@ -23,7 +23,10 @@ class Photo < ApplicationRecord
   # Before it is taken out of them.
   before_destroy -> { SocialDraft.posted.where(photo: self).find_each(&:ask_to_take_down) }
 
+  before_destroy -> { PhotoUpload.find_by(photo: self)&.photo_gone }
+
   belongs_to :album
+  has_one :photo_upload
   has_many :web_versions, dependent: :destroy
   has_many :social_posts, dependent: :nullify
   has_many :social_drafts, dependent: :nullify
@@ -88,6 +91,7 @@ class Photo < ApplicationRecord
     update! held_at: nil
     preview.purge_later
     carry_out_later
+    photo_upload&.carry_out_later
   end
 
   # Every web version is on the disk, where visitors get it. Those of before stay until the new ones are made.

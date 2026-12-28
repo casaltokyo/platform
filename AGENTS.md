@@ -132,6 +132,15 @@ The private list of names is a file outside the repository, one name per line. I
 - The picture for social networks of an earlier mark is in sent mails: its address leads to the new one through `former_keys`.
 - Never put the name of whoever sent or refused a photo in a public page: the credit is what a member wrote.
 
+**Photos that people send.** While a member keeps the link of an activity open (`activity.open_photo_link(by:)`, a `PersonalLink` of the task `photo_sending`), whoever has it says a name, which makes a `PhotoSender`, and sends photos with the secret of that one. The page needs the part `photo_uploads`.
+- `PhotoUpload.receive(file, from: sender)` gives a `Photo` that is held back, in the album of the activity, or one with the reason in its errors. A link takes 300 photos and 3 GB in all.
+- The name is for members alone, and the photo does not take the credit of its album: a member writes who took it.
+- The upload is `Claimable`: when a member has looked at the photo, a JPEG without its position goes to the folder of the activity in Drive, and it goes to the bin there when the photo is deleted.
+
+**Folders in Drive.** Each activity whose kind has `folder` gets one before it begins, such as `2027.03 Calçotada`. `Activity::Folder.carry_out_unfinished` looks every minute for what has none or has another name by now, so nothing says what changed. A name that a member gave by hand stays until the activity changes.
+- What we make in Drive carries a mark of ours (`mark:`), and `find` looks for it before making it again. Never link to Drive from the site.
+- Without `google_service_account` or `google_activities_folder_id` the folders and the copies wait, without an incident.
+
 **Who does not want to appear.** `PhotoCheck` is the one place that every use of a photo or a video asks before it is public, and `Activity::RefusalSearch` says who to look for.
 - `PhotoCheck.missing(photos_or_videos, activity:)` gives the checks that somebody still has to do, and none when there is nobody to look for. Show them with `render "gestio/photo_checks/form"`, and keep the answer with `PhotoCheck.pass`. A photo of the album of an activity is of that one, whatever `activity` says.
 - `edition.publish(by:)` asks for the photos and videos of the text that visitors do not see yet, and fails with `:people` on `:base`. With `by: nil`, for an import, it does not ask. A record whose texts are about an activity says so with `activity_photographed`. A block that shows people in another way than with `photos` overrides `photographed`.

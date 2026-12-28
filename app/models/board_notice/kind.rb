@@ -55,6 +55,7 @@ class BoardNotice::Kind
     "late_message" => {page: -> { [:gestio_conversation, {id:}] }, waits: -> { late? }, people: -> { [*responsible] }},
     "message" => {page: -> { [:gestio_conversation, {id:}] }, waits: -> { waiting? }, people: -> { [*responsible] }},
     "payment_returned" => {page: -> { :gestio_payments }, details: -> { {amount: BoardNotice::Kind.yens(amount)} }},
+    "photos_sent" => {page: -> { [:gestio_held_album, {id: album.id}] }, waits: -> { album&.photos&.held&.any? }, details: -> { {**BoardNotice::Kind.name_of(self), count: album.photos.held.count} }},
     "recap" => about_activity,
     "refund_list" => {page: -> { [:gestio_activity_refunds, {activity_id: id}] }, waits: -> { Activity::RefundList.new(self).any? }, details: -> { BoardNotice::Kind.name_of self }},
     "refund_request" => {page: -> { :gestio_refunds }, waits: -> { waiting? }, details: -> { {amount: BoardNotice::Kind.yens(amount)} }},

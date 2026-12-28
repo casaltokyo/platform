@@ -9,7 +9,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   include SamplePages
 
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
-  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Family, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
+  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Family, Payment, Payment::Fee, PhotoRefusal, PhotoSender, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)

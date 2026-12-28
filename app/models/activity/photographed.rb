@@ -12,6 +12,16 @@ module Activity::Photographed
   # The Catalan path. LanguageHelper#address_in gives it in another language.
   def gallery_path = "#{path}/fotos"
 
+  # An album that is there already can become the gallery.
+  def begin_gallery(with: nil)
+    with_lock do
+      next album if album
+
+      shown_name = name&.truncate(80) || I18n.t("gestio.records.untitled", locale: :ca)
+      (with || Album.new(name: "#{shown_name} (#{I18n.l starts_at.to_date, locale: :ca})", test_data:)).tap { it.update! activity: self }
+    end
+  end
+
   def photo_refusals(photo) = Activity::RefusalSearch.new(self).since(photo.created_at)
 
   # Whoever is in the photos and videos of its texts was there.

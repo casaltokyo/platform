@@ -15,6 +15,7 @@ class Activity < ApplicationRecord
   include Notices
   include UnpaidPlaces
   include Photographed
+  include PhotoSending
   include SocialPosts
   include Plan
   include Reported

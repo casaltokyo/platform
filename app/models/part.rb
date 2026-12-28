@@ -16,6 +16,7 @@ class Part < ApplicationRecord
     newsletter: %i[postmark_api_token postmark_webhook_password turnstile_secret_key turnstile_site_key],
     inbox: %i[postmark_api_token postmark_webhook_password],
     community_page: [],
+    photo_uploads: %i[turnstile_secret_key turnstile_site_key],
     discord: %i[discord_application_id discord_bot_token discord_channel_id discord_public_key],
     mail_to_everybody: []
   }

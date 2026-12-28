@@ -55,3 +55,5 @@
     </div>
   <% end %>
 <% end %>
+
+<%= render "photo_link", activity: @activity if part_on?(:photo_uploads) %>
