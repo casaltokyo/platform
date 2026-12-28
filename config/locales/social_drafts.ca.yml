@@ -40,14 +40,6 @@ ca:
         save_the_date: Anunci de la data
       post:
         change_picture: Canvia la imatge
-        check:
-          title: Abans de fer servir aquesta imatge
-          help: "Mira si hi surt algú d'aquesta llista. Si hi surt, tria una altra imatge."
-          pass: No hi surt cap d'aquestes persones
-          reasons:
-            child: menor sense permís
-            refused: no vol sortir a les fotos
-          unnamed: "Algú sense nom, de la reserva de %{booked_by}"
         choose_picture: Tria una imatge
         download: Baixa la imatge
         meta_inbox: "Respon els comentaris i els missatges d'Instagram i Facebook a la bústia de Meta"

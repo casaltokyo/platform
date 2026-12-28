@@ -65,6 +65,8 @@ module NewsletterIssue::Sending
       elsif draft_edition(language) then :"not_approved_#{language}"
       elsif live.outdated? then :"outdated_#{language}"
       elsif !live.ready_to_publish? then :"not_valid_#{language}"
+      # Somebody can have refused since it was approved, and a mail does not come back.
+      elsif live.missing_photo_checks(again: true).any? then :"people_#{language}"
       end
     end
   end

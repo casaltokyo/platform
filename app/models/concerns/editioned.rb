@@ -142,6 +142,9 @@ module Editioned
   # What the text says that somebody still has to fill in. While there is any, it cannot be published.
   def gaps(edition) = []
 
+  # The activity that the photos and videos of its texts are of, when they do not say so themselves.
+  def activity_photographed = nil
+
   # Whether a text that shows only its title cannot be published.
   def needs_words? = false
 

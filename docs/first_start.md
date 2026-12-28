@@ -212,6 +212,7 @@ bin/rails payments:try    # with these keys, takes, ends and gives back invented
 3. PayPay needs that Stripe accepts it for the account first. Switch its part on only then.
 4. Publish the legal texts "Correu quan un pagament arriba i ja no queden places" and "Nom, adreça i telèfon del Casal als documents de pagament", in both languages. Without the first, nobody can sign up for what costs money while a part of paying online is on. Without the second nobody ever can, however it is paid.
 5. After the deploy, switch on "card_payments" in the workspace. Each deploy tells Stripe the addresses of the site, without which Apple Pay and Google Pay do not show.
+6. Pay for a place with the card 4242 4242 4242 4242, give it back, and open "Comparació amb Stripe" under "Diners", with the days since you began. It says that both sides are equal, except for what `payments:try` paid: that is only at Stripe, and each of those is shown. Then make a payment in Stripe's own pages: it is one more that only Stripe has. A fee that Stripe has not told yet is shown until it comes.
 
 The part does not go on, and the server does not start, with test keys once the public site and the mail to everybody are on, nor with the real keys while `APP_HOSTS` has only one address. To open: switch the parts of paying online off, put the real keys in with a webhook made in the live mode, deploy with both addresses, and switch them on again.
 
@@ -241,6 +242,20 @@ bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails 'dis
 10. Each member opens "Discord" under "Configuració", asks for a code and writes it in the channel of the board, where nobody else sees it. Without that the bot does not know who they are.
 
 The part cannot be switched on, and the server does not start with it on, while one of the four keys is missing. In the privacy policy, fill in where Discord keeps its data.
+
+### The folders of the activities in Drive
+
+Each activity gets a folder in the shared drive, with a copy of the photos that people send. It needs `google_service_account`, the same as the calendars, and `google_activities_folder_id`.
+
+1. In the project of the service account, enable the Google Drive API.
+2. In a shared drive, choose the folder that holds those of the activities, and share it with the address of the service account as a content manager. In a folder of somebody's own drive the copies fail, because a service account has no space of its own there.
+3. Its identifier is the last piece of its address. Put it in the credentials:
+
+```sh
+bin/service_key google_activities_folder_id
+```
+
+Within a minute or two of the deploy each activity that is still to come has its folder. A folder that somebody made before by hand is not taken over: move what is in it.
 
 ### The old site
 

@@ -1,0 +1,211 @@
+ca:
+  gestio:
+    accounts:
+      copied: Copiat
+      copy: Copia
+      copy_name: "Copia: %{name}"
+      no_year: Encara no hi ha cap any de subvenció.
+      show:
+        title: "Comptes del %{year}"
+        activity: Activitat
+        balance: Saldo
+        cost: Cost
+        help: "Els diners del Casal: el que ha entrat per cada activitat, les despeses aprovades amb les comissions de Stripe, i el que queda. Els rebuts d'altres entitats no hi són."
+        income: Ingressos
+        none: Aquest any encara no hi ha cap ingrés ni cap despesa.
+        see_expenses: Mira les despeses
+        total: Total
+        waiting: "%{amount} en despeses esperen que algú les aprovi, i encara no hi compten."
+      years: Anys de la subvenció
+    activities:
+      accounts:
+        show:
+          title: Comptes
+          back: "Torna als comptes del %{year}"
+          balance: Saldo
+          cost: Cost
+          expenses: Despeses aprovades
+          fees: Comissions de Stripe
+          fees_to_come:
+            one: Stripe encara no ha dit la comissió d'un pagament.
+            other: "Stripe encara no ha dit la comissió de %{count} pagaments."
+          income: Ingressos
+          memorandum: Textos i fotos per a la justificació
+          of_donations: Donatius en línia
+          of_lesson_packs: Paquets de classes
+          of_others: Altres ingressos
+          of_sign_ups: Inscripcions
+          paid_by_others: "A més, altres entitats han pagat %{amount}, que no són del Casal."
+          see_expenses: Mira el pressupost i les despeses
+          see_income: Mira els ingressos o apunta'n un altre
+          waiting: "%{amount} en despeses esperen que algú les aprovi."
+      memorandums:
+        samples:
+          update:
+            saved: S'han desat les fotos.
+        show:
+          back: "Torna a la justificació del %{year}"
+          by_hand: "La memòria també demana %{what}, que aquí no hi són."
+          choose: Fotos de la mostra
+          description:
+            one: "Descripció (1 caràcter)"
+            other: "Descripció (%{count} caràcters)"
+          download: Baixa-la
+          messages: Missatges en català
+          messages_help: La Generalitat demana una prova que la comunicació de l'activitat era en català.
+          no_messages: Encara no hi ha cap text publicat en català.
+          no_recap: Encara no hi ha la descripció, que surt de «Com ha anat».
+          not_over: L'activitat encara no s'ha fet.
+          not_made: "La imatge «%{name}» no s'ha pogut preparar. Tria'n una altra."
+          not_ready: "«%{name}» encara s'està preparant. Torna a obrir la pàgina d'aquí a un moment."
+          photos: Mostra de fotos
+          photos_help: "Tria unes quantes fotos per enviar-les com a prova, 12 com a màxim. Si hi pot sortir algú que no ho vol, primer s'ha de mirar."
+          save: Desa les fotos
+          texts: Textos per a la memòria
+          texts_help: Copia'ls al formulari de la Generalitat, que només s'omple amb l'Adobe Reader.
+          write_recap: Escriu-la
+      plan_nav:
+        accounts: Comptes
+    grant_reports:
+      income_in_line: "Els ingressos són a la línia %{line}."
+      income_in_year: "Els ingressos són al %{year}."
+      lacking:
+        no_concept: "Falta la partida del pressupost, que és el concepte de la sol·licitud."
+        no_paid_on: Falta la data de pagament.
+        no_tax_id: Falta el número fiscal del proveïdor.
+        no_type: Falta el tipus de despesa de la Generalitat.
+        note_cut: "L'activitat i les observacions passen de 1.000 caràcters, i a la fila surten tallades."
+      lines:
+        show:
+          title: "%{line}, %{year}"
+          back: Torna a la justificació
+          by_activity: Per activitat
+          charged: Imputat a la subvenció
+          charged_too_much: "S'han imputat %{charged} a la subvenció, i n'hi ha %{granted} d'atorgats. Rebaixa %{excess} a la casella «Imputat a la subvenció» d'algunes despeses."
+          columns: "Columnes %{columns}"
+          concepts: Per concepte
+          no_concept: Sense concepte
+          no_rate: "Per preparar les files cal el tipus de canvi d'aquest any, que s'escriu a la pàgina de la justificació."
+          none: No hi ha cap despesa aprovada en aquesta línia.
+          others: Altres ingressos
+          participants: Ingressos dels participants
+          rows: Files per enganxar
+          rows_help:
+            - "Obre el full oficial d'aquesta línia, a la pestanya de les dades."
+            - "Copia les columnes A-H i enganxa-les a la primera fila de dades, només com a valors."
+            - "Fes el mateix amb les columnes P-Z. Entremig hi ha fórmules, que no s'han de tocar."
+            - "Comprova que els totals del full són els d'aquí sota."
+          spent: Cost
+          to_look_at: Per repassar abans d'enganxar
+          to_look_at_help: Les files ja hi són totes, també aquestes.
+          total: Total
+          totals:
+            one: "Una fila: %{spent} de cost i %{charged} imputats a la subvenció."
+            other: "%{count} files: %{spent} de cost i %{charged} imputats a la subvenció."
+      progress:
+        granted: Atorgat
+        kept: Subvenció que quedaria avui
+        missing: "Falten %{euros} (uns %{yens}) per arribar al %{limit}."
+        reached: "Ja s'ha arribat al %{limit}."
+        spent: Aprovat
+        states:
+          cut: "%{share} justificat: la subvenció es retalla en proporció."
+          lost: "%{share} justificat: per sota del %{limit} la línia es perd."
+          whole: "%{share} justificat: es manté tota la subvenció."
+        to_justify: Per justificar
+        unknown: no se sap
+        waiting: Pendent d'aprovar
+      show:
+        title: "Justificació del %{year}"
+        activities: Textos i fotos de cada activitat
+        activities_help: Per a la memòria i per a la prova de la comunicació en català.
+        amounts: Tipus de canvi i imports de la resolució
+        amounts_help: Els imports per línia surten a la resolució de la Generalitat. «Per justificar» és el que s'ha de gastar.
+        help: "Surt de les despeses aprovades, també les d'altres entitats. Per sota del %{lost_below} de l'import per justificar es perd la línia, i entre el %{lost_below} i el %{whole_from} la subvenció es retalla en proporció."
+        income_apart: Ingressos que no són a cap línia
+        income_apart_help: Aquestes activitats no tenen cap despesa a la relació, i els seus ingressos no se sumen als de cap línia.
+        left_out: Despeses que no entren a la subvenció
+        left_out_help: No són a cap fila ni a cap total de la justificació.
+        no_rate: "Per calcular els euros cal el tipus de canvi d'aquest any. Escriu-lo aquí sota: durant l'any en pots posar un d'aproximat."
+        photos:
+          one: 1 foto
+          other: "%{count} fotos"
+          zero: sense fotos
+        rate_hint: Iens per un euro. Ha de ser el mateix a tots els documents.
+        rate_option_hint: Tal com surt al full oficial.
+        save: Desa els imports
+        see_line:
+          one: "Mira la despesa i la fila per enganxar"
+          other: "Mira les %{count} despeses i les files per enganxar"
+          zero: Mira la línia, encara buida
+        whole: "Total: %{spent} de cost i %{charged} imputats a la subvenció."
+        without_line: Despeses aprovades sense línia
+    grant_samples:
+      fields:
+        photo_ids: Fotos de la mostra
+      refusals:
+        too_many: "Tria %{count} fotos com a màxim."
+    grant_years:
+      amounts:
+        update:
+          saved: S'han desat els imports.
+      fields:
+        granted_l1: "L1: atorgat (€)"
+        to_justify_l1: "L1: per justificar (€)"
+        granted_l2: "L2: atorgat (€)"
+        to_justify_l2: "L2: per justificar (€)"
+        granted_l3: "L3: atorgat (€)"
+        to_justify_l3: "L3: per justificar (€)"
+        granted_l4: "L4: atorgat (€)"
+        to_justify_l4: "L4: per justificar (€)"
+      refusals:
+        above_what_is_spent: "L'atorgat no pot ser més que l'import per justificar. Mira si estan girats."
+    memorandums:
+      attendance:
+        adults:
+          one: 1 adult
+          other: "%{count} adults"
+        all:
+          one: 1 assistent
+          other: "%{count} assistents"
+        infants:
+          one: 1 infant de 0 a 5 anys
+          other: "%{count} infants de 0 a 5 anys"
+        minors:
+          one: 1 menor de 6 a 17 anys
+          other: "%{count} menors de 6 a 17 anys"
+      by_hand:
+        hours: les hores
+        partner: la institució on es fa
+      facts:
+        attendance: Assistents
+        day: Data
+        held: Realitzada
+        lessons: Classes fetes
+        pupils: Alumnes amb paquet
+        remarks: Observacions
+        teachers: Professorat
+        title: Títol
+      from_to: "De %{from} a %{to}"
+      messages:
+        notice: Missatge als assistents
+        page: Pàgina de l'activitat
+        post: "Publicació a %{network}"
+      "no": "No"
+      states:
+        cancelled: Anul·lada
+        missing: falta la descripció
+        not_over: encara no s'ha fet
+        written: descripció escrita
+      "yes": "Sí"
+    menu:
+      accounts: Comptes
+      grant_report: Justificació
+    photo_checks:
+      title: Abans de fer servir aquesta imatge
+      help: "Mira si hi surt algú d'aquesta llista. Si hi surt, tria una altra imatge."
+      pass: No hi surt cap d'aquestes persones
+      reasons:
+        child: menor sense permís
+        refused: no vol sortir a les fotos
+      unnamed: "Algú sense nom, de la reserva de %{booked_by}"

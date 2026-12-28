@@ -22,5 +22,6 @@ class Subscription < ApplicationRecord
   def self.name_of(subject, locale: I18n.locale) = I18n.t(subject, scope: "newsletter.subjects", locale:)
 
   def current? = left_at.nil?
-  def leave(because, at: Time.current) = update!(left_at: at, left_because: because)
+  # The address is kept, because the contact can get another one, or none.
+  def leave(because, at: Time.current, address: contact.email_address) = update!(left_at: at, left_because: because, left_address: address)
 end

@@ -74,6 +74,16 @@ class ContactMergeTest < ActiveSupport::TestCase
     assert_equal ["roger@example.com", []], [@kept.email_address, @kept.subjects]
   end
 
+  test "a newsletter that ends with the last word of the other keeps the address where it arrived" do
+    kept, other = %w[queda@example.com marxa@example.com].map { Contact.for(it, language: "ca") }
+    [other, kept].each { it.subscriptions.create! subject: "general", source: "site" }
+    travel 1.hour
+    kept.leave_newsletter because: :asked
+    Contact::Merge.new(kept, other).call
+
+    assert_equal %w[marxa@example.com queda@example.com], kept.reload.subscriptions.map(&:left_address).sort
+  end
+
   test "two families become one, and both keep the children" do
     @other.update! family: Family.new
     @other.family.children.create! name: "Nil Inventat"
