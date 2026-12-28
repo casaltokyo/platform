@@ -34,8 +34,8 @@ module Booking::ByHand
       next refuse_by_hand(:no_places) unless capacity(without: nil).fits?(self)
 
       attendees.each do |person|
-        person.keep_what_is_asked
         person.photos_allowed = nil if person.photos_allowed
+        person.keep_what_is_asked
       end
       charge
       forgive if way == FREE

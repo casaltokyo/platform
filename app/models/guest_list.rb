@@ -20,7 +20,7 @@ class GuestList
   def by_band = people.map(&:category).tally.sort_by { |band, _| Rate::AGE_BANDS.index(band) }.to_h
 
   def unpaid = bookings.select(&:unpaid?)
-  def in_line = @_in_line ||= activity.bookings.in_line.includes(:attendees, :products).to_a
+  def in_line = @_in_line ||= activity.bookings.in_line.includes(:attendees, products: :rate).to_a
   def answering = activity.bookings.unconfirmed.count
 
   # The answer of the form can be older than a refusal, or somebody else can have signed them up.
