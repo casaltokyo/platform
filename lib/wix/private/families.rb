@@ -1,10 +1,13 @@
-# The families of the Casal Patufet, from the answers to their census. Several answers with one address are one family,
+# The families of the Casal Patufet, from the answers to their census. The answers of one address are one family,
 # and the newest one counts, except that a no to the photos stays a no.
+#
+# An answer can also name the address of another adult. Whoever has it would see the children, and anybody can write
+# any address in a form, so it gives nothing: the output says in which lines there is one, and a member adds that adult.
 class Wix::Private::Families < Wix::Private::Step
   COLUMNS = %w[when email parent photos child_1 birth_date_1]
   MOST_CHILDREN = 3
 
-  Answer = Data.define(:number, :id, :addresses, :name, :phone, :language, :photos_allowed, :children)
+  Answer = Data.define(:number, :id, :address, :other_address, :name, :phone, :language, :photos_allowed, :children)
   Kid = Data.define(:name, :birth_date, :allergies)
 
   def bring(rows, people:)
@@ -14,15 +17,16 @@ class Wix::Private::Families < Wix::Private::Step
     raise Stopped, "The census has #{twice} times that are there more than once" if twice > 0
 
     @counts[:census_answers] = answers.size
-    each_numbered(together(answers), "Family") { |family| bring_family family }
+    each_numbered(answers.group_by(&:address).values, "Family") { |family| bring_family family }
+    say_who_is_missing answers
   end
 
   private
 
   def read(row)
     children = (1..MOST_CHILDREN).filter_map { |n| Kid.new(name: row["child_#{n}"].squish, birth_date: row.date("birth_date_#{n}"), allergies: row["allergies_#{n}"]) if row["child_#{n}"] }
-    addresses = %w[email email_2].filter_map { |column| row[column] && (email_in(row[column]) || row.stop(column)) }
-    Answer.new(number: row.number, id: row["when"] || row.stop("when"), addresses: addresses.uniq.presence || row.stop("email"), name: row["parent"]&.squish,
+    address, other_address = %w[email email_2].map { |column| row[column] && (email_in(row[column]) || row.stop(column)) }
+    Answer.new(number: row.number, id: row["when"] || row.stop("when"), address: address || row.stop("email"), other_address:, name: row["parent"]&.squish,
       phone: phone_in(row), language: language_in(row), photos_allowed: row.answer("photos"), children:)
   end
 
@@ -40,24 +44,21 @@ class Wix::Private::Families < Wix::Private::Step
     end
   end
 
-  def together(answers)
-    answers.each_with_object([]) do |answer, families|
-      same, others = families.partition { |family| family.any? { it.addresses.intersect? answer.addresses } }
-      families.replace [*others, [*same.flatten, answer].sort_by(&:number)]
-    end
+  def say_who_is_missing(answers)
+    lines = answers.select { |answer| answer.other_address && (family = row(:census, answer.id)&.record) && family.contacts.none? { |adult| adult.identities.any? { it.email_address == answer.other_address } } }
+    @counts[:census_lines_with_another_adult] = lines.map(&:number).join(", ") if lines.any?
   end
 
   def bring_family(answers)
     known = answers.filter_map { row(:census, it.id) }
-    addresses = answers.flat_map(&:addresses).uniq
-    if known.any?(&:deleted?) || (known.empty? && @people.gone?(addresses:))
+    if known.any?(&:deleted?) || (known.empty? && @people.gone?(addresses: [answers.first.address]))
       @counts[:families_deleted_here] += 1
       return
     end
     fresh = answers.reject { row(:census, it.id) }
     return @counts[:families_same] += 1 if fresh.empty?
 
-    family = known.first&.record || family_of(answers.last, addresses)
+    family = known.first&.record || family_of(answers.last)
     fresh.each do |answer|
       answer.children.each { bring_child it, answer, family }
       keep :census, answer.id, family
@@ -65,14 +66,10 @@ class Wix::Private::Families < Wix::Private::Step
     @counts[known.any? ? :families_with_new_answers : :families_new] += 1
   end
 
-  def family_of(newest, addresses)
-    parents = addresses.filter_map { @people.known_by [it] }.uniq
-    parents = [Contact.create!(email_address: addresses.first, name: newest.name, phone: newest.phone, language: newest.language, test_data: @test_data)] if parents.empty?
-    family = parents.filter_map(&:family).first || Family.create!(test_data: @test_data)
-    # An address with nobody behind is another one of the first parent.
-    addresses.each { parents.first.add_address it unless @people.known_by([it]) }
-    parents.each { it.update! family: it.family || family, phone: it.phone || newest.phone, language: it.language || newest.language, name: it.name || newest.name }
-    family
+  def family_of(newest)
+    parent = @people.known_by([newest.address]) || Contact.create!(email_address: newest.address, test_data: @test_data)
+    parent.update! family: parent.family || Family.new(test_data: @test_data), **newest.to_h.slice(:name, :phone, :language).reject { |field, _| parent[field] }
+    parent.family
   end
 
   def bring_child(kid, answer, family)

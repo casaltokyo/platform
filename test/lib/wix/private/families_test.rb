@@ -12,8 +12,20 @@ class PrivateFamiliesTest < ActiveSupport::TestCase
     contact = there(:contact, "m")
     assert_equal [["Prova Gran", Date.new(2018, 3, 4), "Ous", true], ["Prova Petit", Date.new(2021, 10, 30), nil, true]], contact.family.children.oldest_first.map { [it.name, it.birth_date, it.allergies, it.photos_allowed?] }
     assert_equal Subscription::SUBJECTS.sort, contact.subjects.sort
-    assert_equal %w[mare@example.com pare@example.com], contact.identities.map(&:email_address).sort
     assert_equal [1, 1, 2], counts.values_at(:census_answers, :families_new, :children_new)
+  end
+
+  test "another adult that an answer names sees no child until a member adds them" do
+    merce = contacts(:merce)
+    answers = census(ANSWER.merge(email: "nova@example.com", email_2: merce.email_address), ANSWER.merge(when: "1/10/2025 9:00:00", email_2: "pare@example.com"), ANSWER.merge(when: "2/10/2025 9:00:00", email: "sol@example.com"))
+    counts = assert_no_changes(-> { [merce.reload.family_id, merce.family.children.count] }) { import_private files: answers }
+
+    assert_equal [3, "2, 3"], counts.values_at(:families_new, :census_lines_with_another_adult)
+    assert_equal %w[nova@example.com], there(:census, ANSWER[:when]).contacts.sole.identities.map(&:email_address)
+    assert_not Identity.exists?(email_address: "pare@example.com")
+
+    there(:census, "1/10/2025 9:00:00").contacts.sole.add_address "pare@example.com"
+    assert_equal "2", import_private(files: answers)[:census_lines_with_another_adult]
   end
 
   test "a child without a yes to the photos is not in any, also when nobody answered" do

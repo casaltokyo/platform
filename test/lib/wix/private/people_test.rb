@@ -27,7 +27,16 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     contact = old_contact("ona", others: ["segona@example.com"])
     import_private contacts: [contact], email_subscriptions: [contact["primaryEmail"], left]
 
-    assert_equal [[], %w[ona@example.com segona@example.com]], there(:contact, "ona").then { [it.subjects, it.identities.map(&:email_address).sort] }
+    assert_empty there(:contact, "ona").subjects
+  end
+
+  test "an address that nobody has proved opens nothing" do
+    counts = import_private contacts: [old_contact("m", email: "nova@example.com", others: [contacts(:merce).email_address]), old_contact("ona", others: ["segona@example.com"])]
+
+    assert_not_equal contacts(:merce), there(:contact, "m")
+    assert_equal [%w[nova@example.com], %w[ona@example.com]], %w[m ona].map { there(:contact, it).identities.map(&:email_address) }
+    assert_not Identity.exists?(email_address: "segona@example.com")
+    assert_equal 2, counts[:contacts_with_more_addresses]
   end
 
   test "a second import subscribes nobody who left here, and takes out who left there meanwhile" do

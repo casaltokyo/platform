@@ -81,9 +81,11 @@ class Wix::Private::People < Wix::Private::Step
     if gone?(addresses: person.addresses) then left_out person, :contacts_deleted_here
     elsif person.addresses.empty? && person.name.nil? then left_out person, :contacts_without_name_or_address
     else
-      contact = known_by(person.addresses) || Contact.create!(email_address: person.addresses.first, name: person.name, phone: person.phone, language: person.language, test_data: @test_data)
-      person.addresses.each { contact.add_address(it) || @counts[:addresses_of_somebody_else] += 1 }
-      contact
+      # An address opens what a contact has here, and nobody there has proved that the others are of the same person.
+      # Those only count for who has left the newsletter.
+      main, *others = person.addresses
+      @counts[:contacts_with_more_addresses] += 1 if others.any?
+      known_by([main]) || Contact.create!(email_address: main, name: person.name, phone: person.phone, language: person.language, test_data: @test_data)
     end
   end
 

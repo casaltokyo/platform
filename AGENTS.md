@@ -105,6 +105,7 @@ The private list of names is a file outside the repository, one name per line. I
 **What the old site has about people.** `bin/rails "old_site:import_private[folder]"` runs after the texts. `Wix::Private::Importer` reads all the lists, compares each with the number that Wix gives, and writes everything in one transaction. Each step is a class in `lib/wix/private/`.
 - Its output and its errors hold only counts and numbers of rows. `each_numbered` turns any error into one without its message, because a message can quote a name.
 - A permission only goes down. Who left, complained or has a dead address on either side has no current `Subscription`, and whoever has a row here, also one that they left, gets none from an import.
+- An address opens what its contact has, so an import takes only the main one of each person. Any other that somebody wrote is counted, and a member adds it.
 - Nothing leaves, with every part on: rows are written without the methods that tell somebody (`confirm`, `begin_with`, `Subscription.create!`). `assert_nothing_leaves` of `test/support/private_lists.rb` checks it, so give it your step too.
 - The money comes from the list of payments, and the orders only say what it was for. `Payment::OLD_SITE` is a card that was charged there through Square, so giving it back is a task, as with `SQUARE`.
 - What was sold and is no booking is a `PastSale`. A `payable` has `sold` and `name`, and only a `Booking` has an activity: `payment.can_give_back?` asks for one.
