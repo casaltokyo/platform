@@ -6,6 +6,9 @@ class SheetActivitiesTest < ActiveSupport::TestCase
 
   SHEET = {name: "Botifarrada", dates: "14/3", kind: "paid", series: "Botifarrada", time: "11:00-15:00"}
 
+  # Notes are only for what is still to come.
+  setup { travel_to Time.zone.local(2026, 12, 28, 12) }
+
   test "each date of a line becomes an activity that only the board sees" do
     counts = import_activities calendar(2027, SHEET.merge(dates: "14/3, 15/11"), {name: "Reunió de prova", dates: "3/2", kind: "internal", time: "19:00-20:30"})
 

@@ -4,7 +4,7 @@
 class Activity::Joining
   FILLED_IN = %w[most_adults most_infants most_minors pay_until places poster_id refund_until responsible_id second_responsible_id
     series_id sign_up_closes_at sign_up_opens_at venue_id]
-  # They have a rule of their own below.
+  # The pairs go with the other activity. The rest has a rule of its own below.
   BY_RULE = %i[activity_pairs addresses current_editions editions live_editions pairs_as_old]
   # Those of which a record has one of each, by this column.
   ONE_OF_EACH = {photo_checks: :photo_id, tasks: :kind, text_readings: :language, translation_requests: :language}

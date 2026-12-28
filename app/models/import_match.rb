@@ -2,11 +2,12 @@
 # here, is one of these. A key names the choice in the form.
 class ImportMatch < Data.define(:subject, :candidates)
   KINDS = {"row" => CalendarRow, "pair" => ActivityPair}.freeze
-  UNDECIDED = {"row" => -> { CalendarRow.all }, "pair" => -> { ActivityPair.waiting }}.freeze
+
+  delegate :name, :starts_at, to: :subject
 
   class << self
     def waiting
-      rows = CalendarRow.order(:starts_at, :id)
+      rows = CalendarRow.waiting.order(:starts_at, :id)
       pairs = ActivityPair.waiting.includes(old: %i[current_editions current_address imported_records], activity: %i[current_editions current_address]).sort_by { [it.activity.starts_at, it.id] }
       [*rows, *pairs].map { new(subject: it, candidates: it.candidates) }
     end
@@ -33,7 +34,7 @@ class ImportMatch < Data.define(:subject, :candidates)
     def undecided(key)
       kind, id, activity_id = key.split("/")
       ApplicationRecord.transaction do
-        subject = UNDECIDED.fetch(kind).call.find_by(id:)
+        subject = KINDS.fetch(kind).waiting.find_by(id:)
         subject ? yield(subject, activity_id) : false
       end
     end
@@ -46,6 +47,4 @@ class ImportMatch < Data.define(:subject, :candidates)
   def certain? = candidates.one? && candidates.first.certain?
 
   def in_sheet? = subject.is_a?(CalendarRow)
-  def name = in_sheet? ? subject.name : subject.activity.name
-  def starts_at = in_sheet? ? subject.starts_at : subject.activity.starts_at
 end

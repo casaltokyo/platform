@@ -37,7 +37,7 @@ class Wix::Folder
   def expense_form = @_expense_form ||= table("expenses/form.tsv", %w[when name activity supplier description issued_on total payment_method reimbursed receipt])
   def expense_totals = table("expenses/totals.tsv", %w[list lines charged_to_grant])
   def expense_members = @_expense_members ||= table("expenses/members.tsv", %w[name email]).to_h { [Contact.fold(it["name"]), it["email"]] }
-  def receipt(name) = all("receipts/*").find { [File.basename(it), File.basename(it, ".*")].include? name }
+  def receipt(name) = (@_receipts ||= all("receipts/*")).find { [File.basename(it), File.basename(it, ".*")].include? name }
   def pages(pictures_of:) = all("pages/*.yml").flat_map { Wix::OldPage.all_in it, old_addresses:, pictures_of: }
   def instead_of(old) = all("files/*").find { File.basename(it, ".*") == File.basename(old, ".*") }
 

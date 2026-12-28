@@ -16,12 +16,5 @@ module InventedSheets
     in_folder(files) { Sheets::Activities.new(folder: it).run }
   end
 
-  def in_folder(files)
-    Dir.mktmpdir do |folder|
-      files.each { |name, content| Pathname(folder).join(name).tap { it.dirname.mkpath }.binwrite content }
-      yield Wix::Folder.new(folder)
-    end
-  end
-
   def in_calendar(id) = ImportedRecord.find_by!(source: "calendar", outside_id: id)
 end

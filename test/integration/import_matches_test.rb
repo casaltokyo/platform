@@ -5,6 +5,7 @@ class ImportMatchesTest < ActionDispatch::IntegrationTest
   include InventedSheets
 
   setup do
+    travel_to Time.zone.local(2026, 12, 28, 12)
     import events: [old_event("botifarrada", "Botifarrada 2026", starts: "2026-03-15T02:00:00Z", ends: "2026-03-15T06:00:00Z"), old_event("taller", "Taller de prova", starts: "2026-05-10T02:00:00Z", ends: "2026-05-10T06:00:00Z")]
     import_activities calendar(2026, {name: "Botifarrada", dates: "15/3", kind: "paid"}, {name: "Una altra cosa", dates: "10/5", kind: "free"})
     @certain, @other = ImportMatch.waiting

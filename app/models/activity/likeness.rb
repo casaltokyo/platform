@@ -15,7 +15,6 @@ class Activity::Likeness
     @kind_name = kind_name
   end
 
-  # When one is certain, only that one.
   def among(activities)
     near = activities.dated.where(starts_at: (@date - NEAR).beginning_of_day..(@date + NEAR).end_of_day)
     found = near.includes(:current_editions, :current_address, :imported_records).order(:starts_at, :id).filter_map { candidate it }

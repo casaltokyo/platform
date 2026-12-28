@@ -161,16 +161,17 @@ class Sheets::Expenses
 
   def member_of(answer)
     name = Contact.fold(answer["name"])
-    @_members ||= Member.includes(:identity).to_a
-    named = @_members.select { words_of(name).any? && words_of(name) <= words_of(it.name) }
+    named = members.select { words_of(name).any? && words_of(name) <= words_of(it.name) }
     member = member_with(@folder.expense_members[name]) || (named.first if named.one?)
     member || (wrong(answer, "name") && nil)
   end
 
+  def members = @_members ||= Member.includes(:identity).to_a
+
   # Who prepared the lists.
   def treasurer = @_treasurer ||= member_with(@folder.expense_members["*"]) || raise(Stopped, "expenses/members.tsv has to say with a * which member sent the lists")
 
-  def member_with(address) = address && Member.includes(:identity).find { it.email_address == Identity.normalize_value_for(:email_address, address) }
+  def member_with(address) = address && members.find { it.email_address == Identity.normalize_value_for(:email_address, address) }
 
   # Nil when the column is empty. A hyphen says that there is no file.
   def files_in(row)
@@ -227,7 +228,7 @@ class Sheets::Expenses
   def create(entry, files)
     fields = entry.fields.dup
     # Written here, because a new year is a row too.
-    fields[:grant_year] = GrantYear.covering(FIRST_DAY) if fields.delete(:of_lists)
+    fields[:grant_year] = @_year_of_lists ||= GrantYear.covering(FIRST_DAY) if fields.delete(:of_lists)
     expense = Expense.new(**fields, several_receipts: files.many?, test_data: @test_data)
     files.zip(%i[receipt_arrival= payment_proof_arrival=]).each { |file, name| expense.public_send(name, file) }
     raise Stopped, "#{entry.table.name} has something in line #{entry.number} that does not fit: #{expense.errors.map(&:attribute).uniq.join(", ")}" unless expense.save

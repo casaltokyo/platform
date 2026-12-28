@@ -5,6 +5,9 @@ class CalendarRow < ApplicationRecord
   # What a later import reads again.
   READ = %w[kind_name series_name ends_at starts_at cancelled settings_digest notes]
 
+  # Every one: what a member has decided is not kept here.
+  scope :waiting, -> { all }
+
   normalizes :name, :series_name, with: -> { it.squish.presence }
 
   validates :name, presence: true, length: {maximum: Edition::LONGEST_TITLE}
@@ -21,7 +24,7 @@ class CalendarRow < ApplicationRecord
 
   # Those that another line of the sheet has are not this one.
   def candidates
-    likeness.among Activity.where.not(id: ImportedRecord.where(source: SOURCE, record_type: "Activity").where.not(record_id: nil).select(:record_id))
+    likeness.among Activity.where.not(id: ImportedRecord.where(source: SOURCE).activity_ids)
   end
 
   def when_in_words = I18n.l(starts_at.to_date, format: :long, locale: :ca)

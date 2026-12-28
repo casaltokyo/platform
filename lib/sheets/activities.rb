@@ -37,7 +37,7 @@ class Sheets::Activities
     @waiting = CalendarRow.all.index_by(&:outside_id)
     lines.each { bring_line it }
     ActivityPair.look_for
-    @counts[:waiting_for_a_member] = ImportMatch.waiting.size
+    @counts[:waiting_for_a_member] = CalendarRow.waiting.count + ActivityPair.waiting.count
   end
 
   def bring_line(line)

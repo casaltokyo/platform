@@ -7,20 +7,18 @@ class ActivityPair < ApplicationRecord
 
   scope :waiting, -> { where(apart_at: nil) }
 
+  delegate :name, :starts_at, to: :activity
+
   class << self
     def look_for
-      from_there = Activity.where(id: of_source("wix"))
-      in_sheet = of_source(CalendarRow::SOURCE).pluck(:record_id).to_set
-      Activity.dated.where.not(id: of_source("wix")).includes(:current_editions).find_each do |activity|
+      from_there = Activity.where(id: ImportedRecord.wix.activity_ids)
+      in_sheet = ImportedRecord.where(source: CalendarRow::SOURCE).activity_ids.pluck(:record_id).to_set
+      Activity.dated.where.not(id: ImportedRecord.wix.activity_ids).includes(:current_editions).find_each do |activity|
         # Two lines of the sheet are two activities.
         candidates = activity.likeness.among(from_there).reject { in_sheet.include?(it.activity.id) && in_sheet.include?(activity.id) }
         candidates.each { create_or_find_by! activity:, old: it.activity }
       end
     end
-
-    private
-
-    def of_source(source) = ImportedRecord.where(source:, record_type: "Activity").where.not(record_id: nil).select(:record_id)
   end
 
   # False, with an error, when both have something of which there can be only one.
