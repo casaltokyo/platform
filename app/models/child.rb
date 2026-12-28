@@ -39,7 +39,7 @@ class Child < ApplicationRecord
   end
 
   # Whoever looks after a session has to know who comes.
-  def self.expected = where(id: Attendee.where(cancelled_at: nil, booking: Booking.pending).select(:child_id))
+  def self.expected = where(id: Attendee.where(cancelled_at: nil, booking: Booking.pending.merge(Activity.not_cancelled)).select(:child_id))
 
   def photos_allowed? = photos_allowed == true
 

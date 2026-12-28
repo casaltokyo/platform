@@ -1,7 +1,8 @@
 # Somebody has asked for a photo to go. It leaves the site at once, and the request stays open until it is also out
 # of the social networks, which a member does.
 class PhotoRemoval < ApplicationRecord
-  belongs_to :removed_by, class_name: "Member"
+  # Without one, a family removed it when it deleted its account.
+  belongs_to :removed_by, class_name: "Member", optional: true
   has_many :social_drafts, dependent: :nullify
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }

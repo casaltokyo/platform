@@ -105,6 +105,7 @@ module Contact::Leaving
     subscriptions.each(&:outlive_contact)
     [subscriptions, consents].each(&:reset)
     @_addresses = identities.to_a
+    SubscriptionRequest.where(email_address: @_addresses.map(&:email_address)).delete_all
     access_records.update_all person: nil
     standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)
     # The person can come back with any of the addresses.

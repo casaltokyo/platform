@@ -15,7 +15,7 @@
   <ul class="divide-y divide-line border border-line">
     <% @removals.each do |removal| %>
       <li id="<%= dom_id removal %>" class="px-4 py-3">
-        <p><strong><%= t removal.open? ? ".open" : ".closed" %></strong> · <%= t ".removed", album: removal.album_name, name: removal.removed_by.name, time: l(removal.created_at, format: :long) %></p>
+        <p><strong><%= t removal.open? ? ".open" : ".closed" %></strong> · <%= t ".removed", album: removal.album_name, name: removal.removed_by&.name || t(".a_family"), time: l(removal.created_at, format: :long) %></p>
         <% if removal.social_drafts.any? %>
           <ul class="mt-1 list-disc pl-5">
             <% removal.social_drafts.each do |draft| %>
