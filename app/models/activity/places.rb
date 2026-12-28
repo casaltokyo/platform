@@ -79,7 +79,7 @@ module Activity::Places
     return if told_full_at || now != "none" || cancelled? || bookings.unconfirmed.any? || bookings.confirmed.none?
 
     update_columns told_full_at: Time.current
-    board_notices.create! kind: "sold_out"
+    board_notices.create! kind: "sold_out" unless EdgeTags.importing
   end
 
   def as_stored = self.class.uncached { self.class.find(id) }
