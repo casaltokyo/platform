@@ -81,6 +81,24 @@ class PhotoCheckTest < ActiveSupport::TestCase
     assert_not draft(@walk, {**block, photo_id: photos(:sun).id}).publish(by: @anna)
   end
 
+  test "a text that is live before anybody can open its page is asked about again" do
+    dinner = activities(:dinner)
+    dinner.update_columns phase: "tentative", announced_at: nil
+    assert draft(dinner, {kind: "picture", photo_id: photos(:hill).id, size: "wide"}).publish(by: @anna)
+    refuse
+    dinner = Activity.find(dinner.id)
+    assert_not dinner.enter("save_the_date", by: @anna)
+    assert dinner.errors.of_kind?(:phase, :people)
+  end
+
+  test "a photo that is held back is asked about before the text that will show it" do
+    refuse
+    photos(:hill).update_columns held_at: Time.current
+    edition = draft(@walk, {kind: "picture", photo_id: photos(:hill).id, size: "wide"})
+    assert_not edition.publish(by: @anna)
+    assert_equal [photos(:hill)], edition.missing_photo_checks.map(&:photo)
+  end
+
   test "without anybody to look for there is no step more" do
     assert draft(@walk, {kind: "picture", photo_id: photos(:hill).id, size: "wide"}).publish(by: @anna)
     assert_empty PhotoCheck.all

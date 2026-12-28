@@ -48,7 +48,7 @@ class Photo < ApplicationRecord
 
   # Which photos a member may choose, in every part of the platform. The picker offers these, and
   # chosen reads back these and no others. One whose sizes failed is among them: the picker says so, a
-  # page leaves it out, and it appears when a new try works. A rule about who may appear in a picture goes here.
+  # page leaves it out, and it appears when a new try works. Who may appear in one is asked by PhotoCheck.
   scope :choosable, -> { where(held_at: nil) }
 
   class << self
