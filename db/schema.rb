@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_010700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010800) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -803,6 +803,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010700) do
     t.string "stopped_by_id"
     t.string "stopped_because"
     t.text "note"
+    t.integer "given_before", default: 0, null: false
     t.index ["activity_id"], name: "index_lesson_packs_on_activity_id"
     t.index ["cancelled_by_id"], name: "index_lesson_packs_on_cancelled_by_id"
     t.index ["contact_id"], name: "index_lesson_packs_on_contact_id"

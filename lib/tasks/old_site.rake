@@ -34,6 +34,11 @@ namespace :old_site do
     bring.call(arguments[:folder], "No expense was written.") { |**options| Sheets::Expenses.new(**options) }
   end
 
+  desc "Bring the packs of lessons that are not used up, also again, after the contacts. The folder is as for old_site:import"
+  task :import_lessons, [:folder] => :environment do |_, arguments|
+    bring.call(arguments[:folder], "No pack was written.") { |**options| Sheets::Lessons.new(**options) }
+  end
+
   desc "Ask the assistant to read the receipts that came with old_site:import_expenses and wait for the treasurer"
   task read_receipts: :environment do
     puts "Receipts to read: #{Sheets::Expenses.ask_for_readings}"

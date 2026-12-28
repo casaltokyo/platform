@@ -6,7 +6,11 @@
 #   cancelled  when a member took the offer back, or the pupil was deleted
 #
 # A lesson that was called off is not marked, so it uses none. What is left is counted each time.
+#
+# One that was paid before this platform is paid from the beginning, without a payment. given_before says how many of its
+# lessons had been given by then.
 class LessonPack < ApplicationRecord
+  include Importable
   include Sensitive
   include Payable
   include Stopping
@@ -36,17 +40,18 @@ class LessonPack < ApplicationRecord
 
   validates :language, inclusion: Edition::LANGUAGES
   validates :lesson_count, :price, numericality: {only_integer: true, greater_than: 0}
+  validates :given_before, numericality: {only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: :lesson_count}, if: :lesson_count
   validates :expires_on, presence: true
   validates :expires_on, comparison: {greater_than: -> { Date.current }, message: refusal(:already_over)}, on: :create, if: :expires_on
   # The pupil has read the date, and has perhaps paid.
   validates :expires_on, comparison: {greater_than: :expires_on_in_database, message: refusal(:only_later)}, on: :update, if: -> { expires_on && expires_on_changed? }
-  validate -> { errors.add :base, :long_contract, message: LongContract.refusal }, if: -> { expires_on && price && expires_on_changed? && LongContract.between?(offered_on, expires_on, price:) }
+  validate -> { errors.add :base, :long_contract, message: LongContract.refusal }, if: -> { expires_on && price && expires_on_changed? && (persisted? || offered?) && LongContract.between?(offered_on, expires_on, price:) }
   validate -> { errors.add :contact_id, :no_address, message: self.class.refusal(:no_address) if email_address.nil? }, on: :create
   validate -> { errors.add :teacher_id, :no_teacher, message: self.class.refusal(:no_teacher) unless teacher&.teacher? }, on: :create
   # The mail with the link leaves at once.
-  validate -> { errors.add :base, :not_ready if self.class.missing.any? }, on: :create
+  validate -> { errors.add :base, :not_ready if self.class.missing.any? }, on: :create, if: :offered?
 
-  after_create -> { messages.create! kind: "offer" }
+  after_create -> { messages.create! kind: "offer" }, if: :offered?
 
   scope :going_on, -> { paid.where(expires_on: Date.current..) }
   # What the teacher sees: also those that have just ended, to know why no lesson can be marked.
@@ -80,7 +85,8 @@ class LessonPack < ApplicationRecord
 
   # By the date that is saved: a form that was refused holds another one.
   def expired? = expires_on_in_database < Date.current
-  def left = lesson_count - lessons.size
+  def left = lesson_count - given_before - lessons.size
+  def paid_before_platform? = paid? && payments.none?
 
   def total = price
   def paid_already? = paid_at.present?

@@ -112,10 +112,11 @@ The private list of names is a file outside the repository, one name per line. I
 - `ImportedRecord` has the row `contact <id>`, `order <id>`, `payment <id>` and so on. Two contacts that are joined keep both rows.
 - `Wix::Table` reads a sheet that somebody saved as text with tabs, by the names of its columns.
 
-**The sheets of the board.** `old_site:import_activities` and `old_site:import_expenses` read files with tabs that somebody prepares (`Sheets::Activities`, `Sheets::Expenses`, `docs/old_site.md`). Their rows in `ImportedRecord` have the source `calendar` and `expenses`.
+**The sheets of the board.** `old_site:import_activities` and `old_site:import_expenses` read files with tabs that somebody prepares (`Sheets::Activities`, `Sheets::Expenses`, `docs/old_site.md`). Their rows in `ImportedRecord` have the source `calendar` and `expenses`, and those of the lessons `lessons`.
 - An activity from a sheet is always tentative. One that can be an activity that is here waits as a `CalendarRow`, and two that are both here are an `ActivityPair`. `Activity::Likeness` says which can be the same and which are certain, and `ImportMatch` is what the page shows.
 - `Activity::Joining` makes one of two. What an activity gets with `has_many` moves by itself, and a test asks for its name. What there can be only one of goes in `ONE_OF_EACH`, or in `both_worked_on?` when neither may be lost. Whoever had signed up hears only of another hour or place than they knew.
 - An activity that an import creates takes nothing from the manual of its series, which would write tasks.
+- `old_site:import_lessons` (`Sheets::Lessons`) brings the packs of lessons that are not used up. Such a pack is `paid` without a `Payment` (`paid_before_platform?`), and `given_before` says how many of its lessons were given by then. Whatever reads the payment of a pack expects that there can be none.
 - An imported expense is written with its state, without `submit` or `approve`, which tell the board. `Sheets::Expenses.ask_for_readings` asks the assistant later.
 
 **Corrections of the old texts.** Each text of the old site is read once in both languages, and what is wrong in it is a `Correction` that waits until a member approves the whole list. `docs/reading_the_old_texts.md` is for whoever reads.
@@ -223,7 +224,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 **Classes.** A `PackOffer` is a pack on sale, and a `LessonPack` is the one of a pupil: `offered`, `paid`, `stopped` or `cancelled`.
 - A `LessonPack` copies its name, price and lessons, so a new price changes no pack that was made. To correct one that is not paid, cancel it and make another.
 - Change it only with `go_to_pay(seen:, consent:, reader:)`, `begin_payment(way)`, `cancel(by:)`, `mark_lesson(given_on:, seen:, by:)` (or `link:`) and `undo_lesson(id)`. Each is false when it was not done, with the reason in `errors[:base]`. `seen` of a lesson is how many were left on the page, so a button that is pressed twice marks one.
-- `pack.left` counts the rows of `lessons` each time. A lesson that was called off has no row.
+- `pack.left` counts the rows of `lessons` each time, and takes off `given_before`. A lesson that was called off has no row.
 - The day when it expires can only move later. `LongContract` is the one place of the rule of the law: above 50,000 yen and longer than two months, both at once, cannot be sold. Whatever sells classes asks it.
 - `pack.stop(because:, by:, seen: pack.mark_to_stop, number:, note:)` ends a paid pack before its lessons do. `number` of the lessons that are left are paid back at `value_of(number)`, rounded up to a whole yen. Before the first lesson, and when it is the Casal that cannot give them (`"casal"`), all that is left goes back and nobody decides it, unless a member had given back a part of the payment before (`member_decides?`). Paying back less needs a note, which the pupil reads in the mail.
 - What is paid belongs to the standing activity `adult_classes` of the grant year of that day.

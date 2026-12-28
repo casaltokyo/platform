@@ -15,7 +15,8 @@ module LessonPack::Stopping
     validates :note, length: {maximum: Refund::LONGEST_NOTE}
   end
 
-  def can_be_stopped? = paid? && left.positive?
+  # The money of one that was paid before this platform is not here, so nothing of it can go back from here.
+  def can_be_stopped? = paid? && left.positive? && !paid_before_platform?
 
   # An expired pack was not left before its first lesson: it was not used.
   def all_goes_back? = lessons.none? && !expired? && !last_payment.returned_by_member?

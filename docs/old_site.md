@@ -139,6 +139,27 @@ Then ask the assistant to read the receipts that wait, which fills in what is mi
 bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails old_site:read_receipts"
 ```
 
+### Lessons that are still owed
+
+```sh
+tar --create --directory FOLDER . | bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse --interactive "bin/rails old_site:import_lessons[-]"
+```
+
+Wix does not know how many lessons of a pack were given, so each teacher writes it down. Before that, a member makes sure that:
+
+- each pupil and each teacher is among the contacts, and the teacher is marked "Professorat";
+- each kind of pack that somebody still has is under "Preus de les classes". One that is not sold any more can be there without being on sale.
+
+| File | Columns | What it is |
+|---|---|---|
+| `lessons.tsv` | `email`, `pack`, `left`, `bought_on`, `expires_on`, `teacher`, and if there are any `lessons`, `price` | A pack in each line. `email` is the pupil's and `teacher` the address of the teacher. `pack` is its name in Catalan under "Preus de les classes". `lessons` and `price` are only for a pack that was not as it is sold now |
+| `lessons_totals.tsv` | `teacher`, `packs`, `left` | What each teacher says that they have in all: how many packs, and how many lessons are left. The import stops when `lessons.tsv` adds up to something else |
+
+- Each one becomes a paid pack with the lessons that are left. **Nobody gets a mail**, and there is nothing to pay. The page of the pack has the link of the pupil, to send it by hand.
+- The money stays with what the person bought in the old site. That is why such a pack cannot be ended early in the workspace, which would give money back.
+- Until a lesson is marked here, or a member changes the pack, a later import corrects it. `Packs changed here` counts those that it left alone.
+- A line that is taken out of the list changes nothing. Write 0 in `left` instead.
+
 ## Where the files are
 
 Every original stays in the private store, also those that no page shows. A photo of the site uses that same file, unless one of `FOLDER/files` took its place, so it is on the disk once, and deleting the photo leaves the original there. A video or a document that a text shows is a second copy, which visitors can open. `ArchivedFile` has its old identifier, name and folder:

@@ -13,6 +13,9 @@
 #                      cancelled, series, time
 #   patufets.tsv       the sessions of the Patufets: date, time, and perhaps cancelled, name
 #   expenses/*.tsv     L1 to L4, form, totals and members, see Sheets::Expenses and docs/old_site.md
+#   lessons.tsv        the packs of lessons that are not used up, see Sheets::Lessons: email, pack, left, bought_on,
+#                      expires_on, teacher, and perhaps lessons, price
+#   lessons_totals.tsv what each teacher says that they still have to give: teacher, packs, left
 #   receipts/*         receipts that are not in Drive, by the name that the sheet gives them
 #   files/*            what is used instead of an original that the site cannot take, such as a video that is
 #                      too heavy. Its name is the identifier of the original, with its own ending
@@ -37,6 +40,8 @@ class Wix::Folder
   def expense_form = @_expense_form ||= table("expenses/form.tsv", %w[when name activity supplier description issued_on total payment_method reimbursed receipt])
   def expense_totals = table("expenses/totals.tsv", %w[list lines charged_to_grant])
   def expense_members = @_expense_members ||= table("expenses/members.tsv", %w[name email]).to_h { [Contact.fold(it["name"]), it["email"]] }
+  def lessons = @_lessons ||= table("lessons.tsv", %w[email pack left bought_on expires_on teacher])
+  def lesson_totals = table("lessons_totals.tsv", %w[teacher packs left])
   def receipt(name) = (@_receipts ||= all("receipts/*")).find { [File.basename(it), File.basename(it, ".*")].include? name }
   def pages(pictures_of:) = all("pages/*.yml").flat_map { Wix::OldPage.all_in it, old_addresses:, pictures_of: }
   def instead_of(old) = all("files/*").find { File.basename(it, ".*") == File.basename(old, ".*") }
