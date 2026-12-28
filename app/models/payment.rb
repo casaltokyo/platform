@@ -107,8 +107,9 @@ class Payment < ApplicationRecord
     end
   end
 
-  # A member took one booking for another, or the wrong day. Who asked for that money gets an answer first.
-  def undoable? = by_hand? && money_succeeded? && refunds.none? && RefundRequest.waiting.where(payment: self).none?
+  # A member took one booking for another, or the wrong day. Who asked for that money gets an answer
+  # first, unless the answer could only be to give it back.
+  def undoable? = by_hand? && money_succeeded? && refunds.none? && RefundRequest.waiting.where(payment: self, moved: false).none?
   def undo_receipt = with_lock { undoable? && update!(status: "cancelled") }
 
   def order_details_once(filename:)
