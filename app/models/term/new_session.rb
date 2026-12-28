@@ -31,7 +31,7 @@ class Term::NewSession
     return false if invalid?
 
     Activity.transaction do
-      @activity = term.sessions.create!(kind_name: "session", starts_at:, ends_at:, responsible: by, sign_up_opens_at: Time.current, test_data: term.test_data,
+      @activity = term.sessions.create!(kind_name: "session", starts_at:, ends_at:, responsible: by, sign_up_opens_at: (Time.current if starts_at.future?), test_data: term.test_data,
         rates_attributes: CHILDREN.each_with_index.to_h { |category, number| [number.to_s, {"category" => category, "price" => price}] },
         **AT_FIRST, **self.class.last&.slice(*CARRIED_ON).to_h)
       @activity.save_draft "ca", seen: nil, by:, title:, blocks: [{kind: "text"}]

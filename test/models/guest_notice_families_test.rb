@@ -58,6 +58,14 @@ class GuestNoticeFamiliesTest < ActiveSupport::TestCase
     assert_includes mail_to("merce").html_part.decoded, "Porteu faixa &amp; berenar."
   end
 
+  test "the words inside a coloured band are in the details too" do
+    @session.save_draft "ca", seen: @session.newest_edition("ca").mark, by: members(:anna), title: "Els castells",
+      blocks: [{kind: "band", colour: "yellow", columns: [[{kind: "text", body: "<p>Porteu faixa.</p>"}]]}]
+    @session.newest_edition("ca").publish by: members(:anna)
+    send_to_families GuestNotice.waiting_for(@session.reload, "details")
+    assert_match(/Porteu faixa\./, mail_to("merce").text_part.decoded)
+  end
+
   test "a change reaches the families that had been told of the session, and whoever signed up gets only the one with the booking" do
     move
     assert_empty @session.guest_notices, "nobody knew of it"
@@ -243,6 +251,12 @@ class GuestNoticeFamiliesTest < ActiveSupport::TestCase
       seen = again(notice).sole.sending_mark
       another_session("Els gegants", "巨人", at: Time.zone.local(2027, 2, 14, 10))
       assert_not again(notice).sole.send_out(by: members(:anna), seen:)
+      seen = again(notice).sole.sending_mark
+      @session.rates.first.then { |rate| rate.update_columns category: (Rate::AGE_BANDS - @session.rates.map(&:category)).first }
+      assert_not_equal seen, again(notice).sole.sending_mark
+      seen = again(notice).sole.sending_mark
+      @session.update! sign_up_closes_at: @session.starts_at - 2.days
+      assert_not_equal seen, again(notice).sole.sending_mark
     end
   end
 
