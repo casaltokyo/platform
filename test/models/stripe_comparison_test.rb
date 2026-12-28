@@ -65,6 +65,14 @@ class StripeComparisonTest < ActiveSupport::TestCase
     assert_equal [[:refund_missing_here, refund, nil, 1_000]], differences
   end
 
+  test "a refund that Stripe has made and our row does not know is missing here" do
+    refund = give_back 1_000
+    refund.update_columns refunded_at: nil, state: "failed"
+    at_stripe STRIPE.of_payment(@payment), STRIPE.of_refund(refund).with(at: Time.current)
+
+    assert_equal [[:refund_missing_here, refund, nil, 1_000]], differences
+  end
+
   test "a refund of another month that failed in these days is told until our row knows it" do
     refund = give_back 1_000
     refund.update_columns refunded_at: 1.month.ago, created_at: 1.month.ago
