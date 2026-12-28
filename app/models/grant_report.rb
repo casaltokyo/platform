@@ -29,12 +29,12 @@ class GrantReport
   # What its activities brought in, each in one line, or the same money would be counted twice.
   def income_of(line) = settled_activities.fetch(line.name, []).index_with { income.fetch(it) }
 
-  # They brought something in, and no row of the report is about them.
   def income_apart = income.except(*settled_activities.values.flatten).select { |_, brought| brought.total.positive? }
 
   # What the memorandum has to speak of: what was announced for everybody, and what has a row.
   def activities
     @_activities ||= (year_activities.select { it.kind.recap? && it.announced_at } | lines.flat_map(&:activities)).sort_by { [it.starts_at || grant_year.starts_on.beginning_of_day, it.id] }
+      .tap { ActiveRecord::Associations::Preloader.new(records: it, associations: %i[grant_sample recap]).call }
   end
 
   private

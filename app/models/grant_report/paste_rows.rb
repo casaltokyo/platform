@@ -2,14 +2,15 @@
 # O are formulas, so there are two blocks, and each is pasted on its own.
 #
 # A sheet reads what is pasted as if somebody typed it. A text that it would take for a formula, a date or a number
-# begins with an apostrophe, which says that it is a text.
+# begins with an apostrophe, which says that it is a text. So does one with a quotation mark in front: the sheet would
+# take it for the beginning of a cell that goes on until the next one, over tabs and lines.
 class GrantReport::PasteRows
   KIND_OF_COST = "DIRECTA"
   CURRENCY = "JPY"
 
   # What a sheet would change: a formula, a number with a zero in front or too many digits, one with an exponent, and
   # what looks like a day.
-  READ_AS_SOMETHING_ELSE = /\A(?:['=+\-@]|0\d+\z|\d{12,}\z|\d+[.,]?\d*e\d+\z|\d{1,4}[-\/.]\d{1,4}(?:[-\/.]\d{1,4})?\z)/i
+  READ_AS_SOMETHING_ELSE = /\A(?:["'=+\-@＝＋－＠]|0\d+\z|\d{12,}\z|\d+[.,]?\d*e\d+\z|\d{1,4}[-\/.]\d{1,4}(?:[-\/.]\d{1,4})?\z)/i
 
   # What a cell needs and the expense lacks. Each is a field of the form of the expense.
   NEEDED = {official_type: :no_type, paid_on: :no_paid_on, tax_id: :no_tax_id, budget_line: :no_concept}

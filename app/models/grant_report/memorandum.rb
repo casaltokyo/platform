@@ -40,7 +40,7 @@ class GrantReport::Memorandum
   end
 
   def posts
-    activity.social_posts.flat_map(&:drafts).select { it.posted? && it.language == "ca" }.sort_by(&:posted_at)
+    activity.social_posts.includes(:drafts).flat_map(&:drafts).select { it.posted? && it.language == "ca" }.sort_by(&:posted_at)
       .map { Message.new(kind: it.network, day: it.posted_at.to_date, text: it.text, address: nil) }
   end
 

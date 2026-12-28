@@ -3,8 +3,7 @@
 <% if @activity.dated? %>
   <%= render "gestio/activities/plan_nav", activity: @activity %>
 <% end %>
-<% year = @activity.grant_year || GrantYear.of(@activity.starts_at.to_date) %>
-<% if year %><p class="mb-6"><%= link_to t(".back", year: year.name), gestio_grant_report_path(any: year.starts_on.year), class: "underline" %></p><% end %>
+<% if (year = @activity.counted_in) %><p class="mb-6"><%= link_to t(".back", year: year.name), gestio_grant_report_path(any: year.starts_on.year), class: "underline" %></p><% end %>
 
 <section id="texts" class="max-w-2xl">
   <h2 class="mb-1 text-xl font-bold"><%= t ".texts" %></h2>

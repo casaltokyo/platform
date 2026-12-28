@@ -9,7 +9,7 @@ module OfGrantYear
   # Nil while the board has created none.
   def find_grant_year
     @grant_years = GrantYear.newest_first.to_a
-    @grant_year = params[:any] ? year_of_address : @grant_years.find { Date.current.between?(it.starts_on, it.ends_on) } || @grant_years.first
+    @grant_year = params[:any] ? year_of_address : @grant_years.find { it.covers?(Date.current) } || @grant_years.first
   end
 
   def year_of_address = @grant_years.find { it.starts_on.year.to_s == params[:any] } || not_found

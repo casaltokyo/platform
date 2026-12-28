@@ -16,7 +16,7 @@ class GrantReport::Line
   def progress = @_progress ||= GrantReport::Progress.new(to_justify: grant_year.to_justify(name), granted: grant_year.granted(name), spent:)
 
   def spent = spent_in(expenses)
-  def charged = expenses.sum { euros it.cost_to_grant }
+  def charged = charged_in(expenses)
   def spent_waiting = spent_in(@waiting)
 
   # Above what was granted, the treasurer has to charge less of some receipts.
@@ -26,7 +26,7 @@ class GrantReport::Line
   # capital makes no other concept.
   def concepts
     expenses.group_by { it.budget_line && BudgetLine.key_of(it.budget_line) }.values.map do |those|
-      Concept.new(name: those.first.budget_line, count: those.size, spent: spent_in(those), charged: those.sum { euros it.cost_to_grant })
+      Concept.new(name: those.first.budget_line, count: those.size, spent: spent_in(those), charged: charged_in(those))
     end.sort_by { it.name.to_s }
   end
 
@@ -42,5 +42,6 @@ class GrantReport::Line
 
   delegate :euros, :grant_year, to: :@report, private: true
 
+  def charged_in(expenses) = expenses.sum { euros it.cost_to_grant }
   def spent_in(expenses) = expenses.sum { euros it.cost_to_activity }
 end

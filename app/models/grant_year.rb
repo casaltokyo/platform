@@ -56,6 +56,8 @@ class GrantYear < ApplicationRecord
   def granted(line) = self[GRANTED.fetch(line)]
   def to_justify(line) = self[TO_JUSTIFY.fetch(line)]
 
+  def covers?(date) = date.between?(starts_on, ends_on)
+
   # As the sheet of the Generalitat does it for each row. A total is the sum of these, never the euros of a sum.
   def euros(yens) = (BigDecimal(yens) / rate).round(2)
 

@@ -22,6 +22,5 @@ class GrantSample < ApplicationRecord
   # One that was held back or deleted since is not among them.
   def photos = Photo.chosen(photo_ids).for_workspace
 
-  # Each photo with what is still to be looked for in it.
   def checks = photos.map { PhotoCheck.of(activity, it) }
 end

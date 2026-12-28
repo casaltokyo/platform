@@ -1,4 +1,3 @@
-# What each activity of a grant year brought in, cost and left.
 class Gestio::AccountsController < Gestio::BaseController
   include OfGrantYear
 

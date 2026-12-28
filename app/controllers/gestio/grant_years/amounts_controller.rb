@@ -1,4 +1,3 @@
-# What was granted for each line, and what has to be justified.
 class Gestio::GrantYears::AmountsController < Gestio::BaseController
   def update
     @grant_year = GrantYear.find(params[:grant_year_id])
