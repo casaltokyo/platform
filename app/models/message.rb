@@ -36,10 +36,15 @@ class Message < ApplicationRecord
     {subject: conversation.subject, thread: thread.map { {from: it.answer? ? "casal" : "person", text: it.new_text.truncate(LONGEST_ANSWER)} }}
   end
 
-  # Somebody answered before the assistant did, or something newer came.
+  # No more once somebody answered before the assistant did, or something newer came.
+  def waits_for?(_proposal) = conversation.reload.waits_for_reading_of?(self)
+
   def proposal_answered(proposal)
-    proposal.discard by: nil unless conversation.reload.reading&.id == proposal.id
+    proposal.discard by: nil unless waits_for? proposal
   end
+
+  # Whether the assistant gets all of it.
+  def fits_in_thread? = new_text.length <= LONGEST_ANSWER
 
   # Nil until the assistant has read it, and once somebody has decided.
   def reading

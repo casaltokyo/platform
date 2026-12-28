@@ -232,14 +232,64 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     arrive only: CarryOutJob
     conversation = Conversation.sole
     get gestio_conversation_path(conversation)
-    assert_select "#reading [data-controller=wait][data-wait-url-value='#{gestio_conversation_reading_path(conversation)}']"
-    get gestio_conversation_reading_path(conversation), as: :turbo_stream
+    assert_select "#reading [data-controller=wait][data-wait-url-value='#{gestio_conversation_reading_path(conversation, seen: conversation.mark)}']"
+    get gestio_conversation_reading_path(conversation, seen: conversation.mark), as: :turbo_stream
     assert_response :no_content
 
     perform_enqueued_jobs
-    get gestio_conversation_reading_path(conversation), as: :turbo_stream
+    get gestio_conversation_reading_path(conversation, seen: conversation.mark), as: :turbo_stream
     assert_equal ["reading"], css_select("turbo-stream").pluck("target")
     assert_includes response.body, "Té un esborrany de resposta."
+  end
+
+  test "a page that waits for a reading does not show the one of a message that is not on it" do
+    answers READING
+    arrive only: CarryOutJob, id: "a@mail.example.com"
+    before = Conversation.sole.mark
+    arrive only: CarryOutJob, refers_to: "a@mail.example.com", text: "I el preu?"
+    2.times do
+      get gestio_conversation_reading_path(Conversation.sole, seen: before), as: :turbo_stream
+      assert_equal ["reading"], css_select("turbo-stream").pluck("target")
+      assert_includes response.body, "hi ha hagut canvis"
+      assert_not_includes response.body, READING[:summary]
+      perform_enqueued_jobs
+    end
+  end
+
+  test "a conversation with more than the assistant gets is not among those that need no answer" do
+    answers READING.merge(needs_answer: false)
+    arrive id: "a@mail.example.com", text: "Hi puc venir?"
+    (Message::MOST_IN_THREAD - 1).times { arrive refers_to: "a@mail.example.com", text: "Gràcies!" }
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+    arrive refers_to: "a@mail.example.com", text: "Gràcies!"
+    get gestio_conversations_path
+    assert_select "#needless", 0
+
+    arrive from: "Nora <nora@example.com>", text: "Bon dia. " * 3_000 + "Hi puc venir?"
+    get gestio_conversations_path
+    assert_select "#needless", 0
+  end
+
+  test "a reading that nobody waits for any more asks nothing and leaves no incident" do
+    answers READING
+    arrive only: CarryOutJob
+    conversation = Conversation.sole
+    conversation.answer "Al setembre.", by: @anna, seen: conversation.mark
+    Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.new("No")
+    asked = Fake::OpenRouterGateway.sent.size
+    Proposal.sole.carry_out
+    assert_equal ["done", "discarded"], Proposal.sole.then { [it.state, it.decision] }
+    assert_equal asked, Fake::OpenRouterGateway.sent.size
+    assert_empty Incident.all
+
+    arrive only: CarryOutJob, from: "Nora <nora@example.com>"
+    nora = Conversation.order(:id).last
+    late = Proposal.order(:id).last
+    late.define_singleton_method(:settle) { |**changes| super(**changes).tap { nora.reload.settle("no_answer", by: nil, seen: nora.mark) if changes.key?(:sent) } }
+    late.carry_out
+    assert_equal ["done", "discarded"], [late.reload.state, late.decision]
+    assert_empty Incident.all
   end
 
   test "a new message takes the place of the reading of the one before, and an answer that comes late is left out" do

@@ -104,9 +104,15 @@ class Conversation < ApplicationRecord
   def reading = (newest_received&.reading if waiting?)
   def being_read? = waiting? && newest_received&.being_read?
 
-  # The assistant sees only what the person wrote, so it cannot say this of what somebody else asked since our last answer.
+  def waits_for_reading_of?(message) = waiting? && newest_received == message
+
+  # The assistant says so, and it saw all that came since our last answer: not what somebody else wrote, nor more than
+  # fits in what it gets.
   def seems_to_need_no_answer?
-    reading&.needs_answer? == false && messages.reverse.take_while { !it.answer? }.none? { it.received? && it.email_address != person }
+    return false unless reading&.needs_answer? == false
+
+    unanswered = messages.reverse.take_while { !it.answer? }.select(&:received?)
+    unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address == person && it.fits_in_thread? }
   end
 
   # False when the text is empty or too long. reading is the one whose draft was in the form.
