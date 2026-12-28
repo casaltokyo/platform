@@ -10,7 +10,8 @@
     <span class="ml-2 underline"><%= t "open.bookings.form.change_numbers" %></span>
   </summary>
   <div class="mt-4 space-y-3">
-    <%= render "open/places/numbers", activity: booking.activity, numbers: booking.numbers, stock: booking.stock_on_offer %>
+    <%= render("open/places/children", booking:, picks: booking.picks, ticked: booking.children_ids) if booking.picks_children? %>
+    <%= render "open/places/numbers", activity: booking.activity, bands: bands_to_count(booking, booking.choices), numbers: booking.choices, stock: booking.stock_on_offer %>
     <%= button_tag t("open.bookings.form.update_numbers"), name: "update_numbers", value: 1, formnovalidate: true, class: "button-quiet" %>
   </div>
 </details>

@@ -15,8 +15,9 @@ module HasSettings
   end
 
   # read is what the form got from settings_read. typed holds the settings that are no attributes, and the
-  # block saves them. False when it was refused, or when something is not valid.
-  def save_settings(attributes, read:, by:, typed: {})
+  # block saves them. by is the member, or nil for somebody who is not of the board, and context is that of the
+  # validations. False when it was refused, or when something is not valid.
+  def save_settings(attributes, read:, by:, typed: {}, context: nil)
     refused_by_block = false
     saved = transaction do
       # What can be changed can depend on what somebody else has just done.
@@ -27,11 +28,11 @@ module HasSettings
 
       @saved_meanwhile = (@stored if @stored.changed_since?(read) && settings_unlike(@stored).any?)
       # Refused, it says too what is not valid: the next click would save what is left in the form.
-      validate if @saved_meanwhile
-      raise ActiveRecord::Rollback if @saved_meanwhile || !save
+      validate context if @saved_meanwhile
+      raise ActiveRecord::Rollback if @saved_meanwhile || !save(context:)
       raise ActiveRecord::Rollback if (refused_by_block = block_given? && !yield)
 
-      keep_last_save by, read
+      keep_last_save by, read if by
       true
     end || false
     fill_in_again attributes if refused_by_block

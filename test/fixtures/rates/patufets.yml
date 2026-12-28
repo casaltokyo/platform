@@ -1,0 +1,6 @@
+<% %w[minor infant].each do |category| %>
+castells_<%= category %>:
+  activity: castells
+  category: <%= category %>
+  price: 1500
+<% end %>

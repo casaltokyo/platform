@@ -47,7 +47,7 @@ class GuestList::Spreadsheet
   def of_person(booking, person)
     return [booking_name(booking), *[nil] * (@allergies ? 5 : 4)] unless person
 
-    [booking_name(booking), person.name, band_name(person.category), person.age, *([person.allergies] if @allergies), photos_in_words(@list, person)]
+    [booking_name(booking), person.name, band_name(person.category), person.age, *([person.allergies_now] if @allergies), photos_in_words(@list, person)]
   end
 
   def of_booking(booking)
