@@ -117,18 +117,53 @@ class EditorTest < ApplicationSystemTestCase
     assert_button "Ja està al dia"
   end
 
-  test "a save before the editor of the text has started is refused, and nothing is emptied" do
-    page.driver.browser.execute_cdp "Network.enable"
-    page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: ["*lexxy.min*"]
-    visit gestio_post_text_path(@post, "ca")
-    fill_in "Títol", with: "Sense editor"
-    click_on "Publica"
+  test "a save without the editor of the text is refused, and nothing is emptied" do
+    without_the_editor do
+      visit gestio_post_text_path(@post, "ca")
+      fill_in "Títol", with: "Sense editor"
+      click_on "Publica"
 
-    assert_text "No s'ha pogut desar"
-    assert_nil draft
-    assert_equal ["Calçotada", "Porta un davantal."], @post.reload.live_edition("ca").then { [it.title, it.blocks.first.body.to_plain_text] }
-  ensure
-    page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: []
+      assert_text "No s'ha pogut desar"
+      assert_nil draft
+      assert_equal ["Calçotada", "Porta un davantal."], @post.reload.live_edition("ca").then { [it.title, it.blocks.first.body.to_plain_text] }
+    end
+  end
+
+  test "Publica before the editor of the text has started waits for it" do
+    hold_the_editor do
+      visit gestio_post_text_path(@post, "ca")
+      click_on "Publica"
+      assert_selector "form[inert]"
+      execute_script "startTheEditor()"
+
+      assert_text "Publicat. A la web es veurà d'aquí a uns segons."
+      assert_equal "Porta un davantal.", @post.reload.live_edition("ca").blocks.first.body.to_plain_text
+    end
+  end
+
+  test "a title written before the editor of the text has started is saved once it has" do
+    hold_the_editor do
+      visit gestio_post_text_path(@post, "ca")
+      fill_in("Títol", with: "Sense esperar").send_keys :enter
+      assert_text "S'està desant"
+      execute_script "startTheEditor()"
+
+      assert_text "Esborrany desat"
+      assert_equal ["Sense esperar", ["Porta un davantal."]], [draft.title, draft_texts]
+    end
+  end
+
+  test "when the editor of the text cannot be loaded Publica says so, and the text can still be withdrawn" do
+    without_the_editor do
+      visit gestio_post_text_path(@post, "ca")
+      click_on "Publica"
+      assert_text "No s'ha pogut fer."
+      assert_no_selector "form[inert]"
+
+      accept_confirm { click_on "Retira de la web" }
+      assert_text "El text s'ha retirat de la web."
+      assert_nil @post.reload.live_edition("ca")
+    end
   end
 
   test "Publica without a connection leaves the text to be written, and publishes nothing" do
@@ -537,6 +572,26 @@ class EditorTest < ApplicationSystemTestCase
   def closing_warns? = evaluate_script("!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))")
 
   def slow_down = network(latency: 1500)
+
+  def without_the_editor
+    page.driver.browser.execute_cdp "Network.enable"
+    page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: ["*lexxy.min*"]
+    yield
+  ensure
+    page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: []
+  end
+
+  # It starts when the page calls startTheEditor().
+  def hold_the_editor
+    held = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
+      const define = customElements.define.bind(customElements)
+      const started = new Promise(resolve => { window.startTheEditor = resolve })
+      customElements.define = (name, ...element) => name.startsWith('lexxy-') ? started.then(() => define(name, ...element)) : define(name, ...element)
+    JS
+    yield
+  ensure
+    page.driver.browser.execute_cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: held.fetch("identifier")
+  end
 
   def blocks = all("#blocks-ca > section", minimum: 1)
   def assert_editor(text, place = 0) = assert_equal(text, all("lexxy-editor .lexxy-editor__content[contenteditable=true]", minimum: place + 1)[place].text)

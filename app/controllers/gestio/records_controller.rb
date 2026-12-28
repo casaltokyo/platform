@@ -50,8 +50,10 @@ class Gestio::RecordsController < Gestio::BaseController
 
   def show_list(**)
     @records = one_page(for_list(in_order), total: model.count)
-    render("gestio/records/index", **)
+    render(list_view, **)
   end
+
+  def list_view = "gestio/records/index"
 
   def for_list(records) = records.includes(*(:current_address if model < Addressed), :live_editions, current_editions: :source)
 
