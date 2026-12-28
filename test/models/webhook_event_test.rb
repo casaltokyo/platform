@@ -34,7 +34,7 @@ class WebhookEventTest < ActiveJob::TestCase
     event = receive
     perform_enqueued_jobs
 
-    assert_equal "bon dia", BoardNotice.sole.kind
+    assert_equal "bon dia", SampleWebhook::Result.sole.content
     assert_nil event.reload.payload
     assert_equal ["done", "message-1"], [event.state, event.outside_id]
   end
@@ -278,7 +278,7 @@ class WebhookEventTest < ActiveJob::TestCase
 
   def receive(outside_id = "message-1") = WebhookEvent.receive(source: "sample", outside_id:, payload: {text: "bon dia"}.to_json)
 
-  def results = BoardNotice.where(kind: "bon dia").count
+  def results = SampleWebhook::Result.where(content: "bon dia").count
 
   def fail_for_good
     SampleWebhook.failure = ArgumentError.new("wrong")

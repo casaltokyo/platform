@@ -215,6 +215,33 @@ bin/rails payments:try    # with these keys, takes, ends and gives back invented
 
 The part does not go on, and the server does not start, with test keys once the public site and the mail to everybody are on, nor with the real keys while `APP_HOSTS` has only one address. To open: switch the parts of paying online off, put the real keys in with a webhook made in the live mode, deploy with both addresses, and switch them on again.
 
+### The bot of the board, on Discord
+
+The bot writes in one channel of the server of the board, takes receipts, and lets members approve expenses. In Discord, somebody who can manage that server:
+
+1. Turn on "Developer Mode" in the advanced settings of Discord. A right click on a channel then offers "Copy Channel ID". Copy that of the channel of the board, which only the board can read, and that of another one for trying.
+2. In Discord's Developer Portal, create an application. "General Information" has its "Application ID" and its "Public Key".
+3. Under "Installation", choose only "Guild Install" and no install link. Under "Bot", switch "Public Bot" off, so that nobody else can add it, and leave the three "Privileged Gateway Intents" off. "Reset Token" shows the token of the bot, once.
+4. Under "OAuth2", make an address with the scopes `bot` and `applications.commands` and the permissions "View Channels" and "Send Messages". Nothing else. Open it, choose the server of the board and accept.
+5. If a channel is private, add the bot to it, in the permissions of the channel.
+6. Put the four keys in, and wait for the deploy of that merge:
+
+```sh
+bin/service_key discord_application_id discord_public_key discord_bot_token discord_channel_id
+```
+
+7. In "General Information" of the portal, write the "Interactions Endpoint URL": `https://` and the first address of `APP_HOSTS`, and `/hooks/discord` at the end. Discord tries it before it saves it. When it refuses, the public key on the server is not that of this application, or Cloudflare stops the call.
+8. Try the bot, with the identifier of the channel for trying. It registers the commands of the bot in that server and writes one message in that channel. Run it again whenever a change of the application says so:
+
+```sh
+bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails 'discord:try[CHANNEL_ID]'"
+```
+
+9. Switch on "Discord" in the workspace. What happened in the last day is sent then, and nothing older.
+10. Each member opens "Discord" under "Configuració", asks for a code and writes it in the channel of the board, where nobody else sees it. Without that the bot does not know who they are.
+
+The part cannot be switched on, and the server does not start with it on, while one of the four keys is missing. In the privacy policy, fill in where Discord keeps its data.
+
 ### Files of Drive for the manuals
 
 The board can begin a manual from a spreadsheet or a document of Google. It needs `google_service_account`, the same as the calendars, and `openrouter_api_key`.
