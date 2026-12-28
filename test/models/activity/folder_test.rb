@@ -45,6 +45,15 @@ class Activity::FolderTest < ActiveSupport::TestCase
     assert_equal folder.drive_id, folder.reload.drive_id
   end
 
+  test "a folder stays as it is while its activity has no name" do
+    every_minute
+    folder, name = @chestnuts.drive_folder, @chestnuts.drive_folder.name
+    Edition.where(owner: @chestnuts).update_all title: nil
+    assert_nil Activity::Folder.name_for(Activity.find(@chestnuts.id))
+    Activity::Folder.carry_out_unfinished
+    assert_equal ["done", name], folder.reload.then { [it.state, it.name] }
+  end
+
   test "without the key nothing is asked and nothing fails, and with it the folders are made" do
     on_the_server(google_service_account: "{}") { every_minute }
     folder = Activity::Folder.of(@chestnuts)
