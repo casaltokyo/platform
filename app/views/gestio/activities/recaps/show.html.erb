@@ -16,7 +16,7 @@
           <%= render "gestio/pieces/text", form:, name:, type: :number_field, min: 0, required: true, inputmode: "numeric", look: "field w-full" %>
         <% end %>
       </div>
-      <% if @recap.new_record? && @recap.adults %>
+      <% if @recap.new_record? && @recap.errors.none? && @recap.adults %>
         <p class="mt-1 text-sm text-quiet"><%= t ".from_sign_ups" %></p>
       <% end %>
     </fieldset>
