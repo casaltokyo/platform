@@ -91,6 +91,12 @@ class AnnouncementRequestTest < ActionDispatch::IntegrationTest
     assert_empty Conversation.all
   end
 
+  test "the longest names fit in a contact" do
+    get new_announcement_request_path
+    send_form given_name: "n" * SentByVisitor::LONGEST_NAME, family_name: "m" * SentByVisitor::LONGEST_NAME
+    assert_redirected_to announcement_request_sent_path
+  end
+
   test "the last day can be today, and a year from now" do
     get new_announcement_request_path
     %w[2027-03-01 2028-03-01].each { send_form ends_on: it }

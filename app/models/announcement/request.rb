@@ -38,7 +38,7 @@ class Announcement::Request
     test_data = contact.test_data
     conversation = Conversation.begin_with(message_to_board, contact:, email_address:, name: full_name, subject: title, language:, test_data:)
     announcement = Announcement.create!(organization:, link:, ends_on:, conversation:, test_data:)
-    announcement.save_draft language, seen: nil, by: nil, title:, blocks: [{kind: "text", body: paragraphs}]
+    announcement.save_draft language, seen: nil, by: nil, title:, blocks: [{kind: "text", body: SafeText.from_plain(body)}]
   end
 
   # In the language of whoever wrote, because the mail with the answer quotes it.
@@ -46,7 +46,4 @@ class Announcement::Request
     facts = {organization:, link:, ends_on: I18n.l(ends_on, format: :long, locale: language)}.compact
     [facts.map { |name, value| I18n.t("open.announcement_requests.message.#{name}", value:, locale: language) }.join("\n"), body].join("\n\n")
   end
-
-  # Nothing that was typed is HTML.
-  def paragraphs = body.split(/\n{2,}/).map { "<p>#{ERB::Util.html_escape(it).gsub("\n", "<br>")}</p>" }.join
 end

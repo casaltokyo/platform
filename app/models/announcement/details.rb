@@ -1,4 +1,3 @@
-# What an announcement and the request for one say besides the text.
 module Announcement::Details
   extend ActiveSupport::Concern
 

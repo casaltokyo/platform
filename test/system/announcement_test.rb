@@ -25,7 +25,7 @@ class AnnouncementSystemTest < ApplicationSystemTestCase
     {"Nom" => "Núria", "Cognom(s)" => "Inventada", "e-mail" => "nuria@example.com", "Entitat o grup" => "Llibreters Inventats", "Títol" => "Fira del llibre",
      "Text" => "Fem una fira de llibres.", "Enllaç (no cal)" => "example.com/fira"}.each { |field, value| fill_in field, with: value }
     fill_in "Últim dia", with: 1.month.from_now.to_date
-    assert_no_horizontal_scroll
+    assert_no_sideways_scroll
     find("input[type=checkbox]").check
     click_on "Enviar"
     assert_selector "turbo-frame#announcement_request [role=status]", text: "La junta s'ho mirarà"
@@ -44,7 +44,6 @@ class AnnouncementSystemTest < ApplicationSystemTestCase
     within_language("Japonès") do
       click_on "Obre-la"
       assert_field "Títol", with: "[Japanese] Fira del llibre"
-      # Not saved yet when the button above is pressed.
       fill_in "Títol", with: "ブックフェア"
     end
     click_on "Aprova'l"
@@ -90,11 +89,5 @@ class AnnouncementSystemTest < ApplicationSystemTestCase
       assert_selector "h3 a[href='https://example.com/concert']", text: "Concert de Nadal"
       assert_text "Cor Inventat · Fins al 5 de desembre de 2126"
     end
-  end
-
-  private
-
-  def assert_no_horizontal_scroll
-    assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
   end
 end

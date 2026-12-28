@@ -105,6 +105,7 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
     assert_select "main li h2", {text: "Fira del llibre", count: 0}
     get gestio_announcement_text_path(announcement, "ca")
     assert_select "#approval h2", "Per aprovar"
+    assert_select "#withdraw-ca"
 
     delete gestio_announcement_path(announcement)
     assert_redirected_to gestio_announcements_path

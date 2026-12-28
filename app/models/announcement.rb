@@ -15,20 +15,17 @@ class Announcement < ApplicationRecord
 
   validates :ends_on, presence: true, if: :approved?
 
-  # It leaves by itself.
   after_save -> { EdgePurge.ask_at gone_from, purge_tags }, if: -> { approved? && gone_from.future? && (saved_change_to_ends_on? || saved_change_to_approved_at?) }
 
   scope :approved, -> { where.not(approved_at: nil) }
   scope :current, -> { approved.where(ends_on: Date.current..).order(:ends_on, :id) }
   scope :shown_in, ->(language) { current.with_live_edition(language) }
-  # Those that wait for a member come first.
   scope :for_members, -> { order(arel_table[:approved_at].not_eq(nil), id: :desc) }
 
   def approved? = approved_at.present?
   def ended? = ends_on.present? && ends_on.past?
   def current? = approved? && !ended?
 
-  # What a member has read before approving.
   def mark = [settings_mark, *newest_editions.map(&:mark)].join(" ")
 
   # Why it cannot be approved now, by the names of gestio.announcements.obstacles.
@@ -72,7 +69,6 @@ class Announcement < ApplicationRecord
 
   def gone_from = ends_on.next_day.in_time_zone
 
-  # No page shows one that nobody has approved.
   def purge_from_edge = (super if approved? || approved_at_before_last_save)
 
   def attributes_to_duplicate = super.merge(organization:, link:)

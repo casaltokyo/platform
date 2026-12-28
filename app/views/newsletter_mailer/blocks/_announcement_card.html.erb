@@ -1,15 +1,3 @@
 <%# locals: (block:) -%>
-<% announcement, title = block.announcement, block.text_shown.name %>
-<% address = announcement.link || announcements_url %>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px">
-  <tr>
-    <td style="border-left:4px solid #002e5d;padding:2px 0 2px 16px">
-      <p style="margin:0 0 4px;font-size:15px"><%= announcement_in_one_line announcement %></p>
-      <h3 style="margin:0 0 8px;font-size:19px;line-height:1.3;font-weight:bold"><%= link_to title, address, class: "link", style: "color:#002e5d;text-decoration:none" %></h3>
-      <% if (sentences = block.sentences_to_show) %>
-        <p style="margin:0 0 8px"><%= sentences %></p>
-      <% end %>
-      <p style="margin:0"><%= link_to t("newsletter_mailer.blocks.activity_card.more"), address, **mail_link, "aria-label": "#{t "newsletter_mailer.blocks.activity_card.more"}: #{title}" %></p>
-    </td>
-  </tr>
-</table>
+<% announcement = block.announcement %>
+<%= render "newsletter_mailer/blocks/card", block:, title: block.text_shown.name, address: announcement.link || announcements_url, line: announcement_in_one_line(announcement), colour: "#002e5d" %>

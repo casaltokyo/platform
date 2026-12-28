@@ -22,8 +22,9 @@ ca:
       patufets: Casal Patufet
   newsletter_mailer:
     blocks:
-      activity_card:
+      card:
         more: Més informació
+      activity_card:
         save_the_date: "Reserva't el dia! Els detalls, més endavant."
     edition:
       both_languages: Aquest correu és en català i en japonès. El japonès és més avall.

@@ -40,6 +40,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   def within_language(name, &) = within("section[aria-label='#{name}']", &)
 
+  def assert_no_sideways_scroll = assert(evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+
   # In the menu of the workspace.
   def open_from_menu(group, entry)
     within "header" do

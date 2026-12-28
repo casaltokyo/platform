@@ -6,9 +6,10 @@ class Gestio::AnnouncementsController < Gestio::RecordsController
   def fields = %i[ends_on link organization]
   def first_fields = params.expect(record: %i[organization])
 
+  def list_view = "gestio/announcements/index"
+
   def show_list(**)
     @record ||= Announcement.new
-    @records = one_page(for_list(in_order), total: Announcement.count)
-    render("gestio/announcements/index", **)
+    super
   end
 end

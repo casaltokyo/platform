@@ -265,7 +265,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - Members approve the address that they see whole. `Announcement::Details::LINK` refuses one that hides where it leads: do not make it wider, and show it with `link_of_group`.
 - One that nobody approved goes with its conversation. An approved one stays.
 - The form needs the part `inbox` and the published sentence `data_abroad`. Without them it gives an email address.
-- A form of a visitor with a name, an address and the box includes `SentByVisitor`, shows `open/shared/_writer_fields`, and comes into its page with `open/shared/_form_in_page`.
+- A form of a visitor with a name, an address and the box includes `SentByVisitor` and its controller `SentByVisitors`. It shows `open/shared/_writer_fields`, and comes into its page with `open/shared/_form_in_page`.
 - `Block::Card` is what the cards of an issue have in common: a record, a few sentences of its text, and `refusal`, which says why it cannot be in the mail now.
 
 **Children and attendees.** Their model includes `Sensitive` and names what is encrypted: `sensitive :name, :birth_date, :allergies`. It then raises in a public page, and `test/integration/sensitive_data_test.rb` tries every other way out: the assistant, the log, incidents, error reports and the subjects of mails. Add the names of its parameters to `filter_parameter_logging.rb`.

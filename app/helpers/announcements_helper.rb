@@ -1,5 +1,4 @@
 module AnnouncementsHelper
-  # In the language of the page or of the mail.
   def announcement_in_one_line(announcement)
     [announcement.organization, t("public.announcements.until", day: l(announcement.ends_on, format: :long))].join(" · ")
   end

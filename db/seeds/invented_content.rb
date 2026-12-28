@@ -236,7 +236,6 @@ class InventedContent
       Subscription.update_all test_data: true
     end
 
-    # Two on the page, and one that waits in the inbox.
     def announcements
       [["Cor Inventat", "Concert de primavera", "春のコンサート", 20], ["Llibreters de Prova", "Fira del llibre", "ブックフェア", 45]].each do |organization, title, title_ja, days|
         record = Announcement.create!(organization:, link: "https://example.com", ends_on: days.days.from_now, test_data: true)
