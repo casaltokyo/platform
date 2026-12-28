@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_012000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_013000) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -862,6 +862,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_012000) do
     t.datetime "updated_at", null: false
     t.index ["record_type", "record_id"], name: "index_last_saves_on_record", unique: true
     t.index ["saved_by_id"], name: "index_last_saves_on_saved_by_id"
+  end
+
+  create_table "launch_steps", id: :string, force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "done_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_launch_steps_on_name", unique: true
   end
 
   create_table "legal_texts", id: :string, force: :cascade do |t|

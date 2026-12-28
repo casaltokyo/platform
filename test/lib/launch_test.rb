@@ -1,0 +1,160 @@
+require "test_helper"
+require "support/live_site"
+
+class LaunchTest < ActiveSupport::TestCase
+  include LiveSite
+
+  test "a site that does all it has to do has no problem" do
+    ready { assert_empty problems }
+  end
+
+  test "an old address that answers not found is named, with what to do" do
+    ready do
+      answers["/rekishi"] = [404, {}, ""]
+      assert_includes problems, "https://#{HOST}/rekishi answers \"not found\". Publish the page /rekishi, or let the old address lead to another one in config/legacy_addresses.tsv."
+    end
+  end
+
+  test "an old address whose new page answers not found is named with that page" do
+    ready do
+      answers["/patufets/arxiu"] = [404, {}, ""]
+      assert_includes problems, "https://#{HOST}/arxiupatufets, which leads to /patufets/arxiu, answers \"not found\". Publish the page /patufets/arxiu, or let the old address lead to another one in config/legacy_addresses.tsv."
+    end
+  end
+
+  test "an old address has to arrive in one step, for good, and on this site" do
+    {
+      [301, {"location" => "https://other.example.com/"}, ""] => "sends people to another site, other.example.com",
+      [301, {"location" => "https://#{HOST}/arxiupatufets"}, ""] => "needs more than one step",
+      [302, {"location" => "https://#{HOST}/blog"}, ""] => "leads to its new page only for now (302)",
+      [500, {}, ""] => "fails (500)"
+    }.each do |answer, words|
+      ready do
+        answers["/so/something"] = answer
+        assert_includes Launch::OldAddresses.new(HOST).problems.sole, "https://#{HOST}/so/something #{words}"
+      end
+    end
+  end
+
+  test "both languages of an old address are asked for, and what the import and a member added" do
+    Address.create! path: "/old-post-of-the-import", kind: "wix", place: "/blog"
+    on_the_live_site old: {"/rekishi" => "/rekishi", "/ja/only-japanese" => "/blog", "/so/*" => "/blog"} do
+      list = Launch::OldAddresses.new(HOST, others: ["# a note", "", "/from-a-list "]).list
+
+      assert_equal %w[/from-a-list /ja/only-japanese /ja/old-post-of-the-import /ja/rekishi /ja/so/something /old-post-of-the-import /rekishi /so/something].sort,
+        (list - Address.short.flat_map { [it.path, "/ja#{it.path}"] }).sort
+    end
+  end
+
+  test "a home page of more than 2 MB on a phone is named with its weight and what weighs most" do
+    ready do
+      answers["/"] = page %(<img src="/large.webp">)
+      answers["/large.webp"] = [200, {"content-type" => "image/webp"}, "x" * 2_100_000]
+
+      assert_equal "The home page https://#{HOST}/ weighs 2.1 MB on a phone, and at most it can weigh 2.0 MB. Take away pictures or choose smaller ones. The heaviest are /large.webp (2.1 MB) and / (0.0 MB).", problems.sole
+    end
+  end
+
+  test "of each picture counts the size that a phone chooses, once, also inside a frame" do
+    ready do
+      answers["/large.webp"] = answers["/framed.webp"] = [200, {"content-type" => "image/webp"}, "x" * 1_500_000]
+      small = [200, {"content-type" => "image/webp"}, "x" * 10_000]
+      answers["/small.webp"] = answers["/half.webp"] = small
+      picture = %(<img src="/large.webp" srcset="/half.webp 640w, /small.webp 1280w, /large.webp 2560w" sizes="(min-width: 64rem) 50vw, 100vw">)
+
+      answers["/"] = page(picture * 3)
+      assert_empty weight
+      assert_requested :get, "https://#{HOST}/small.webp", times: 1
+      assert_not_requested :get, "https://#{HOST}/half.webp"
+
+      answers["/"] = page(picture.sub("100vw\"", "50vw\""))
+      assert_empty weight
+      assert_requested :get, "https://#{HOST}/half.webp", times: 1
+
+      answers["/"] = page(%(<img src="/large.webp"><turbo-frame src="/frame" loading="lazy"></turbo-frame>))
+      answers["/frame"] = page(%(<img src="/framed.webp">))
+      assert_match "weighs 3.0 MB", weight.sole
+    end
+  end
+
+  test "what comes from another site does not count, and what a style sheet asks for does" do
+    ready do
+      answers["/"] = page(%(<link rel="stylesheet" href="/a.css"><img src="https://other.example.com/large.webp"><script src="data:,x"></script>))
+      answers["/a.css"] = [200, {"content-type" => "text/css"}, "a { background: url('/pattern.png') }"]
+      answers["/pattern.png"] = [200, {"content-type" => "image/png"}, "x" * 2_100_000]
+
+      assert_match "/pattern.png (2.1 MB)", weight.sole
+    end
+  end
+
+  test "a page that Cloudflare does not store is named, and what to do" do
+    ready do
+      answers["/blog"] = [200, {"cache-control" => "no-store"}, ""]
+      stub_const(EdgeCheck, :TRIES, 1) { assert_match %r{\ACloudflare does not treat this page as it has to: #{HOST}/blog: .* Repeat the last deploy}o, problems.sole }
+    end
+  end
+
+  test "each record of the mail that is missing is named" do
+    {
+      ["casal.example", Domain::Records::MX] => "does not go to Google",
+      ["casal.example", Domain::Records::TXT] => "SPF",
+      ["google._domainkey.casal.example", Domain::Records::TXT] => "google._domainkey",
+      ["_dmarc.casal.example", Domain::Records::TXT] => "_dmarc"
+    }.each do |record, words|
+      @_domain = nil
+      assert_empty mail_records.problems
+      domain.records.delete record
+      assert_includes mail_records.problems.sole, words
+    end
+  end
+
+  test "mail that goes to another company than Google is wrong" do
+    domain.records[["casal.example", Domain::Records::MX]] = [Domain::Records::MX.new(1, Resolv::DNS::Name.create("mx.google.com.other.example."))]
+
+    assert_includes mail_records.problems.sole, "does not go to Google"
+  end
+
+  test "one record that was invented is enough to be not ready" do
+    ready do
+      posts(:calcotada).update! test_data: true
+      assert_equal "There is invented data left: posts 1. Delete it with bin/rails \"test_data:delete\".", problems.sole
+    end
+  end
+
+  test "an invented member without the mark is named too" do
+    ready do
+      Member.create! name: "Dolors Prova", email_address: "dolors@example.com"
+      assert_equal "Dolors Prova is an invented member who can enter the workspace. Remove them under \"Membres\".", problems.sole
+    end
+  end
+
+  test "while the public site is off nothing of it is asked for, and that is said" do
+    ready do
+      Part[:public_site].switch_off
+      WebMock.reset_executed_requests!
+
+      assert_match "The part \"#{Part[:public_site].label}\" is off", problems.sole
+      assert_not_requested :any, /#{HOST}/o
+    end
+  end
+
+  test "a site that does not answer is not a list of problems" do
+    ready do
+      stub_request(:any, /#{HOST}/o).to_timeout
+      assert_raises(Launch::Unreachable) { problems }
+    end
+  end
+
+  private
+
+  # Nothing invented, as far as the platform can tell, and members of a real domain.
+  def ready(&)
+    TestData.tables.each { ApplicationRecord.connection.execute "UPDATE #{it} SET test_data = 0" }
+    Identity.where(id: Member.current.select(:identity_id)).find_each { it.update_columns email_address: it.email_address.sub("example.com", "casal.example") }
+    on_the_live_site(&)
+  end
+
+  def problems = Launch::Check.new(HOST, mail_records:).problems
+  def weight = Launch::HomeWeight.new(HOST).problems
+  def page(html) = [200, {"content-type" => "text/html; charset=utf-8", "cache-control" => "max-age=0, public, s-maxage=86400"}, "<!DOCTYPE html><html><body>#{html}</body></html>"]
+end

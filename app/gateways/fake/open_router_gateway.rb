@@ -25,7 +25,13 @@ class Fake::OpenRouterGateway < OpenRouterGateway
   def self.reset
     super
     self.answers = INVENTED.dup
+    self.keeps_texts = false
   end
+
+  # A test says that the company keeps texts by now.
+  class_attribute :keeps_texts, default: false
+
+  def keeps_nothing? = !keeps_texts
 
   private
 

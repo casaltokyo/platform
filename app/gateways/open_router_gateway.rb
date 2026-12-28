@@ -2,6 +2,8 @@
 # model, and what the text is decides which model and which companies may get it.
 class OpenRouterGateway < ApplicationGateway
   ADDRESS = URI("https://openrouter.ai/api/v1/chat/completions")
+  # Those that keep nothing, which anybody can read.
+  KEEP_NOTHING = URI("https://openrouter.ai/api/v1/endpoints/zdr")
 
   # Without data_collection, companies that train on what they get could be chosen. Without
   # require_parameters, one that ignores the structure of the answer.
@@ -50,7 +52,16 @@ class OpenRouterGateway < ApplicationGateway
     }.compact), structure, &
   end
 
+  # Whether the company that gets the private texts is still among those that keep nothing, not even to look for abuse.
+  def keeps_nothing?
+    model, companies = KINDS[:private].then { [it[:model], it[:provider][:only]] }
+    offers = kept_nowhere.select { |offer| offer[:model_id] == model && companies.include?(offer[:tag].split("/").first) }
+    offers.any? && offers.all? { it[:safety_retention] == false }
+  end
+
   private
+
+  def kept_nowhere = Timeout.timeout(1.minute) { JSON.parse(exchange(Net::HTTP::Get.new(KEEP_NOTHING)).body, symbolize_names: true).fetch(:data) }
 
   def post(question)
     request = Net::HTTP::Post.new(ADDRESS, "Authorization" => "Bearer #{ServiceKeys[:openrouter_api_key]}", "Content-Type" => "application/json")

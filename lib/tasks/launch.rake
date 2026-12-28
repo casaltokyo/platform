@@ -1,0 +1,45 @@
+namespace :launch do
+  # With LIST=file, also the addresses of that file, one in each line.
+  others = -> { ENV["LIST"] ? File.readlines(ENV["LIST"], chomp: true) : [] }
+  host_of = ->(arguments) { arguments[:host] || Rails.configuration.x.site_hosts.first || abort("No address to look at: APP_HOSTS is empty.") }
+
+  question_named = ->(name) { Launch::Confirmations.find(name) || abort("There is no \"#{name}\". There are: #{Launch::Confirmations::ALL.map(&:name).join ", "}.") }
+
+  desc "Look whether the live site is ready, and list what waits for a person: launch:check or launch:check[www.example.com]"
+  task :check, [:host] => :environment do |_, arguments|
+    check = Launch::Check.new(host_of.call(arguments), other_addresses: others.call)
+    puts check.summary
+    problems = check.problems
+    waiting = Launch::Waiting.new.list
+    puts "", "What waits for a person (#{waiting.size}):", waiting.map { "- #{it}" } if waiting.any?
+    abort "\nNot ready. What is wrong (#{problems.size}):\n#{problems.map { "- #{it}" }.join "\n"}" if problems.any?
+    puts "", "What the platform does by itself is ready."
+  rescue Launch::Unreachable => error
+    abort "Not checked. #{error.message}"
+  end
+
+  desc "Say whether the site can open: the same as launch:check, and nothing may wait for a person"
+  task :open, [:host] => :environment do |_, arguments|
+    problems = [*Launch::Check.new(host_of.call(arguments), other_addresses: others.call).problems, *Launch::Waiting.new.list]
+    abort "The site cannot open yet (#{problems.size}):\n#{problems.map { "- #{it}" }.join "\n"}" if problems.any?
+    puts "The site can open. Nothing is wrong and nothing waits for a person."
+  rescue Launch::Unreachable => error
+    abort "Not checked. #{error.message}"
+  end
+
+  desc "Say that you have seen something that no program can see: launch:confirm[phones], or launch:confirm for the list"
+  task :confirm, [:name] => :environment do |_, arguments|
+    next puts Launch::Confirmations::ALL.map { "#{LaunchStep.done?(it.name) ? "[x]" : "[ ]"} #{it.name}: #{it.words}" } unless arguments[:name]
+
+    question = question_named.call(arguments[:name])
+    LaunchStep.finish question.name
+    puts "Confirmed: #{question.words}"
+  end
+
+  desc "Take back what launch:confirm said"
+  task :take_back, [:name] => :environment do |_, arguments|
+    question = question_named.call(arguments[:name])
+    LaunchStep.undo question.name
+    puts "Not confirmed any more: #{question.words}"
+  end
+end

@@ -15,6 +15,14 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     assert_equal({data_collection: "deny", require_parameters: true, only: ["google-vertex"], zdr: true}, question[:provider])
   end
 
+  test "it says whether the company of the private texts still keeps nothing" do
+    offer = {model_id: "anthropic/claude-sonnet-5.6", tag: "google-vertex/global", safety_retention: false}
+    {[offer] => true, [offer, {**offer, tag: "google-vertex/us", safety_retention: true}] => false, [{**offer, tag: "amazon-bedrock"}] => false, [{**offer, model_id: "another"}] => false, [] => false}.each do |offers, answer|
+      stub_request(:get, OpenRouterGateway::KEEP_NOTHING).to_return body: {data: offers}.to_json
+      on_the_server(openrouter_api_key: "x") { assert_equal answer, OpenRouterGateway.current(part: nil).keeps_nothing? }
+    end
+  end
+
   test "a public text goes to Opus" do
     question = question_for(kind: :public)
 
