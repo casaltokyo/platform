@@ -49,7 +49,8 @@ class Photo::WebVersion < ApplicationRecord
       made.each { it.update! waiting: false, former_keys: (it.social? && former) ? [*former.former_keys, former.key] : [] }
     end
 
-    def with_former_key(key) = social.find_by("EXISTS (SELECT 1 FROM json_each(former_keys) WHERE value = ?)", key)
+    # Anybody can ask for any address, and only those of social networks are kept.
+    def with_former_key(key) = (social.find_by("EXISTS (SELECT 1 FROM json_each(former_keys) WHERE value = ?)", key) if key.to_s.end_with?(".jpg"))
 
     private
 

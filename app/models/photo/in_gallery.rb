@@ -12,9 +12,9 @@ module Photo::InGallery
     after_save :follow_mark, if: -> { saved_change_to_in_gallery? || saved_change_to_photographer? }, unless: :previously_new_record?
 
     scope :in_gallery, -> { where(in_gallery: true) }
-    # Those that a member has published. One appears when its web versions have the logo.
     scope :published, -> { in_gallery.where.not(published_at: nil) }
-    scope :with_logo, -> { where.not(mark: nil) }
+    # One appears when its web versions have the logo.
+    scope :on_gallery_page, -> { published.where.not(mark: nil) }
   end
 
   # The one that it is a photo of, as far as anybody has said.

@@ -5,8 +5,8 @@ class Public::GalleriesController < Public::BaseController
 
   # One of an activity whose photos are not ready yet waits.
   def index
-    covers = Photo.listed.with_web_versions.where(id: Photo.published.with_logo.group(:album_id).minimum(:id).values).index_by(&:album_id)
-    activities = Activity.listed.announced.where(kind_name: Activity::Kind.names(&:page?)).with_live_edition
+    covers = Photo.listed.with_web_versions.where(id: Photo.on_gallery_page.group(:album_id).minimum(:id).values).index_by(&:album_id)
+    activities = Activity.listed.shown_in(Edition::LANGUAGES)
       .joins(:album).merge(Album.published).includes(:live_editions, :current_address, :album).order(starts_at: :desc, id: :desc)
     @years = activities.filter_map { |activity| covers[activity.album.id]&.then { Listed.new(activity:, cover: it) } }.group_by { it.activity.starts_at.year }
   end

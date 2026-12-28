@@ -96,7 +96,7 @@ ca:
         removal_help: "Desapareix de totes les pàgines. Si s'havia publicat a les xarxes, la junta rep una tasca per esborrar-la d'allà."
       errors:
         photographer:
-          too_long: El nom de qui ha fet la foto no pot passar de 40 lletres.
+          too_long: El nom de qui ha fet la foto no pot passar de %{count} lletres.
     texts:
       photo_checks:
         create:

@@ -31,15 +31,14 @@ class PhotoCheck < ApplicationRecord
     # Those that somebody still has to do. activity is what these are of when they do not say so themselves. A photo
     # that nobody has said to be of an activity needs none.
     def missing(shown, activity: nil)
-      ActiveRecord::Associations::Preloader.new(records: shown.grep(Photo), associations: {album: :activity}).call
-      searching_once(shown.select { activity || (it.is_a?(Photo) && it.activity) }.map { of(activity, it) }).select(&:needed?)
+      of_all(activity, shown).select(&:needed?)
     end
 
     # keys are those of the people that the member had on the page. One of a page that is old enough can name
     # somebody who is not among them any more.
     def pass(activity, shown, keys, by:)
       transaction do
-        searching_once(Array(shown).map { of(activity, it) }).each do |check|
+        of_all(activity, Array(shown)).select(&:needed?).each do |check|
           check.update! people: check.people | (keys & check.refusals.map(&:key)), checked_by: by
         end
       end
@@ -47,9 +46,20 @@ class PhotoCheck < ApplicationRecord
 
     private
 
-    def searching_once(checks)
-      searches = Hash.new { |all, id| all[id] = Activity::RefusalSearch.new(Activity.find(id)) }
-      checks.each { it.search = searches[it.activity_id] }
+    # As of for each of them, but a gallery has hundreds.
+    def of_all(activity, shown)
+      photos = shown.grep(Photo)
+      ActiveRecord::Associations::Preloader.new(records: photos, associations: {album: :activity}).call
+      done = where(photo: photos).index_by { [it.activity_id, it.photo_id] }
+      searches = Hash.new { |all, one| all[one] = Activity::RefusalSearch.new(one) }
+
+      shown.select { activity || (it.is_a?(Photo) && it.activity) }.map do |one|
+        whose = (one.activity if one.is_a?(Photo)) || activity
+        check = one.is_a?(Photo) ? done[[whose.id, one.id]] || new(activity: whose, photo: one) : of(activity, one)
+        check.association(:photo).target = one if one.is_a?(Photo)
+        check.search = searches[whose]
+        check
+      end
     end
   end
 

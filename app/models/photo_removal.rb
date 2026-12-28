@@ -13,7 +13,7 @@ class PhotoRemoval < ApplicationRecord
       posted = SocialDraft.with_photo_out.where(photo: photos).to_a
       create!(removed_by: by, album_name: photo.album.name, test_data: photo.test_data).tap do |removal|
         posted.each { it.update! photo_removal: removal }
-        photos.each { Photo.find(it.id).destroy! }
+        photos.each(&:destroy!)
       end
     end
   end

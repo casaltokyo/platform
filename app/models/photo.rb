@@ -91,14 +91,14 @@ class Photo < ApplicationRecord
   end
 
   # Every web version is on the disk, where visitors get it. Those of before stay until the new ones are made.
-  def ready? = done? || web_versions.any? { !it.waiting }
+  def ready? = done? || versions_to_show.any?
 
   def waiting? = !ready? && !failed?
 
   # Claimable writes the state without callbacks, and a page may be stored without the photo.
   def finish!(**)
     transaction do
-      super(mark: @mark&.words)
+      super(**, mark: @mark&.words)
       WebVersion.replace_all self
       web_versions.reset
       EdgePurge.ask purge_tags

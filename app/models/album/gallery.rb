@@ -24,7 +24,7 @@ module Album::Gallery
     transaction do
       next false unless update(photographer:)
 
-      photos.choosable.where(id: offered).find_each { it.update! in_gallery: it.id.in?(picked) }
+      photos.choosable.where(id: offered).find_each { it.update! in_gallery: !it.in_gallery if it.in_gallery != it.id.in?(picked) }
       true
     end
   end
@@ -32,7 +32,7 @@ module Album::Gallery
   def to_publish = photos.choosable.in_gallery.where(published_at: nil).in_order
 
   # What visitors see.
-  def shown_photos = photos.listed.published.with_logo.with_web_versions.in_order
+  def shown_photos = photos.listed.on_gallery_page.with_web_versions.in_order
 
   # photo_ids are those that the member had on the page. False while somebody who does not want to appear has to be
   # looked for in one of them.
@@ -42,14 +42,14 @@ module Album::Gallery
       next false if photos.empty? || !activity.visible? || PhotoCheck.missing(photos).any?
 
       now = Time.current
-      photos.each { it.update! published_at: now }
+      show photos, since: now
       update! published_at: published_at || now, published_by: by
     end
   end
 
   def withdraw
     transaction do
-      photos.published.find_each { it.update! published_at: nil }
+      show photos.published.to_a, since: nil
       update! published_at: nil, published_by: nil
     end
   end
@@ -60,5 +60,13 @@ module Album::Gallery
       photos.in_gallery.find_each { it.update! in_gallery: false }
       update! activity: nil, published_at: nil, published_by: nil
     end
+  end
+
+  private
+
+  # All at once, because nobody else can write meanwhile.
+  def show(photos, since:)
+    Photo.where(id: photos).update_all(published_at: since, updated_at: Time.current)
+    EdgePurge.ask photos.flat_map(&:purge_tags).uniq
   end
 end

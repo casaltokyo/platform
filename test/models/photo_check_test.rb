@@ -109,6 +109,16 @@ class PhotoCheckTest < ActiveSupport::TestCase
     assert post.update(poster_id: photos(:path).id)
   end
 
+  test "a copy of a post asks about the poster that it brings from a gallery" do
+    post = posts(:calcotada)
+    post.update! poster_id: photos(:path).id
+    refuse
+    copy = post.duplicate(by: @anna)
+    text = copy.newest_edition("ca")
+    assert_not text.publish(by: @anna)
+    assert_equal [photos(:path)], text.missing_photo_checks.map(&:photo)
+  end
+
   test "an issue is not sent when somebody refused after it was approved" do
     issue = newsletter_issues(:autumn)
     draft(issue, {kind: "picture", photo_id: photos(:path).id, size: "wide"}).publish(by: @anna)

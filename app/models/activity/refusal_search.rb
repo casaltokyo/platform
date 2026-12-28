@@ -17,7 +17,11 @@ class Activity::RefusalSearch
   # Only its own bookings say who can be in a photo of the activity. A poster, or a photo of another year, can show
   # anybody, and so can a photo of an activity without bookings.
   def since(uploaded_at)
-    ((of_it?(uploaded_at) && came.any?) ? here : here + anywhere(uploaded_at)).uniq(&:key)
+    return @_here_alone ||= here.uniq(&:key) if of_it?(uploaded_at) && came.any?
+
+    before = elsewhere.select { it.activity.starts_at <= uploaded_at }
+    # A later photo has the same bookings before it, or more.
+    (@_anywhere ||= {})[before.size] ||= (here + anywhere(before)).uniq(&:key)
   end
 
   private
@@ -29,9 +33,7 @@ class Activity::RefusalSearch
   def came = @_came ||= @activity.bookings.confirmed.includes(:attendees, contact: [:identities, family: [:children, contacts: :identities]]).to_a
   def here = @_here ||= came.flat_map { refusals_in it }
 
-  def anywhere(uploaded_at)
-    before = elsewhere.select { it.activity.starts_at <= uploaded_at }
-
+  def anywhere(before)
     standing.map { Person.new(it, :refused) } + children.map { Person.new(it, :child) } +
       before.flat_map { without_permission(attendees_of(it), it.contact&.family&.children.to_a) }
   end

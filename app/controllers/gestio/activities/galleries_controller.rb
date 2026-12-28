@@ -22,16 +22,17 @@ class Gestio::Activities::GalleriesController < Gestio::BaseController
       load_photos
       return render :show, status: :unprocessable_content
     end
-    return redirect_to(gestio_activity_gallery_path(@activity), status: :see_other, notice: t(".saved")) unless params.key?(:publish)
-
-    return redirect_to(gestio_activity_gallery_path(@activity), status: :see_other, notice: t("gestio.activities.galleries.publications.create.done")) if @album.publish(photo_ids: picked, by: Current.member)
+    return back_to_gallery(notice: t(".saved")) unless params.key?(:publish)
+    return back_to_gallery(notice: t("gestio.activities.galleries.publications.create.done")) if @album.publish(photo_ids: picked, by: Current.member)
 
     # Nothing was new, or somebody has to be looked for first.
     still_waiting = @album.to_publish.any?
-    redirect_to gestio_activity_gallery_path(@activity, anchor: ("photo-check" if still_waiting)), status: :see_other, notice: (t(".saved") unless still_waiting)
+    back_to_gallery anchor: ("photo-check" if still_waiting), notice: (t(".saved") unless still_waiting)
   end
 
   private
+
+  def back_to_gallery(anchor: nil, **) = redirect_to(gestio_activity_gallery_path(@activity, anchor:), status: :see_other, **)
 
   def load_photos
     @photos = @album.photos.choosable.in_order.for_workspace

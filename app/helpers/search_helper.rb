@@ -7,7 +7,7 @@ module SearchHelper
 
   # What a link to the page shows, or nil: the first of a gallery, its poster, or else its first picture.
   def social_picture
-    photo = [@cover, (@record.picture if @record&.picture&.ready?), *@edition&.shown_blocks&.flat_map(&:ready_photos)].compact.first
+    photo = @cover || [(@record.picture if @record&.picture&.ready?), *@edition&.shown_blocks&.flat_map(&:ready_photos)].compact.first
     URI.join(request.base_url, photo.address(:social)).to_s if photo
   end
 end

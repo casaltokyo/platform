@@ -1,8 +1,10 @@
 require "test_helper"
+require "support/photo_refusals"
 require "support/sample_bookings"
 require "support/sample_photos"
 
 class SocialDraftTest < ActiveSupport::TestCase
+  include PhotoRefusals
   include SampleBookings
   include SamplePhotos
 
@@ -371,11 +373,6 @@ class SocialDraftTest < ActiveSupport::TestCase
   def draft(network, language) = SocialDraft.find_by!(social_post: @post, network:, language:)
   def fresh_check = SocialPost.find(@post.id).photo_check
   def refusals(photo = photos(:poster)) = Activity.find(@activity.id).photo_refusals(photo).map { [it.name, it.reason] }
-
-  def everybody_allows_photos
-    PhotoRefusal.delete_all
-    Child.update_all photos_allowed: true
-  end
 
   # As far as a photo can say.
   def taken_there(*photos) = photos.each { it.update_columns created_at: @activity.starts_at }
