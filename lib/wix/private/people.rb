@@ -100,14 +100,15 @@ class Wix::Private::People < Wix::Private::Step
     nil
   end
 
-  # One that was lifted here stays lifted.
+  # One that was lifted here stays lifted, and each address is looked at by itself.
   def refuse_photos(contact, person)
-    return if contact.all_photo_refusals.exists?
-
     refusal = {name: contact.label, source: "old_site", test_data: @test_data}
-    PhotoRefusal.create!(contact:, email_address: contact.email_address, **refusal)
-    (person.addresses - contact.identities.map(&:email_address)).each { PhotoRefusal.create!(email_address: it, **refusal) }
-    @counts[:photo_refusals] += 1
+    unless contact.all_photo_refusals.exists?
+      PhotoRefusal.create!(contact:, email_address: contact.email_address, **refusal)
+      @counts[:photo_refusals] += 1
+    end
+    others = person.addresses - contact.identities.map(&:email_address)
+    others.each { PhotoRefusal.create!(email_address: it, **refusal) unless PhotoRefusal.exists?(email_address: it) }
   end
 
   def state_of(entry)
