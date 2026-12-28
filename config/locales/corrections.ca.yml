@@ -1,0 +1,75 @@
+ca:
+  gestio:
+    menu:
+      corrections: Correccions
+    corrections:
+      approvals:
+        create:
+          done:
+            one: "S'ha publicat 1 text."
+            other: "S'han publicat %{count} textos."
+          left_out:
+            one: "1 cosa que tenies a la pantalla no s'ha publicat i continua a la llista."
+            other: "%{count} coses que tenies a la pantalla no s'han publicat i continuen a la llista."
+          refused: "A aquests textos els falta alguna cosa per poder-se publicar: %{names}. Obre'ls per veure què."
+      correction:
+        approved: Ja està publicada.
+        being_written: "Un membre té un esborrany d'aquest text. Quan el publiqui o el descarti, es podrà tornar a mirar."
+        change: Canvia-la
+        changed: "El text ha canviat des que es va llegir."
+        keep: "Encara val: torna-la a la llista"
+        original: "Mostra l'original"
+        refuse: Rebutja-la
+        refused: "Rebutjada: el text es queda com estava."
+        take_back: Torna-la a la llista
+      edit:
+        cancel: Deixa-ho com estava
+        help: "Escriu com han de quedar les paraules. Si hi ha signes com <strong> o <a>, deixa'ls on són."
+        new_meaning: "Què vol dir, en anglès"
+        new_words: Paraules noves
+        save: Desa el canvi
+      index:
+        approve: Aprova-ho i publica-ho tot
+        approve_help: "Es publica tot el que hi ha aquí damunt, menys el que has rebutjat i el que estàs canviant."
+        confirm: "Vols publicar tots aquests textos amb les seves correccions?"
+        decided: Correccions ja decidides
+        intro: "Errors que s'han trobat en els textos de la web antiga. Rebutja o canvia les que no et semblin bé, i aprova totes les altres de cop, al final de la llista."
+        left_out: Fora de l'aprovació
+        left_out_help: "Els textos d'aquestes correccions ja no són els que es van llegir. No es publiquen amb les altres."
+        new_texts: Textos nous
+        new_texts_help: "Han arribat amb l'última importació i algú els ha llegit. Es publiquen sencers amb l'aprovació, amb les correccions d'aquí damunt si en tenen."
+        none: No hi ha cap correcció per aprovar.
+        title: Correccions
+        to_approve: Per aprovar
+        unread:
+          one: "Encara hi ha 1 text de la web antiga que no s'ha llegit, o que ha canviat després."
+          other: "Encara hi ha %{count} textos de la web antiga que no s'han llegit, o que han canviat després."
+      kinds:
+        date: Data o hora
+        fact: Un altre fet
+        language: Llengua
+        name: Nom
+        place: Lloc
+        price: Preu
+      no_title: Text en japonès
+      not_done: "Mentrestant això ha canviat, i no s'ha fet res. Ara és així:"
+      records:
+        activity: Activitat
+        page: Pàgina
+        post: Notícia
+      refusals:
+        missing: "aquestes paraules no surten al text"
+        no_meaning: "falta què vol dir en anglès"
+        not_in_english: "ha de ser en anglès, sense lletres japoneses"
+        not_only_words: "només poden canviar les paraules, i no el format ni els enllaços"
+        overlaps: "una altra correcció canvia les mateixes paraules"
+        repeated: "aquestes paraules surten més d'una vegada al text"
+        same: "són les mateixes paraules que hi ha ara"
+        too_long: "el títol seria massa llarg"
+      show:
+        back: Torna a les correccions
+    decided_corrections:
+      show:
+        decided_by: "%{name}, %{time}"
+        none: Encara no se n'ha decidit cap.
+        title: Correccions decidides

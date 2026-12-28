@@ -201,6 +201,8 @@ class Booking < ApplicationRecord
 
   def answered_change
     change do
+      # The board can have put a price since the last try.
+      @_questions = nil
       next refuse(:changed_meanwhile) unless new_record?
       next refuse(:closed) unless Booking.open_for?(activity)
       next false unless valid?(:answers)
@@ -247,7 +249,10 @@ class Booking < ApplicationRecord
     in_the_form = in_the_form?
     give_up(gone, by:)
     returned = return_money_for(gone, reason:)
-    messages.create! :kind => (cancelled? ? "cancellation" : "change"), (returned.is_a?(RefundRequest) ? :refund_request : :refund) => returned unless in_the_form
+    unless in_the_form
+      messages.create! kind: cancelled? ? "cancellation" : "change",
+        refund: (returned if returned.is_a?(Refund)), refund_request: (returned if returned.is_a?(RefundRequest))
+    end
     true
   end
 

@@ -2,10 +2,10 @@ class Gestio::Activities::CancellationsController < Gestio::BaseController
   include RecordWithTexts
 
   def create
-    cancelled = @record.cancel(by: Current.member)
-    return redirect_to(gestio_activity_refunds_path(@record), status: :see_other, notice: t(".done")) if cancelled && Activity::RefundList.new(@record).any?
+    return redirect_to(editor_path, status: :see_other, alert: t(".too_late")) unless @record.cancel(by: Current.member)
 
-    redirect_to editor_path, status: :see_other, **(cancelled ? {notice: t(".done")} : {alert: t(".too_late")})
+    path = Activity::RefundList.new(@record).any? ? gestio_activity_refunds_path(@record) : editor_path
+    redirect_to path, status: :see_other, notice: t(".done")
   end
 
   def destroy

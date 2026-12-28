@@ -175,6 +175,9 @@ class Wix::MediaTest < ActiveSupport::TestCase
 
     error = assert_raises(Wix::Importer::Stopped) { import files: page, galleries: {"g1" => [{"video" => {}}]} }
     assert_match(/g1 has something that is not a picture/, error.message)
+
+    error = assert_raises(Wix::Importer::Stopped) { import files: page, galleries: {"g1" => [{"image" => {"imageInfo" => "https://example.com/a.jpg"}}]} }
+    assert_equal "The gallery g1 names a picture in a way that nobody has seen: https://example.com/a.jpg", error.message
   end
 
   test "a second import asks for no original and makes no second photo" do
@@ -234,6 +237,17 @@ class Wix::MediaTest < ActiveSupport::TestCase
     bring_all(**site, files: {**smaller, "files/film.mp4" => FILM})
     assert_equal [ours("film"), [ours("a~mv2.gif")]], blocks_of("una").then { [it.first.site_file_id, it.last.photo_ids] }
     assert_equal ["GIF89a", FILM], [ArchivedFile.find_by!(outside_id: "a~mv2.gif").file.download, SiteFile.find(ours("film")).file.download]
+  end
+
+  test "a picture of a gallery that is cut short stops with its name" do
+    whole = Vips::Image.gaussnoise(600, 400).cast(:uchar).then { {"a.jpg" => it.jpegsave_buffer, "b.png" => it.pngsave_buffer} }
+    site = {posts: [old_post("una", "Una", gallery("a.jpg", "b.png"))], originals: whole.transform_values { it.byteslice(0, it.bytesize / 2) }}
+    files = whole.transform_keys { "files/#{it}" }
+
+    assert_match(%r{\AUna: a.jpg cannot be used\. .+[^.]\. Put another one in the folder, as files/a with}, assert_raises(Wix::Importer::Stopped) { import(**site) }.message)
+    assert_match(/\AUna: b.png cannot be used/, assert_raises(Wix::Importer::Stopped) { import(**site, files: files.slice("files/a.jpg")) }.message)
+    bring_all(**site, files:)
+    assert_equal [true, true], %w[a.jpg b.png].map { here(it).record.held_at? }
   end
 
   test "what never came from the old site stops with its name, and the one of the folder takes its place" do

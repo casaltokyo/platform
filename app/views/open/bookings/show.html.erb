@@ -22,7 +22,7 @@
     <% end %>
     <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
     <% if @booking.returned_payments.any? %>
-      <p><%= t ".paid_too_late" %></p>
+      <p><%= t @booking.confirmed? ? ".paid_twice" : ".paid_too_late" %></p>
     <% elsif paying && last_step %>
       <p role="status"><%= t ".paying" %></p>
     <% end %>
