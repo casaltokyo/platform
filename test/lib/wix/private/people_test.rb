@@ -13,6 +13,15 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal [1, 1], counts.values_at(:contacts_new, :readers_new)
   end
 
+  test "a family that was only tried does not bring the subject of the Patufets" do
+    [["ona", true], ["pau", false]].each do |id, test_data|
+      Contact.for("#{id}@example.com", name: id, family: Family.create!(test_data:), test_data:).family.children.create!(name: "Pol", birth_date: "2019-05-05", test_data:)
+    end
+    import_private contacts: [old_contact("ona"), old_contact("pau")]
+
+    assert_equal [%w[activities classes general], %w[activities classes general patufets]], %w[ona pau].map { there(:contact, it).subjects.sort }
+  end
+
   test "who left, complained or cannot be reached there receives nothing" do
     contacts = [old_contact("left", state: "UNSUBSCRIBED"), old_contact("angry", delivery: "SPAM_COMPLAINT"), old_contact("lost", delivery: "BOUNCED"), old_contact("idle", delivery: "INACTIVE"), old_contact("never", state: "NOT_SET")]
     import_private(contacts:)
