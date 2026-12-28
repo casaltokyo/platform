@@ -272,9 +272,9 @@ class Expense < ApplicationRecord
 
   def warnings = Warnings.of([self]).fetch(self)
 
-  # Its activity turned out to be real.
+  # Its activity turned out to be real. One from outside has its mark from the trial in which it was sent.
   def keep_for_good
-    self.test_data = outside_entity&.test_data || false
+    self.test_data = false unless outside?
     save! validate: false
   end
 
@@ -283,7 +283,7 @@ class Expense < ApplicationRecord
   # One that was corrected from an invented activity to a real one is real.
   def follow_mark_of_activity
     if activity&.test_data then self.test_data = true
-    elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = outside_entity&.test_data || false
+    elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = false unless outside?
     end
   end
 

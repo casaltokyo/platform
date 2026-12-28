@@ -92,7 +92,6 @@ class TestData::Deletion
         delete_rows
         Activity.where(id: lost_guests).find_each(&:follow_bookings)
         MenuEntry.find_each(&:save!)
-        Reimbursement.pending.find_each(&:leave_if_empty)
         GoogleCalendar.ask
         [counts, folders.sort, copies.sort]
       end
@@ -115,6 +114,7 @@ class TestData::Deletion
     @marked.each { |table| mark_as_going table, model_of(table).where(TestData::MARK => true).ids }
     @obstacles = nil
     nil while pieces_of_what_goes + files_without_owner > 0
+    reimbursements_left_empty
   end
 
   # Says how many it found, because a piece can have pieces.
@@ -128,6 +128,13 @@ class TestData::Deletion
   def files_without_owner
     attached = @rows["active_storage_attachments"].group_by { it["blob_id"] }
     take("active_storage_blobs") { |blob| attached[blob["id"]]&.all? { @gone["active_storage_attachments"].include? it["id"] } }
+  end
+
+  # What was owed only for something invented is owed no more. One that was paid keeps its amount.
+  def reimbursements_left_empty
+    pending = Reimbursement.pending.ids.to_set
+    owed = Reimbursement::OWED.flat_map { |name| @rows[name.to_s].map { |row| [row["reimbursement_id"], @gone[name.to_s].include?(row["id"])] } }.group_by(&:first)
+    take("reimbursements") { |row| pending.include?(row["id"]) && owed[row["id"]]&.all?(&:last) }
   end
 
   def take(table)

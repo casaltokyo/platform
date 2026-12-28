@@ -190,8 +190,14 @@ class TestDataTest < ActiveSupport::TestCase
     contact = members(:anna).contact
     owed = Reimbursement.create!(contact:, state: "pending")
     Expense.begin_with(upload(draw(300, 300)), by: members(:anna)).tap { it.update! test_data: true }.update_columns reimbursement_id: owed.id
-    TestData::Deletion.new.run
-    assert_not Reimbursement.exists?(owed.id)
+    other = Reimbursement.create!(contact: contacts(:merce), state: "pending")
+    [true, false].each { |test_data| Expense.create!(submitted_by: members(:anna), test_data:).update_columns reimbursement_id: other.id }
+    paid = Reimbursement.create!(contact:, state: "paid", paid_on: Date.current, paid_by: members(:anna), payment_method: "transfer", person: "Anna Prova", amount: 100)
+    Expense.create!(submitted_by: members(:anna), test_data: true).update_columns reimbursement_id: paid.id
+    shown = TestData::Deletion.new.look.first
+    assert_equal 1, shown["reimbursements"]
+    assert_equal shown, TestData::Deletion.new.run.first
+    assert_equal [false, true, true], [owed, other, paid].map { Reimbursement.exists?(it.id) }
   end
 
   test "an invented photo among those of a report stops it, by the identifier in the list" do
