@@ -14,7 +14,7 @@ class ContactMessage < ApplicationRecord
   attribute :given_name, :string
   attribute :family_name, :string
 
-  encrypts :name, :body
+  encrypts :name, :subject, :body
 
   normalizes :given_name, :family_name, with: Contact::TIDY
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it) }
@@ -30,14 +30,14 @@ class ContactMessage < ApplicationRecord
 
   def self.forget_old = where(created_at: ...Conversation::KEPT_FOR.ago).find_each(&:destroy!)
 
-  # known is the contact of whoever is signed in. False, and nothing is kept, when something is missing.
-  def send_in(known:, questions:, answer:)
+  # known is the contact of whoever is signed in, and phone is for somebody new. False, and nothing is kept, when something is missing.
+  def send_in(known:, questions:, answer:, phone: nil, form: "contact")
     return false if invalid?
 
     transaction do
-      self.contact = known || Contact.for(email_address, name:, language:)
+      self.contact = known || Contact.for(email_address, name:, phone:, language:)
       self.test_data = contact.test_data
-      next true if Consent.give(contact, questions, answer:, form: "contact", proven: known.present?) && save
+      next true if Consent.give(contact, questions, answer:, form:, proven: known.present?) && save
 
       errors.add :base, :consent, message: I18n.t("open.contact_messages.consent_missing")
       raise ActiveRecord::Rollback
@@ -64,7 +64,7 @@ class ContactMessage < ApplicationRecord
     return super unless Part.on?(:inbox)
 
     transaction do
-      Conversation.begin_with body, contact:, email_address:, name:, language:, test_data:
+      Conversation.begin_with body, subject:, contact:, email_address:, name:, language:, test_data:
       finish!
     end
   end

@@ -1,6 +1,6 @@
 <%= @opening %>
 
-<%= t "booking_mailer.payment_returned.what" %>: <%= name_of_activity @booking.activity %>
+<%= @what_label %>: <%= @what %>
 <%= t "booking_mailer.refunded.amount" %>: <%= yen @amount %>
 <% if @words %>
 <%= t "booking_mailer.refunded.words" %>

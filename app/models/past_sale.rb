@@ -14,5 +14,5 @@ class PastSale < ApplicationRecord
 
   # Who bought it, as a booking says it.
   def name = contact&.label
-  def sold = title
+  def name_for_board = title
 end

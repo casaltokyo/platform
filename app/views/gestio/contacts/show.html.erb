@@ -62,7 +62,7 @@
       <% purchases.each do |purchase| %>
         <li id="<%= dom_id purchase.record %>" class="flex justify-between gap-4 px-4 py-3">
           <div class="min-w-0">
-            <h3 class="font-bold wrap-anywhere"><%= purchase.activity ? link_to(purchase.sold, gestio_activity_text_path(purchase.activity, purchase.activity.language_written), class: "underline") : purchase.sold %></h3>
+            <h3 class="font-bold wrap-anywhere"><%= purchase.activity ? link_to(purchase.name_for_board, gestio_activity_text_path(purchase.activity, purchase.activity.language_written), class: "underline") : purchase.name_for_board %></h3>
             <p class="text-sm text-quiet"><%= [l(purchase.at.to_date, format: :long), (t(".purchase_cancelled") if purchase.cancelled?)].compact.join(" · ") %></p>
             <% if purchase.returned.positive? %>
               <p class="text-sm"><%= t ".purchase_returned", amount: yens(purchase.returned) %></p>
