@@ -215,6 +215,14 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_not Identity.exists?(email_address: %w[segona@example.com tercera@example.com])
   end
 
+  test "whoever comes later is not taken for somebody who was deleted here, because of an address in the list of another" do
+    import_private contacts: [old_contact("ona")]
+    there(:contact, "ona").destroy!
+    again = old_contact("nova", email: "ona@example.com", others: ["pau@example.com"])
+    import_private contacts: [old_contact("ona"), again, old_contact("pau")]
+    assert_equal ["pau@example.com"], there(:contact, "pau").identities.map(&:email_address)
+  end
+
   test "it stops at another currency, at a part of a yen and before the texts" do
     assert_stops_privately(/not in yen/) { sell payments: [old_payment("x").merge("amount" => {"amount" => "5", "currency" => "EUR"})] }
     assert_stops_privately(/not in whole yen/) { sell payments: [old_payment("x", "5.5")] }
