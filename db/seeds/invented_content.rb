@@ -94,7 +94,8 @@ class InventedContent
       common = {venue:, responsible: members.first, second_responsible: members.second}
       noon = Time.current.change(hour: 12)
 
-      activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago, **common
+      activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago,
+        asks: %w[allergies children phone photos], pay_later: %w[cash transfer], **common
       activity "Taller de panellets", "パネレッツ教室", noon + 40.days, "details", rates: {adult: 2000}, poster: @photos[5], sign_up_opens_at: 10.days.from_now, places: 12, **common
       activity "Sopar de Nadal", "クリスマスディナー", noon + 70.days, "save_the_date", rates: {adult: 6000}, **common
       activity "Una sorpresa", nil, noon + 90.days, nil, kind_name: "free"
@@ -227,7 +228,7 @@ class InventedContent
       teacher.photo_refusals.create!(name: teacher.name, source: "message", test_data: true)
       PhotoRefusal.create!(name: "Núria Prova", email_address: "nuria@example.com", source: "photo_page", test_data: true)
       questions = Consent.missing(:data_abroad, language: "ca")
-      Consent.give Contact.for("merce@example.com"), questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up"
+      Consent.give Contact.for("merce@example.com"), questions, answer: Consent.read_in(questions), form: "sign_up"
       read = Consent.question(:newsletter, language: "ca").to_consent
       Contact.for("merce@example.com").subscribe %w[general patufets], source: :site, **read
       Contact.for("roger@example.com").tap { |reader| reader.subscribe %w[general classes], source: :site, **read }.leave_newsletter because: :asked, subjects: %w[classes]

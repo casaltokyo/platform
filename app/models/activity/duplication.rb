@@ -38,8 +38,10 @@ module Activity::Duplication
     super().merge(kind_name:, series_id:, venue_id:, needs_sign_up:, places:, starts_at: moved_to, ends_at:,
       bands_without_place:, most_adults:, most_minors:, most_infants:, asks:, pay_later:,
       responsible: Member.if_current(responsible), second_responsible: Member.if_current(second_responsible),
-      sign_up_opens_at:, sign_up_closes_at:)
+      sign_up_opens_at:, sign_up_closes_at:, **deadlines_to_duplicate(moved_to))
   end
+
+  def deadlines_to_duplicate(moved_to) = {pay_until:, refund_until:}.transform_values { it && it + (moved_to - starts_at) }
 
   # At the same hours as many days before. When it would then still be open as the copy
   # begins, as much time before as it was.

@@ -3,10 +3,12 @@ name: CI
 # A branch is tested through its pull request, so a push to it does not start a second run.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -15,10 +17,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # One job on purpose: each job is billed by the started minute and installs everything again.
-  ci:
+  # Also for a draft, whose commits are in the repository like any other.
+  privacy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
 
     steps:
       - name: Check out the code with its history
@@ -51,16 +53,13 @@ jobs:
             echo "CASAL_PRIVATE_NAMES=$RUNNER_TEMP/private_names.txt" >> "$GITHUB_ENV"
           fi
 
-      # Ubuntu's libvips does not bring along the decoder for the pictures of iPhones.
-      - name: Install libvips
-        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libheif-plugin-libde265 libvips
-
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          bundler-cache: true
 
-      # bin/ci reads the files as they are now. The history keeps every message and every version.
+      - name: Check the files
+        run: bin/privacy_check
+
+      # The history keeps every message and every version.
       - name: Check the commits and the text of the pull request
         if: github.event_name == 'pull_request'
         env:
@@ -79,8 +78,77 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: bin/privacy_check --commits "$BEFORE..$GITHUB_SHA"
 
+  # The tests are one job on purpose: each job is billed by the started minute and installs everything again.
+  ci:
+    # A commit that privacy refuses has to be written again.
+    needs: privacy
+    # A private repository has few free minutes, and each push to a draft would take ten of them.
+    if: github.event_name == 'push' || !github.event.pull_request.draft || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A pull request is tested as it would be merged, so while main stays the same that is the code of the merge.
+      # The last step of that run left its name, which is git's number for all the files together.
+      - name: See whether this code was already tested
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(git rev-parse "HEAD^{tree}")
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != push ]; then exit 0; fi
+
+          # When it fails, gh prints the error where it prints the answer.
+          if ! runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$code" \
+            --jq '[.artifacts[] | select(.expired | not) | .workflow_run | select(.head_repository_id == .repository_id) | .id] | join(" ")'); then
+            echo "::warning::GitHub did not say whether this code was tested, so the tests run."
+            exit 0
+          fi
+
+          # Any workflow can leave a file with that name, and a run that passed can fail when it is repeated.
+          for run in $runs; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '[.path, .event, .conclusion] | join(" ")') || continue
+            if [ "$result" = ".github/workflows/ci.yml pull_request success" ]; then
+              echo "already=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::The tests did not run again: this same code passed them in the run $run."
+              break
+            fi
+          done
+
+      # Ubuntu's libvips does not bring along the decoder for the pictures of iPhones.
+      - name: Install libvips
+        if: steps.tested.outputs.already != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libheif-plugin-libde265 libvips
+
+      - name: Set up Ruby
+        if: steps.tested.outputs.already != 'true'
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+
       - name: Run every check and test
+        if: steps.tested.outputs.already != 'true'
         run: bin/ci
+
+      - name: Write down which code passed
+        if: github.event_name == 'pull_request'
+        run: echo "$GITHUB_RUN_ID" > "$RUNNER_TEMP/tested.txt"
+
+      - name: Leave its name for the run of main
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ steps.tested.outputs.code }}
+          path: ${{ runner.temp }}/tested.txt
+          overwrite: true
+          # What the run said about known faults in the gems is good for a day.
+          retention-days: 1
 
       - name: Keep the screenshots of failed browser tests
         if: failure()
