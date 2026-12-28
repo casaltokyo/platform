@@ -41,10 +41,7 @@ module PrivateLists
 
   def import_private(files: {}, **lists)
     Fake::WixGateway.private_lists = {contacts: [], labels: Fake::WixGateway::LABELS, email_subscriptions: lists.fetch(:contacts, []).filter_map { it["primaryEmail"] }.uniq { it["email"] }, event_orders: [], plan_orders: [], shop_orders: [], payments: [], submissions: [], **lists}
-    Dir.mktmpdir do |folder|
-      files.each { |name, content| Pathname(folder).join(name).binwrite content }
-      Wix::Private::Importer.new(gateway: WixGateway.current(part: nil), folder: Wix::Folder.new(folder)).run
-    end
+    in_folder(files) { |folder| Wix::Private::Importer.new(gateway: WixGateway.current(part: nil), folder:).run }
   end
 
   def there(kind, id) = ImportedRecord.find_by!(outside_id: "#{kind} #{id}").record
@@ -68,7 +65,9 @@ module PrivateLists
     assert_no_difference(told.uniq.map { |model| -> { model.count } }, &)
     assert_empty enqueued_jobs.pluck("job_class") - %w[EdgePurgeJob]
     assert_empty ActionMailer::Base.deliveries
-    assert_empty Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }.excluding(Fake::WixGateway).select { it.sent.any? }
+    gateways = Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }.excluding(Fake::WixGateway)
+    assert_includes gateways, Fake::PostmarkGateway
+    assert_empty gateways.select { it.sent.any? }
     assert_empty [Payment, Refund].flat_map { it.where.not(state: "done").to_a }
   end
 end

@@ -90,7 +90,8 @@ class Wix::Private::People < Wix::Private::Step
       # Those only count against a permission: who left the newsletter, and who refuses photos.
       main, *others = person.addresses
       @counts[:contacts_with_more_addresses] += 1 if others.any?
-      known_by([main]) || Contact.create!(email_address: main, name: person.name, phone: person.phone, language: person.language, test_data: @test_data)
+      attributes = {name: person.name, phone: person.phone, language: person.language, test_data: @test_data}
+      main ? Contact.for(main, **attributes) : Contact.create!(**attributes)
     end
   end
 

@@ -1,5 +1,5 @@
-# The families of the Casal Patufet, from the answers to their census. The answers of one address are one family,
-# and the newest one counts, except that a no to the photos stays a no.
+# The families of the Casal Patufet, from the answers to their census, the newest at the end. The answers of one address
+# are one family. What each one says fills in what is missing, and a no to the photos stays a no.
 #
 # An answer can also name the address of another adult. Whoever has it would see the children, and anybody can write
 # any address in a form, so it gives nothing: the output says in which lines there is one, and a member adds that adult.
@@ -81,7 +81,7 @@ class Wix::Private::Families < Wix::Private::Step
   end
 
   def family_of(newest)
-    parent = @people.known_by([newest.address]) || Contact.create!(email_address: newest.address, test_data: @test_data)
+    parent = Contact.for(newest.address, test_data: @test_data)
     parent.update! family: parent.family || Family.new(test_data: @test_data), **newest.to_h.slice(:name, :phone, :language).reject { |field, _| parent[field] }
     parent.family
   end

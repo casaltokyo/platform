@@ -86,9 +86,7 @@ class WixGateway < ApplicationGateway
   end
 
   def page_of_files(cursor)
-    request = Net::HTTP::Post.new(URI("#{ADDRESS}/site-media/v1/files/query"), "Content-Type" => "application/json")
-    request.body = {query: {cursorPaging: {limit: FILES_AT_ONCE, cursor:}.compact}}.to_json
-    answer = ask(request)
+    answer = post("site-media/v1/files/query", {query: {cursorPaging: {limit: FILES_AT_ONCE, cursor:}.compact}})
     paging = answer.fetch("pagingMetadata")
     [List.new(items: answer.fetch("files"), total: paging["total"]), paging.dig("cursors", "next")]
   end
@@ -121,9 +119,7 @@ class WixGateway < ApplicationGateway
   end
 
   def page_of_events(limit, offset)
-    request = Net::HTTP::Post.new(URI("#{ADDRESS}/events/v3/events/query"), "Content-Type" => "application/json")
-    request.body = {query: {paging: {limit:, offset:}, sort: [{fieldName: "createdDate", order: "ASC"}]}, fields: EVENT_FIELDS, includeDrafts: false}.to_json
-    answer = ask(request)
+    answer = post("events/v3/events/query", {query: {paging: {limit:, offset:}, sort: [{fieldName: "createdDate", order: "ASC"}]}, fields: EVENT_FIELDS, includeDrafts: false})
     List.new(items: answer.fetch("events"), total: answer.fetch("pagingMetadata").fetch("total"))
   end
 
