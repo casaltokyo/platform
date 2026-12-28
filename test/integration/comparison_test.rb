@@ -68,7 +68,7 @@ class ComparisonTest < ActionDispatch::IntegrationTest
     assert_select "#exports", 0
 
     people = take("sign_ups")
-    assert_equal "attachment; filename=\"inscripcions-#{Date.current}.xlsx\"", response.headers["Content-Disposition"].split("; filename*").first
+    assert_equal "attachment; filename=\"inscripcions-#{1.hour.ago.to_date}.xlsx\"", response.headers["Content-Disposition"].split("; filename*").first
     row = people.find { it.include? booking.email_address }
     assert_includes row, "Adult (18+): =HYPERLINK(1)"
     assert_includes row, 3_000
