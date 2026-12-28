@@ -65,9 +65,9 @@ module Activity::Phase
   private
 
   # The board is told by whoever calls it.
-  def mark_cancelled(by:)
+  def mark_cancelled(by:, at: Time.current)
     lock!
-    can_be_cancelled? && update!(cancelled_at: Time.current, cancelled_by: by)
+    can_be_cancelled? && update!(cancelled_at: at, cancelled_by: by)
   end
 
   def refuse_phase(reason)

@@ -3,8 +3,17 @@
 module Booking::Paid
   extend ActiveSupport::Concern
 
+  REMIND_BEFORE = 3.days
+
   included do
     scope :unpaid, -> { confirmed.where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
+  end
+
+  class_methods do
+    def remind_to_pay
+      unpaid.where(activity: Activity.upcoming.not_cancelled).where.not(id: Booking::Message.payment_reminder.select(:booking_id)).includes(:activity)
+        .select { it.activity.pay_ends_at.between?(Time.current, REMIND_BEFORE.from_now) }.each(&:remind_to_pay)
+    end
   end
 
   def ways_on_offer = activity.ways_on_offer - [*(Activity::Places::ONLINE if Payment.kinds_for(price_now.to_i).none?)]
@@ -41,7 +50,7 @@ module Booking::Paid
       next refuse(:changed_meanwhile) unless unpaid? && seen.to_i == total
       next refuse(:way_to_pay) unless way.in?(Payment::BY_HAND)
 
-      payment = payments.new(amount: total, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data:)
+      payment = new_money(way:, received_at:, by:)
       unless payment.save
         errors.merge! payment.errors
         next false
@@ -62,6 +71,18 @@ module Booking::Paid
 
   def unpaid? = confirmed? && !free? && way_to_pay != Activity::Places::ONLINE && last_payment.nil?
 
+  # The date to pay has passed. Whoever signed up after it is late from the first moment.
+  def late_to_pay? = activity.pay_ends_at.to_date.past? || !activity.pay_ends_at.after?(confirmed_at)
+  def overdue? = unpaid? && late_to_pay?
+
+  def remind_to_pay
+    with_lock do
+      next unless unpaid? && !late_to_pay? && email_address && messages.payment_reminder.none?
+
+      messages.create! kind: "payment_reminder"
+    end
+  end
+
   # Also those that were taken out after it was paid.
   def pieces_of(payment) = [*attendees, *products].select { it.cancelled_at.nil? || it.cancelled_at.after?(payment.created_at) }
 
@@ -70,18 +91,20 @@ module Booking::Paid
   # The law asks for them when somebody pays for what is still to come.
   def order_details_due?(payment) = payment.received_at.to_date < activity.starts_at.to_date && !activity.cancelled? && email_address
 
+  def new_money(way:, received_at:, by:) = payments.new(amount: total, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data: test_data || activity.test_data)
+
   def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.
   def expects_payment?(payment) = held? || offered? || (confirmed? && !activity.cancelled? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
 
   # Those who wait have been offered what was free already.
-  def takes_place_after_all? = missed_the_places? && contact.present? && Activity::Capacity.of(activity).fits?(self)
+  def takes_place_after_all? = missed_the_places? && contact.present? && code_left? && Activity::Capacity.of(activity).fits?(self)
 
   def missed_the_places? = lapsed? && !activity.cancelled? && !activity.finished?
 
   def return_payment(payment)
-    full = missed_the_places? && payment.amount == total
+    full = missed_the_places? && payment.amount == total && code_left?
     send_back payment, full ? "places_full" : "not_expected"
   end
 end

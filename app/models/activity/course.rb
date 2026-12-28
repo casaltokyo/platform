@@ -40,8 +40,10 @@ module Activity::Course
       update! goes_ahead_at: Time.current
       tell_about_course "goes_ahead"
     else
-      mark_cancelled by: nil
+      now = Time.current
+      # Before it is cancelled, which prepares a notice for those who were not told.
       tell_about_course "called_off"
+      mark_cancelled by: nil, at: now
       # What the texts promised for this case. No member has to confirm it.
       Activity::RefundList.new(self).give_back_all by: nil
     end
@@ -50,7 +52,7 @@ module Activity::Course
   private
 
   def tell_about_course(outcome)
-    bookings.confirmed.each { it.messages.create! kind: outcome }
+    bookings.confirmed.where.not(email_address: nil).find_each { it.messages.create! kind: outcome }
     board_notices.create! kind: "course_#{outcome}"
   end
 

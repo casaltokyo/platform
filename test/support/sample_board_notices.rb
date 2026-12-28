@@ -11,16 +11,6 @@ module SampleBoardNotices
   # Who somebody is, or what they wrote.
   SECRETS = ["Persona Prova", "Mercè", "Anna", "Bernat", "@example.com", "600 000 000", "Botiga de prova", "Gots i plats", "Vull saber", "Estic malalta", "Cacauets", "Pau Inventat"]
 
-  # Stands for a mail to the guests that waits for a member to approve it.
-  class GuestMail < ApplicationRecord
-    self.table_name = "social_posts"
-
-    belongs_to :activity
-    attr_accessor :approved
-
-    def waiting? = !approved
-  end
-
   SAMPLES = {
     "activity_cancelled" => -> { activities(:chestnuts).tap { it.cancel by: members(:anna) } },
     "calendar_repair" => -> { CalendarRepair.create!(google_calendar: GoogleCalendar.create!(name: "board"), repaired: [{title: "Sopar amb la Mercè", how: "added"}]) },
@@ -28,8 +18,8 @@ module SampleBoardNotices
     "course_goes_ahead" => -> { activities(:chestnuts).tap { it.update! kind_name: "course", goes_ahead_at: Time.current } },
     "details" => -> { activities(:chestnuts) },
     "expense_sent" => -> { sent(note: "Va pagar la Mercè") },
-    "guest_notice" => -> { GuestMail.find_or_create_by!(activity: activities(:chestnuts), phase: "details") },
-    "guest_notice_tomorrow" => -> { GuestMail.find_or_create_by!(activity: activities(:chestnuts), phase: "details") },
+    "guest_notice" => -> { mail_to_guests },
+    "guest_notice_tomorrow" => -> { mail_to_guests },
     "incident" => -> { Incident.leave(ArgumentError.new("persona@example.com"), key: "x", kind: "mail_job") && Incident.find_by!(key: "x") },
     "late_message" => -> { conversation("Vull saber els preus").tap { it.update! late_from: 1.day.ago } },
     "message" => -> { conversation("Vull saber els preus") },
@@ -51,6 +41,8 @@ module SampleBoardNotices
     BoardNotice.delete_all
     BoardNotice.create!(kind:, subject:, **)
   end
+
+  def mail_to_guests = GuestNotice.create_with(body_ca: "Pregunteu per la Mercè.").find_or_create_by!(activity: activities(:chestnuts), kind: "reminder")
 
   def sold_out
     LegalText.write_missing

@@ -24,6 +24,30 @@ class Activity::CourseTest < ActiveSupport::TestCase
     assert_match "no es farà", mail_to(pupil, "called_off")
   end
 
+  test "the notice of the cancellation is only for whoever did not get the mail of the course" do
+    pupil = confirmed
+    decide_after 7.days
+    assert_empty @course.guest_notices
+    assert_match "no es farà", mail_to(pupil, "called_off")
+
+    assert @course.reload.take_up_again
+    travel 1.minute
+    @course.cancel by: members(:anna)
+    assert_equal [pupil], @course.guest_notices.cancellation.sole.recipients
+  end
+
+  test "whoever waits for a place, or has no address, is in the notice of the cancellation" do
+    @course.update! places: 2, bands_without_place: %w[adult], fewest: 1
+    told, unreachable = confirmed, confirmed
+    unreachable.update_columns email_address: nil
+    waits = confirmed.tap { it.update_columns state: "waiting", waiting_since: Time.current }
+
+    decide_after 7.days
+    assert_predicate @course, :cancelled?
+    assert_equal [told], Booking::Message.called_off.map(&:booking)
+    assert_equal [unreachable, waits].sort_by(&:id), @course.guest_notices.cancellation.sole.recipients.sort_by(&:id)
+  end
+
   test "all that was paid goes back when it is called off, online by itself and cash among the reimbursements" do
     @course.update! fewest: 3
     online = paying
