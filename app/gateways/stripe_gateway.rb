@@ -121,7 +121,7 @@ class StripeGateway < ApplicationGateway
   def movement_from(line)
     source = line.source
     kind, about, undone = case source.try(:object)
-    when "charge" then [:payment, source.payment_intent] if line.type.in? PAYMENTS
+    when "charge" then [:payment, source.payment_intent || source.id] if line.type.in? PAYMENTS
     when "refund" then [:refund, source.id, source.status.in?(Refund::FAILED)]
     end
     Movement.new(id: line.id, kind: kind || :other, about:, amount: line.amount, fee: line.fee, at: Time.zone.at(line.created), undone: !!undone)

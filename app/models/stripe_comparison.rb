@@ -19,7 +19,12 @@ class StripeComparison
 
   def askable? = !!(from && to) && (to - from).between?(0, LONGEST - 1)
 
-  def differences = @_differences ||= [*of_payments, *of_refunds, *of_others].sort_by { [it.at, it.id] }
+  def differences
+    @_differences ||= [*of_payments, *of_refunds, *of_others].sort_by { [it.at, it.id] }.tap do |found|
+      Payable.load_for found.filter_map(&:record).map { it.is_a?(Refund) ? it.payment : it }
+    end
+  end
+
   def payment_count = theirs(:payment).size
   def refund_count = theirs(:refund).size
 
@@ -49,20 +54,26 @@ class StripeComparison
 
   def of_payments
     # The fee is nil until Stripe has told it.
-    pairs(:payment, Payment.includes(:fee, :payable)) do |payment, movement|
+    pairs(:payment, Payment.includes(:fee), ours[:payment]) do |payment, movement|
       [difference(:payment_amount, payment, movement, payment.amount, movement.amount), difference(:fee, payment, movement, payment.fee&.amount, movement.fee)]
     end
   end
 
   # Stripe takes no fee for a refund, and the accounts count on that.
   def of_refunds
-    pairs(:refund, Refund.includes(payment: :payable)) do |refund, movement|
+    pairs(:refund, Refund.includes(:payment), ours[:refund] + failed_later) do |refund, movement|
       [difference(:refund_amount, refund, movement, refund.amount, -movement.amount), difference(:fee, refund, movement, 0, movement.fee)]
     end
   end
 
-  def pairs(kind, rows)
-    known = rows.where(stripe_id: theirs(kind).keys).or(rows.where(id: ours[kind].map(&:id))).index_by(&:stripe_id)
+  # A refund can fail weeks after it was done. Our row must not say then that the money went back.
+  def failed_later
+    ids = movements.select { it.kind == :refund && it.undone && period.cover?(it.at) }.map(&:about)
+    Refund.where(stripe_id: ids, by_hand: false).where.not(refunded_at: nil)
+  end
+
+  def pairs(kind, rows, ours)
+    known = rows.where(stripe_id: theirs(kind).keys).or(rows.where(id: ours.map(&:id))).index_by(&:stripe_id)
     (theirs(kind).keys | known.keys).flat_map do |id|
       record, movement = known[id], theirs(kind)[id]
       if movement.nil? then Difference.new(kind: :"#{kind}_missing_at_stripe", id:, at: time_of(record), record:, here: record.amount, at_stripe: nil)

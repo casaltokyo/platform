@@ -91,6 +91,36 @@ class ComparisonTest < ActionDispatch::IntegrationTest
     assert_select "#differences li", /donant1@example\.com · Donatiu/
   end
 
+  test "a refund is a row of its own, with what went back" do
+    payment = paid
+    payment.return_money "requested", amount: 1_000
+    assert_equal [["Pagament", "Fet", 3_000], ["Devolució", "Encara no s'ha fet", -1_000]], take("payments").drop(1).map { it.values_at(1, 2, 3) }
+    carry_out_all
+    assert_equal ["Devolució", "Fet", -1_000, "Targeta", Refund.sole.stripe_id], take("payments").last.values_at(1, 2, 3, 4, 8)
+
+    STRIPE.movements = [STRIPE.of_payment(payment)]
+    compare
+    assert_select "#differences li", /Una devolució que només és aquí\s*Persona Prova · Castanyada/
+  end
+
+  test "what was given up says so, without what was taken out" do
+    booking = confirmed(adults: 2)
+    booking.reload.take_out booking.attendees.first, by: nil
+    waiting = waiting().tap { it.update_columns state: "waiting" }
+    rows = take("sign_ups").drop(1)
+    assert_equal ["Confirmada", "Adult (18+) · 2"], rows.find { it.include? booking.email_address }.values_at(1, 8)
+    assert_equal ["En llista d'espera", nil], rows.find { it.include? waiting.email_address }.values_at(1, 11)
+  end
+
+  test "whoever left is there with the address that they had then" do
+    contact = Contact.for("abans@example.com", name: "Nora Prova", language: "ca")
+    contact.subscriptions.create! subject: "general", source: "site"
+    assert contact.update(email_address: ""), contact.errors.full_messages.to_s
+    contact.identities.reload.each { contact.remove_address it } if contact.reload.identity
+
+    assert_equal [["abans@example.com", "Es va treure l'adreça", "No el rep"]], take("departures").drop(1).map { it.values_at(1, 4, 5) }
+  end
+
   test "a moment that has not come, or none, gives no file" do
     [1.hour.from_now.iso8601, "", "x"].each do |since|
       post gestio_changes_exports_path, params: {list: "payments", since:}

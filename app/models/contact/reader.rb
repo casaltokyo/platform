@@ -22,8 +22,8 @@ module Contact::Reader
     end
   end
 
-  def leave_newsletter(because:, subjects: Subscription::SUBJECTS)
-    with_lock { subscriptions.current.where(subject: subjects).find_each { it.leave because } }
+  def leave_newsletter(because:, subjects: Subscription::SUBJECTS, **)
+    with_lock { subscriptions.current.where(subject: subjects).find_each { |subscription| subscription.leave(because, **) } }
   end
 
   # `shown` are those that the person had when the page was opened: what was ticked then and still is asks for

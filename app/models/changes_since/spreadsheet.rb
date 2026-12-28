@@ -48,7 +48,7 @@ class ChangesSince::Spreadsheet
   def of_departures(subscription)
     contact = subscription.contact
     again = contact.subscriptions.any? { it.current? && it.subject == subscription.subject }
-    {email_address: contact.email_address, name: contact.name, subject: Subscription.name_of(subscription.subject, locale: :ca), why: word("departures", subscription.left_because), now: word("now", again ? "back" : "gone")}
+    {email_address: subscription.left_address, name: contact.name, subject: Subscription.name_of(subscription.subject, locale: :ca), why: word("departures", subscription.left_because), now: word("now", again ? "back" : "gone")}
   end
 
   def word(kind, name) = t(name, scope: "gestio.changes_exports.#{kind}")

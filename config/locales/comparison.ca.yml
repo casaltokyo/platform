@@ -30,6 +30,7 @@ ca:
         no_address: Es va treure l'adreça
       index:
         title: Canvis des d'un moment
+        deleted: A les baixes del butlletí no hi ha les persones que s'han esborrat dels contactes. Quan n'esborris una, esborra-la també de la web antiga.
         download: "Baixa la llista: %{list}"
         exported:
           one: "%{name}, %{time}: %{list} des del %{since}, 1 fila"
@@ -54,6 +55,7 @@ ca:
         cancelled: Cancel·lada
         confirmed: Confirmada
         done: Fet
+        held: A mig acceptar una plaça oferta
         offered: Té una plaça oferta
         pending: Encara no s'ha fet
         waiting: En llista d'espera

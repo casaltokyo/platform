@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -1465,6 +1465,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "left_address"
     t.index ["consent_id"], name: "index_subscriptions_on_consent_id"
     t.index ["contact_id"], name: "index_subscriptions_on_contact_id"
     t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
