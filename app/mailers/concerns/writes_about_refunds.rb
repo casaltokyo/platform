@@ -12,7 +12,7 @@ module WritesAboutRefunds
   private
 
   def write_about_money(amount, intro:, words:)
-    @what, @what_label, @amount, @intro, @words = what, what_label, amount, intro, words
+    @what, @what_label, @amount, @opening, @words = what, what_label, amount, intro, words
     write template_name: "refund", template_path: "booking_mailer", subject: t("booking_mailer.#{action_name}.subject", activity: what)
   end
 end

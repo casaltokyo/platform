@@ -211,14 +211,29 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
   end
 
+  test "nobody is asked to look for people in a picture that does not show yet" do
+    PhotoRefusal.create! name: "Dolors Prova", source: "message"
+    open_post
+    assert_select "#photo-check", 1
+
+    @post.picture.update_columns state: "pending"
+    open_post
+    assert_select "#photo-check", 0
+    assert_select "img[src*=imatges], a[download]", 0
+    assert_select "p", I18n.t("gestio.social_posts.post.picture_waiting", locale: :ca)
+  end
+
   test "two children with one name are two lines of the check, as many as the button answers for" do
     PhotoRefusal.delete_all
     Child.update_all photos_allowed: true
-    confirmed(people: [{category: "minor", name: "Pere"}, {category: "minor", name: "Pere"}, {category: "infant"}])
+    @activity.update! asks: %w[children]
+    confirmed(people: [{category: "minor", name: "Pere", age: 7}, {category: "minor", name: "Pere", age: 9}])
+    @activity.update! asks: []
+    booking = confirmed(people: [{category: "infant"}], email_address: "altra@example.com")
     @post.picture.update_columns created_at: @activity.starts_at
 
     open_post
-    assert_equal ["Algú sense nom", "Pere", "Pere"], css_select("#photo-check li").map { it.text.squish.delete_suffix(" (menor sense permís)") }.sort
+    assert_equal ["Algú sense nom, de la reserva de #{booking.name}", "Pere", "Pere"], css_select("#photo-check li").map { it.text.squish.delete_suffix(" (menor sense permís)") }.sort
     assert_select "#photo-check input[name='people[]']", 3
   end
 
@@ -226,7 +241,8 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     PhotoRefusal.delete_all
     Child.update_all photos_allowed: true
     family = families(:patufet)
-    booking = confirmed(people: [{category: "minor", name: "Pau"}], email_address: family.contacts.first.email_address)
+    @activity.update! asks: %w[children]
+    booking = confirmed(people: [{category: "minor", name: "Pau", age: 7}], email_address: family.contacts.first.email_address)
     assert_equal [nil], booking.attendees.map(&:photos_allowed)
     @post.update! photo: ready_photo
 

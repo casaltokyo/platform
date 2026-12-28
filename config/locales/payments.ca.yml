@@ -10,6 +10,7 @@ ca:
   booking_mailer:
     payment_returned:
       subject: 'No hem pogut acceptar la inscripció: %{activity}'
+      subject_not_expected: 'Et tornem un pagament: %{activity}'
       intro: Hem rebut aquest pagament quan l'activitat o la inscripció ja s'havia cancel·lat, la inscripció havia canviat o ja estava pagada. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
       amount: Import pagat
       received: Data en què hem rebut el pagament
@@ -60,6 +61,7 @@ ca:
         held_to_pay: Et guardem les places fins al %{time}. La inscripció encara no està feta. Es confirma quan hagis pagat, a la pàgina següent.
         online_comes_after: Si tries pagar en línia, ara veuràs la pàgina per pagar. La inscripció no es confirma fins que hagis pagat.
         paid_too_late: Hem rebut el teu pagament, però no l'hem pogut acceptar. Te'l tornem tot, i t'ho hem explicat per correu.
+        paid_twice: La inscripció està confirmada. El pagament en línia que hem rebut no hi correspon, i te'l tornem tot. T'ho hem explicat per correu.
         paying: Hi ha un pagament en marxa. Si ja has pagat, espera uns segons i torna a obrir aquesta pàgina.
     payments:
       booking:

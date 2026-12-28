@@ -9,6 +9,8 @@ module Editioned
     # Those that were given to somebody to look at its draft, and others about it.
     has_many :personal_links, as: :subject, dependent: :destroy
     has_many :translation_requests, as: :owner, dependent: :destroy, inverse_of: :owner
+    has_many :corrections, as: :owner, dependent: :destroy, inverse_of: :owner
+    has_many :text_readings, as: :owner, dependent: :destroy, inverse_of: :owner
     has_many :current_editions, -> { where(state: %w[draft live]) }, as: :owner, class_name: "Edition", inverse_of: :owner
 
     before_destroy :stay_if_needed, prepend: true
@@ -54,6 +56,9 @@ module Editioned
   def published_editions(language) = editions.published.where(language:)
 
   def name = newest_editions.filter_map(&:name).first
+
+  # For somebody who reads no Japanese. Nil when nobody has put a Japanese name in English.
+  def readable_name = [name, *text_readings.map(&:english_title)].compact.find { !it.match? Correction::JAPANESE }
 
   # Saves what the editor sends. seen is the mark of the edition that it was opened with: another one
   # by now means that somebody else has saved or published, and raises Edition::Conflict.

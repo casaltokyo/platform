@@ -33,6 +33,8 @@ class RefundsTest < ActionDispatch::IntegrationTest
   test "a page from before the date does not cancel after it without saying that the money no longer comes back" do
     booking = paid
     travel_to @activity.starts_at - 4.days
+    delete booking_change_path, params: {secret: booking.secret, state: "confirmed"}
+    assert_predicate booking.reload, :confirmed?
     patch booking_change_path, params: {secret: booking.secret, all: "x", state: "confirmed"}
     follow_redirect!
     assert_select "[role=alert]", /ha canviat mentrestant/
@@ -58,6 +60,11 @@ class RefundsTest < ActionDispatch::IntegrationTest
     post form["action"]
     follow_redirect!
     assert_select "[role=alert]", /ja no espera/
+
+    reimbursement = booking.contact.pending_reimbursement
+    assert reimbursement.pay(seen: reimbursement.mark, paid_by: members(:anna), paid_on: Date.current, payment_method: "transfer")
+    get gestio_refunds_path
+    assert_select "#refunds li", /Tornat el .+, amb un reemborsament/
   end
 
   test "after the date it warns, takes the reason in both languages, and a member grants it with one click" do
@@ -191,9 +198,44 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=seen][value='6000']"
     post gestio_payment_refund_path(payment), params: {seen: 6000, refund: {amount: "1500", reason: "faulty", note: "El kit"}}
     follow_redirect!
-    assert_select "#refunds li", /1\.500|Un producte amb problemes · Anna Prova · El kit/
+    assert_select "#refunds li", /1\.500/
+    assert_select "#refunds li", /Un producte amb problemes · Anna Prova · El kit/
     get gestio_payments_path
     assert_select "#received li", /S'han tornat 1\.500 ¥/
+  end
+
+  test "a member who was late to give back a part sees what is left, and can send that" do
+    payment = paid(adults: 2).payments.sole
+    sign_in members(:anna)
+    payment.return_money("other", amount: 2000, note: "Una altra persona del Casal", by: members(:anna))
+    post gestio_payment_refund_path(payment), params: {seen: 6000, refund: {amount: "6000", reason: "faulty", note: "El kit"}}
+    assert_response :unprocessable_content
+    assert_select "input[name=seen][value='4000']"
+    assert_select "input[type=number][max='4000']"
+
+    post gestio_payment_refund_path(payment), params: {seen: 4000, refund: {amount: "5000", reason: "faulty", note: "El kit"}}
+    assert_select "[role=alert]", /4\.?000/
+    assert_difference -> { payment.reload.left }, -4000 do
+      post gestio_payment_refund_path(payment), params: {seen: 4000, refund: {amount: "4000", reason: "faulty", note: "El kit"}}
+    end
+  end
+
+  test "whoever has a right to all of it can hear no only about money that was noted by hand" do
+    sign_in members(:anna)
+    by_card = paid
+    in_cash = confirmed.tap { |booking| booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna)) }.reload
+    travel_to @activity.starts_at - 4.days
+    sign_in members(:anna)
+    [by_card, in_cash].each { |booking| booking.reload.cancel(reason: "No puc") }
+    RefundRequest.update_all moved: true
+    get gestio_refunds_path
+
+    assert_select "#requests li", 2
+    assert_select "##{ActionView::RecordIdentifier.dom_id by_card.refund_requests.sole} button[value]", 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id in_cash.refund_requests.sole}" do
+      assert_select "button[value=nothing]", 1
+      assert_select "button[value=part], input[type=number]", 0
+    end
   end
 
   test "a refund in cash is among the reimbursements of the person" do
