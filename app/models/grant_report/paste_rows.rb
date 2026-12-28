@@ -12,7 +12,7 @@ class GrantReport::PasteRows
   MONTH = /(?:gen(?:er)?|ene(?:ro)?|jan(?:uary)?|feb(?:rer|rero|ruary)?|mar(?:ç|zo|ch)?|abr(?:il)?|apr(?:il)?|maig|mayo?|jun(?:y|io|e)?|jul(?:iol|io|y)?|ago?(?:st|sto)?|aug(?:ust)?|set(?:embre)?|sept?(?:iembre|ember)?|oct(?:ubre|ober)?|nov(?:embre|iembre|ember)?|des(?:embre)?|dic(?:iembre)?|dec(?:ember)?)\.?/i
   # What a sheet would change: a formula, a number with a zero in front, too many digits or in brackets, one with an
   # exponent, an hour, and what looks like a day or a month.
-  READ_AS_SOMETHING_ELSE = /\A(?:["'=+\-@＝＋－＠]|\(\d|0\d+\z|\d{12,}\z|\d+[.,]?\d*e[+\-]?\d+\z|\d{1,2}:\d{2}|\d{1,4}[-\/.]\d{1,4}(?:[-\/.]\d{1,4})?\z|\d{1,2}[-\/. ]*(?:de |d')?#{MONTH}(?:[-\/. ]*(?:del? )?\d{1,4})?\z|#{MONTH}[-\/. ]*(?:del? )?\d{1,4}\z)/i
+  READ_AS_SOMETHING_ELSE = /\A(?:["'=+\-@＝＋－＠]|\(\d|0\d+\z|\d{12,}\z|\d+[.,]?\d*e[+-]?\d+\z|\d{1,2}:\d{2}|\d{1,4}[-\/.]\d{1,4}(?:[-\/.]\d{1,4})?\z|\d{1,2}[-\/. ]*(?:de |d')?#{MONTH}(?:[-\/. ]*(?:del? )?\d{1,4})?\z|#{MONTH}[-\/. ]*(?:del? )?\d{1,4}\z)/i
 
   # What a cell needs and the expense lacks. Each is a field of the form of the expense.
   NEEDED = {official_type: :no_type, paid_on: :no_paid_on, tax_id: :no_tax_id, budget_line: :no_concept}
