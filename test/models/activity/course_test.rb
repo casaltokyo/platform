@@ -165,6 +165,23 @@ class Activity::CourseTest < ActiveSupport::TestCase
     assert_not_predicate @course.reload, :called_off?
   end
 
+  test "cash of somebody who was deleted is noted after it was called off, and nobody is left to give it back to" do
+    late = confirmed
+    decide_after 7.days
+    late.update_columns contact_id: nil
+    assert note_cash(late.reload), late.errors.full_messages.to_s
+    assert_equal [1, 0], [late.payments.count, Refund.count]
+  end
+
+  test "a course that was called off stays so when a member changes its day" do
+    decide_after 7.days
+    assert_predicate @course, :called_off?
+    [1.month, -10.days].each do |time|
+      @course.update! starts_at: @course.starts_at + time, ends_at: @course.ends_at + time
+      assert_predicate @course.reload, :called_off?
+    end
+  end
+
   test "whoever already got all back is not promised it again" do
     @course.update! fewest: 3
     online = paying
