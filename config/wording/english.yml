@@ -1504,6 +1504,9 @@ open.family_deletions.show.account:
 open.family_deletions.show.ask_first:
   of: d01f0984b14c
   en: Ask for the money back before deleting
+open.family_deletions.show.asked:
+  of: 193ed7563541
+  en: Somebody from the Casal will look at the refund of %{amount}, and we will write to you.
 open.family_deletions.show.back:
   of: 9b6ec91cf2f7
   en: Back to the page of the family
@@ -1573,6 +1576,9 @@ open.family_deletions.show.reasons.money_owed:
 open.family_deletions.show.reasons.money_to_return:
   of: '0419aca1ed6b'
   en: A payment or a refund is under way.
+open.family_deletions.show.reasons.transfer_to_come:
+  of: 12d048e3fd45
+  en: We have not seen the transfer for a sign-up yet. In case it was already sent, we wait 90 days.
 open.family_deletions.show.returned:
   of: '00980e211f17'
   en: We will return %{amount}.
@@ -2056,12 +2062,12 @@ open.photo_senders.new.name_hint:
 open.photo_senders.new.submit:
   of: ba0bb84fe3bb
   en: Continue
-open.photo_senders.new.terms:
-  of: 282771711e80
-  en: Please send only photos that you took yourself. We may publish the photos you send on our site and social networks. By sending them you agree to this. We check each one before publishing, so not all of them will necessarily be used.
 open.photo_senders.new.title:
   of: b811fa547d7c
   en: Send us your photos
+open.photo_senders.unavailable.write_html:
+  of: 18ab4adf2070
+  en: Photos cannot be sent right now. Please write to %{address}.
 open.photo_uploads.create.arrived:
   of: 7b319872b8a8
   en: We have received your photos. Thank you.

@@ -103,6 +103,13 @@ class TestDataTest < ActiveSupport::TestCase
     assert_not Photo.exists?(photo.id)
   end
 
+  test "a text of the old site that waits for a member and shows an invented photo stops it" do
+    waiting = imported_records(:notice)
+    waiting.update! theirs: {title: "Una altra", blocks: [{kind: "picture", photo_id: new_photo(test_data: true).id}]}
+
+    assert_match "(theirs): #{waiting.record.model_name.human} #{waiting.record.path}", assert_raises(TestData::Deletion::Refused) { TestData::Deletion.new.run }.message
+  end
+
   test "the menu forgets the page of something invented" do
     activity = Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)
     activity.move_to "/activitats/quimera"
@@ -256,6 +263,7 @@ class TestDataTest < ActiveSupport::TestCase
 
     invented = Contact.create!(name: "Ona Prova", test_data: true)
     assert_raises(RuntimeError) { stub_singleton(GoogleCalendar, :ask, -> { raise "no" }) { TestData::Deletion.new.run } }
+    assert_raises(RuntimeError) { stub_singleton(EdgePurge, :ask, -> { raise "no" }) { TestData::Deletion.new.run } }
     assert Contact.exists?(invented.id)
   end
 

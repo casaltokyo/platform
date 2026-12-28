@@ -58,7 +58,7 @@ class TestData::Deletion
   # What is real goes on without these.
   LEFT_EMPTY = {"contacts" => %w[family_id], "lessons" => %w[personal_link_id]}
   # Texts that can hold the identifier of another record.
-  MENTIONS = {"blocks" => "settings", "grant_samples" => "photo_ids", "incidents" => "job"}
+  MENTIONS = {"blocks" => "settings", "grant_samples" => "photo_ids", "imported_records" => "theirs", "incidents" => "job"}
   IDENTIFIER = /\h{8}(?:-\h{4}){3}-\h{12}/
 
   Link = Data.define(:column, :to, :type, :cleared)
@@ -81,9 +81,10 @@ class TestData::Deletion
   # Gives how many rows went from each table, and what is left in Drive: folders of invented activities, and those of real
   # ones with a photo that somebody sent in a trial.
   def run
-    tags = []
-    EdgePurge.once_for_everything do
-      ApplicationRecord.transaction do
+    # The purges are written down with the deletion, because a file that is gone cannot say its tag again.
+    ApplicationRecord.transaction do
+      tags = []
+      EdgePurge.once_for_everything do
         find_all
         raise Refused, "Something real needs what was invented:\n#{obstacles.map { "- #{it}" }.join "\n"}" if obstacles.any?
 
@@ -96,8 +97,8 @@ class TestData::Deletion
         MenuEntry.find_each(&:save!)
         GoogleCalendar.ask
         [counts, folders.sort, copies.sort]
-      end
-    end.tap { EdgePurge.ask tags if tags.any? }
+      end.tap { EdgePurge.ask tags }
+    end
   end
 
   private
@@ -178,9 +179,12 @@ class TestData::Deletion
   end
 
   def name_of(table, row)
-    return row["id"] unless table == "blocks"
-
-    Block.find(row["id"]).edition.owner.then { "#{it.model_name.human} #{it.try(:path) || it.id}" }
+    owner =
+      case table
+      when "blocks" then Block.find(row["id"]).edition.owner
+      when "imported_records" then ImportedRecord.find(row["id"]).record
+      end
+    owner ? "#{owner.model_name.human} #{owner.try(:path) || owner.id}" : row["id"]
   end
 
   def links_of(table)
