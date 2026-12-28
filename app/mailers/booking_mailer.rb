@@ -27,7 +27,7 @@ class BookingMailer < ApplicationMailer
     look_up_refund
     @what = [name_of_activity(@booking.activity), *pieces_in_words(@booking.pieces_of(@payment))].join(", ")
     @gaps = [@way, @what, @payment.amount.to_fs(:delimited), @received]
-    write template_name: action_name
+    write template_name: action_name, subject: (t(".subject_not_expected", activity: what) unless @refund.because_places_full?)
   end
 
   def refund_refused = write_about_money(params[:refund_request].amount, intro: t(".intro"), words: params[:refund_request].answer)
@@ -38,12 +38,14 @@ class BookingMailer < ApplicationMailer
   def what_label = t("booking_mailer.payment_returned.what")
 
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
-  def write(template_name: "booking", subject: default_i18n_subject(activity: what), **)
+  def write(template_name: "booking", subject: nil, **)
     @coming_back = params[:refund] || params[:refund_request]
     attach_order_details if @payment
+    # Nobody is expected any more when it leaves after the activity.
+    @intro = (@payment && @booking.activity.finished?) ? "money_received" : action_name
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 
-    mail to: @booking.email_address, subject:, template_name:, **
+    mail to: @booking.email_address, subject: subject || default_i18n_subject(activity: what), template_name:, **
   end
 
   def what_was_ordered

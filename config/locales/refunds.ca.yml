@@ -121,6 +121,7 @@ ca:
         at_square: Pendent de fer a Square, a les tasques
         by_hand: Pendent, als reemborsaments
         done: 'Tornat el %{time} (%{way})'
+        done_by_hand: Tornat el %{time}, amb un reemborsament
         failed: No s'ha pogut fer. Mira les incidències.
         on_its_way: En marxa (%{way})
   open:

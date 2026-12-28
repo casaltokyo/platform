@@ -62,7 +62,7 @@ class Wix::Media
       row_of(old).update! record: photo
       photos[old] = photo.id
     end
-  rescue ActiveRecord::RecordInvalid => error
+  rescue ActiveRecord::RecordInvalid, Vips::Error => error
     refuse old, text, error
   end
 
@@ -89,7 +89,7 @@ class Wix::Media
   end
 
   def refuse(old, text, error)
-    raise Wix::Importer::Stopped, "#{text.title}: #{old} cannot be used. #{error.message} Put another one in the folder, as files/#{File.basename(old, ".*")} with its own ending"
+    raise Wix::Importer::Stopped, "#{text.title}: #{old} cannot be used. #{error.message.squish.delete_suffix(".")}. Put another one in the folder, as files/#{File.basename(old, ".*")} with its own ending"
   end
 
   # A member can have given it another name, or have deleted it.
