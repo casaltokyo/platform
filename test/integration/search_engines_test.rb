@@ -28,6 +28,23 @@ class SearchEnginesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Sitemap: http://#{SITE}/sitemap.xml"
   end
 
+  test "a visitor cannot have a page made for another host than the one of the address" do
+    get "/", headers: {"X-Forwarded-Host" => PLATFORM}
+
+    assert_nil response.headers["x-robots-tag"]
+    assert_equal "http://#{SITE}/", css_select("link[rel=canonical]").sole["href"]
+  end
+
+  test "a page with a port in its links is not stored" do
+    get "/"
+    assert_match(/public/, response.headers["cache-control"])
+
+    host! "#{SITE}:1337"
+    get "/"
+    assert_response :success
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
   test "a page names its own address and that of its translation" do
     ["/blog/calcotada", "/ja/blog/calcotada?utm_source=x"].each do |path|
       get path

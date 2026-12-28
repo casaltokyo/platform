@@ -1,7 +1,7 @@
 class RetentionJob < ApplicationJob
   def perform
     WebhookEvent.forget_failed_content
-    [AccessCode, PasskeyChallenge, Session, SubscriptionRequest].each(&:forget_old)
+    [AccessCode, Attendee, PasskeyChallenge, Session, SubscriptionRequest].each(&:forget_old)
     EdgeRequest.forget_finished
     ManualSource.forget_abandoned
     # What a deletion left behind when its job was lost.

@@ -41,7 +41,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   test "the list says what is missing in each text" do
     get gestio_legal_texts_path
 
-    assert_equal 8, css_select("main li h3").size
+    assert_equal 10, css_select("main li h3").size
     assert_select "##{ActionView::RecordIdentifier.dom_id LegalText.legal_notice.sole}", /Hi falta: «persona responsable de les vendes», «adreça registrada», «telèfon» i «horari d'atenció»\./
     assert_select "##{ActionView::RecordIdentifier.dom_id LegalText.data_abroad.sole}", text: /Hi falta/, count: 0
   end
@@ -112,28 +112,34 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   end
 
   class SampleFormsController < Open::BaseController
-    def show = render(partial: "open/consents/fields", locals: {questions: Consent.missing(:data_abroad, :confirmation_by_email, contact: Current.identity&.contact)})
+    def show = render(partial: "open/consents/fields", locals: {questions:})
 
     def create
-      questions = Consent.missing(:data_abroad)
-      head Consent.give(Contact.for("nova@example.com", name: "Nova"), questions, answers: params.fetch(:consents, {}), form: "sample") ? :created : :unprocessable_content
+      head Consent.give(Contact.for("nova@example.com", name: "Nova"), questions, answer: params[:consent], form: "sample") ? :created : :unprocessable_content
     end
+
+    private
+
+    def questions = Consent.missing(:data_abroad, :confirmation_by_email)
   end
 
-  test "a form shows a box for each sentence, empty, and what it sends says what was read" do
+  test "a form shows one empty box for its sentences, and what it sends says what was read" do
     with_routing do |routes|
       routes.draw { resource :sample, only: %i[show create], controller: "legal_texts_test/sample_forms" }
       get "/sample"
-      assert_select "input[type=checkbox][required]:not([checked])", 2
+      assert_select "input[type=checkbox][required]:not([checked])", 1
+      assert_select "#consent-text > div", 2
       assert_select "a[href='/privacitat']", "política de privacitat"
 
-      box = css_select("input[name='consents[data_abroad]']").sole
-      post "/sample"
-      assert_response :unprocessable_content
-      post "/sample", params: {consents: {data_abroad: box["value"]}}
+      both = css_select("input[name=consent]").sole["value"]
+      ["", both.split.first(2).join(" ")].each do |consent|
+        post "/sample", params: {consent:}
+        assert_response :unprocessable_content
+      end
+      post "/sample", params: {consent: both}
       assert_response :created
     end
-    assert_equal [editions(:data_abroad_ca), editions(:privacy_ca)], Consent.sole.then { [it.edition, it.policy_edition] }
+    assert_equal({editions(:data_abroad_ca) => editions(:privacy_ca), editions(:confirmation_by_email_ca) => nil}, Consent.all.to_h { [it.edition, it.policy_edition] })
   end
 
   private

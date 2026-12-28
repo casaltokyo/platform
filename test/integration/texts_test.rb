@@ -225,6 +225,17 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_redirected_to gestio_posts_path
   end
 
+  test "an earlier text of an activity that lost its page does not come back" do
+    dinner = activities(:dinner)
+    earlier = dinner.live_edition("ca")
+    dinner.save_draft("ca", seen: earlier.mark, by: members(:anna), title: "Nou", blocks: []).publish(by: members(:anna))
+    dinner.update_columns kind_name: "internal"
+    post gestio_activity_text_edition_return_path(dinner, "ca", earlier)
+
+    assert_equal "Aquella versió ja no es pot publicar, i no ha canviat res.", flash[:alert]
+    assert_predicate earlier.reload, :archived?
+  end
+
   test "the text of the home page is not withdrawn" do
     delete gestio_page_text_publication_path(pages(:home), "ca")
     follow_redirect!

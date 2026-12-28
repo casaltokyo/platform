@@ -5,9 +5,11 @@ class Activity::Capacity
   FEW = 10
 
   class << self
-    def of(activity)
+    # Without the places of one booking, for another that comes instead of it.
+    def of(activity, without: nil)
       ApplicationRecord.uncached do
-        new activity, people: Attendee.taking_places_in(activity).group(:category).count, products: Booking::Product.taking_places_in(activity).group(:rate_id).count
+        people, products = [Attendee, Booking::Product].map { it.taking_places_in(activity).where.not(booking: without) }
+        new activity, people: people.group(:category).count, products: products.group(:rate_id).count
       end
     end
 
@@ -21,13 +23,12 @@ class Activity::Capacity
     @products = products
   end
 
-  def fits?(booking)
-    people = booking.attendees.reject(&:cancelled_at).map(&:category).tally
-    products = booking.products.reject(&:cancelled_at).map(&:rate_id).tally
+  def fits?(booking, without_products: false)
+    booking.numbers => {places: people, products:}
 
     people.all? { |band, number| @activity.bands_on_offer.include?(band) && enough?(left_of(band), number) } &&
       enough?(places_left, people.slice(*bands_with_place).values.sum) &&
-      products.all? { |id, number| enough?(stock_left(id), number) }
+      (without_products || products.all? { |id, number| enough?(stock_left(id), number) })
   end
 
   # Nil without a limit.

@@ -13,6 +13,9 @@ class Subscription < ApplicationRecord
   enum :source, %w[site preferences].index_by(&:itself), validate: true, prefix: true
   enum :left_because, [*DECISIONS, "dead_address", "no_address"].index_by(&:itself), validate: {allow_nil: true}, prefix: true
 
+  after_create -> { SuppressionUpdate.ask contact.identity, subject }
+  after_update -> { SuppressionUpdate.ask contact.identity, subject }, if: :saved_change_to_left_at?
+
   scope :current, -> { where(left_at: nil) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 

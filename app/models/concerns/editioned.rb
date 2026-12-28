@@ -154,7 +154,11 @@ module Editioned
   # Whether the site or the program counts on it. Then it stays, also at its address, and nobody hides or
   # deletes it.
   def needed? = false
-  def why_needed = I18n.t("gestio.refusals.needed.#{model_name.param_key}", locale: :ca)
+  def needed_because = model_name.param_key
+  def why_needed = I18n.t("gestio.refusals.needed.#{needed_because}", locale: :ca)
+
+  # The name of the sentence under gestio.texts.refused, when it is not publishable?.
+  def unpublishable_because = "no_page"
 
   # Whether the editor shows what is not text, and what can be done with the record.
   def settings? = true
