@@ -28,11 +28,14 @@
           <h3 class="font-bold wrap-anywhere"><%= payment.payable.name || t(".forgotten") %></h3>
           <p class="text-sm text-quiet wrap-anywhere"><%= payment.payable.activity.name %></p>
           <p class="text-sm text-quiet"><%= [t(payment.way, scope: "gestio.payments.ways"), l(payment.received_at.to_date, format: :short), payment.received_by&.then { t(".marked_by", name: it.name) }].compact.join(" · ") %></p>
-          <% if payment.refunds.any? %>
+          <% if payment.not_accepted? %>
             <p class="text-sm"><%= t ".returned" %></p>
+          <% elsif payment.refunded.positive? %>
+            <p class="text-sm"><%= t ".given_back", amount: yens(payment.refunded) %></p>
           <% end %>
           <div class="flex flex-wrap items-center gap-x-6 gap-y-2 empty:hidden">
             <%= link_to t(".order_details"), private_file_path(payment.order_details.attachment), target: "_blank", rel: "noopener", class: "py-1 underline" if payment.order_details.attached? %>
+            <%= link_to t(".give_back"), new_gestio_payment_refund_path(payment), class: "py-1 underline" if payment.left.positive? %>
             <%= button_to t(".undo"), gestio_payment_path(payment), method: :delete, class: "py-1 underline", form: { data: { turbo_confirm: t(".confirm_undoing") } } if payment.undoable? %>
           </div>
         </div>

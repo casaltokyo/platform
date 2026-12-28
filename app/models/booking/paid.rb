@@ -6,7 +6,7 @@ module Booking::Paid
   included do
     has_many :payments, as: :payable, dependent: :restrict_with_exception
 
-    scope :unpaid, -> { confirmed.where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.missing(:refunds).where(payable_type: name).select(:payable_id)) }
+    scope :unpaid, -> { confirmed.where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
 
     # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
     # lasts less than the link of the booking.
@@ -90,7 +90,7 @@ module Booking::Paid
   # Also those that were taken out after it was paid.
   def pieces_of(payment) = [*attendees, *products].select { it.cancelled_at.nil? || it.cancelled_at.after?(payment.created_at) }
 
-  def returned_payments = payments.select { it.refunds.any? }
+  def returned_payments = payments.select(&:not_accepted?)
   def kept_payments = payments.select(&:money_succeeded?) - returned_payments
   def last_payment = kept_payments.max_by(&:received_at)
 

@@ -65,6 +65,7 @@ class PaymentsTaskTest < ActiveSupport::TestCase
       charge = {id: "ch_1", object: "charge", created: 1, payment_method_details: {type: "card", card: {}}, balance_transaction: {id: "txn_1", object: "balance_transaction", fee: 18}}
       answer.call(intents[request.uri.path.split("/").last].merge(latest_charge: charge))
     end
+    stub_request(:get, "#{API}/balance").to_return { answer.call({object: "balance", available: [{amount: 0, currency: "jpy"}], pending: []}) }
     stub_request(:get, /refunds/).to_return { answer.call({object: "list", data: refunds}) }
     stub_request(:post, "#{API}/refunds").to_return do |request|
       refunds << {id: "re_#{refunds.size}", object: "refund", status: "succeeded", metadata: {refund: CGI.unescape(request.body)[/metadata\[refund\]=([\w-]+)/, 1]}}

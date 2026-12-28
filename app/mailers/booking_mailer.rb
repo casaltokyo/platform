@@ -28,10 +28,25 @@ class BookingMailer < ApplicationMailer
     write template_name: action_name
   end
 
+  def refunded
+    refund = params[:refund]
+    intro = refund.by_hand? ? t(".by_hand") : t(".intro", way: t("booking_mailer.payment_returned.ways.#{refund.payment.way}"))
+    write_about_money refund.amount, intro:, words: refund.note
+  end
+
+  def refund_by_hand = write_about_money(params[:refund].amount, intro: t(".intro"), words: params[:refund].note)
+  def refund_refused = write_about_money(params[:refund_request].amount, intro: t(".intro"), words: params[:refund_request].answer)
+
   private
+
+  def write_about_money(amount, intro:, words:)
+    @amount, @intro, @words = amount, intro, words
+    write template_name: "refund"
+  end
 
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
   def write(template_name: "booking")
+    @coming_back = params[:refund] || params[:refund_request]
     attach_order_details if @payment
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 

@@ -15,6 +15,7 @@ class Booking < ApplicationRecord
   include WaitingList
   include Form
   include Paid
+  include Refunds
 
   HELD_FOR = 30.minutes
   UNCONFIRMED = %w[held offered]
@@ -94,17 +95,18 @@ class Booking < ApplicationRecord
     end
   end
 
-  def cancel(by: nil)
+  # reason is why somebody who cancels after the date asks for the money.
+  def cancel(by: nil, reason: nil)
     change do
       next refuse(:changed_meanwhile) if given_up?
 
-      give_up_and_tell(pieces, by:)
+      give_up_and_tell(pieces, by:, reason:)
     end
   end
 
   # Some of the people or the products. Without any left, the booking is cancelled. Products do not stay when the
   # last person goes.
-  def take_out(*gone, by: nil)
+  def take_out(*gone, by: nil, reason: nil)
     change do
       now = pieces.select { it.in? gone }
       next refuse(:changed_meanwhile) if given_up? || now.size < gone.size
@@ -114,7 +116,7 @@ class Booking < ApplicationRecord
       left = pieces - now
       next refuse(:nobody_left) if left.any? && now.any?(Attendee) && left.none?(Attendee)
 
-      give_up_and_tell(now, by:)
+      give_up_and_tell(now, by:, reason:)
     end
   end
 
@@ -155,6 +157,8 @@ class Booking < ApplicationRecord
     give_up pieces, by: nil unless confirmed? || over?
     update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
     attendees.update_all name: nil, allergies: nil
+    refund_requests.update_all reason: nil, answer: nil
+    Refund.where(payment: payments).update_all note: nil
     # Their name is in it. The amounts stay in the rows.
     payments.each { it.order_details_attachment&.destroy! }
   end
@@ -236,10 +240,11 @@ class Booking < ApplicationRecord
   end
 
   # Whoever leaves the form before the end never got a mail about it.
-  def give_up_and_tell(gone, by:)
+  def give_up_and_tell(gone, by:, reason:)
     in_the_form = in_the_form?
     give_up(gone, by:)
-    messages.create! kind: cancelled? ? "cancellation" : "change" unless in_the_form
+    returned = return_money_for(gone, reason:)
+    messages.create! :kind => (cancelled? ? "cancellation" : "change"), (returned.is_a?(RefundRequest) ? :refund_request : :refund) => returned unless in_the_form
     true
   end
 

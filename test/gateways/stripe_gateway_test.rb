@@ -60,6 +60,11 @@ class StripeGatewayTest < ActiveSupport::TestCase
     assert_requested create, times: 1
   end
 
+  test "what can go back now is in yen" do
+    stub_request(:get, "#{API}/balance").to_return_json(body: {object: "balance", available: [{amount: 4_000, currency: "jpy"}, {amount: 99, currency: "eur"}], pending: [{amount: 7_000, currency: "jpy"}]})
+    assert_equal 4_000, on_stripe(&:available)
+  end
+
   test "another try helps after a cut, a failure of Stripe or too many requests, and not after a refusal" do
     {500 => "api_error", 429 => "invalid_request_error", 409 => "idempotency_error"}.each do |status, type|
       failing(status:, type:)

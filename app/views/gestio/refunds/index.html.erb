@@ -1,0 +1,72 @@
+<% content_for :title, t(".title") %>
+
+<% if @lists.any? %>
+  <section aria-labelledby="cancelled" class="mb-10">
+    <h2 id="cancelled" class="mb-3 text-xl font-bold"><%= t ".cancelled" %></h2>
+    <ul class="divide-y divide-line border border-line">
+      <% @lists.each do |list| %>
+        <li id="<%= dom_id list.activity %>" class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+          <span class="font-bold wrap-anywhere"><%= list.activity.name %></span>
+          <%= link_to t(".see_list", amount: yens(list.total)), gestio_activity_refunds_path(list.activity), class: "button" %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<h2 class="mb-3 text-xl font-bold"><%= t ".requests" %></h2>
+<% if @requests.any? %>
+  <ul id="requests" class="divide-y divide-line border border-line">
+    <% @requests.each do |request| %>
+      <li id="<%= dom_id request %>" class="px-4 py-3">
+        <div class="flex justify-between gap-4">
+          <div class="min-w-0">
+            <h3 class="font-bold wrap-anywhere"><%= request.booking.name || t(".forgotten") %></h3>
+            <p class="text-sm text-quiet wrap-anywhere"><%= request.booking.activity.name %> · <%= l request.created_at, format: :short %></p>
+            <% if request.moved? %><p class="font-bold"><%= t ".moved" %></p><% end %>
+            <% if request.reason %><p class="mt-1 whitespace-pre-line wrap-anywhere"><%= request.reason %></p><% end %>
+          </div>
+          <p class="shrink-0 font-bold"><%= yens request.amount %></p>
+        </div>
+        <div class="mt-3 flex flex-wrap items-start gap-4">
+          <%= button_to t(".give_all", amount: yens(request.to_give)), gestio_refund_request_path(request), method: :patch, params: { decision: "all" }, class: "button" %>
+          <% unless request.moved? %>
+            <details class="min-w-0 grow">
+              <summary class="cursor-pointer py-2 underline"><%= t ".give_less" %></summary>
+              <%= form_with url: gestio_refund_request_path(request), method: :patch, class: "mt-3 flex flex-col gap-4 sm:max-w-md" do |form| %>
+                <label class="block"><span class="mb-1 block font-bold"><%= t ".reason" %></span>
+                  <%= form.text_area :reason, rows: 3, required: true, maxlength: 1000, id: nil, class: "field" %></label>
+                <label class="block"><span class="mb-1 block font-bold"><%= t ".part" %></span>
+                  <%= form.number_field :amount, min: 1, max: [request.to_give, request.amount - 1].min, inputmode: "numeric", id: nil, class: "field" %></label>
+                <div class="flex flex-wrap gap-3">
+                  <%= form.button t(".give_part"), name: :decision, value: "part", class: "button" %>
+                  <%= form.button t(".give_nothing"), name: :decision, value: "nothing", class: "button-quiet" %>
+                </div>
+              <% end %>
+            </details>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p><%= t ".no_requests" %></p>
+<% end %>
+
+<% if @refunds.any? %>
+  <h2 class="mt-10 mb-3 text-xl font-bold"><%= t ".refunds" %></h2>
+  <ul id="refunds" class="divide-y divide-line border border-line">
+    <% @refunds.each do |refund| %>
+      <li id="<%= dom_id refund %>" class="flex justify-between gap-4 px-4 py-3">
+        <div class="min-w-0">
+          <h3 class="font-bold wrap-anywhere"><%= refund.payment.payable.name || t(".forgotten") %></h3>
+          <p class="text-sm text-quiet wrap-anywhere"><%= refund.payment.payable.activity.name %></p>
+          <p class="text-sm"><%= refund_in_words refund %></p>
+          <p class="text-sm text-quiet wrap-anywhere"><%= [t(refund.reason, scope: "gestio.refunds.reasons"), refund.decided_by&.name, refund.note].compact.join(" · ") %></p>
+        </div>
+        <p class="shrink-0 font-bold"><%= yens refund.amount %></p>
+      </li>
+    <% end %>
+  </ul>
+  <%= render "shared/pages", page: @page, pages: @pages, address: ->(page) { gestio_refunds_path(page: (page unless page == 1)) } %>
+<% end %>

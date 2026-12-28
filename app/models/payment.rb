@@ -61,6 +61,8 @@ class Payment < ApplicationRecord
   def ways = accepts.flat_map { KINDS[it][:ways] }
   def too_many_cards? = refused_cards >= MOST_REFUSED_CARDS
   def refunded = refunds.sum(&:amount)
+  def left = amount - refunded
+  def not_accepted? = refunds.any? { it.reason.in? Refund::NOT_ACCEPTED }
 
   # Called while the person waits. The answer lets their browser pay this and nothing else. When it was lost, or
   # the person tries again, Stripe gives the same payment.
@@ -107,7 +109,18 @@ class Payment < ApplicationRecord
     order_details
   end
 
-  def return_money(reason) = refunds.create!(amount: amount - refunded, reason:, test_data:)
+  def return_money(reason, amount: left, note: nil, by: nil) = refunds.create!(amount:, reason:, note:, decided_by: by, test_data:)
+
+  # What a member decides by themselves. seen is what was left when they opened the form. The answer is a refund with
+  # errors when it could not be done.
+  def refund_by_member(by:, seen:, reason:, amount:, note:)
+    with_lock do
+      changed = seen.to_i != left
+      refund = refunds.new(amount:, note:, reason: reason.presence_in(Refund::BY_MEMBER), decided_by: by, test_data:)
+      changed ? refund.errors.add(:base, :changed_meanwhile, message: Refund.refusal(:changed_meanwhile)) : refund.save
+      refund
+    end
+  end
 
   private
 

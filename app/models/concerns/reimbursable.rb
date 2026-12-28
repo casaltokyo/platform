@@ -18,6 +18,9 @@ module Reimbursable
 
   def reimbursed? = !!reimbursement&.paid?
 
+  # Called once the money was sent. A model that has to tell somebody overrides it.
+  def money_sent(on:) = nil
+
   # What else is wrong with it is no reason to refuse a payment that was already made.
   def wait_again
     self.reimbursement = nil

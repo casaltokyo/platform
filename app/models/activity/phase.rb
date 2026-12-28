@@ -51,7 +51,10 @@ module Activity::Phase
     end
   end
 
-  def take_up_again = update!(cancelled_at: nil, cancelled_by: nil)
+  # False once the money of those who were coming goes back: they were told that there is no activity.
+  def take_up_again
+    with_lock { bookings.none?(&:refunded_for_cancelled?) && update!(cancelled_at: nil, cancelled_by: nil) }
+  end
 
   private
 

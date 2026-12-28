@@ -233,7 +233,8 @@ class PaymentTest < ActiveSupport::TestCase
     stripe_says "payment_intent.succeeded", payment
 
     assert_equal "not_expected", payment.reload.refunds.sole.reason
-    words = mails.sole.text_part.body.decoded
+    assert_equal ["No hem pogut acceptar la inscripció: Castanyada", "Devolució feta: Castanyada"], mails.map(&:subject)
+    words = mails.first.text_part.body.decoded
     assert_no_match(/No queden places/, words)
     assert_match(/3\.000 ¥/, words)
   end
@@ -329,14 +330,16 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal 1, STRIPE.refunds.size
   end
 
-  test "a refund that Stripe cannot make leaves an incident at once" do
+  test "a refund that the bank of the person has claimed already leaves an incident at once, and nobody pays it twice" do
     payment = paying
     @activity.reload.cancel by: members(:anna)
     STRIPE.status_of_refunds = "failed"
+    STRIPE.reason_of_refunds = "charge_for_pending_refund_disputed"
     stripe_says "payment_intent.succeeded", payment
 
     assert_equal ["failed", nil], payment.refunds.sole.values_at(:state, :refunded_at)
     assert_equal "refund", Incident.sole.kind
+    assert_nil payment.refunds.sole.reimbursement
   end
 
   test "no more goes back than was paid" do

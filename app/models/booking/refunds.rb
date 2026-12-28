@@ -1,0 +1,37 @@
+# What goes back to somebody who gives up places that are paid. Until the date of the activity it goes back without
+# anybody approving it, and after it they can ask.
+module Booking::Refunds
+  extend ActiveSupport::Concern
+
+  included do
+    has_many :refund_requests, dependent: :destroy, inverse_of: :booking
+  end
+
+  # What was paid for them and has not gone back, or 0.
+  def paid_for(pieces) = last_payment ? [pieces.sum(&:amount), last_payment.left].min : 0
+
+  def refunded_without_asking? = activity.refund_ends_at.future?
+
+  # The Casal changed the day, the hour or the place after the person had signed up.
+  def moved? = !!(confirmed_at && activity.moved_at&.after?(confirmed_at))
+
+  # What the activity that was cancelled still owes to those who were coming.
+  def owed_for_cancelled = refunded_for_cancelled? ? 0 : paid_for(pieces)
+  def refunded_for_cancelled? = payments.any? { it.refunds.any?(&:because_activity_cancelled?) }
+  def give_back_all(by:) = last_payment.return_money("activity_cancelled", amount: owed_for_cancelled, by:)
+
+  # What Payment calls: the money is on its way, or the person has to say how they want it.
+  def refunded(refund) = messages.create!(kind: "refunded", refund:)
+  def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
+
+  private
+
+  def return_money_for(gone, reason:)
+    amount = paid_for(gone)
+    return if amount.zero?
+
+    if refunded_without_asking? then last_payment.return_money("cancelled", amount:)
+    elsif reason.present? || moved? then refund_requests.create!(payment: last_payment, amount:, reason:, moved: moved?, test_data:)
+    end
+  end
+end

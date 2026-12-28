@@ -74,6 +74,9 @@ class StripeGateway < ApplicationGateway
     Answer.new(id: answer.id, status: answer.status, reason: answer.try(:failure_reason) || answer.try(:pending_reason))
   end
 
+  # Yen that can go back now.
+  def available = call { it.balance.retrieve }.available.select { it.currency == "jpy" }.sum(&:amount)
+
   # For trying: what the browser of a person does, with the test card of Stripe.
   def pay_with_test_card(id)
     raise "Only with the test keys." unless self.class.test?

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_220300) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -107,6 +107,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
     t.string "availability", default: "places", null: false
     t.datetime "pay_until"
     t.datetime "refund_until"
+    t.datetime "moved_at"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -211,8 +212,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "payment_id"
+    t.string "refund_id"
+    t.string "refund_request_id"
     t.index ["booking_id"], name: "index_booking_messages_on_booking_id"
     t.index ["payment_id"], name: "index_booking_messages_on_payment_id"
+    t.index ["refund_id"], name: "index_booking_messages_on_refund_id"
+    t.index ["refund_request_id"], name: "index_booking_messages_on_refund_request_id"
     t.index ["state", "due_at"], name: "index_booking_messages_on_state_and_due_at"
   end
 
@@ -719,6 +724,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
     t.index ["activity_id"], name: "index_rates_on_activity_id"
   end
 
+  create_table "refund_requests", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.string "payment_id", null: false
+    t.integer "amount", null: false
+    t.text "reason"
+    t.boolean "moved", default: false, null: false
+    t.string "state", default: "waiting", null: false
+    t.text "answer"
+    t.string "answered_by_id"
+    t.datetime "answered_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["answered_by_id"], name: "index_refund_requests_on_answered_by_id"
+    t.index ["booking_id"], name: "index_refund_requests_on_booking_id"
+    t.index ["payment_id"], name: "index_refund_requests_on_payment_id"
+    t.index ["state"], name: "index_refund_requests_on_state"
+  end
+
   create_table "refunds", id: :string, force: :cascade do |t|
     t.string "payment_id", null: false
     t.integer "amount", null: false
@@ -732,7 +756,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reimbursement_id"
+    t.string "decided_by_id"
+    t.boolean "by_hand", default: false, null: false
+    t.text "note"
+    t.index ["decided_by_id"], name: "index_refunds_on_decided_by_id"
     t.index ["payment_id"], name: "index_refunds_on_payment_id"
+    t.index ["reimbursement_id"], name: "index_refunds_on_reimbursement_id"
     t.index ["state", "due_at"], name: "index_refunds_on_state_and_due_at"
     t.index ["stripe_id"], name: "index_refunds_on_stripe_id", unique: true
   end
@@ -885,6 +915,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
   add_foreign_key "booking_holds", "bookings"
   add_foreign_key "booking_messages", "bookings"
   add_foreign_key "booking_messages", "payments"
+  add_foreign_key "booking_messages", "refund_requests"
+  add_foreign_key "booking_messages", "refunds"
   add_foreign_key "booking_products", "bookings"
   add_foreign_key "booking_products", "rates"
   add_foreign_key "bookings", "activities"
@@ -926,7 +958,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220200) do
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "rates", "activities"
+  add_foreign_key "refund_requests", "bookings"
+  add_foreign_key "refund_requests", "members", column: "answered_by_id"
+  add_foreign_key "refund_requests", "payments"
+  add_foreign_key "refunds", "members", column: "decided_by_id"
   add_foreign_key "refunds", "payments"
+  add_foreign_key "refunds", "reimbursements"
   add_foreign_key "reimbursements", "contacts"
   add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"

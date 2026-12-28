@@ -1,0 +1,358 @@
+require "test_helper"
+require "support/paying"
+require "support/sample_bookings"
+
+class Booking::RefundsTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+  include Paying
+  include SampleBookings
+
+  setup do
+    LegalText.write_missing
+    @activity = activities(:chestnuts)
+    @anna = members(:anna)
+  end
+
+  test "whoever cancels eight days before gets everything back at once, and is told when it is done" do
+    booking = paid(adults: 2)
+    travel_to @activity.starts_at - 8.days
+    STRIPE.status_of_refunds = "pending"
+    assert booking.cancel
+    carry_out_all
+    refund = booking.payments.sole.refunds.sole
+    assert_equal ["cancelled", 6000, nil], refund.values_at(:reason, :amount, :refunded_at)
+    assert_equal "Inscripció cancel·lada: Castanyada", mails.last.subject
+    assert_includes mails.last.text_part.body.decoded, "Et tornem 6.000 ¥. T'avisarem per correu quan la devolució estigui feta."
+
+    STRIPE.refunds.clear
+    STRIPE.status_of_refunds = "succeeded"
+    travel 1.hour
+    look_for_unfinished_work
+    carry_out_all
+    assert refund.reload.refunded_at
+    assert_equal "Devolució feta: Castanyada", mails.last.subject
+    ["per la mateixa targeta", "6.000 ¥"].each { assert_includes mails.last.text_part.body.decoded, it }
+    assert_empty booking.refund_requests
+  end
+
+  test "whoever cancels four days before gets nothing back without asking" do
+    booking = paid
+    travel_to @activity.starts_at - 4.days
+    assert booking.cancel(reason: " ")
+    carry_out_all
+    assert_empty Refund.all
+    assert_empty RefundRequest.all
+    assert_no_match(/Et tornem/, mails.last.text_part.body.decoded)
+  end
+
+  test "who asks after the date gets all of it when a member says so, once" do
+    request = asked_for(paid)
+    assert_equal ["waiting", 3000, "Estic malalta", false], request.values_at(:state, :amount, :reason, :moved)
+    assert_equal [request], BoardNotice.where(kind: "refund_request").map(&:subject)
+    assert_includes mails.last.text_part.body.decoded, "Hem rebut la teva petició perquè et tornem 3.000 ¥."
+    assert_empty Refund.all
+
+    assert request.grant_all(by: @anna)
+    [-> { request.grant_all(by: @anna) }, -> { request.turn_down(by: @anna, answer: "No") }, -> { request.grant_part(1, by: @anna, answer: "No") }].each do |again|
+      assert_not again.call
+      assert_equal %i[answered_already], reasons(request)
+    end
+    carry_out_all
+
+    assert_equal [["requested", 3000, @anna]], Refund.all.map { [it.reason, it.amount, it.decided_by] }
+    assert_equal ["granted", @anna], request.reload.then { [it.state, it.answered_by] }
+    assert_equal "Devolució feta: Castanyada", mails.last.subject
+  end
+
+  test "a member gives a part or nothing, always with a reason that the person reads" do
+    part, nothing = asked_for(paid(adults: 2)), asked_for(paid)
+    {[0, "x"] => :part, [6000, "x"] => :part, [3500, " "] => :no_answer}.each do |(amount, answer), reason|
+      assert_not part.grant_part(amount, by: @anna, answer:)
+      assert_equal [reason], reasons(part)
+      assert_predicate part.reload, :waiting?
+    end
+    assert_not nothing.turn_down(by: @anna, answer: "")
+    assert_predicate nothing.reload, :waiting?
+
+    assert part.grant_part(3500, by: @anna, answer: "El menjar ja estava comprat.")
+    carry_out_all
+    assert_equal 3500, STRIPE.sent.last[:amount]
+    assert_includes mails.last.text_part.body.decoded, "3.500 ¥"
+    assert_includes mails.last.html_part.body.decoded, "El menjar ja estava comprat."
+
+    assert nothing.turn_down(by: @anna, answer: "Ho vam pagar tot.")
+    carry_out_all
+    assert_equal "Resposta a la teva petició de devolució: Castanyada", mails.last.subject
+    assert_includes mails.last.text_part.body.decoded, "Ho vam pagar tot."
+    assert_equal 1, Refund.count
+  end
+
+  test "a request gets no more than what a member has not given back already" do
+    some, all = asked_for(paid), asked_for(paid)
+    given_back(some.payment, amount: 1000)
+    given_back(all.payment)
+    assert_not some.reload.grant_part(2500, by: @anna, answer: "x")
+    assert_equal %i[part], reasons(some)
+    [some, all].each { assert it.reload.grant_all(by: @anna) }
+    assert_equal [3000, 3000], [some, all].map { it.payment.reload.refunded }
+    assert_equal 3, Refund.count
+  end
+
+  test "after a change of the day or the place, everything goes back also after the date, without a reason" do
+    [{starts_at: @activity.starts_at + 1.hour}, {venue: venues(:hall).dup.tap { it.update! name_ca: "Un altre", name_ja: "別の会場" }}].each do |change|
+      @activity.reload.update_columns moved_at: nil
+      booking = paid
+      travel_to @activity.reload.starts_at - 4.days
+      @activity.update!(**change)
+      assert_predicate booking.reload, :moved?
+      assert booking.cancel
+      request = booking.refund_requests.sole
+      assert_predicate request, :moved?
+
+      assert_not request.turn_down(by: @anna, answer: "No")
+      assert_not request.grant_part(1, by: @anna, answer: "No")
+      assert request.reload.grant_all(by: @anna)
+      assert_equal 3000, booking.payments.sole.refunds.sole.amount
+      travel_back
+    end
+    travel_to @activity.reload.starts_at - 84.hours
+    later = paid
+    @activity.update! places: 30
+    assert_not_predicate later.reload, :moved?
+
+    @activity.update_columns announced_at: nil, moved_at: nil
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    assert_nil @activity.moved_at
+  end
+
+  test "taking out some gives back what was paid for them, and nothing for whoever came free" do
+    rates(:chestnuts_minor).update! price: 0
+    booking = paid(adults: 2, minors: 1, aprons: 1)
+    rates(:chestnuts_adult).update! price: 9_000
+    child, apron, adult = booking.attendees.find { it.category == "minor" }, booking.products.sole, booking.attendees.find { it.category == "adult" }
+
+    assert booking.reload.take_out(child)
+    assert_empty Refund.all
+    assert booking.take_out(apron)
+    assert_equal [1200], Refund.pluck(:amount)
+    assert_equal ["confirmed", 2], [booking.state, booking.pieces.size]
+    assert booking.take_out(adult)
+    assert_equal [1200, 3000], Refund.order(:id).pluck(:amount)
+    assert booking.cancel
+    assert_equal 7200, booking.payments.sole.refunded
+  end
+
+  test "never more goes back than what is left after a member gave back a part" do
+    booking = paid(adults: 2)
+    payment = booking.payments.sole
+    assert_predicate given_back(payment, amount: 5000), :persisted?
+    assert booking.reload.cancel
+    assert_equal 6000, payment.reload.refunded
+  end
+
+  test "cash and transfers go back through the reimbursements, and the person is asked how, and told when it was sent" do
+    booking = confirmed
+    assert booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: @anna)
+    assert booking.cancel
+    carry_out_all
+
+    refund = Refund.sole
+    pending = booking.contact.pending_reimbursement
+    assert_equal [[refund], 3000], [pending.items, pending.owed]
+    assert_empty STRIPE.sent.select { it[:call] == :refund }
+    assert_includes mails.last(2).map(&:subject), "Com vols rebre els diners?: Castanyada"
+
+    assert_difference -> { mails.size } do
+      assert pending.pay(seen: pending.mark, paid_by: @anna, paid_on: Date.current, payment_method: "transfer")
+      carry_out_all
+    end
+    assert_equal "Devolució feta: Castanyada", mails.last.subject
+    assert_equal Date.current, refund.reload.refunded_at.to_date
+
+    assert pending.undo_payment
+    assert_nil refund.reload.refunded_at
+    again = booking.contact.reload.pending_reimbursement
+    assert_no_difference -> { mails.size } do
+      assert again.pay(seen: again.mark, paid_by: @anna, paid_on: Date.current, payment_method: "cash")
+      assert again.undo_payment
+      carry_out_all
+    end
+    assert_equal [refund], booking.contact.reload.pending_reimbursement.items
+  end
+
+  test "what was never paid gives nothing back" do
+    booking = confirmed
+    assert booking.cancel
+    assert_empty Refund.all
+  end
+
+  test "a refund that PayPay takes no more waits once among the reimbursements" do
+    booking = paid
+    STRIPE.refuses_refunds = "charge_expired_for_refund"
+    assert booking.cancel
+    carry_out_all
+    refund = Refund.sole
+    assert_equal ["done", true, nil], refund.values_at(:state, :by_hand, :refunded_at)
+    assert_equal [refund], booking.contact.pending_reimbursement.items
+    assert_empty Incident.all
+
+    STRIPE.refuses_refunds = nil
+    assert_not refund.try_again
+    travel 1.day
+    look_for_unfinished_work
+    assert_equal 1, asked(:refund).size
+  end
+
+  test "a refund that finds no money waits with an incident, and is not given another way" do
+    booking = paid
+    STRIPE.refuses_refunds = "balance_insufficient"
+    assert booking.cancel
+    carry_out_all
+    5.times do
+      travel 1.hour
+      look_for_unfinished_work
+    end
+    refund = Refund.sole
+    assert_equal ["pending", false, nil], refund.values_at(:state, :by_hand, :refunded_at)
+    assert_match(/prou diners/, Incident.sole.reason)
+    assert_not_includes mails.map(&:subject), "Devolució feta: Castanyada"
+
+    STRIPE.refuses_refunds = nil
+    travel 1.day
+    look_for_unfinished_work
+    carry_out_all
+    assert refund.reload.refunded_at
+    assert Incident.sole.closed_at
+    assert_equal "Devolució feta: Castanyada", mails.last.subject
+  end
+
+  test "a refund that waited for money until Stripe gave up waits among the reimbursements, and its incident ends" do
+    booking = paid
+    STRIPE.status_of_refunds = "pending"
+    STRIPE.reason_of_refunds = "insufficient_funds"
+    booking.cancel
+    carry_out_all
+    5.times do
+      travel 1.hour
+      look_for_unfinished_work
+    end
+    assert_nil Incident.sole.closed_at
+    stripe_says_of Refund.sole, "refund.failed", status: "failed", failure_reason: "insufficient_funds"
+    assert_equal [Refund.sole], booking.contact.pending_reimbursement.items
+    assert Incident.sole.closed_at
+  end
+
+  test "an answer that was lost is asked for again, and the money goes back once" do
+    booking = paid
+    STRIPE.lose_answers
+    assert booking.cancel
+    carry_out_all
+    assert_nil Refund.sole.refunded_at
+    assert_equal 1, STRIPE.refunds.size
+
+    STRIPE.lose_answers nil
+    travel 5.minutes
+    look_for_unfinished_work
+    assert Refund.sole.refunded_at
+    assert_equal 1, STRIPE.refunds.size
+  end
+
+  test "what Stripe says later about a refund counts" do
+    booking = paid
+    booking.cancel
+    carry_out_all
+    refund = Refund.sole
+    assert refund.refunded_at
+
+    2.times { stripe_says_of refund, "refund.failed", status: "failed", failure_reason: "expired_or_canceled_card" }
+    assert_equal [true, nil, "done"], refund.reload.values_at(:by_hand, :refunded_at, :state)
+    assert_equal [refund], booking.contact.pending_reimbursement.items
+    assert_equal 1, mails.count { it.subject.start_with? "Com vols" }
+
+    other = paid
+    STRIPE.status_of_refunds = "pending"
+    other.cancel
+    carry_out_all
+    STRIPE.refunds.clear
+    STRIPE.status_of_refunds = "succeeded"
+    stripe_says_of other.payments.sole.refunds.sole, "refund.updated", status: "succeeded"
+    assert other.payments.sole.refunds.sole.refunded_at
+  end
+
+  test "a refund that was stopped in the pages of Stripe, or that the bank has claimed, is for the board and not sent another way" do
+    booking = paid
+    booking.cancel
+    carry_out_all
+    refund = Refund.sole
+    stripe_says_of refund, "refund.failed", status: "canceled", failure_reason: "merchant_request"
+    assert_equal [false, nil, "failed"], refund.reload.values_at(:by_hand, :refunded_at, :state)
+    assert_equal refund, Incident.sole.record
+    assert_nil refund.reimbursement
+  end
+
+  test "a refund made by hand in the pages of Stripe is not ours" do
+    WebhookEvent.receive source: "stripe", outside_id: "evt_x", payload: {id: "evt_x", type: "refund.updated", data: {object: {id: "re_x", status: "succeeded", metadata: {}}}}.to_json
+    carry_out_all
+    assert_equal "done", WebhookEvent.sole.state
+  end
+
+  test "a member gives back a part with a reason, and the place stays" do
+    booking = paid(adults: 1, aprons: 2)
+    payment = booking.payments.sole
+    [{reason: "nope"}, {note: ""}, {amount: 0}, {amount: payment.amount + 1}, {seen: 1}].each { assert_not_predicate given_back(payment, amount: 3500, **it), :persisted?, it.to_s }
+    refund = given_back(payment, amount: 3500)
+    assert_predicate refund, :persisted?
+    assert_not_predicate given_back(payment, amount: 100, seen: payment.amount), :persisted?
+    carry_out_all
+
+    assert_equal [@anna, "faulty"], [refund.decided_by, refund.reason]
+    assert_equal ["confirmed", 3], [booking.reload.state, booking.pieces.size]
+    assert_includes mails.last.text_part.body.decoded, "El davantal era trencat."
+    assert_not booking.unpaid?
+  end
+
+  test "whoever is deleted leaves neither what they wrote nor what they were told" do
+    booking = paid
+    request = asked_for(booking)
+    request.grant_part(100, by: @anna, answer: "Perquè sí, Nora")
+    carry_out_all
+    travel_to @activity.ends_at + 1.day
+    booking.contact.destroy!
+
+    assert_equal [nil, nil, nil], [*request.reload.values_at(:reason, :answer), Refund.sole.note]
+    assert_equal 100, Refund.sole.amount
+  end
+
+  test "in Japanese the mails about the money are in Japanese" do
+    booking = paid(language: "ja")
+    booking.cancel
+    carry_out_all
+    assert_equal "返金手続き完了のお知らせ：焼き栗の会", mails.last.subject
+    assert_includes mails.last.text_part.body.decoded, "ご利用の同じカードで、返金の手続きを行いました。"
+  end
+
+  private
+
+  def paid(...)
+    payment = paying(...)
+    stripe_says "payment_intent.succeeded", payment
+    payment.payable.reload
+  end
+
+  def asked_for(booking)
+    travel_to @activity.starts_at - 4.days
+    assert booking.cancel(reason: "Estic malalta"), booking.errors.full_messages.to_s
+    carry_out_all
+    booking.refund_requests.sole
+  end
+
+  def given_back(payment, seen: payment.reload.left, reason: "faulty", note: "El davantal era trencat.", amount: seen)
+    payment.refund_by_member(by: @anna, seen:, reason:, note:, amount:)
+  end
+
+  def stripe_says_of(refund, type, **object)
+    id = "evt_#{SecureRandom.hex 4}"
+    WebhookEvent.receive source: "stripe", outside_id: id, payload: {id:, type:, data: {object: {id: refund.stripe_id, metadata: {refund: refund.id}, **object}}}.to_json
+    carry_out_all
+  end
+end

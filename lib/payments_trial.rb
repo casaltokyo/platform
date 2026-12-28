@@ -15,9 +15,10 @@ class PaymentsTrial
     step("Pay it with the test card of Stripe") { gateway.pay_with_test_card paid.stripe_id }
     step("Ending it says that it was paid") { gateway.cancel(paid.stripe_id).status == "succeeded" or raise "Stripe says something else." }
     step("Read the fee") { gateway.details(paid.stripe_id).then { @output.puts "  #{it.way}, #{it.fee || "not counted yet"}" } }
-    refund = Row.new(id: SecureRandom.uuid, amount: paid.amount, payment: paid)
+    refund = Row.new(id: StripeWebhook::TRIAL + SecureRandom.uuid, amount: paid.amount, payment: paid)
     first = step("Give it back") { gateway.refund(refund) }
     step("Asked again, it is not given back twice") { gateway.refund(refund).id == first.id or raise "Stripe made another one." }
+    step("Read what can go back now") { @output.puts "  #{gateway.available}" }
     step("End a payment that nobody paid") { gateway.cancel(begin_payment.stripe_id).status == "canceled" or raise "Stripe says something else." }
     step("A payment that is too small is refused") { refused? { begin_payment(amount: 1) } or raise "Stripe accepted it." }
     step("Begin a payment that PayPay can take too") { begin_payment(accepts: %w[card paypay]) } if Part.on?(:paypay)

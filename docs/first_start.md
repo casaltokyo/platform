@@ -186,7 +186,7 @@ After the deploy, switch on "Calendaris de Google" in the workspace. Within a mi
 
 Begin with the test keys, while nobody can come to the site. In the pages of Stripe, in the test mode:
 
-1. Create a webhook to `https://` and the first address of `APP_HOSTS`, and `/hooks/stripe` at the end, with the events `payment_intent.succeeded` and `payment_intent.payment_failed`. That address stays when the site moves.
+1. Create a webhook to `https://` and the first address of `APP_HOSTS`, and `/hooks/stripe` at the end, with the events `payment_intent.succeeded`, `payment_intent.payment_failed`, `refund.updated` and `refund.failed`. That address stays when the site moves.
 2. Put the three keys in. `stripe_webhook_secret` is the signing secret of that webhook:
 
 ```sh
