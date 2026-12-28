@@ -27,8 +27,10 @@ class Subscription < ApplicationRecord
   # With the text that was accepted, unless another subject still counts on it.
   def self.forget_old
     where.not(left_at: nil).where("COALESCE(last_sent_at, left_at) <= ?", PROOF_KEPT.ago).find_each.count do |subscription|
-      subscription.destroy!
-      subscription.consent&.destroy! if where(consent: subscription.consent).none?
+      transaction do
+        subscription.destroy!
+        subscription.consent&.destroy! if where(consent: subscription.consent).none?
+      end
       true
     end
   end
@@ -41,8 +43,10 @@ class Subscription < ApplicationRecord
 
   # Nothing is asked of Postmark: without the contact nothing is sent.
   def outlive_contact
-    update_columns contact_id: nil, left_at: left_at || Time.current, left_because: left_because || "deleted", left_address: left_address || contact.email_address, last_sent_at: last_sent_at || last_issue_at
-    consent&.update_columns contact_id: nil
+    transaction do
+      update_columns contact_id: nil, left_at: left_at || Time.current, left_because: left_because || "deleted", left_address: left_address || contact.email_address, last_sent_at: last_sent_at || last_issue_at
+      consent&.update_columns contact_id: nil
+    end
   end
 
   private

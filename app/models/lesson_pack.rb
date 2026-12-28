@@ -176,9 +176,11 @@ class LessonPack < ApplicationRecord
 
   # The person was deleted, or it is long ago. What was paid and given stays.
   def forget_person
-    cancel by: nil if offered?
-    remember_payer
-    update_columns contact_id: nil, note: nil
-    forget_words_of_payments
+    transaction do
+      cancel by: nil if offered?
+      remember_payer
+      update_columns contact_id: nil, note: nil
+      forget_words_of_payments
+    end
   end
 end

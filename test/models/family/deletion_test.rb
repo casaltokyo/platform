@@ -46,6 +46,18 @@ class Family::DeletionTest < ActiveSupport::TestCase
     assert_not Contact.exists?(@merce.id)
   end
 
+  test "a child that goes leaves in each activity the answer about photos that its family gave last" do
+    booking = session_confirmed(@pau, @laia)
+    travel_to @session.ends_at + 1.day
+    came = [@pau, @laia].map { |child| booking.attendees.find_by!(child:) }
+    [[@pau, false], [@laia, true]].each { |child, answer| child.update! photos_allowed: answer }
+    assert delete
+
+    assert_equal [false, true], came.map { it.reload.photos_allowed }
+    refused = Activity.find(@session.id).photo_refusals(photo_of_the_day).map(&:record)
+    assert_equal [came.first], refused.grep(Attendee)
+  end
+
   test "whoever is the only adult takes all the children along" do
     @jordi.update! family: nil
     assert delete(children: [])
@@ -255,6 +267,7 @@ class Family::DeletionTest < ActiveSupport::TestCase
 
   private
 
+  def photo_of_the_day = photos(:hill).tap { it.update_columns created_at: @session.starts_at + 1.hour }
   def pay_in_cash(booking) = assert(booking.reload.money_came(way: "cash", received_at: Time.current, seen: booking.total, by: members(:anna)), booking.errors.full_messages.to_s)
   def amounts(**) = deletion(**).coming.map { [it.returned, it.asked, it.kept] }
   def deletion(**) = Family::Deletion.new(identities(:merce), **)

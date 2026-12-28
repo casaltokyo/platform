@@ -12,6 +12,9 @@ module PaidBySomebody
   # Who the row or its contact says that paid, while one of them does.
   def payer_details = {name: try(:name) || contact&.name, email_address: try(:email_address) || contact&.email_address}
 
+  # Whether money has to go back that is no refund yet.
+  def owed_after_cancelling? = false
+
   private
 
   # The accounts have to say who paid for as long as they are kept, also when nothing else knows the person any more.

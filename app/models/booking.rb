@@ -180,12 +180,14 @@ class Booking < ApplicationRecord
   # The person was deleted, or it is long ago. How many came and what they paid stays, and nobody waits any more: the
   # activity can get another date.
   def forget_person
-    give_up pieces, by: nil unless confirmed? || over?
-    remember_payer
-    update_columns contact_id: nil, name: nil, phone: nil, email_address: nil, browser: nil
-    attendees.forget
-    refund_requests.update_all reason: nil, answer: nil
-    forget_words_of_payments
+    transaction do
+      give_up pieces, by: nil unless confirmed? || over?
+      remember_payer
+      update_columns contact_id: nil, name: nil, phone: nil, email_address: nil, browser: nil
+      attendees.forget
+      refund_requests.update_all reason: nil, answer: nil
+      forget_words_of_payments
+    end
   end
 
   private

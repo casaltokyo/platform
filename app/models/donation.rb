@@ -91,9 +91,11 @@ class Donation < ApplicationRecord
 
   # The person was deleted. The money stays in the accounts, and says who gave it.
   def forget_person
-    remember_payer
-    update_columns contact_id: nil, name: nil, email_address: nil
-    forget_words_of_payments
+    transaction do
+      remember_payer
+      update_columns contact_id: nil, name: nil, email_address: nil
+      forget_words_of_payments
+    end
   end
 
   private

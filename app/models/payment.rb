@@ -84,7 +84,7 @@ class Payment < ApplicationRecord
   def forget
     with_lock do
       # One can have begun since the list was read.
-      next if refunds.unsettled.any?
+      next if refunds.unsettled.any? || refund_requests.waiting.any? || payable.owed_after_cancelling?
 
       refunds.each(&:outlive_payment)
       refunds.reset

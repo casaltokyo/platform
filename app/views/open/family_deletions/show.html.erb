@@ -8,6 +8,7 @@
     <p class="mb-6"><%= t ".intro" %></p>
 
     <%= form_with url: family_deletion_path, class: "space-y-10", data: { turbo_confirm: t(".sure") } do %>
+      <%= hidden_field_tag :page_token, Current.session.generate_token_for(:family_deletion), id: nil, autocomplete: "off" %>
       <fieldset>
         <legend class="mb-3 text-xl font-bold"><%= t ".what" %></legend>
         <% children.each do |child| %>

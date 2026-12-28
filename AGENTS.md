@@ -434,10 +434,12 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 | `AccessRecord` | Who read a child | With the child or the guest |
 | `DiscordReceipt`, `DiscordLinkCode`, `AccessCode`, `SubscriptionRequest`, `PasskeyChallenge` | What was needed for a moment | After minutes or days |
 
+- What forgets one record in several writes does it in one transaction. A night that stopped between them would not find that record again.
+- `Attendee.forget` is the only way to take a child away from who came: it keeps what the family said last about photos.
 - A new table that holds something about a person needs a rule or an owner whose deletion takes it along, and a row above. `test/integration/nothing_left_behind_test.rb` looks for the words of a deleted message, and of a deleted family, in every column of every table, every file and every job, and finds a new table by itself.
 - The financial year begins in `config.x.financial_year_begins_in`, and `CasalYear.kept_from` is the first day whose accounts must still be here. A payment is asked with `payer` who made it, because the contact can be gone, and `remember_payer` keeps it. A refund can be without its payment (`outlive_payment`).
 - What a contact leaves behind is in `Contact::Leaving`. `contact.unfinished` says what holds somebody: a sign-up, lessons, money, a transfer that can still come for 90 days, or a mail. `contact.leave` deletes at once, or writes `asked_to_leave_at` and the job of each night ends it, unless the person began something new. A message is nothing new, but it has to be answered first.
-- A family deletes itself at `/compte/familia/baixa`, after a code that is at most 15 minutes old: `Family::Deletion`. The page says first what is cancelled, what comes back, what is open and what stays. With the account it can take ten photos along, once, which go for everybody.
+- A family deletes itself at `/compte/familia/baixa`, after a code that is at most 15 minutes old when the page is opened, and the page can be sent for 15 minutes more: `Family::Deletion`. The page says first what is cancelled, what comes back, what is open and what stays. With the account it can take ten photos along, once, which go for everybody.
 
 **The newsletter.** A `Subscription` is one subject of `Subscription::SUBJECTS` that a contact receives, from when they said so until they left. Coming back is a new row.
 - Send to `contact.subjects`, or to `Subscription.current.where(subject:)` without repeating a contact: after two are joined, one can have the same subject twice. The mail goes to `contact.email_address`, and confirming an address makes it that one.
