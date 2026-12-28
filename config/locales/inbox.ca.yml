@@ -63,7 +63,7 @@ ca:
         settled: Ja tancades
       late: Fa tard
       message:
-        failed: Aquesta resposta no ha sortit.
+        failed: Aquesta resposta no ha arribat.
         files: "Fitxers adjunts. Obre'ls només si saps qui els envia:"
         from_mail: des del seu correu
         note: nota interna, que la persona no veu
