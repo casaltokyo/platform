@@ -14,8 +14,9 @@
     <p class="mt-1"><%= t ".check.help" %></p>
     <div class="mt-3 max-w-60"><%= render "gestio/photos/thumbnail", photo: post.picture %></div>
     <ul class="mt-3 list-disc pl-5">
-      <% check.missing.map { |person| [person.name.presence || t(".check.unnamed"), person.reason] }.uniq.each do |name, reason| %>
-        <li><%= name %> <span class="text-sm text-quiet">(<%= t reason, scope: "gestio.social_posts.post.check.reasons" %>)</span></li>
+      <%# Two people can have one name, and the button answers for both. %>
+      <% check.missing.each do |person| %>
+        <li><%= person.name.presence || t(".check.unnamed") %> <span class="text-sm text-quiet">(<%= t person.reason, scope: "gestio.social_posts.post.check.reasons" %>)</span></li>
       <% end %>
     </ul>
     <%= form_with url: gestio_social_post_photo_check_path(post), class: "mt-4" do |form| %>
@@ -66,7 +67,7 @@
       </div>
       <% drafts.each do |draft| %>
         <div class="min-w-0">
-          <%= render "gestio/social_drafts/picture_on_page", draft: %>
+          <%= render "gestio/social_drafts/picture_on_page", draft:, photo: (post.picture if ready) %>
           <%= render "gestio/social_drafts/draft", draft:, stage: stages[draft] %>
         </div>
       <% end %>

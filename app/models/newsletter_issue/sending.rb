@@ -24,7 +24,7 @@ module NewsletterIssue::Sending
   def reached_now = @_reached_now ||= PostmarkGateway.reaches_everybody? ? still_to_get : still_to_get.select { PostmarkGateway.reaches? it.email_address }
 
   # What a member saw above the button.
-  def sending_mark = [*live_editions.map(&:mark).sort, reached_now.size, PostmarkGateway.reaches_everybody?].join(" ")
+  def sending_mark = [subject, *live_editions.map(&:mark).sort, reached_now.size, PostmarkGateway.reaches_everybody?].join(" ")
 
   # Why it cannot be sent now, by the names of gestio.newsletter_issues.obstacles.
   def obstacles
