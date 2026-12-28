@@ -162,7 +162,8 @@ class SocialDraftTest < ActiveSupport::TestCase
     photos(:hill).destroy!
 
     assert_equal [posted], SocialDraft.to_take_down.to_a
-    assert_equal ["photo_to_take_down", posted], BoardNotice.sole.then { [it.kind, it.subject] }
+    task = Task.undone.find_by!(kind: SocialDraft::TAKEDOWN)
+    assert_equal [posted, "Esborra una foto publicada a Instagram: #{@activity.name}"], [task.subject, task.name]
     assert_equal [false, false], [other, never].map { it.reload.to_take_down? }
     assert_nil @post.reload.photo_id
     assert_equal photos(:poster), @post.picture
@@ -173,6 +174,11 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert posted.take_down(by: @anna)
     assert_not posted.take_down(by: members(:bernat))
     assert_equal @anna, posted.reload.taken_down_by
+    assert task.reload.done?
+    assert task.take_back
+    assert_equal [posted], SocialDraft.to_take_down.to_a
+    assert task.finish(by: members(:bernat))
+    assert_equal members(:bernat), posted.reload.taken_down_by
     assert_empty SocialDraft.to_take_down
 
     assert_not @activity.reload.destroy, "the photo of the other one is still out there"

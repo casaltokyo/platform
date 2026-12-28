@@ -214,6 +214,8 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     photos(:hill).destroy!
     get gestio_social_posts_path
     assert_select "section[aria-labelledby=to-take-down] li", 5
+    get gestio_tasks_path
+    assert_select "li a", text: /\A#{Regexp.escape @activity.name}, Instagram en japonès\z/, count: 1
     draft = social_drafts(:chestnuts_instagram_ja)
     get gestio_social_draft_path(draft)
     assert_select "p", /Esborra-la també d'allà/

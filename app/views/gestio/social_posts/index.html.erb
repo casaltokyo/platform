@@ -8,7 +8,7 @@
     <p class="mb-3"><%= t ".to_take_down_help" %></p>
     <ul class="list-disc pl-5">
       <% @to_take_down.each do |draft| %>
-        <li><%= link_to "#{record_name(draft.activity)}, #{draft_name(draft)}", gestio_activity_social_post_path(draft.activity, fase: draft.social_post.phase, anchor: dom_id(draft)), class: "underline" %></li>
+        <li><%= render "gestio/tasks/social_draft", subject: draft %></li>
       <% end %>
     </ul>
   </section>
