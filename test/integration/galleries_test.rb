@@ -184,6 +184,33 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     assert_equal @walk, @album.reload.activity
   end
 
+  test "an album that another activity takes meanwhile stays there" do
+    sign_in members(:anna)
+    dinner, drawings = activities(:dinner), albums(:dibuixos)
+    taken = false
+    # What the other one saves right before this one gets its lock.
+    other = ->(event) do
+      next if taken || !event.payload[:sql].start_with?("SAVEPOINT")
+
+      taken = true
+      Album.where(id: drawings).update_all activity_id: activities(:walk_1).id
+    end
+    ActiveSupport::Notifications.subscribed(other, "sql.active_record") { post gestio_activity_gallery_path(dinner), params: {album_id: drawings.id} }
+    assert taken
+    assert_equal activities(:walk_1), drawings.reload.activity
+    assert_not_equal drawings, dinner.reload.album
+  end
+
+  test "a photo that nobody can look at yet is saved, and the member reads why it is not published" do
+    refuse
+    photo = new_photo(album: @album)
+    sign_in members(:anna)
+    save @walk, picked: [@photo.id, photo.id], offered: [@photo.id, photo.id], album: {photographer: ""}, publish: "1"
+    assert_select "#photo-check", 0
+    assert_select "[role=status]", /encara no s'han publicat/
+    assert photo.reload.in_gallery
+  end
+
   test "publishing a text sends the member to look at its photos, and then it is published" do
     sign_in members(:anna)
     refuse
