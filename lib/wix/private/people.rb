@@ -7,7 +7,7 @@ class Wix::Private::People < Wix::Private::Step
   REASONS_TO_LEAVE = %w[complaint asked dead_address]
   EVERYBODY_READS = Subscription::SUBJECTS - %w[patufets]
 
-  Person = Data.define(:number, :id, :addresses, :name, :phone, :language, :refuses_photos)
+  Person = Data.define(:number, :id, :main, :addresses, :name, :phone, :language, :refuses_photos)
 
   def bring(contacts, labels:)
     refusal = labels.select { it.fetch("displayName").match? REFUSES_PHOTOS }.pluck("key")
@@ -62,8 +62,9 @@ class Wix::Private::People < Wix::Private::Step
     info = contact.fetch("info", {})
     primary = email_in(contact.dig("primaryEmail", "email"))
     @primary_states[primary] << state_of(contact.fetch("primaryEmail")) if primary
-    listed = info.dig("emails", "items").to_a.sort_by { it["primary"] ? 0 : 1 }.filter_map { email_in it["email"] }
-    Person.new(number:, id: contact.fetch("id"), addresses: [primary, *listed].compact.uniq, name: full_name(*info.fetch("name", {}).values_at("first", "last")),
+    listed = info.dig("emails", "items").to_a
+    main = primary || listed.find { it["primary"] }&.then { email_in it["email"] }
+    Person.new(number:, id: contact.fetch("id"), main:, addresses: [main, *listed.map { email_in it["email"] }].compact.uniq, name: full_name(*info.fetch("name", {}).values_at("first", "last")),
       phone: phone_in(info), language: info["locale"].to_s[/\A(ca|ja)\b/], refuses_photos: (info.dig("labelKeys", "items").to_a & refusal).any?)
   end
 
@@ -87,17 +88,16 @@ class Wix::Private::People < Wix::Private::Step
     if gone?(addresses: person.addresses)
       # Their orders can have another address, which is also theirs unless somebody here has it, or comes later with it.
       @gone_ids << person.id
-      of_others = @people.excluding(person).filter_map { it.addresses.first }
+      of_others = @people.excluding(person).filter_map(&:main)
       @gone_addresses.merge person.addresses.reject { known_by([it]) || of_others.include?(it) }
       left_out person, :contacts_deleted_here
-    elsif person.addresses.empty? && person.name.nil? then left_out person, :contacts_without_name_or_address
+    elsif person.main.nil? && person.name.nil? then left_out person, :contacts_without_name_or_address
     else
       # An address opens what a contact has here, and nobody there has proved that the others are of the same person.
       # Those only count against a permission: who left the newsletter, and who refuses photos.
-      main, *others = person.addresses
-      @counts[:contacts_with_more_addresses] += 1 if others.any?
+      @counts[:contacts_with_more_addresses] += 1 if (person.addresses - [person.main]).any?
       attributes = {name: person.name, phone: person.phone, language: person.language, test_data: @test_data}
-      main ? Contact.for(main, **attributes) : Contact.create!(**attributes)
+      person.main ? Contact.for(person.main, **attributes) : Contact.create!(**attributes)
     end
   end
 

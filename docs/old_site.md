@@ -65,7 +65,7 @@ Somebody prepares these files and puts them in `FOLDER`. All of them but the fir
 | `orders_without_payment.txt` | One number of an order in each line | Paid orders that rightly have no payment in Wix. The import stops at any other |
 | `form_fields.tsv` | `field`, `meaning` | Only if the import asks for it. The meaning is `name`, `family_name`, `email`, `message` or `none` |
 
-A second address in the census gives nobody access to the children by itself. The output says `Census lines with another adult: 4, 9`: look at those lines, and add that adult in the page of the family. In the same way `Contacts with more addresses` counts the contacts of Wix of whom only the main address was taken. `Tickets without age` are those whose name does not say it: they came as adults without a yes to the photos.
+A second address in the census gives nobody access to the children by itself. The output says `Census lines with another adult: 4, 9`: look at those lines, and add that adult in the page of the family. In the same way `Contacts with more addresses` counts the contacts of Wix of whom only the main address was taken, or none when Wix names no main one. `Tickets without age` are those whose name does not say it: they came as adults without a yes to the photos.
 
 Bring the census the first time already: who receives the newsletter and has a family also gets the subject of the Patufets then, and not in a later import.
 
@@ -73,7 +73,7 @@ Bring the census the first time already: who receives the newsletter and has a f
 
 - **The newsletter:** whoever receives it in Wix receives every subject here, but the one of the Patufets only with a family. Whoever left it, complained, or has an address that does not work receives nothing, whichever side it happened on, also not what the families of the Patufets are told about each session. A later import never brings a subject back.
 - **Photos:** the label of those who do not want to be in photos becomes a refusal. A child whose family did not say yes is in none.
-- **Sales:** each payment counts once. The order says what it was for. Those of an activity that is here become its bookings, and the others are listed with the contact.
+- **Sales:** each payment counts once. The order says what it was for. Those of an activity that is here become its bookings, and the others are listed with the contact. What was paid by hand there is cash here, so what goes back of it waits among the reimbursements and not at Square. A ticket that is cancelled in Wix after the first import gives up its place in the next one.
 - **Messages:** those that nobody opened in Wix wait in the inbox without a responsible. The others are closed. Those older than three years stay there, because the platform deletes them at that age.
 - **What was deleted here does not come back.** Money stays in the totals without a name.
 
@@ -123,7 +123,7 @@ Run it once the activities are decided, because each expense looks for its own.
 |---|---|---|
 | `expenses/L1.tsv` to `L4.tsv` | `issued_on`, `supplier`, `description`, `activity`, `total`, `charged_to_grant`, and if there are any `number`, `paid_on`, `tax_id`, `note`, `budget_line`, `tax`, `charged_to_activity`, `charged_to_other_grant`, `other_grant`, `official_type`, `receipt` | The lists of 2025-26 as they were sent, in yen. Leave the lines in their order |
 | `expenses/form.tsv` | `when`, `name`, `activity`, `supplier`, `description`, `issued_on`, `total`, `payment_method`, `reimbursed`, `receipt`, and if there are any `note`, `category` | The answers to the form. `reimbursed` is new: yes or no, for what somebody paid from their own pocket |
-| `expenses/totals.tsv` | `list`, `lines`, `charged_to_grant` | How many lines each of these files has, and what each list adds up to. `list` is `L1` or `form` |
+| `expenses/totals.tsv` | `list`, `lines`, `charged_to_grant` | How many lines each of these files has, and what each list adds up to. The import stops when a file that is named here with lines is missing. `list` is `L1` or `form` |
 | `expenses/members.tsv` | `name`, `email` | Which member a name of the form is, when it is not clear. The name `*` is who sent the lists |
 | `receipts/*` | | Receipts that are not in Drive |
 

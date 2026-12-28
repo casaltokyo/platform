@@ -23,7 +23,7 @@ class Activity::RefundList
   def missing_at_stripe = online.zero? ? 0 : [online - StripeGateway.current(part: nil).available, 0].max
 
   # What the member has read.
-  def mark = Digest::SHA256.hexdigest(bookings.map { "#{it.id}:#{it.owed_for_cancelled}" }.join(" "))
+  def mark = Digest::SHA256.hexdigest(bookings.map { "#{it.id}:#{it.last_payment.id}:#{it.owed_for_cancelled}" }.join(" "))
 
   def give_back_all(by:) = bookings.each { it.give_back_all(by:) }
 

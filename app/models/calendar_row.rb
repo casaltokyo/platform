@@ -52,7 +52,9 @@ class CalendarRow < ApplicationRecord
   def keep_apart(by:)
     transaction do
       others = candidates.map(&:activity).select { |activity| activity.imported_records.any? { it.source == "wix" } }
-      created = become_activity
+      # As in the import, it takes nothing from the manual of its series.
+      created = EdgeTags.set(importing: true) { become_activity }
+      GoogleCalendar.ask
       others.each { ActivityPair.create! activity: created, old: it, apart_at: Time.current, apart_by: by }
     end
   end
