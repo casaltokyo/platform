@@ -140,15 +140,17 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
     assert_equal %i[not_valid_ca no_text_ja no_last_day], announcement.obstacles
   end
 
-  test "while the page is off it says when an approved one will be seen" do
-    parts(:community_page).switch_off
-    announcement = with_both
-    open_editor announcement
-    approve announcement
-    follow_redirect!
-    assert_select "[role=status]", /quan s'encengui/
-    assert_select "#approval p", /està apagada/
-    assert_select "#approval a[href='/comunitat']", 0
+  {community_page: "Pàgina de la comunitat", public_site: "Web pública"}.each do |part, name|
+    test "while #{part} is off it says when an approved one will be seen" do
+      parts(part).switch_off
+      announcement = with_both
+      open_editor announcement
+      approve announcement
+      follow_redirect!
+      assert_select "[role=status]", /quan s'encengui/
+      assert_select "#approval p", "La part «#{name}» està apagada: l'anunci es veurà quan s'encengui."
+      assert_select "#approval a[href='/comunitat']", 0
+    end
   end
 
   test "whoever is not of the board can neither see nor approve it" do

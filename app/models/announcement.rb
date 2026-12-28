@@ -51,6 +51,9 @@ class Announcement < ApplicationRecord
   def block_kinds = %w[text]
   def needs_words? = true
 
+  # The page has an address only while both are on.
+  def self.parts_off = %i[public_site community_page].map { Part[it] }.reject(&:on?)
+
   # Until it is approved, both texts are published at once.
   def publishable? = approved?
   def unpublishable_because = "announcement_not_approved"

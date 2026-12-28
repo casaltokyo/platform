@@ -3,7 +3,7 @@ class Gestio::Announcements::ApprovalsController < Gestio::BaseController
 
   def create
     if @record.approve(by: Current.member, seen: params[:seen])
-      redirect_to editor_path, status: :see_other, notice: t(Part.on?(:community_page) ? ".done" : ".done_unseen")
+      redirect_to editor_path, status: :see_other, notice: t(Announcement.parts_off.empty? ? ".done" : ".done_unseen")
     else
       redirect_to editor_path, status: :see_other, alert: @record.obstacles.any? ? t(".refused") : t(".changed")
     end
