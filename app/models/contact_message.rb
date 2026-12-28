@@ -31,13 +31,13 @@ class ContactMessage < ApplicationRecord
   def self.forget_old = where(created_at: ...Conversation::KEPT_FOR.ago).find_each(&:destroy!)
 
   # known is the contact of whoever is signed in. False, and nothing is kept, when something is missing.
-  def send_in(known:, questions:, answers:)
+  def send_in(known:, questions:, answer:)
     return false if invalid?
 
     transaction do
       self.contact = known || Contact.for(email_address, name:, language:)
       self.test_data = contact.test_data
-      next true if Consent.give(contact, questions, answers:, form: "contact", proven: known.present?) && save
+      next true if Consent.give(contact, questions, answer:, form: "contact", proven: known.present?) && save
 
       errors.add :base, :consent, message: I18n.t("open.contact_messages.consent_missing")
       raise ActiveRecord::Rollback

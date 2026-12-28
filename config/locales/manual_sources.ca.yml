@@ -1,0 +1,58 @@
+ca:
+  gestio:
+    incidents:
+      what:
+        manual_source: Un fitxer de Drive que no s'ha pogut llegir
+        proposal_manual_draft: Un esborrany de manual que l'assistent no ha pogut fer
+    manuals:
+      sources:
+        changed: "Mentrestant això ha canviat. Mira com està ara."
+        for_people:
+          one: Per a 1 persona
+          other: "Per a %{count} persones"
+        unnamed:
+          document: Document de Google
+          spreadsheet: Full de càlcul de Google
+        start:
+          title: Comença'l amb un fitxer de Drive
+          help: "L'assistent llegeix les pestanyes que tu triïs i en fa un esborrany. Tu decideixes què en va al manual."
+          go_on: "Continua amb «%{name}»"
+          link: Enllaç del full de càlcul o del document
+          share: "Primer comparteix-lo, només per llegir, amb %{account}."
+          submit: Mira'n les pestanyes
+        create:
+          wrong_link: "Aquest enllaç no és d'un full de càlcul ni d'un document de Google. Obre el fitxer i copia l'adreça del navegador."
+        destroy:
+          deleted: "Esborrat. El fitxer de Drive no s'ha tocat."
+        show:
+          accept: Posa-ho al manual
+          asking: "L'assistent escriu l'esborrany. Pot trigar un parell de minuts, i pots tancar la pàgina."
+          back: "Manual: %{name}"
+          confirm_deletion: "Vols esborrar el que s'ha llegit d'aquest fitxer? El fitxer de Drive no es toca."
+          delete: Deixa-ho córrer
+          draft: L'esborrany
+          draft_help: "Desmarca el que no vulguis. Després ho pots corregir tot al manual."
+          failed: "No s'ha pogut llegir el fitxer."
+          hidden: amagada
+          not_answered: "L'assistent no ha pogut fer l'esborrany."
+          nothing: "L'assistent no hi ha trobat res per al manual."
+          read: Llegeix les marcades
+          reading: "S'està llegint el fitxer."
+          send: Envia-ho a l'assistent
+          sent: El text que s'ha enviat
+          tabs: Quines pestanyes es poden llegir?
+          tabs_help: "Marca només les que expliquen com es prepara. No marquis mai llistes de convidats o d'inscrits, ni contrasenyes."
+          text: Això és el que s'enviarà
+          text_help: "Llegeix-ho i esborra'n els noms de persones i tot el que no calgui. L'assistent rep aquest text i el nom de l'activitat, i res més."
+          there: ja hi és
+          try_again: Torna-ho a provar
+        acceptances:
+          create:
+            done: "El manual ja ho té. Repassa-ho i corregeix el que calgui."
+        selections:
+          create:
+            none: Marca almenys una pestanya.
+    refusals:
+      google_not_shared: "Google no ens deixa obrir el fitxer: no està compartit amb la plataforma, o ja no existeix."
+      google_other_file: "Google no el pot llegir. Si és un fitxer d'Excel o de Word, obre'l i desa'l com a full de càlcul o document de Google."
+      google_service_off: "El projecte de Google de la plataforma no té activat el servei %{host}. L'ha d'activar qui en porta el compte."

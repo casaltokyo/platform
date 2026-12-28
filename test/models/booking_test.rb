@@ -10,6 +10,13 @@ class BookingTest < ActiveSupport::TestCase
     @activity = activities(:chestnuts)
   end
 
+  test "a booking that was never saved cannot be given up" do
+    never_saved = booking(adults: 2)
+    assert_not never_saved.cancel
+    assert_not never_saved.take_out(never_saved.attendees.first)
+    assert_equal [%i[changed_meanwhile], 0], [reasons(never_saved), Booking.count]
+  end
+
   test "places are held for half an hour, and then given back" do
     booking = held(adults: 2)
     assert_equal ["held", 30.minutes.from_now], [booking.state, booking.hold.due_at]
@@ -80,8 +87,26 @@ class BookingTest < ActiveSupport::TestCase
     assert_equal %i[too_late], reasons(booking)
   end
 
+  test "nobody begins once a text or the way to pay is gone, also when the form was still open" do
+    left_open = booking
+    %i[contact_phone data_abroad].each do |purpose|
+      legal_texts(purpose).editions.update_all state: "draft"
+      %i[take_places wait].each do |way|
+        assert_not left_open.public_send(way)
+        assert_equal %i[closed], reasons(left_open)
+      end
+      legal_texts(purpose).editions.update_all state: "live"
+    end
+    @activity.update! pay_later: []
+    assert_not left_open.take_places
+    assert_equal %i[closed], reasons(left_open)
+    @activity.update! pay_later: %w[cash]
+    assert left_open.take_places
+  end
+
   test "what costs money needs a way to pay that the activity takes" do
     booking = held
+    @activity.update! pay_later: []
     [nil, "cash", "anything"].each do |way_to_pay|
       assert_not booking.confirm(way_to_pay:)
       assert_equal %i[way_to_pay], reasons(booking)
@@ -307,6 +332,19 @@ class BookingTest < ActiveSupport::TestCase
 
     assert booking.reload.confirm(way_to_pay: "cash")
     assert_equal ["Nil"], booking.contact.photo_refusals.map(&:name)
+  end
+
+  test "what people are allergic to is deleted 30 days after the activity, and the rest stays" do
+    bookings = [held, confirmed, waiting(adults: 25)].each { |booking| booking.attendees.first.update! name: "Quim Prova", allergies: "Cacauets" }
+    allergies = -> { bookings.map { |booking| booking.attendees.reload.sort_by(&:id).filter_map(&:allergies) } }
+    travel_to activities(:chestnuts).ends_at + 29.days
+    RetentionJob.perform_now
+    assert_equal [["Cacauets"]] * 3, allergies.call
+
+    travel 2.days
+    RetentionJob.perform_now
+    assert_equal [[]] * 3, allergies.call
+    assert(bookings.all? { |booking| booking.attendees.any? { it.name == "Quim Prova" } })
   end
 
   test "names, phones and allergies cannot be read in the database" do

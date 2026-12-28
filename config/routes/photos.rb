@@ -8,6 +8,7 @@ namespace :gestio do
   resources :albums, path: "fotos", only: %i[index create show update destroy] do
     resources :photos, path: "imatges", only: %i[create edit update destroy]
   end
+  resources :held_albums, path: "fotos-per-mirar", only: %i[index show update]
   resources :photo_choices, path: "tria-de-fotos", only: %i[index show]
   resources :photo_thumbnails, path: "miniatures", only: :index
 end

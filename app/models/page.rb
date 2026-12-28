@@ -10,7 +10,7 @@ class Page < ApplicationRecord
   enum :purpose, {contact: "contact", home: "home"}
 
   def needed? = purpose.present?
-  def why_needed = I18n.t(purpose, scope: "gestio.refusals.needed.page", locale: :ca)
+  def needed_because = "page_#{purpose}"
   def below_text = ("open/contact_messages/invitation" if contact?)
 
   private

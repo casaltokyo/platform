@@ -42,3 +42,17 @@ places_full:
       </ul>
       <p>一般社団法人 カザル・東京カタルーニャ会、[adreça registrada]、電話 [telèfon]</p>
       <p>同じ内容のPDFファイルを添付します。</p>
+contact_phone:
+  title:
+    ca: Telèfon de contacte
+    ja: 連絡先の電話番号
+  body:
+    ca: '<p>Telèfon de contacte: [telèfon]</p>'
+    ja: '<p>連絡先の電話番号：[telèfon]</p>'
+bank_account:
+  title:
+    ca: Compte per a transferències
+    ja: 振込先の口座
+  body:
+    ca: '<p>Compte per a la transferència: [banc, sucursal, número de compte i titular]</p>'
+    ja: '<p>振込先：[banc, sucursal, número de compte i titular]</p>'

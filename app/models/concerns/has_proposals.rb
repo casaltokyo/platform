@@ -43,6 +43,12 @@ module HasProposals
     true
   end
 
+  # Before asking for another one.
+  def give_up_earlier_proposals(by:)
+    discard_undecided_proposals(by:)
+    close_incidents_of_failed_proposals
+  end
+
   # Called once with each proposal that has its answer, for a record that does something with it by itself.
   def proposal_answered(proposal)
   end

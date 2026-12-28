@@ -1,0 +1,6 @@
+walk:
+  activity: walk
+  adults: 12
+  minors: 4
+  infants: 1
+  report: <%= "Vam caminar plegats pel parc inventat. " * 12 %>

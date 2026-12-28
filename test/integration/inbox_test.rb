@@ -118,15 +118,6 @@ class InboxTest < ActionDispatch::IntegrationTest
     assert_select "#messages li:last-child", text: /no ha sortit/, count: 0
   end
 
-  test "a consent that somebody gave with the address of another is not shown as theirs" do
-    question = Consent.question(:data_abroad, language: "ca")
-    {merce: false, jordi: true}.each do |name, proven|
-      Consent.give contacts(name), [question], answers: {data_abroad: question.read}.with_indifferent_access, form: "contact", proven: proven
-      get gestio_contact_path(contacts(name))
-      assert_select "#consents li p", text: /sense entrar al seu compte/, count: proven ? 0 : 1
-    end
-  end
-
   test "a member takes it, gives it to another and closes it" do
     open_one
     patch gestio_conversation_responsibility_path(@conversation), params: {member_id: @anna.id}

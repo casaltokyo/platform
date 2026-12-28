@@ -1,0 +1,6 @@
+<% %w[instagram facebook x].product(%w[ca ja]).each do |network, language| %>
+chestnuts_<%= network %>_<%= language %>:
+  social_post: chestnuts
+  network: <%= network %>
+  language: <%= language %>
+<% end %>

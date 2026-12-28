@@ -41,7 +41,11 @@ namespace :gestio do
 
   resources :newsletter_issues, path: "butlletins", only: %i[index create update destroy], concerns: :texts do
     resource :duplicate, path: "duplicat", only: :create
-    resource :preview, path: "mostra", only: :show, module: :newsletter_issues
+    scope module: :newsletter_issues do
+      resource :preview, path: "mostra", only: :show
+      resource :sending, path: "enviament", only: :create
+      resource :trial, path: "prova", only: :create
+    end
   end
 
   with_options only: %i[index create update destroy], concerns: :with_texts do
