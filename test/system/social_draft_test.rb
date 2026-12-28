@@ -17,9 +17,14 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
     page.current_window.resize_to 390, 844
   end
 
-  teardown { page.current_window.resize_to 1280, 900 }
+  teardown do
+    page.current_window.resize_to 1280, 900
+    # Chrome keeps the script for every page of the tests that follow.
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @sharing) if @sharing
+  end
 
   test "on a phone, a member copies the text that is on the screen, saves the picture and says that it is posted" do
+    sharing_is "undefined"
     visit gestio_activity_social_post_path(@post.activity)
     within_draft do
       click_on "Copia el text"
@@ -41,7 +46,8 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
         fetch(address).then(answer => answer.blob()).then(createImageBitmap).then(picture => done([picture.width, picture.height]))
       JS
     end
-    assert_no_selector "button", text: "Desa o comparteix la imatge"
+    assert_selector "html[data-asked-to-share='3']"
+    assert_no_button "Desa o comparteix la imatge"
   end
 
   test "saving one text leaves what is being written in another" do
@@ -80,13 +86,15 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
   end
 
   test "a phone that can share gets the picture in a button, until somebody refuses" do
-    page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
-      navigator.canShare = () => true
-      navigator.share = async ({ files }) => { document.title = `${files[0].name} ${files[0].type} ${files[0].size > 1000}` }
-    JS
+    sharing_is "({ files }) => files[0].type === 'image/jpeg'"
     visit gestio_activity_social_post_path(@post.activity)
-    within("#instagram") { click_on "Desa o comparteix la imatge" }
-    assert_title "instagram.jpg image/jpeg true"
+    %w[instagram facebook x].each do |network|
+      scroll_to find("##{network}")
+      within("##{network}") { click_on "Desa o comparteix la imatge" }
+      assert_title "#{network}.jpg image/jpeg true"
+    end
+    assert_selector "html[data-asked-to-share='3']"
+    scroll_to find("#instagram")
 
     PhotoRefusal.create! name: "Dolors Prova", source: "message"
     execute_script "document.dispatchEvent(new Event('visibilitychange'))"
@@ -112,6 +120,21 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
   end
 
   private
+
+  # What this Chrome can do changes with its version and its system, so the test says it. The page counts how many
+  # pictures have asked: until the last one has, a button that is not there proves nothing.
+  def sharing_is(can_share)
+    @sharing = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS).fetch("identifier")
+      Object.defineProperty(navigator, 'canShare', {
+        get () {
+          const { dataset } = document.documentElement
+          dataset.askedToShare = Number(dataset.askedToShare ?? 0) + 1
+          return #{can_share}
+        }
+      })
+      navigator.share = async ({ files }) => { document.title = `${files[0].name} ${files[0].type} ${files[0].size > 1000}` }
+    JS
+  end
 
   def within_draft(&) = within("##{dom_id @draft}", &)
   def copied = evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")
