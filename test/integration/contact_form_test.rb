@@ -181,6 +181,7 @@ class ContactFormTest < ActionDispatch::IntegrationTest
     assert_select "form", 0
     assert_select "turbo-frame#contact_message a[href='mailto:info@casal.tokyo']"
     assert_no_difference(-> { ContactMessage.count }) { post_guarded contact_message_path, {contact_message: TYPED} }
+    assert_response :unprocessable_content
   end
 
   test "a program is refused, and so is the twenty-first in a minute" do
