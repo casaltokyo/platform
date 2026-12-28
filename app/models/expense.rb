@@ -248,6 +248,9 @@ class Expense < ApplicationRecord
   def unsent? = state.in?(UNSENT)
   def can_be_deleted? = unsent? && !reimbursed?
 
+  # Of what is approved, the grant takes this one.
+  def eligible? = left_out_because.nil?
+
   # What the form of the Generalitat says in its column for notes.
   def note_with_activity = [activity&.name, note].compact_blank.join(": ")
 

@@ -46,7 +46,7 @@ module SamplePhotos
   end
 
   # The purge of the pages asks for itself again until its turn comes, which here is without end.
-  def perform_enqueued_jobs(except: EdgePurgeJob, **) = super
+  def perform_enqueued_jobs(only: nil, except: (EdgePurgeJob unless only), **) = super
 
   def public_disk = ActiveStorage::Blob.services.fetch(StoredFile::PUBLIC)
   def on_disk(key) = File.exist?(public_disk.path_for(key))

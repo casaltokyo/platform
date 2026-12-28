@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -593,6 +593,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
     t.index ["state", "due_at"], name: "index_google_calendars_on_state_and_due_at"
   end
 
+  create_table "grant_samples", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.json "photo_ids", default: [], null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_grant_samples_on_activity_id", unique: true
+  end
+
   create_table "grant_years", id: :string, force: :cascade do |t|
     t.date "starts_on", null: false
     t.date "ends_on", null: false
@@ -600,6 +609,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
     t.datetime "updated_at", null: false
     t.decimal "rate", precision: 12, scale: 6
     t.string "rate_option"
+    t.decimal "granted_l1", precision: 12, scale: 2
+    t.decimal "to_justify_l1", precision: 12, scale: 2
+    t.decimal "granted_l2", precision: 12, scale: 2
+    t.decimal "to_justify_l2", precision: 12, scale: 2
+    t.decimal "granted_l3", precision: 12, scale: 2
+    t.decimal "to_justify_l3", precision: 12, scale: 2
+    t.decimal "granted_l4", precision: 12, scale: 2
+    t.decimal "to_justify_l4", precision: 12, scale: 2
     t.index ["starts_on"], name: "index_grant_years_on_starts_on", unique: true
   end
 
@@ -1562,6 +1579,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
   add_foreign_key "expenses", "outside_entities"
   add_foreign_key "expenses", "personal_links"
   add_foreign_key "expenses", "reimbursements"
+  add_foreign_key "grant_samples", "activities"
   add_foreign_key "guest_exports", "activities"
   add_foreign_key "guest_exports", "members"
   add_foreign_key "guest_notice_batches", "guest_notices"
