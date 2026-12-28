@@ -22,7 +22,6 @@ module GuestNoticesHelper
     }.compact_blank.transform_keys { t it, scope: "guest_mailer.rows" }
   end
 
-  # Where the workspace lists them.
   def notices_of(about) = about.is_a?(Term) ? gestio_term_path(about) : gestio_activity_guest_notices_path(about)
 
   # The mail for the families without the way to stop it, as a text that a page can show in a field.

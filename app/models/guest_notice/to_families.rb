@@ -4,7 +4,6 @@
 module GuestNotice::ToFamilies
   extend ActiveSupport::Concern
 
-  # These go to the families alone.
   KINDS = %w[calendar details]
   PREPARE_BEFORE = 14
 

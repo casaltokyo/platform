@@ -18,7 +18,6 @@ module FamilyMessagesHelper
     }.compact_blank.transform_keys { t it, scope: "family_mailer.rows" }
   end
 
-  # What the page of the session tells the families.
   def family_letter(notice)
     return unless notice.details?
 
@@ -30,7 +29,10 @@ module FamilyMessagesHelper
   # The day, the hours and the place of each session of the calendar, with its name. The price is said once when it is the
   # same for all.
   def family_calendar(notice)
-    notice.calendar? ? notice.sessions.map { [name_of_activity(it), activity_in_one_line(it), *(session_prices(it) unless one_price(notice))] } : []
+    return [] unless notice.calendar?
+
+    shared = one_price(notice)
+    notice.sessions.map { [name_of_activity(it), activity_in_one_line(it), *(session_prices(it) unless shared)] }
   end
 
   def one_price(notice)

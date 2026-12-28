@@ -21,8 +21,9 @@ module GuestNotice::Sending
   def without_address = recipients.where(email_address: nil).where.not(contact_id: nil)
 
   def sending_mark
-    said = sessions.map { [GuestNotice::Facts.of(it).to_column, it.name] }
-    said << sessions.map { [it.live_editions.map(&:id).sort, it.rates.map { |rate| [rate.name, rate.price] }] } if to_families_alone?
+    listed = sessions
+    said = listed.map { [GuestNotice::Facts.of(it).to_column, it.name] }
+    said << listed.map { [it.live_editions.map(&:id).sort, it.rates.map { |rate| [rate.name, rate.price] }] } if to_families_alone?
     Digest::SHA256.hexdigest [kind, body_ca, body_ja, said, reached_now.map(&:id).sort, PostmarkGateway.reaches_everybody?].to_json
   end
 
@@ -80,10 +81,11 @@ module GuestNotice::Sending
 
   # What the mail says has to be on the site, in the language of each one.
   def missing_pages
-    return [:no_sessions] if sessions.empty?
-    return [:no_page] if !Activity.on_site? || sessions.any? { !it.visible? || (details? && !it.details?) }
+    listed = sessions
+    return [:no_sessions] if listed.empty?
+    return [:no_page] if !Activity.on_site? || listed.any? { !it.visible? || (details? && !it.details?) }
 
-    (languages - sessions.map { |session| session.live_editions.map(&:language) }.reduce(:&)).map { :"no_page_#{it}" }
+    (languages - listed.map { |session| session.live_editions.map(&:language) }.reduce(:&)).map { :"no_page_#{it}" }
   end
 
   def languages = with_address.map { self.class.language_of(it) }.uniq.sort
