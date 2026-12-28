@@ -18,7 +18,6 @@ class Launch::Captures
     raise InTheRepository, "Choose a folder outside the repository: some pictures show children." if @folder.ascend.include?(Rails.root)
   end
 
-  # Gives the files.
   def take
     @folder.mkpath
     browser = Selenium::WebDriver.for(:chrome, options: Selenium::WebDriver::Options.chrome(args: %w[headless=new hide-scrollbars]))

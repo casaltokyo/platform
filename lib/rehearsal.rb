@@ -1,7 +1,7 @@
 # To try a move of the platform to another server, and to compare both sides of a real one.
 class Rehearsal
   # These grow or shrink while nobody does anything, or are the work of one server.
-  BY_ITSELF = %w[activity_folders ar_internal_metadata board_notices edge_purges edge_requests google_calendars holiday_lists incidents schema_migrations sessions stored_files]
+  BY_ITSELF = %w[activity_folders board_notices edge_purges edge_requests google_calendars holiday_lists incidents sessions stored_files]
 
   RealPeople = Class.new(StandardError)
 
@@ -24,14 +24,11 @@ class Rehearsal
     # A line for each table, and then what only the key of the credentials can read. No name leaves it.
     def count
       database = ApplicationRecord.connection
-      tables = database.tables.sort.reject { it.start_with?("solid_", "sqlite_") || it.in?(BY_ITSELF) }
+      tables = database.tables.grep_v(TestData::Deletion::OF_RAILS).sort - BY_ITSELF
       [*tables.map { |table| "table #{table}: #{database.select_value "SELECT COUNT(*) FROM #{database.quote_table_name table}"}" }, "children whose name can be read: #{readable_children}"]
     end
 
-    def files
-      all = ActiveStorage::Blob.all.to_a
-      "files that are whole on this disk: #{all.count { StoredFile.on_disk? it }} of #{all.size}"
-    end
+    def files = "files that are whole on this disk: #{ActiveStorage::Blob.find_each.count { StoredFile.on_disk? it }} of #{ActiveStorage::Blob.count}"
 
     private
 

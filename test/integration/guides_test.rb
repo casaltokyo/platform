@@ -20,9 +20,9 @@ class GuidesTest < ActionDispatch::IntegrationTest
   end
 
   test "every page of the menu is in a guide" do
-    entries = WorkspaceMenu.groups.flat_map(&:entries).map { "menu.#{it.name}" } - %w[menu.guides]
+    entries = menu_names - %w[menu.guides]
     assert_operator entries.size, :>, 30
-    assert_empty entries - Guide.all.flat_map(&:texts).flat_map { it.scan(Guide::WORDS).flatten }
+    assert_empty entries - named_in_guides
   end
 
   test "a guide that names a text that is not on the screen any more is found" do
@@ -33,11 +33,9 @@ class GuidesTest < ActionDispatch::IntegrationTest
 
   # A button can leave its page and its text stay behind in the translations.
   test "every text that a guide names is still used by a page" do
-    names = Guide.all.flat_map(&:texts).flat_map { it.scan(Guide::WORDS).flatten }.uniq
     code = Rails.root.glob("app/{views,helpers,controllers,models}/**/*.{erb,rb}").to_h { [it.relative_path_from(Rails.root).to_s, it.read] }
-    menu = WorkspaceMenu.groups.flat_map(&:entries).map { "menu.#{it.name}" }
 
-    unused = (names - menu).reject { |name| used?(name, code) }
+    unused = (named_in_guides - menu_names).reject { |name| used?(name, code) }
     assert_empty unused
     %w[texts.show.gone records.posts.gone].each { assert_not used?(it, code) }
   end
@@ -48,6 +46,9 @@ class GuidesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def menu_names = WorkspaceMenu.groups.flat_map(&:entries).map { "menu.#{it.name}" }
+  def named_in_guides = Guide.all.flat_map(&:texts).flat_map { it.scan(Guide::WORDS).flatten }.uniq
 
   # With its whole key, with a dot in the page of its scope, built from its scope, or as the pages that all the records
   # with texts share.

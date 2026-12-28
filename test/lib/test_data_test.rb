@@ -58,7 +58,7 @@ class TestDataTest < ActiveSupport::TestCase
 
   test "the real import brings afterwards what an invented one had with the same identifiers" do
     lists = {contacts: [old_contact("ona")], event_orders: [], submissions: [old_message("m1", "Bon dia", email: "ona@example.com")]}
-    import_as_a_trial(**lists)
+    import_private(test_data: true, **lists)
     assert there(:contact, "ona").test_data
     TestData::Deletion.new.run
     assert_not ImportedRecord.exists?(outside_id: "contact ona")
@@ -179,11 +179,6 @@ class TestDataTest < ActiveSupport::TestCase
     file = SiteFile.create!(upload: upload(in_file("quimera.pdf") { File.write it, "%PDF-1.4 Quimera" }), test_data: true)
     perform_enqueued_jobs { StoredFile.find_each(&:carry_out) }
     assert_equal [true] * 6, [parent.identity, child, @booking.payments.sole, *@booking.attendees, expense, file].map { it.reload.test_data }
-  end
-
-  def import_as_a_trial(**lists)
-    Fake::WixGateway.private_lists = {labels: Fake::WixGateway::LABELS, email_subscriptions: lists[:contacts].pluck("primaryEmail"), plan_orders: [], shop_orders: [], payments: [], **lists}
-    in_folder({}) { |folder| Wix::Private::Importer.new(gateway: WixGateway.current(part: nil), folder:, test_data: true).run }
   end
 
   def assert_nobody_hears

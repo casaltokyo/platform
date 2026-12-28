@@ -44,9 +44,9 @@ module PrivateLists
   def table(columns, *rows) = [columns, *rows.map { |row| columns.map { row[it.to_sym] } }].map { "#{it.join("\t")}\n" }.join
   def census(*answers) = {"census.tsv" => table(CENSUS, *answers)}
 
-  def import_private(files: {}, **lists)
+  def import_private(files: {}, test_data: false, **lists)
     Fake::WixGateway.private_lists = {contacts: [], labels: Fake::WixGateway::LABELS, email_subscriptions: lists.fetch(:contacts, []).filter_map { it["primaryEmail"] }.uniq { it["email"] }, event_orders: [], plan_orders: [], shop_orders: [], payments: [], submissions: [], **lists}
-    in_folder(files) { |folder| Wix::Private::Importer.new(gateway: WixGateway.current(part: nil), folder:).run }
+    in_folder(files) { |folder| Wix::Private::Importer.new(gateway: WixGateway.current(part: nil), folder:, test_data:).run }
   end
 
   def there(kind, id) = ImportedRecord.find_by!(outside_id: "#{kind} #{id}").record

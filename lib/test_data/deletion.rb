@@ -104,11 +104,12 @@ class TestData::Deletion
     raise Refused, "Nobody has said whether these tables can hold something invented: #{self.class.unknown_tables.join ", "}." if self.class.unknown_tables.any?
 
     @tables = connection.tables.grep_v(OF_RAILS)
+    @marked = TestData.tables
     @links = @tables.to_h { [it, links_of(it)] }
     @rows = @tables.to_h { [it, rows_of(it)] }
     @gone = @tables.to_h { [it, Set.new] }
     @identifiers = Set.new
-    TestData.tables.each { |table| mark_as_going table, model_of(table).where(TestData::MARK => true).ids }
+    @marked.each { |table| mark_as_going table, model_of(table).where(TestData::MARK => true).ids }
     @obstacles = nil
     nil while pieces_of_what_goes + files_without_owner > 0
   end
@@ -157,7 +158,12 @@ class TestData::Deletion
   end
 
   # An archived text never changes, so nobody could take the picture out, and visitors do not see it.
-  def shown(table, rows) = (table == "blocks") ? Block.where(id: rows.pluck("id")).joins(:edition).merge(Edition.where.not(state: "archived")).pluck(:id).to_set.then { |ids| rows.select { ids.include? it["id"] } } : rows
+  def shown(table, rows)
+    return rows unless table == "blocks"
+
+    ids = Block.where(id: rows.pluck("id")).joins(:edition).merge(Edition.where.not(state: "archived")).ids.to_set
+    rows.select { ids.include? it["id"] }
+  end
 
   def name_of(table, row)
     return row["id"] unless table == "blocks"
@@ -167,7 +173,7 @@ class TestData::Deletion
 
   def links_of(table)
     columns = connection.columns(table).map(&:name)
-    declared = connection.foreign_keys(table).map { Link.new(column: it.column, to: it.to_table, type: nil, cleared: (it.on_delete == :nullify && TestData.tables.exclude?(table)) || it.column.in?(LEFT_EMPTY.fetch(table, []))) }
+    declared = connection.foreign_keys(table).map { Link.new(column: it.column, to: it.to_table, type: nil, cleared: (it.on_delete == :nullify && @marked.exclude?(table)) || it.column.in?(LEFT_EMPTY.fetch(table, []))) }
     polymorphic = columns.filter_map { |type| Link.new(column: type.sub(/_type\z/, "_id"), to: nil, type:, cleared: false) if type.end_with?("_type") && columns.include?(type.sub(/_type\z/, "_id")) }
     declared + polymorphic + UNDECLARED.fetch(table, {}).map { |column, to| Link.new(column:, to:, type: nil, cleared: false) }
   end
