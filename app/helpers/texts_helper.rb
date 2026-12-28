@@ -49,6 +49,6 @@ module TextsHelper
 
   def places_for_menu
     pages = Page.includes(:current_address, :current_editions).filter_map { [record_name(it), it.path] if it.path }.sort
-    {t("gestio.menu_entries.form.pages") => pages, t("gestio.menu_entries.form.lists") => [[t("gestio.menu.activities"), activities_path(locale: nil)], [t("gestio.menu.posts"), posts_path(locale: nil)]]}
+    {t("gestio.menu_entries.form.pages") => pages, t("gestio.menu_entries.form.lists") => [[t("gestio.menu.activities"), activities_path(locale: nil)], [t("gestio.menu.posts"), posts_path(locale: nil)], [t("gestio.menu.photos"), galleries_path(locale: nil)]]}
   end
 end

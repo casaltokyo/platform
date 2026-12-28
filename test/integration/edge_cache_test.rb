@@ -24,6 +24,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
     "activities_page" => {page: 2},
     "activity" => {slug: "castanyada-2126"},
+    "gallery" => {slug: "passejada-2026"},
     "gestio_outside_entity" => {id: ActiveRecord::FixtureSet.identify(:friends, :string)},
     "gestio_reimbursement" => {id: ActiveRecord::FixtureSet.identify(:spring, :string)},
     "outside_expense" => {id: "none"},
@@ -55,9 +56,10 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["new_gestio_#{kind}_text_block"] = {**text, kind: "text"}
       samples["gestio_#{kind}_text_translation"] = {**text, "#{kind}_id": "none"}
       samples["gestio_#{kind}_text_editions"] = text
+      samples["gestio_#{kind}_text_photo_check"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
-    **%w[budget guest_list guest_notices manual other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    **%w[budget gallery guest_list guest_notices manual other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
     "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},

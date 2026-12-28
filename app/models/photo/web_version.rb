@@ -21,19 +21,35 @@ class Photo::WebVersion < ApplicationRecord
 
   enum :name, [*WIDTHS.keys, :social].index_with(&:to_s)
 
+  scope :waiting, -> { where(waiting: true) }
+
   class << self
-    def make_all(photo, path)
+    # They wait until replace_all, so that a photo that is on a page already does not go away meanwhile.
+    def make_all(photo, path, mark: nil)
+      waiting.where(photo:).destroy_all
       whole = in_memory(shrink(path, WIDTHS[:full]))
 
       WIDTHS.each do |name, width|
         picture = (width < whole.width || whole.height > width * MOST_TIMES_AS_TALL) ? whole.thumbnail_image(width, height: width * MOST_TIMES_AS_TALL, size: :down) : whole
-        keep photo, name, picture, ".webp", picture.webpsave_buffer(Q: 80, keep: :icc)
+        marked = mark ? mark.put_on(picture) : picture
+        keep photo, name, marked, ".webp", marked.webpsave_buffer(Q: 80, keep: :icc)
         break if picture.equal? whole
       end
 
-      social = for_social_networks(whole)
+      social = for_social_networks(whole).then { mark ? mark.put_on(it) : it }
       keep photo, :social, social, ".jpg", social.jpegsave_buffer(Q: 82, keep: :icc, interlace: true)
     end
+
+    # The address of the one for social networks is in mails and in links that people shared, and it goes on
+    # leading to the picture.
+    def replace_all(photo)
+      made, before = where(photo:).partition(&:waiting)
+      former = before.find(&:social?)
+      before.each(&:destroy!)
+      made.each { it.update! waiting: false, former_keys: (it.social? && former) ? [*former.former_keys, former.key] : [] }
+    end
+
+    def with_former_key(key) = social.find_by("EXISTS (SELECT 1 FROM json_each(former_keys) WHERE value = ?)", key)
 
     private
 
@@ -61,7 +77,7 @@ class Photo::WebVersion < ApplicationRecord
     # the files, whose changes purge no page.
     def keep(photo, name, picture, ending, content)
       key = ActiveStorage::Blob.generate_unique_secure_token + ending
-      create! photo:, name:, key:, width: picture.width, height: picture.height,
+      create! photo:, name:, key:, waiting: true, width: picture.width, height: picture.height,
         file: {key:, io: StringIO.new(content), filename: "#{name}#{ending}", content_type: Mime[ending.delete(".")].to_s, identify: false, metadata: {analyzed: true}}
     end
   end

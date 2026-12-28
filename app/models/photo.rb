@@ -9,6 +9,7 @@ class Photo < ApplicationRecord
   include Claimable
   include PubliclyShown
   include Importable
+  include InGallery
 
   self.one_at_a_time = true
 
@@ -89,15 +90,17 @@ class Photo < ApplicationRecord
     carry_out_later
   end
 
-  # Every web version is on the disk, where visitors get it.
-  def ready? = done?
+  # Every web version is on the disk, where visitors get it. Those of before stay until the new ones are made.
+  def ready? = done? || web_versions.any? { !it.waiting }
 
   def waiting? = !ready? && !failed?
 
   # Claimable writes the state without callbacks, and a page may be stored without the photo.
   def finish!(**)
     transaction do
-      super
+      super(mark: @mark&.words)
+      WebVersion.replace_all self
+      web_versions.reset
       EdgePurge.ask purge_tags
     end
   end
@@ -125,11 +128,11 @@ class Photo < ApplicationRecord
     self.original = yield
   end
 
-  def versions_to_show = ready? ? web_versions : []
+  def versions_to_show = web_versions.reject(&:waiting)
 
   # Anew each time: an earlier try may have stopped halfway.
   def work
-    web_versions.destroy_all
-    original.open { WebVersion.make_all self, it.path }
+    @mark = mark_to_make
+    original.open { WebVersion.make_all self, it.path, mark: @mark }
   end
 end

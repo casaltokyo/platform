@@ -73,7 +73,7 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_no_match(/Preu|inscripció/, words)
 
     activities(:walk).prepare_social_post
-    assert_equal "Passejada d'hivern\n\n#{activities(:walk).page_url("ca")}", activities(:walk).social_post.drafts.find { it.language == "ca" }.words
+    assert_equal "Passejada d'hivern\n\nVam caminar pel parc.\n\n#{activities(:walk).page_url("ca")}", activities(:walk).social_post.drafts.find { it.language == "ca" }.words
 
     activities(:dinner).update! phase: "details"
     activities(:dinner).prepare_social_post
@@ -198,6 +198,7 @@ class SocialDraftTest < ActiveSupport::TestCase
   end
 
   test "the picture is the one that was chosen, or else the poster, or the first photo of a recap" do
+    everybody_allows_photos
     assert_equal photos(:poster), @post.picture
     @post.update! photo_id: photos(:sun).id
     assert_equal photos(:sun), @post.picture

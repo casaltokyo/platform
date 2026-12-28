@@ -1,0 +1,20 @@
+# Before a text shows a photo or a video of an activity, a member looks for those who do not want to appear.
+module Edition::PhotoChecks
+  # What visitors see already is not asked again for each change of the words, unless again is given.
+  def missing_photo_checks(again: false)
+    seen = again ? [] : owner.live_editions.flat_map(&:photographed).map { PhotoCheck.key_of it }
+    PhotoCheck.missing(photographed.reject { PhotoCheck.key_of(it).in? seen }, activity: owner.activity_photographed)
+  end
+
+  def photographed = blocks.reject(&:left_out?).flat_map(&:photographed).uniq { PhotoCheck.key_of it }
+
+  private
+
+  # An import has nobody to ask, and holds back the photos that it brings.
+  def people_looked_for?(by)
+    return true if by.nil? || missing_photo_checks.none?
+
+    errors.add :base, :people
+    false
+  end
+end

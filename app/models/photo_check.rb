@@ -1,24 +1,70 @@
-# Somebody has looked at a photo of an activity and none of those who do not want to appear is in it. It counts
-# until one more of them does not want to.
+# Somebody has looked at a photo or a video of an activity and none of those who do not want to appear is in it. It
+# counts until one more of them does not want to.
+#
+# Every use of a photo asks here before it is public: a gallery, a text of an activity, a post, an issue of the
+# newsletter and the drafts for the social networks. PhotoCheck.missing gives those that nobody has done yet.
 class PhotoCheck < ApplicationRecord
   belongs_to :activity
-  belongs_to :photo
+  belongs_to :photo, optional: true
   belongs_to :checked_by, class_name: "Member"
 
   attribute :people, default: -> { [] }
 
-  def self.of(activity, photo) = find_or_initialize_by(activity:, photo:)
+  # A block with a video, which has no row of its own when the video is somewhere else.
+  attr_accessor :block
+  attr_writer :search
 
-  # keys are those of the people that the member had on the page. One of a page that is old enough can name
-  # somebody who is not among them any more.
-  def self.pass(activity, photo, keys, by:)
-    activity.with_lock do
-      check = of(activity, photo)
-      check.update! people: check.people | (keys & activity.photo_refusals(photo).map(&:key)), checked_by: by
+  validates :video, presence: true, unless: :photo
+
+  class << self
+    # What a form sends to say which photo or video it showed.
+    def key_of(shown) = shown.is_a?(Photo) ? shown.id : shown.source
+
+    # shown is a Photo, or a Block::Video. A photo of the album of an activity is of that one, whatever the activity
+    # that uses it.
+    def of(activity, shown)
+      return find_or_initialize_by(activity: shown.activity || activity, photo: shown) if shown.is_a? Photo
+
+      find_or_initialize_by(activity:, video: shown.source).tap { it.block = shown }
+    end
+
+    # Those that somebody still has to do. activity is what these are of when they do not say so themselves. A photo
+    # that nobody has said to be of an activity needs none.
+    def missing(shown, activity: nil)
+      ActiveRecord::Associations::Preloader.new(records: shown.grep(Photo), associations: {album: :activity}).call
+      searching_once(shown.select { activity || (it.is_a?(Photo) && it.activity) }.map { of(activity, it) }).select(&:needed?)
+    end
+
+    # keys are those of the people that the member had on the page. One of a page that is old enough can name
+    # somebody who is not among them any more.
+    def pass(activity, shown, keys, by:)
+      transaction do
+        searching_once(Array(shown).map { of(activity, it) }).each do |check|
+          check.update! people: check.people | (keys & check.refusals.map(&:key)), checked_by: by
+        end
+      end
+    end
+
+    private
+
+    def searching_once(checks)
+      searches = Hash.new { |all, id| all[id] = Activity::RefusalSearch.new(Activity.find(id)) }
+      checks.each { it.search = searches[it.activity_id] }
     end
   end
 
-  # Those that nobody has looked for in this photo yet.
-  def missing = @_missing ||= activity.photo_refusals(photo).reject { it.key.in? people }
+  def shown = photo || block
+
+  def refusals = @_refusals ||= search.since(uploaded_at)
+
+  # Those that nobody has looked for in it yet.
+  def missing = @_missing ||= refusals.reject { it.key.in? people }
   def needed? = missing.any?
+
+  private
+
+  def search = @search ||= Activity::RefusalSearch.new(activity)
+
+  # Nobody knows when a video that is somewhere else was made.
+  def uploaded_at = photo ? photo.created_at : (block.site_file&.created_at || Time.current)
 end

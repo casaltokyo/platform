@@ -105,4 +105,5 @@
   <% end %>
 
   <%= photo_picker fields, :poster_id, label: t("fields.poster", scope:), multiple: false if @record.has_page? %>
+  <%= render "gestio/texts/errors", id: "poster-errors", messages: @record.errors[:poster_id] %>
 <% end %>

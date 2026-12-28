@@ -41,6 +41,7 @@ class Block::ActivityCard < Block
   def refusal_in_words = refusal&.then { I18n.t(it, scope: "gestio.blocks.activity_card.refusals", locale: :ca) }
 
   def nothing_to_show? = refusal.present?
+  def photographed = [activity&.poster].compact
 
   def sentences_to_show = sentences || activity_text.first_sentences(3)
 end
