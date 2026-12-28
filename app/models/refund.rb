@@ -36,12 +36,13 @@ class Refund < ApplicationRecord
   # It is deleted with the person, and the refund goes on.
   validates :note, presence: true, on: :create, if: -> { reason.in? BY_MEMBER }
   validates :note, length: {maximum: LONGEST_NOTE}
-  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.amount if payment.refunds.excluding(self).sum(&:amount) + amount.to_i > payment.amount }, on: :create
+  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.amount - payment.refunded if amount.to_i > payment.amount - payment.refunded }, on: :create
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
   before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? }
   after_create_commit :carry_out_later, if: :pending?
+  after_update_commit -> { carry_out_later }, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
   after_create :ask_for_square, if: :at_square?
 
@@ -67,7 +68,6 @@ class Refund < ApplicationRecord
       undone = status.in?(%w[failed canceled]) && done? && !by_hand?
       update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone
     end
-    carry_out_later if pending?
   end
 
   # Only a member can do it, in Square's own pages.

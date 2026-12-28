@@ -137,14 +137,15 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_empty Refund.all
   end
 
-  test "a receipt noted by mistake can be undone also when whoever asks has a right to all of it" do
+  test "a receipt noted by mistake can be undone after telling so to whoever has a right to all of it" do
     booking = confirmed.tap { |booking| booking.money_came(way: "transfer", received_at: Date.current, seen: booking.total, by: @anna) }.reload
     request = asked_for(booking)
     request.update! moved: true
-    assert_not request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
-    assert booking.payments.sole.undo_receipt
-    assert_equal 0, request.reload.to_give
-    assert request.grant_all(by: @anna)
+    payment = booking.payments.sole
+    assert_not payment.undo_receipt
+    assert_not request.grant_part(1000, by: @anna, answer: "Una part.")
+    assert request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
+    assert payment.undo_receipt
     assert_empty Refund.all
   end
 

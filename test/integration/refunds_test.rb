@@ -197,6 +197,40 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "#received li", /S'han tornat 1\.500 ¥/
   end
 
+  test "a member who was late to give back a part sees what is left, and can send that" do
+    payment = paid(adults: 2).payments.sole
+    sign_in members(:anna)
+    payment.return_money("other", amount: 2000, note: "Una altra persona del Casal", by: members(:anna))
+    post gestio_payment_refund_path(payment), params: {seen: 6000, refund: {amount: "6000", reason: "faulty", note: "El kit"}}
+    assert_response :unprocessable_content
+    assert_select "input[name=seen][value='4000']"
+    assert_select "input[type=number][max='4000']"
+
+    post gestio_payment_refund_path(payment), params: {seen: 4000, refund: {amount: "5000", reason: "faulty", note: "El kit"}}
+    assert_select "[role=alert]", /4\.?000/
+    assert_difference -> { payment.reload.left }, -4000 do
+      post gestio_payment_refund_path(payment), params: {seen: 4000, refund: {amount: "4000", reason: "faulty", note: "El kit"}}
+    end
+  end
+
+  test "whoever has a right to all of it can hear no only about money that was noted by hand" do
+    sign_in members(:anna)
+    by_card = paid
+    in_cash = confirmed.tap { |booking| booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna)) }.reload
+    travel_to @activity.starts_at - 4.days
+    sign_in members(:anna)
+    [by_card, in_cash].each { |booking| booking.reload.cancel(reason: "No puc") }
+    RefundRequest.update_all moved: true
+    get gestio_refunds_path
+
+    assert_select "#requests li", 2
+    assert_select "##{ActionView::RecordIdentifier.dom_id by_card.refund_requests.sole} button[value]", 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id in_cash.refund_requests.sole}" do
+      assert_select "button[value=nothing]", 1
+      assert_select "button[value=part], input[type=number]", 0
+    end
+  end
+
   test "a refund in cash is among the reimbursements of the person" do
     booking = confirmed
     booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna))

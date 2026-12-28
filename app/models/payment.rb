@@ -63,7 +63,7 @@ class Payment < ApplicationRecord
   # The board can switch one off while somebody pays.
   def ways = (accepts & self.class.kinds_on).flat_map { KINDS[it][:ways] }
   def too_many_cards? = refused_cards >= MOST_REFUSED_CARDS
-  def refunded = refunds.sum(&:amount)
+  def refunded = refunds.select(&:persisted?).sum(&:amount)
   # Nothing of a receipt that was undone.
   def left = money_succeeded? ? amount - refunded : 0
   def goes_back_by_hand? = by_hand? && way != SQUARE
@@ -108,8 +108,8 @@ class Payment < ApplicationRecord
   end
 
   # A member took one booking for another, or the wrong day. Who asked for that money gets an answer
-  # first, unless the answer could only be to give it back.
-  def undoable? = by_hand? && money_succeeded? && refunds.none? && RefundRequest.waiting.where(payment: self, moved: false).none?
+  # first.
+  def undoable? = by_hand? && money_succeeded? && refunds.none? && RefundRequest.waiting.where(payment: self).none?
   def undo_receipt = with_lock { undoable? && update!(status: "cancelled") }
 
   def order_details_once(filename:)
