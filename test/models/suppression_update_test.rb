@@ -38,9 +38,17 @@ class SuppressionUpdateTest < ActiveSupport::TestCase
     @merce.leave_newsletter because: :asked, subjects: %w[patufets]
     update = SuppressionUpdate.sole
     Fake::PostmarkGateway.meanwhile = -> { read @merce, "patufets" }
-    ActiveRecord::Base.cache { update.carry_out }
+    update.carry_out
 
     assert_equal %i[suppress allow], told.map(&:first)
+  end
+
+  test "an address that is changed while Postmark is told that it can be written to is taken out" do
+    SuppressionUpdate.ask @merce.identity, "activities"
+    Fake::PostmarkGateway.meanwhile = -> { contacts(:merce).update! email_address: "merce@work.example.com" }
+    SuppressionUpdate.order(:id).first.carry_out
+
+    assert_equal [[:allow, "merce@example.com"], [:suppress, "merce@example.com"]], told.map { it.first(2) }
   end
 
   test "another main address can be written to, in the subjects of the person" do

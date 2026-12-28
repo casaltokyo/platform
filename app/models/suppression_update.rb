@@ -21,11 +21,9 @@ class SuppressionUpdate < ApplicationRecord
     end
   end
 
-  # A job remembers what it has read from the database.
+  # The reload also makes a job forget what it has read from the database.
   def reads?
-    self.class.uncached do
-      contact = identity.reload.contact
-      contact&.identity == identity && contact.subjects.include?(subject)
-    end
+    contact = identity.reload.contact
+    contact&.identity == identity && contact.subjects.include?(subject)
   end
 end
