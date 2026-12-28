@@ -1,0 +1,22 @@
+<%# locals: () -%>
+<section id="approval" aria-labelledby="approval-title" class="mb-8 border-l-4 border-yellow bg-line px-5 py-4">
+  <h2 id="approval-title" class="text-xl font-bold"><%= announcement_state @record %></h2>
+  <% if @record.conversation %>
+    <p class="mt-1"><%= link_to t(".conversation"), gestio_conversation_path(@record.conversation), class: "underline" %></p>
+  <% end %>
+  <%= render "gestio/announcements/approval_state" %>
+  <div class="mt-4 flex flex-wrap items-center gap-4">
+    <% if @record.approved? %>
+      <%= gestio_button_to t(".take_off"), gestio_announcement_approval_path(@record, text_language: language), method: :delete,
+            form: { data: { turbo_confirm: t(".confirm_taking_off", name: record_name(@record)) } } %>
+      <% if @record.current? && part_on?(:community_page) && part_on?(:public_site) %>
+        <%= link_to t(".open"), announcements_path(locale: nil), target: "_blank", rel: "noopener", class: "underline" %>
+      <% end %>
+    <% else %>
+      <%= button_to t(".approve"), gestio_announcement_approval_path(@record, text_language: language), class: "button", form: { id: "approve", data: { publishes: true } } %>
+    <% end %>
+  </div>
+  <% if @record.approved? && !part_on?(:community_page) %>
+    <p class="mt-3"><%= t ".part_off", part: Part[:community_page].label %></p>
+  <% end %>
+</section>

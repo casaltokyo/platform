@@ -1,2 +1,5 @@
 <%# locals: () -%>
+<% if part_on?(:community_page) %>
+  <p class="mt-10"><%= link_to t("open.announcement_requests.new.from_contact"), announcements_path, class: "text-burgundy underline" %></p>
+<% end %>
 <%= render "open/shared/form_in_page", id: "contact_message", title: t("open.contact_messages.new.title"), address: new_contact_message_path %>

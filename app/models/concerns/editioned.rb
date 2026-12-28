@@ -160,6 +160,8 @@ module Editioned
   # deletes it.
   def needed? = false
   def needed_because = model_name.param_key
+  # Whether the text in one language can stop being published while the record stays.
+  def withdrawable? = !needed?
   def why_needed = I18n.t("gestio.refusals.needed.#{needed_because}", locale: :ca)
 
   # The name of the sentence under gestio.texts.refused, when it is not publishable?.
