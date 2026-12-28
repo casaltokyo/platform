@@ -61,7 +61,7 @@ ca:
         create:
           changed: "No s'ha aprovat: l'anunci ha canviat mentre el miraves. Torna-te'l a llegir i aprova'l si hi estàs d'acord."
           done: "Aprovat. A la pàgina es veurà d'aquí a uns segons. Si algú ho havia demanat, respon-li des de la conversa."
-          done_unseen: "Aprovat. Es veurà quan s'encengui la pàgina de la comunitat. Si algú ho havia demanat, respon-li des de la conversa."
+          done_unseen: "Aprovat. Es veurà quan s'encengui el que falta. Si algú ho havia demanat, respon-li des de la conversa."
           refused: "No s'ha aprovat. A sota diu què falta."
         destroy:
           done: "L'anunci ja no surt a la pàgina."
