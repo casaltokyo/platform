@@ -16,6 +16,8 @@ class PhotosSystemTest < ApplicationSystemTestCase
       attach_file "Puja fotos", [named("panellets.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("castanyes.jpg")]
       click_on "Puja-les"
 
+      # The time of a wait is for one picture.
+      assert_selector "#photos > li", minimum: 1
       assert_selector "#photos > li", count: 2
       assert_selector "[role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
       assert_field "Puja fotos", disabled: false
