@@ -105,4 +105,5 @@ ca:
       takedown:
         asked: "La foto d'aquesta publicació ja no és a la web. Esborra-la també d'allà."
         done: Ja l'he esborrada
+        task: "Esborra una foto publicada a %{network}: %{name}"
         taken_down: "Foto esborrada de la xarxa per %{name}, %{time}"
