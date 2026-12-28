@@ -124,7 +124,10 @@ class PhotoUploadTest < ActiveSupport::TestCase
     copies = -> { Fake::GoogleDriveGateway.files.select { it[:entry].content_type == "image/jpeg" } }
     upload = photo.photo_upload.reload
     upload.define_singleton_method(:copy_to) do |drive|
-      super(drive).tap { Photo.find(photo_id).destroy! }
+      Photo.find(photo_id).destroy!
+      # Whoever looks for the copy now does not find it yet.
+      PhotoUpload.find(id).carry_out
+      drive.upload StringIO.new("bytes"), name: "a.jpg", content_type: "image/jpeg", folder: folder.drive_id, mark:
     end
     upload.carry_out
     assert_equal 1, copies.call.size
