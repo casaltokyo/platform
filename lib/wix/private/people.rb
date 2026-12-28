@@ -19,7 +19,7 @@ class Wix::Private::People < Wix::Private::Step
     @gone_ids, @gone_addresses = gone.to_set(&:id), gone.flat_map(&:addresses).to_set
     @counts[:contacts_deleted_here] = gone.size
     @people = here
-    gone.each { refuse_photos_of_addresses it }
+    each_numbered(gone, "Contact that was deleted here,") { |person| refuse_photos_of_addresses person }
     each_numbered(here, "Contact") { |person| bring_person person }
   end
 
