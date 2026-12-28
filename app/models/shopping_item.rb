@@ -11,10 +11,10 @@ class ShoppingItem < ApplicationRecord
   validates :people, numericality: {only_integer: true, greater_than: 0}, allow_nil: true
   validates :unit, length: {maximum: 30}
 
-  # Upwards, in whole pieces when it was so. Nil when it does not depend on how many come.
+  # Upwards, with as many decimals as it was written with. Nil when it does not depend on how many come.
   def quantity_for(number)
     return unless quantity && people && number
 
-    (quantity * number / people).ceil((quantity % 1).zero? ? 0 : 1)
+    (quantity * number / people).ceil((0..2).find { quantity.round(it) == quantity })
   end
 end

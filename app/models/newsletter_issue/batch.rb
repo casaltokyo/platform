@@ -16,18 +16,17 @@ class NewsletterIssue::Batch < ApplicationRecord
   def work = left_at ? look_up : send_out
 
   def send_out
-    # Whoever turns mail off to stop a sending has not decided that these people never get it.
-    raise ApplicationGateway::Refused.because(:mail_turned_off) if newsletter_issue.sent? && !PostmarkGateway.reaches_everybody?
+    stop_if_mail_is_off
 
     # Before the last look at who still wants it, because making the mails takes a while.
     mails = deliveries.waiting.includes(:newsletter_issue, :batch, :edition, :other_edition, contact: :identity).select(&:wanted?).to_h { [it, it.mail] }
-    leaving = leave_with(mails.keys)
+    leaving = leave_with(mails)
     return if leaving.empty?
 
-    answers = PostmarkGateway.current(part: :newsletter).deliver_all(mails.values_at(*leaving))
+    answers = PostmarkGateway.current(part: :newsletter).deliver_all(leaving.values)
     raise PostmarkGateway::AnswerLost, "Postmark: #{answers.size}/#{leaving.size}" unless answers.size == leaving.size
 
-    keep leaving.zip(answers)
+    keep leaving.keys.zip(answers)
   rescue PostmarkGateway::AnswerLost
     # Asking Postmark gets all its tries, also after the last one of sending.
     settle attempts: 1
@@ -37,14 +36,20 @@ class NewsletterIssue::Batch < ApplicationRecord
     raise
   end
 
-  # Those that still want it, marked as gone before the request: a server that stops in the middle must not
-  # begin again.
-  def leave_with(candidates)
+  # Whoever turns mail off to stop a sending has not decided that these people never get it.
+  def stop_if_mail_is_off
+    raise ApplicationGateway::Refused.because(:mail_turned_off) if newsletter_issue.sent? && !PostmarkGateway.reaches_everybody?
+  end
+
+  # The mails of those that still want it, marked as gone before the request: a server that stops in the middle
+  # must not begin again. What was true when the mails were made can have changed.
+  def leave_with(mails)
     transaction do
       settle left_at: Time.current
-      wanted = deliveries.waiting.where(id: candidates).select(&:wanted?)
+      stop_if_mail_is_off
+      wanted = deliveries.waiting.where(id: mails.keys).select(&:wanted?)
       deliveries.waiting.where.not(id: wanted).update_all state: "skipped", updated_at: Time.current
-      wanted
+      wanted.to_h { |delivery| [delivery, (mails[delivery].to == [delivery.contact.email_address]) ? mails[delivery] : delivery.mail] }
     end
   end
 

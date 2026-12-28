@@ -57,7 +57,8 @@ class Booking < ApplicationRecord
   # Opens this booking alone, until the activity has finished.
   generates_token_for :link
 
-  def self.from_link(secret) = find_by_token_for(:link, secret)&.then { it unless it.activity.finished? }
+  # With its hold in one query: between two, somebody can confirm it in another tab.
+  def self.from_link(secret) = eager_load(:hold).find_by_token_for(:link, secret)&.then { it unless it.activity.finished? }
 
   def secret = generate_token_for(:link)
 
@@ -66,9 +67,11 @@ class Booking < ApplicationRecord
     answered_change do
       # Nothing runs when a sign-up opens, and those who wait already come first.
       activity.follow_bookings
-      next refuse(:full) unless fits?
+      # Asked once: its time can end between the count and here.
+      begun = begun_before
+      next refuse(:full) unless capacity(without: begun).fits?(self)
 
-      begun_before&.destroy!
+      begun&.destroy!
       keep_contact
       charge
       update! state: "held"
@@ -82,6 +85,7 @@ class Booking < ApplicationRecord
     change do
       next true if confirmed?
       next refuse(:too_late) unless held? && !hold.over?
+      next refuse(ended) if ended
       next refuse(:other_total) unless seen.to_i == total
       next refuse(:way_to_pay) unless free? || activity.ways_on_offer.include?(way_to_pay)
       next refuse(obstacle) if obstacle
@@ -140,6 +144,11 @@ class Booking < ApplicationRecord
     pieces.sum { cost_of it } if charged? || on_offer?
   end
 
+  def on_offer?
+    products, people = pieces.partition { it.is_a? Product }
+    people.all? { it.category.in? activity.bands_on_offer } && products.all? { it.rate.in? activity.rates.select(&:product?) }
+  end
+
   def cost_of(piece) = charged? ? piece.amount : piece.price
 
   # Whoever signs up when the date has passed has until the activity begins, and for one that has begun, until it
@@ -180,8 +189,9 @@ class Booking < ApplicationRecord
       next refuse(:not_on_offer) unless on_offer?
       next refuse(:too_many) unless Activity::Capacity.whole(activity).fits?(self)
 
-      # The board can ask something else before the person confirms.
-      attendees.each { it.photos_allowed = (it.photos_answer if activity.asks? :photos) }
+      # The board can stop asking something while the form is open, or ask something else before the person confirms.
+      self.phone = nil unless activity.asks? :phone
+      attendees.each(&:keep_what_is_asked)
       yield
     end
   end
@@ -199,11 +209,6 @@ class Booking < ApplicationRecord
     return true unless (question = mail_question)
 
     Consent.give(contact, [question], answer:, form: "sign_up", proven: false) && update!(agreed_to_mail: true)
-  end
-
-  def on_offer?
-    products, people = pieces.partition { it.is_a? Product }
-    people.all? { it.category.in? activity.bands_on_offer } && products.all? { it.rate.in? activity.rates.select(&:product?) }
   end
 
   # What each one costs today is what it costs for good.
