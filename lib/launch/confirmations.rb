@@ -17,7 +17,7 @@ module Launch::Confirmations
     privacy_questions: "The board decided what the privacy policy says about what stays: who opened a child's data, former members, suppliers in the manuals and names in tasks and reports. A family can delete up to ten photos at once without a member.",
     rehearsals: "The restore and the move to another machine were rehearsed, and docs/runbook.md has their dates.",
     server_limits: "On the server no copy of the data is older than 13 months, and the logs go after 30 days.",
-    spam_check: "Somebody sent the form of the newsletter from a browser on the live address, and it passed the check against spam.",
+    spam_check: "Somebody sent the form of the contact page from a browser on the live address, and it passed the check against spam.",
     without_help: "Somebody of the board who knows Wix published a post with a gallery without help."
   }.map { |name, words| Question.new(name: name.to_s, words:, part: nil) } + [
     [:assistant_account, nil, "The account at OpenRouter says \"ZDR only\" for Google and for all other models, has a monthly limit, and has everything else off that AGENTS.md names under \"The assistant\"."],

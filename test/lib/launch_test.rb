@@ -47,6 +47,36 @@ class LaunchTest < ActiveSupport::TestCase
     end
   end
 
+  test "an old address that arrives at another page than the one written down is named, in both languages and from a list" do
+    wrong = [301, {"location" => "https://#{HOST}/"}, ""]
+    ready do
+      answers["/so/something"] = answers["/from-a-list"] = wrong
+      answers["/ja/from-a-list"] = [301, {"location" => "https://#{HOST}/ja/blog"}, ""]
+      assert_equal [
+        "https://#{HOST}/so/something leads to /, and it should lead to /blog. Correct where it leads in config/legacy_addresses.tsv.",
+        "https://#{HOST}/from-a-list leads to /, and it should lead to /blog. Correct where it leads in config/legacy_addresses.tsv."
+      ].sort, Launch::OldAddresses.new(HOST, others: ["/from-a-list\t/blog"]).problems.sort
+    end
+  end
+
+  test "an old address can lead to where its page has moved" do
+    ready do
+      pages(:about).move_to("/moved-since")
+      answers["/from-a-list"] = [301, {"location" => "https://#{HOST}/moved-since"}, ""]
+      answers["/ja/from-a-list"] = [301, {"location" => "https://#{HOST}/ja/moved-since"}, ""]
+      assert_empty Launch::OldAddresses.new(HOST, others: ["/from-a-list\t/qui-som"]).problems
+    end
+  end
+
+  test "an address that a page of ours had goes to that page, whatever the list says" do
+    ready do
+      pages(:about).move_to("/moved-since")
+      answers["/qui-som"] = [301, {"location" => "https://#{HOST}/moved-since"}, ""]
+      answers["/ja/qui-som"] = [301, {"location" => "https://#{HOST}/ja/moved-since"}, ""]
+      assert_empty Launch::OldAddresses.new(HOST, others: ["/qui-som\t/blog"]).problems
+    end
+  end
+
   test "a list can have addresses as a browser copies them, and where each leads" do
     ready do
       list = Launch::OldAddresses.new(HOST, others: ["/cal%C3%A7ots", "/castanyes\t/blog"]).list
