@@ -36,7 +36,8 @@ class Wix::Private::Sales < Wix::Private::Step
     each_numbered(alone, "Payment without an order") { |payment| bring_alone payment }
     compare folder.totals
     @received.sort.each { |day, amount| @counts[:"yen_of_#{day.year}"] += amount }
-    @soon.each(&:follow_bookings)
+    # Not follow_bookings, which offers a free place by mail.
+    @soon.each(&:note_availability)
   end
 
   private
