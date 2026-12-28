@@ -207,7 +207,7 @@ class NavigationTest < ApplicationSystemTestCase
       assert_operator find("header").native.rect.height, :<, 90
       touch find_button("Obre el menú")
       within "dialog" do
-        assert_equal ["Missatges", "Activitats", "Diners", "Persones", "La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fitxers", "Configuració"], all("li > a, li > button").map(&:text)
+        assert_equal ["Missatges", "Activitats", "Diners", "Persones", "La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fotos retirades", "Fitxers", "Configuració"], all("li > a, li > button").map(&:text)
         touch find_button("Configuració")
         touch find_link("Incidències")
       end
