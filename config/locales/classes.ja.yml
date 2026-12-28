@@ -1,0 +1,155 @@
+ja:
+  activemodel:
+    attributes:
+      class_request:
+        email_address: メールアドレス
+        family_name: 姓
+        given_name: 名前
+        kind: ご希望のレッスン
+        level: カタルーニャ語のレベル
+        note: その他のご要望（任意）
+        phone: 電話番号（任意）
+        times: ご都合の良い曜日と時間
+  activerecord:
+    errors:
+      models:
+        lesson_pack:
+          attributes:
+            base:
+              changed_meanwhile: このパックの内容が変更されています。現在の内容をご確認ください。
+              expired: このパックの有効期限は%{day}でした。レッスンを記録することはできません。
+              mail_not_accepted: 購入するには、確認をメールで受け取ることへの同意が必要です。チェックを入れてください。
+              none_left: このパックのレッスンはすべて終了しています。
+              not_accepted: お支払いに進むには、同意が必要です。内容をご確認のうえ、チェックを入れてください。
+              not_paid: このパックのお支払いは、まだ完了していません。
+              not_ready: 現在、このパックはお支払いいただけません。info@casal.tokyo までご連絡ください。
+              only_same_day: 記録を取り消せるのは、記録した当日のみです。info@casal.tokyo までご連絡ください。
+              other_total: 金額が変わりました。ご確認のうえ、もう一度お進みください。
+              payment_ending: 前回のお支払いの手続きを終了しているところです。1分ほど待ってから、もう一度お試しください。
+              too_late: このパックは、お支払いの受付を終了しました。info@casal.tokyo までご連絡ください。
+              too_many_cards: カードが何度も承認されなかったため、このパックはオンラインでお支払いいただけなくなりました。info@casal.tokyo までご連絡ください。
+              way_to_pay: 現在、このパックはオンラインでお支払いいただけません。info@casal.tokyo までご連絡ください。
+              wrong_day: レッスンの日には、パックの作成日から今日までの日付を入力してください。
+  class_requests:
+    kinds:
+      exam: 試験対策
+      group: グループレッスン
+      other: その他
+      private: 個人レッスン
+    levels:
+      a1: A1
+      a2: A2
+      b1: B1
+      b2: B2
+      c1: C1
+      c2: C2
+      none: はじめて学ぶ
+    lines:
+      kind: ご希望のレッスン
+      level: カタルーニャ語のレベル
+      note: その他のご要望
+      phone: 電話番号
+      times: ご都合の良い曜日と時間
+    subject: カタルーニャ語レッスンのお申し込み
+  lesson_pack_mailer:
+    buttons:
+      confirmation: 残りのレッスンを確認する
+      offer: 内容を確認して支払う
+    confirmation:
+      subject: カタルーニャ語レッスンパックのご購入が完了しました
+      intro: お支払いを受け取りました。レッスンパックをご利用いただけます。
+    offer:
+      subject: カタルーニャ語レッスンパックのご案内
+      intro: ご相談のうえで決まったレッスンパックをご案内します。内容をご確認のうえ、下のリンクからお支払いください。
+    order_details:
+      title: レッスンパックのご購入とお支払いの確認
+      accepted: レッスンパックのご購入をお受けし、お支払いを受け取りました。
+      not_accepted: レッスンパックのご購入をお受けできませんでした
+      not_expected: お支払いを受け取った時点で、パックが取り消されていたか、有効期限が過ぎていたか、すでにお支払い済みでした。お支払いいただいた金額は、%{way}で、ただちに全額返金します。返金の手続きが終わったら、メールでお知らせします。
+    payment_returned:
+      subject: レッスンパックのお支払いをお受けできませんでした
+      intro: お支払いを受け取った時点で、パックが取り消されていたか、有効期限が過ぎていたか、すでにお支払い済みでした。お支払いいただいた金額は、%{way}で、ただちに全額返金します。返金の手続きが終わったら、メールでお知らせします。
+    refunded:
+      what: レッスンパック
+  lesson_packs:
+    ends: 有効期限：%{day}
+    expired: このパックの有効期限は%{day}でした。
+    lasts:
+      other: 有効期間%{count}週間
+    left:
+      other: 残り%{count}回（全%{total}回）
+    lessons:
+      other: レッスン%{count}回
+    none_on_sale: 現在、販売中のパックはありません。
+    rows:
+      agreed_days: 日時は、当会とご相談のうえで決めた日時です。
+      money_back: 途中でやめる場合
+      payment: お支払い
+      rules:
+        - 使わなかったレッスンの代金は、原則として返金しません。
+        - 最初のレッスンの前にやめる場合は、ご連絡ください。全額を返金します。
+        - レッスンが始まった後にやめる場合は、ご連絡ください。事情をうかがい、全額を返金するか、一部を返金するか、返金しないかを一件ずつ検討します。
+        - 当会がレッスンを行えない場合は、残りの回数分を返金します。
+        - 休講になったレッスンは、使った回数に数えません。
+      total: 合計金額（税込）
+      what: ご購入内容
+      when: レッスンの時期
+  open:
+    class_requests:
+      new:
+        title: カタルーニャ語レッスンのお申し込み
+        choose: 選んでください
+        email_help: このアドレスにお返事します。
+        intro: ご希望をお聞かせください。日時のご相談のため、メールでご連絡します。この時点では、お支払いの義務は発生しません。
+        submit: 送信する
+        times_help: 例：火曜日と木曜日の19:00以降
+      show:
+        title: お申し込みを受け付けました
+        explanation: 日時のご相談のため、メールでご連絡します。返信が届かない場合は、info@casal.tokyo までご連絡ください。
+      unavailable:
+        by_email_html: レッスンをご希望の方は、%{address}までメールでご連絡ください。
+    lesson_packs:
+      show:
+        called_off: 休講になったレッスンは、使った回数に数えません。回数に誤りがある場合は、info@casal.tokyo までご連絡ください。
+        explained:
+          cancelled: お支払いいただくことはできません。レッスンをご希望の場合は、info@casal.tokyo までご連絡ください。
+          over: お支払いいただくことはできません。レッスンをご希望の場合は、info@casal.tokyo までご連絡ください。
+        given: 終了したレッスン
+        go_to_pay: お支払いに進む
+        gone: このリンクは使えません
+        gone_why: パックのリンクは、有効期限の30日後まで使えます。最後に届いたメールのリンクを開いてください。それでも開けない場合は、info@casal.tokyo までご連絡ください。
+        intro: お支払いの前に、条件をご確認ください。ご購入はまだ完了していません。次の画面でお支払いいただけます。
+        paid_too_late: お支払いを受け取りましたが、お受けできませんでした。全額を返金します。詳しくはメールでお知らせしています。
+        paying: お支払いの手続きが進行中です。お支払いがお済みの場合は、数秒待ってから、もう一度このページを開いてください。
+        titles:
+          cancelled: パックは取り消されました
+          offered: レッスンパックのご案内
+          over: パックの有効期限が過ぎました
+          paid: レッスンのご利用状況
+    accounts:
+      show:
+        lesson_packs: レッスンパック
+    lessons:
+      create:
+        marked:
+          other: レッスンを記録しました。%{name}さんの残りは%{count}回です。
+      destroy:
+        undone:
+          other: 記録を取り消しました。%{name}さんの残りは%{count}回です。
+      index:
+        title: 担当しているレッスン
+        day: レッスンの日
+        no_name: お名前未登録の受講者
+        given: 記録したレッスン
+        intro: レッスンが終わったら記録してください。休講になったレッスンは記録しません。間違えた場合は、当日中であれば取り消せます。
+        mark: レッスンを記録する
+        mark_for: "%{name}さんのレッスンを記録する"
+        none: 現在、パックをお持ちの受講者はいません。
+        undo: 取り消す
+        until: このリンクはご本人専用です。%{day}まで使えます。
+    payments:
+      lesson_pack:
+        pay: パックを購入して%{total}を支払う
+        pay_with_paypay: パックを購入して PayPay で%{total}を支払う
+        to_the_link: パックの内容は、最後に届いたメールのリンクからご確認ください。
+        wallet: 次のボタンでお支払いになると、パックの購入が確定し、%{total}が支払われます。

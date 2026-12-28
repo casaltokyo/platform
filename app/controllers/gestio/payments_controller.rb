@@ -4,6 +4,7 @@ class Gestio::PaymentsController < Gestio::BaseController
     @of_cancelled, @unpaid = unpaid.partition { it.activity.cancelled? }
     received = Payment.money_succeeded
     @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment, payable: {activity: :current_editions}).order(received_at: :desc, id: :desc), total: received.count)
+    LessonPack.preload_contacts @received.map(&:payable)
   end
 
   def create

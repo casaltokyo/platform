@@ -35,6 +35,7 @@ class Activity < ApplicationRecord
   belongs_to :second_responsible, class_name: "Member", optional: true
   belongs_to :grant_year, optional: true
   has_many :expenses, dependent: :restrict_with_error
+  has_many :lesson_packs, dependent: :restrict_with_error
   has_many :rates, -> { in_order }, dependent: :destroy, inverse_of: :activity
 
   accepts_nested_attributes_for :rates, allow_destroy: true

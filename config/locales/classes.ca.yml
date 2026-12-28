@@ -1,0 +1,297 @@
+ca:
+  activemodel:
+    attributes:
+      class_request:
+        email_address: Correu electrònic
+        family_name: Cognom(s)
+        given_name: Nom
+        kind: Quina classe vols fer
+        level: Nivell de català
+        note: Vols dir-nos res més? (no cal)
+        phone: Telèfon (no cal)
+        times: Quins dies i hores et van bé
+  activerecord:
+    errors:
+      models:
+        lesson_pack:
+          attributes:
+            base:
+              changed_meanwhile: Aquest paquet ha canviat mentrestant. Mira com està ara.
+              expired: Aquest paquet va caducar el %{day}, i ja no s'hi poden apuntar classes.
+              mail_not_accepted: Marca la casella de la confirmació per correu per continuar.
+              none_left: En aquest paquet ja no queda cap classe.
+              not_accepted: Marca la casella per continuar.
+              not_paid: Aquest paquet encara no està pagat.
+              not_ready: Ara mateix aquest paquet no es pot pagar. Escriu-nos a info@casal.tokyo.
+              only_same_day: Una classe només es pot desfer el mateix dia que s'ha apuntat. Escriu-nos a info@casal.tokyo.
+              other_total: L'import ha canviat. Mira'l abans de continuar.
+              payment_ending: Encara s'està tancant l'intent de pagament d'abans. Torna-ho a provar d'aquí a un minut.
+              too_late: Aquest paquet ja no es pot pagar. Escriu-nos a info@casal.tokyo.
+              too_many_cards: S'han rebutjat massa targetes i aquest paquet ja no es pot pagar en línia. Escriu-nos a info@casal.tokyo.
+              way_to_pay: Ara mateix aquest paquet no es pot pagar en línia. Escriu-nos a info@casal.tokyo.
+              wrong_day: El dia de la classe no pot ser abans que es fes el paquet ni després d'avui.
+  class_requests:
+    kinds:
+      exam: Preparació d'un examen
+      group: En grup
+      other: Una altra cosa
+      private: Particular
+    levels:
+      a1: A1
+      a2: A2
+      b1: B1
+      b2: B2
+      c1: C1
+      c2: C2
+      none: Encara no en sé gens
+    lines:
+      kind: Quina classe vols fer
+      level: Nivell de català
+      note: Comentaris
+      phone: Telèfon
+      times: Quins dies i hores et van bé
+    subject: Petició de classes de català
+  gestio:
+    blocks:
+      add_kind:
+        classes: Afegeix els paquets o el formulari de classes
+      classes:
+        shows:
+          packs: Els paquets a la venda, amb el preu
+          request: El formulari per demanar classes
+      fields:
+        shows: Què s'hi veu
+      kinds:
+        classes: Classes
+    conversations:
+      show:
+        lesson_pack: Prepara-li un paquet de classes
+    contacts:
+      lessons_left: Aquesta persona té un paquet amb classes per fer, com a alumne o com a professor. No es pot esborrar fins que s'acabi.
+    incidents:
+      what:
+        lesson_pack_message: Un correu sobre un paquet de classes
+    lesson_packs:
+      forgotten: Contacte esborrat
+      cancellations:
+        create:
+          done: Paquet anul·lat. L'enllaç ja no serveix per pagar.
+      create:
+        made: Paquet fet. L'alumne rebrà un correu amb l'enllaç per pagar.
+      fields:
+        activity: Compta a
+        contact: Alumne
+        expires_on: Caduca el
+        language: Idioma dels correus
+        pack_offer: Paquet
+        paid_at: Pagat el
+        state: Estat
+        teacher: Professor
+      help:
+        contact: Només hi surten els contactes que tenen correu.
+        expires_on: Si ho deixes buit, són les setmanes que té aquest paquet, comptades des d'avui.
+        teacher: Hi surten els contactes que tenen marcat «Professorat».
+      index:
+        title: Paquets de classes
+        add: Fes un paquet per a un alumne
+        going_on: En marxa
+        none: Encara no hi ha cap paquet.
+        offered: Per pagar
+        over: Acabats
+      lessons:
+        create:
+          marked: Classe apuntada.
+        destroy:
+          undone: Classe desfeta.
+      missing:
+        intro: 'Encara no es pot pagar cap paquet. Falta:'
+        way_to_pay: encendre una manera de pagar en línia
+      new:
+        title: Un paquet per a un alumne
+        cancel: Cancel·la
+        mail: Quan el facis, l'alumne rebrà un correu amb l'enllaç per pagar.
+        no_offers: No hi ha cap paquet a la venda.
+        save: Fes el paquet
+        to_offers: Ves als preus de les classes
+      refusals:
+        already_over: ha de ser després d'avui
+        no_address: ha de tenir un correu, per rebre l'enllaç
+        no_teacher: ha de ser un contacte marcat com a professorat
+        offer_gone: Aquest paquet ja no és a la venda. Tria'n un altre.
+        only_later: només pot ser més tard, perquè l'alumne ja ha llegit la data d'abans
+      show:
+        back: Tots els paquets
+        cancel: Anul·la el paquet
+        confirm_cancelling: Vols anul·lar aquest paquet? L'alumne ja no el podrà pagar.
+        confirm_undoing: Vols desfer aquesta classe? L'alumne la recuperarà.
+        extend: Per apuntar-hi més classes, canvia la data de caducitat aquí sota.
+        given_on: Dia de la classe
+        link: Enllaç per pagar
+        link_help: L'alumne ja l'ha rebut per correu. També el pots copiar i enviar-l'hi tu.
+        make_link: Fes un enllaç per al professor
+        mark: Apunta una classe feta
+        mark_help: Una classe anul·lada no s'apunta, i així no en gasta cap.
+        marked_by: Apuntada per %{name}
+        only_later: Només es pot allargar.
+        save: Desa
+        settings: Canvis
+        teacher_link: Enllaç del professor
+        teacher_link_help: Amb aquest enllaç, el professor apunta les classes que ha fet. Hi veu el nom dels seus alumnes, els paquets i les classes que en queden. Un enllaç nou funciona fins al %{day}.
+        undo: Desfés
+      states:
+        cancelled: Anul·lat
+        offered: Per pagar
+        paid: Pagat
+      teacher_links:
+        create:
+          made: Ja tens l'enllaç per a %{person}. Copia'l i envia-l'hi.
+        destroy:
+          cancelled: L'enllaç de %{person} ja no funciona.
+      update:
+        saved: Canvis desats.
+    long_contract: No es pot vendre. Unes classes de més de 50.000 ¥ que duren més de dos mesos són, per la llei japonesa, un contracte llarg, amb unes obligacions que el Casal no pot complir. Abaixa el preu fins a 50.000 ¥ o escurça la durada fins a dos mesos.
+    menu:
+      lesson_packs: Paquets de classes
+      pack_offers: Preus de les classes
+    pack_offers:
+      saved: "S'ha desat «%{name}»."
+      destroy:
+        deleted: "S'ha esborrat «%{name}». Els paquets que ja s'han fet no canvien."
+      edit:
+        title: Canvia el paquet
+        confirm_deletion: "Vols esborrar «%{name}»?"
+        delete: Esborra
+      fields:
+        lesson_count: Nombre de classes
+        name_ca: Nom en català
+        name_ja: Nom en japonès
+        on_sale: És a la venda
+        price: Preu total en iens
+        weeks: Setmanes de validesa
+      form:
+        cancel: Cancel·la
+        save: Desa
+      help:
+        weeks: Si ho deixes buit, una setmana per classe.
+      index:
+        title: Preus de les classes
+        add: Afegeix un paquet
+        edit: Canvia
+        edit_name: "Canvia «%{name}»"
+        intro: Els paquets que són a la venda surten a la pàgina de les classes. Si canvies un preu, els paquets que ja s'han fet no canvien.
+        none: Encara no hi ha cap paquet.
+        not_on_sale: No és a la venda
+      new:
+        title: Un paquet nou
+    parts:
+      explanations:
+        classes: El formulari per demanar classes i els paquets de classes. Cal haver publicat els textos legals «Política de privacitat» i «Formularis d'inscripció i de contacte». Per cobrar els paquets, cal també tenir encesa una manera de pagar en línia. Els enllaços dels alumnes i dels professors funcionen encara que aquesta part estigui apagada.
+      names:
+        classes: Classes de català
+  lesson_pack_mailer:
+    buttons:
+      confirmation: Mira les classes que et queden
+      offer: Mira-ho i paga
+    confirmation:
+      subject: El teu paquet de classes de català està pagat
+      intro: Hem rebut el pagament i el teu paquet de classes ja està a punt.
+    offer:
+      subject: El teu paquet de classes de català
+      intro: Et passem el paquet de classes que hem acordat. Mira les condicions i, si et va bé, paga'l des de l'enllaç.
+    order_details:
+      title: Confirmació del paquet de classes i del pagament
+      accepted: Hem acceptat la compra del paquet i n'hem rebut el pagament.
+      not_accepted: No hem pogut acceptar la compra del paquet
+      not_expected: Hem rebut aquest pagament quan el paquet ja s'havia anul·lat, havia caducat o ja estava pagat. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
+    payment_returned:
+      subject: No hem pogut acceptar el pagament del paquet de classes
+      intro: Hem rebut aquest pagament quan el paquet ja s'havia anul·lat, havia caducat o ja estava pagat. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
+    refunded:
+      what: Paquet de classes
+  lesson_packs:
+    ends: Caduca el %{day}.
+    expired: Aquest paquet va caducar el %{day}.
+    lasts:
+      one: "%{count} setmana de validesa"
+      other: "%{count} setmanes de validesa"
+    left:
+      one: Queda %{count} classe de %{total}
+      other: Queden %{count} classes de %{total}
+    lessons:
+      one: "%{count} classe"
+      other: "%{count} classes"
+    none_on_sale: Ara mateix no hi ha cap paquet a la venda.
+    rows:
+      agreed_days: Els dies i les hores són els que has acordat amb el Casal.
+      money_back: Si ho deixes
+      payment: Pagament
+      rules:
+        - Per norma general, no tornem els diners de les classes que no facis servir.
+        - Si ho deixes abans de la primera classe, escriu-nos i et tornem tot l'import.
+        - Si ho has de deixar quan ja has començat, escriu-nos. Mirarem el teu cas i et podem tornar tot l'import, una part o res.
+        - Si el Casal no pot fer les classes, et tornem els diners de les que queden.
+        - Una classe anul·lada no compta com a feta.
+      total: Total, impostos inclosos
+      what: Què compres
+      when: Quan es fan les classes
+  open:
+    class_requests:
+      new:
+        title: Demana classes de català
+        choose: Tria
+        email_help: Et contestarem en aquesta adreça.
+        intro: Explica'ns què busques i t'escriurem per acordar els dies i les hores. Demanar-ho no et compromet a res.
+        submit: Envia
+        times_help: 'Per exemple: dimarts i dijous a partir de les 19:00.'
+      show:
+        title: Hem rebut la teva petició
+        explanation: T'escriurem per acordar els dies i les hores. Si no reps resposta, escriu-nos a info@casal.tokyo.
+      unavailable:
+        by_email_html: Per demanar classes, escriu-nos a %{address}.
+    lesson_packs:
+      show:
+        called_off: Una classe anul·lada no compta com a feta. Si creus que hi ha un error, escriu-nos a info@casal.tokyo.
+        explained:
+          cancelled: Ja no es pot pagar. Si encara vols fer classes, escriu-nos a info@casal.tokyo.
+          over: Ja no es pot pagar. Si encara vols fer classes, escriu-nos a info@casal.tokyo.
+        given: Classes fetes
+        go_to_pay: Continua cap al pagament
+        gone: Aquest enllaç ja no funciona
+        gone_why: Els enllaços dels paquets funcionen fins a 30 dies després de la caducitat. Obre l'enllaç de l'últim correu que t'hem enviat. Si no va, escriu-nos a info@casal.tokyo.
+        intro: Llegeix les condicions abans de pagar. Encara no has comprat res. A la pàgina següent podràs pagar.
+        paid_too_late: Hem rebut el teu pagament, però no l'hem pogut acceptar. Te'l tornem tot, i t'ho hem explicat per correu.
+        paying: Hi ha un pagament en marxa. Si ja has pagat, espera uns segons i torna a obrir aquesta pàgina.
+        titles:
+          cancelled: Paquet anul·lat
+          offered: El teu paquet de classes
+          over: Aquest paquet ha caducat
+          paid: Les teves classes
+    accounts:
+      show:
+        lesson_packs: Els teus paquets de classes
+    lessons:
+      create:
+        marked:
+          one: Classe apuntada. A %{name} li queda %{count} classe.
+          other: Classe apuntada. A %{name} li queden %{count} classes.
+      destroy:
+        undone:
+          one: Classe desfeta. A %{name} li queda %{count} classe.
+          other: Classe desfeta. A %{name} li queden %{count} classes.
+      index:
+        title: Les classes que fas
+        day: Dia de la classe
+        no_name: Alumne sense nom
+        given: Classes apuntades
+        intro: Apunta cada classe quan l'hagis feta. Una classe anul·lada no s'apunta. Si t'equivoques, ho pots desfer el mateix dia.
+        mark: Apunta la classe
+        mark_for: Apunta una classe de %{name}
+        none: Ara mateix no tens cap alumne amb un paquet.
+        undo: Desfés
+        until: Aquest enllaç és només per a tu i funciona fins al %{day}.
+    payments:
+      lesson_pack:
+        pay: Compra el paquet i paga %{total}
+        pay_with_paypay: Compra el paquet i paga %{total} amb PayPay
+        to_the_link: Per veure el paquet, obre l'enllaç de l'últim correu que t'hem enviat.
+        wallet: Si pagues amb un d'aquests botons, compres el paquet i pagues %{total}.

@@ -22,10 +22,6 @@ module Booking::Refunds
   def refunded_for_cancelled? = payments.any? { it.refunds.any?(&:because_activity_cancelled?) }
   def give_back_all(by:) = last_payment.return_money("activity_cancelled", amount: owed_for_cancelled, by:)
 
-  # What Refund calls: the money is on its way, or the person has to say how they want it.
-  def refunded(refund) = messages.create!(kind: "refunded", refund:)
-  def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
-
   private
 
   def return_money_for(gone, reason:)

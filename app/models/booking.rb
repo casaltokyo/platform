@@ -14,6 +14,7 @@ class Booking < ApplicationRecord
   include Sensitive
   include WaitingList
   include Form
+  include Payable
   include Paid
   include Refunds
 
@@ -56,13 +57,8 @@ class Booking < ApplicationRecord
   scope :unconfirmed, -> { where(state: UNCONFIRMED) }
   scope :pending, -> { where.not(state: OVER).joins(:activity).merge(Activity.where.not(ends_at: ..Time.current)) }
 
-  # Opens this booking alone, until the activity has finished.
-  generates_token_for :link
-
   # With its hold in one query: between two, somebody can confirm it in another tab.
-  def self.from_link(secret) = eager_load(:hold).find_by_token_for(:link, secret)&.then { it unless it.activity.finished? }
-
-  def secret = generate_token_for(:link)
+  def self.from_link(secret) = eager_load(:hold).scoping { super }
 
   # False with the error full when there is no place for all of them. The person can then wait.
   def take_places
@@ -170,9 +166,7 @@ class Booking < ApplicationRecord
     update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
     attendees.update_all name: nil, allergies: nil
     refund_requests.update_all reason: nil, answer: nil
-    Refund.where(payment: payments).update_all note: nil
-    # Their name is in it. The amounts stay in the rows.
-    payments.each { it.order_details_attachment&.destroy! }
+    forget_words_of_payments
   end
 
   private
@@ -271,10 +265,5 @@ class Booking < ApplicationRecord
       refusal = PhotoRefusal.new(contact:, email_address:, name: it.name, source: "sign_up", test_data:)
       refusal.save! unless refusal.repeated?
     end
-  end
-
-  def refuse(reason)
-    errors.add :base, reason
-    false
   end
 end

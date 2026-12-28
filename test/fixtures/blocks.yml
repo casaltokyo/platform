@@ -16,6 +16,8 @@
   posts: {type: "List", settings: {source: "posts", count: "4"}},
   activities: {type: "List", settings: {source: "activities"}},
   activities_and_posts: {type: "List", settings: {source: "activities_and_posts", count: "8"}},
+  packs: {type: "Classes", settings: {shows: "packs"}},
+  class_request: {type: "Classes", settings: {shows: "request"}},
   band: {settings: {title: "Voluntaris", colour: "burgundy", photo_id: id[:sun]}},
   columns: {settings: {count: "2"}, in: :band},
   tile: {type: "Picture", settings: {photo_id: id[:poster], caption: "Sant Jordi", link: "/blog"}, in: :columns, column: 0},

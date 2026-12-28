@@ -6,6 +6,18 @@
     <p class="mt-4"><%= link_to t(".workspace"), gestio_root_path(locale: nil), class: "underline" %></p>
   <% end %>
 
+  <% if @lesson_packs.present? %>
+    <h2 class="mb-3 mt-10 text-xl font-bold"><%= t ".lesson_packs" %></h2>
+    <ul class="divide-y divide-line border-y border-line">
+      <% @lesson_packs.each do |pack| %>
+        <li class="py-3">
+          <%= link_to pack.title, lesson_pack_path(secret: pack.secret), class: "font-bold underline wrap-anywhere" %>
+          <p class="text-sm"><%= [(t("lesson_packs.left", count: pack.left, total: pack.lesson_count) if pack.paid?), pack_stands(pack)].compact.join(" · ") %></p>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
   <h2 class="mb-3 mt-10 text-xl font-bold"><%= t ".passkeys" %></h2>
   <p class="mb-4"><%= t ".passkeys_intro" %></p>
 

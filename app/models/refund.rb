@@ -1,9 +1,6 @@
 # Money of a payment that goes back. Stripe gives back what it took: it is asked whether it has made this refund before
 # it is asked for it, however late the next try is. What came by hand, or what Stripe can no longer give back, waits
 # for a member among the reimbursements, and what was charged with Square is a task.
-#
-# The payable has a contact, who is owed what goes back by hand, and defines refunded(refund), for when the money is on its way, and refund_by_hand(refund), for when the
-# person has to say how they want it.
 class Refund < ApplicationRecord
   include Claimable
   include HasTasks

@@ -4,7 +4,7 @@
 class Block < ApplicationRecord
   include PubliclyShown
 
-  KINDS = %w[text picture gallery video file button list columns band activity_card]
+  KINDS = %w[text picture gallery video file button list classes columns band activity_card]
   OF_PAGES = KINDS - %w[activity_card]
   LEAVES = OF_PAGES - %w[columns band]
 

@@ -22,6 +22,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
     "activities_page" => {page: 2},
     "activity" => {slug: "castanyada-2126"},
+    "edit_gestio_pack_offer" => {id: ActiveRecord::FixtureSet.identify(:private_5, :string)},
+    "gestio_lesson_pack" => {id: ActiveRecord::FixtureSet.identify(:offered, :string)},
     "gestio_outside_entity" => {id: ActiveRecord::FixtureSet.identify(:friends, :string)},
     "gestio_reimbursement" => {id: ActiveRecord::FixtureSet.identify(:spring, :string)},
     "outside_expense" => {id: "none"},

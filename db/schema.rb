@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000100) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -331,6 +331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "subject"
     t.index ["contact_id"], name: "index_contact_messages_on_contact_id"
     t.index ["state", "due_at"], name: "index_contact_messages_on_state_and_due_at"
   end
@@ -592,6 +593,62 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["purpose"], name: "index_legal_texts_on_purpose", unique: true
   end
 
+  create_table "lesson_pack_messages", id: :string, force: :cascade do |t|
+    t.string "lesson_pack_id", null: false
+    t.string "payment_id"
+    t.string "refund_id"
+    t.string "kind", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lesson_pack_id"], name: "index_lesson_pack_messages_on_lesson_pack_id"
+    t.index ["payment_id"], name: "index_lesson_pack_messages_on_payment_id"
+    t.index ["refund_id"], name: "index_lesson_pack_messages_on_refund_id"
+    t.index ["state", "due_at"], name: "index_lesson_pack_messages_on_state_and_due_at"
+  end
+
+  create_table "lesson_packs", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.string "teacher_id"
+    t.string "activity_id"
+    t.string "offered_by_id"
+    t.string "cancelled_by_id"
+    t.string "state", default: "offered", null: false
+    t.string "name_ca", null: false
+    t.string "name_ja", null: false
+    t.integer "lesson_count", null: false
+    t.integer "price", null: false
+    t.date "expires_on", null: false
+    t.string "language", null: false
+    t.datetime "agreed_at"
+    t.datetime "paid_at"
+    t.datetime "cancelled_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_lesson_packs_on_activity_id"
+    t.index ["cancelled_by_id"], name: "index_lesson_packs_on_cancelled_by_id"
+    t.index ["contact_id"], name: "index_lesson_packs_on_contact_id"
+    t.index ["offered_by_id"], name: "index_lesson_packs_on_offered_by_id"
+    t.index ["state", "expires_on"], name: "index_lesson_packs_on_state_and_expires_on"
+    t.index ["teacher_id"], name: "index_lesson_packs_on_teacher_id"
+  end
+
+  create_table "lessons", id: :string, force: :cascade do |t|
+    t.string "lesson_pack_id", null: false
+    t.date "given_on", null: false
+    t.string "marked_by_id"
+    t.string "personal_link_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["lesson_pack_id"], name: "index_lessons_on_lesson_pack_id"
+    t.index ["marked_by_id"], name: "index_lessons_on_marked_by_id"
+    t.index ["personal_link_id"], name: "index_lessons_on_personal_link_id"
+  end
+
   create_table "mail_texts", id: :string, force: :cascade do |t|
     t.string "manual_id", null: false
     t.string "name", null: false
@@ -749,6 +806,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
 
   create_table "outside_entities", id: :string, force: :cascade do |t|
     t.string "name", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "pack_offers", id: :string, force: :cascade do |t|
+    t.string "name_ca", null: false
+    t.string "name_ja", null: false
+    t.integer "lesson_count", null: false
+    t.integer "weeks", null: false
+    t.integer "price", null: false
+    t.boolean "on_sale", default: true, null: false
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1299,6 +1368,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "expenses", "personal_links"
   add_foreign_key "expenses", "reimbursements"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
+  add_foreign_key "lesson_pack_messages", "lesson_packs"
+  add_foreign_key "lesson_pack_messages", "payments"
+  add_foreign_key "lesson_pack_messages", "refunds"
+  add_foreign_key "lesson_packs", "activities"
+  add_foreign_key "lesson_packs", "contacts"
+  add_foreign_key "lesson_packs", "contacts", column: "teacher_id"
+  add_foreign_key "lesson_packs", "members", column: "cancelled_by_id"
+  add_foreign_key "lesson_packs", "members", column: "offered_by_id"
+  add_foreign_key "lessons", "lesson_packs"
+  add_foreign_key "lessons", "members", column: "marked_by_id"
+  add_foreign_key "lessons", "personal_links"
   add_foreign_key "mail_texts", "manuals"
   add_foreign_key "manual_sources", "manuals"
   add_foreign_key "manual_tasks", "manuals"
