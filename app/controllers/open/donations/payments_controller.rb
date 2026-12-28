@@ -15,7 +15,12 @@ class Open::Donations::PaymentsController < Open::PayingController
     redirect_to new_donation_path, status: :see_other unless @donation
   end
 
-  def leave = redirect_to(donation_payment_check_path, status: :see_other)
+  def leave = redirect_to(path_to_wait, status: :see_other)
+  def path_to_wait = donation_payment_check_path
+
+  # Another donation can have begun in another window meanwhile. The door says which one was paid.
+  def done_url = door_url(redirect_status: "succeeded")
+
   def paid_already? = @donation.paid?
   def begin_payment = @donation.begin_payment(params[:way])
   def door_url(**) = donation_payment_door_url(secret: token, **)

@@ -2,7 +2,7 @@
 class Open::ContactMessagesController < Open::BaseController
   include SpamGuarded
 
-  before_action(only: %i[new create]) { render :unavailable unless Consent.published?(:data_abroad) }
+  before_action(only: %i[new create]) { unavailable unless Consent.published?(:data_abroad) }
   before_action(only: %i[new create]) { @questions = Consent.missing(:data_abroad, contact: known) }
   guarded_against_spam only: :create
 

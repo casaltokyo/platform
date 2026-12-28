@@ -52,11 +52,11 @@ class DonationsTest < ActionDispatch::IntegrationTest
   end
 
   test "an amount is understood as people write it, and one that is none is refused" do
-    {"3.000" => 3000, "3,000 ¥" => 3000, "５０００円" => 5000, " 700 " => 700}.each do |typed, amount|
+    {"1.500.000" => 1_500_000, "3.000" => 3000, "3,000 ¥" => 3000, "５０００円" => 5000, " 700 " => 700}.each do |typed, amount|
       send_donation other_amount: typed
       assert_equal amount, Donation.order(:created_at).last.amount, typed
     end
-    ["", "molt", "-500", "12abc", "9" * 30].each do |typed|
+    ["", "molt", "-500", "50.00", "1000,00", "1.0000", "12abc", "9" * 30].each do |typed|
       assert_no_difference(-> { Donation.count }, typed) { send_donation other_amount: typed }
       assert_response :unprocessable_content
     end
@@ -148,7 +148,7 @@ class DonationsTest < ActionDispatch::IntegrationTest
     given = Donation.sole
     stripe_says "payment_intent.succeeded", given.begin_payment("card").tap(&:start)
     start_donation
-    assert_equal({"paid" => true}, response.parsed_body)
+    assert_equal({"paid" => true, "done_url" => donation_payment_check_path}, response.parsed_body)
 
     other = donation
     start_donation donation: other
@@ -156,9 +156,27 @@ class DonationsTest < ActionDispatch::IntegrationTest
     assert_equal 1, Payment.count
   end
 
+  test "whoever has paid reads thanks for that one, also when another window began a second one meanwhile" do
+    send_donation other_amount: "700"
+    start_donation
+    done = URI(response.parsed_body["done_url"]).request_uri
+    first = Donation.sole
+    send_donation other_amount: "800"
+    assert_not_equal first.id, session[:donating]
+
+    stripe_says "payment_intent.succeeded", first.payments.sole
+    get done
+    follow_redirect!
+    assert_select "h1", "Moltes gràcies!"
+    assert_select "main p", /700 ¥/
+  end
+
   test "whoever comes back from PayPay in another browser finds the donation, for an hour" do
-    door = donation_payment_door_path(secret: donation.generate_token_for(:paying))
-    get door, params: {redirect_status: "succeeded"}
+    send_donation chosen: "1000"
+    start_donation "paypay"
+    door = URI(response.parsed_body["return_url"]).request_uri
+    reset!
+    get "#{door}&redirect_status=succeeded"
     assert_redirected_to donation_payment_check_path
     get "#{door}&redirect_status=failed"
     follow_redirect!
@@ -201,18 +219,25 @@ class DonationsTest < ActionDispatch::IntegrationTest
   end
 
   test "without a way to pay or a text of the board the form gives an address" do
-    LegalText.donation.sole.editions.update_all state: "archived"
     get new_donation_path
-    assert_select "form[action*=donatius]", 0
-    assert_select "turbo-frame#donation a[href='mailto:info@casal.tokyo']"
+    consent = css_select("input[name=consent]").first["value"]
+    [LegalText.donation, LegalText.data_abroad].each do |sentence|
+      sentence.sole.editions.update_all state: "archived"
+      get new_donation_path
+      assert_response :success
+      assert_select "form[action*=donatius]", 0
+      assert_select "turbo-frame#donation a[href='mailto:info@casal.tokyo']"
+      sentence.sole.editions.update_all state: "live"
+    end
 
-    LegalText.donation.sole.editions.update_all state: "live"
     get new_donation_path
     assert_select "form[action*=donatius]"
     only_paid_later
     get new_donation_path
     assert_select "form[action*=donatius]", 0
-    assert_no_difference(-> { Donation.count }) { post_guarded donation_path, {donation: {chosen: "1000", email_address: "nora@example.com"}} }
+    assert_no_difference(-> { Donation.count }) { post_guarded donation_path, {consent:, donation: {chosen: "1000", email_address: "nora@example.com"}} }
+    assert_response :unprocessable_content
+    assert_select "a[href='mailto:info@casal.tokyo']"
   end
 
   test "the board sees donations and sign-ups in one list, and gives one back" do

@@ -1,6 +1,6 @@
 <% content_for :title, t(".title") %>
 
-<p class="font-bold wrap-anywhere"><%= @payment.payable.name || t("gestio.refunds.index.forgotten") %></p>
+<p class="font-bold wrap-anywhere"><%= @payment.payable.label || t("gestio.refunds.index.forgotten") %></p>
 <p class="mb-6 text-quiet wrap-anywhere"><%= @payment.payable.paid_for_in_words %> · <%= t @payment.way, scope: "gestio.payments.ways" %> · <%= yens @payment.amount %></p>
 
 <%= form_with model: @refund, url: gestio_payment_refund_path(@payment), class: "flex flex-col gap-5 sm:max-w-md" do |form| %>

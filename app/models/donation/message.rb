@@ -12,8 +12,8 @@ class Donation::Message < ApplicationRecord
   def current?
     case kind
     when "thanks" then true
-    when "refunded" then refund.refunded_at.present?
-    when "refund_by_hand" then refund.by_hand? && refund.refunded_at.nil?
+    when "refunded" then refund.given_back?
+    when "refund_by_hand" then refund.to_give_by_hand?
     end
   end
 

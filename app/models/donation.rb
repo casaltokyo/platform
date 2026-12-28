@@ -21,8 +21,8 @@ class Donation < ApplicationRecord
 
   normalizes :name, with: Contact::TIDY
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it) }
-  # A yen has no decimals, so a point or a comma can only stand between thousands.
-  normalizes :other_amount, with: -> { it.unicode_normalize(:nfkc).gsub(/[\s.,¥円]/, "") }
+  # A yen has no decimals: a point or a comma stands before three digits, or the amount is refused.
+  normalizes :other_amount, with: -> { it.unicode_normalize(:nfkc).gsub(/[\s¥円]|(?<=\d)[.,](?=\d{3}(?!\d))/, "") }
 
   before_validation -> { self.amount = (chosen == OTHER) ? other_amount : chosen }, on: :create, if: :chosen
 
@@ -33,11 +33,14 @@ class Donation < ApplicationRecord
     validate :check_amount, if: -> { errors[:amount].empty? }
   end
 
-  # Nobody pays for these any more, so what was typed goes away.
+  # Nobody pays for these any more. The contact stays, as the one of a booking that nobody finished does.
   def self.forget_old
     came_or_can_come = Payment.where(payable_type: name, status: [*Payment::UNDER_WAY, "succeeded"])
     where(created_at: ..30.days.ago).where.not(id: came_or_can_come.select(:payable_id)).find_each do |donation|
       donation.transaction do
+        # One can have begun since the list was read.
+        next if donation.payments.any? { it.under_way? || it.money_succeeded? }
+
         donation.payments.each(&:destroy!)
         donation.reload.destroy!
       end
@@ -58,7 +61,7 @@ class Donation < ApplicationRecord
     end || false
   end
 
-  def name = super || email_address
+  def label = name || email_address
   def paid_for_in_words = I18n.t("gestio.donations.one", locale: :ca)
 
   def reasons_to_return = super - %w[faulty]

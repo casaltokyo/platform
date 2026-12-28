@@ -2,7 +2,7 @@
 class Open::DonationsController < Open::BaseController
   include SpamGuarded
 
-  before_action { render :unavailable unless Payment.kinds_on.any? && %i[donation data_abroad].all? { Consent.published? it } }
+  before_action { unavailable unless Payment.kinds_on.any? && %i[donation data_abroad].all? { Consent.published? it } }
   # Whoever gives again accepts again that it is a gift.
   before_action { @questions = Consent.missing(:donation) + Consent.missing(:data_abroad, contact: known) }
   guarded_against_spam only: :create

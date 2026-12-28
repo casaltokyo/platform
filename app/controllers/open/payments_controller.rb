@@ -7,7 +7,7 @@ class Open::PaymentsController < Open::PayingController
   end
 
   # The way back has an address of its own, because the script of Stripe can read what the page to pay links to.
-  def leave = opened_by_link? ? redirect_to_link : redirect_to(payment_check_path, status: :see_other)
+  def leave = opened_by_link? ? redirect_to_link : redirect_to(path_to_wait, status: :see_other)
 
   private
 
@@ -16,6 +16,7 @@ class Open::PaymentsController < Open::PayingController
     redirect_to booking_path, status: :see_other if @booking.nil? || @booking.activity.finished?
   end
 
+  def path_to_wait = payment_check_path
   def paid_already? = @booking.confirmed?
   def begin_payment = @booking.begin_payment(params[:way], seen: params[:seen])
   def door_url(**) = payment_door_url(secret: token, **)

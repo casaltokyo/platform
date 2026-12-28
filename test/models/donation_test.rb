@@ -98,8 +98,7 @@ class DonationTest < ActiveSupport::TestCase
     carry_out_all
     assert given.contact.reload.destroy
 
-    assert_equal [nil, nil, nil], given.reload.values_at(:contact_id, :name, :email_address)
-    assert_nil given.name
+    assert_equal [nil, nil, nil, nil], [given.reload.contact_id, given.name, given.email_address, given.label]
     assert_equal [3000, nil], [given.payments.sole.amount, given.payments.sole.refunds.sole.note]
   end
 
@@ -111,6 +110,7 @@ class DonationTest < ActiveSupport::TestCase
 
     assert given.reload.paid?
     assert_empty mails
+    assert_equal ["done"], given.messages.pluck(:state)
     assert_empty Incident.all
   end
 
@@ -123,6 +123,48 @@ class DonationTest < ActiveSupport::TestCase
 
     assert_equal [begun, given].map(&:id).sort, Donation.pluck(:id).sort
     assert_equal [false, false], [never_begun, ended].map { Donation.exists? it.id }
+  end
+
+  test "a payment that begins while the old ones are deleted keeps its donation" do
+    given = donation
+    travel 31.days
+    begins = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
+      next unless event.payload[:name] == "Donation Load"
+
+      ActiveSupport::Notifications.unsubscribe begins
+      Donation.find(given.id).begin_payment "card"
+    end
+    Donation.forget_old
+
+    assert_equal [given], Donation.all
+    assert Payment.sole.under_way?
+  end
+
+  test "whoever leaves no name is a contact without one, and the board reads the address" do
+    long = "#{"a" * 60}@#{"b" * 50}.example.com"
+    given = donation(email_address: long)
+    assert_equal [nil, nil, long], [given.name, given.contact.name, given.label]
+    assert_equal "Nora Prova", donation(name: "Nora Prova").label
+  end
+
+  test "a mail about a refund leaves only while it is true" do
+    refund = by_hand
+    refund.money_sent on: Date.current
+    carry_out_all
+    assert_equal ["T'hem tornat diners del donatiu"], mails.map(&:subject).grep(/diners/)
+
+    undone = by_hand
+    undone.money_sent on: Date.current
+    undone.wait_again
+    carry_out_all
+    assert_equal "Com vols rebre els diners del donatiu?", mails.last.subject
+    assert_equal 2, mails.map(&:subject).grep(/diners/).size
+  end
+
+  test "what an invented person gives is invented" do
+    contact = Contact.for("nora@example.com", name: nil, language: "ca")
+    contact.update! test_data: true
+    assert donation(email_address: "nora@example.com").test_data
   end
 
   test "to Stripe go the amount and the identifier of the payment" do
@@ -141,6 +183,18 @@ class DonationTest < ActiveSupport::TestCase
     used = [Donation, Payable].flat_map { Rails.root.join("app/models/#{it.name.underscore}.rb").read.scan(/refuse\(:(\w+)\)|:base, :(\w+)/) }.flatten.compact.uniq
     %w[ca ja].each do |language|
       assert_equal used.sort, I18n.t("activerecord.errors.models.donation.attributes.base", locale: language).keys.map(&:to_s).sort
+    end
+  end
+
+  private
+
+  # A refund that Stripe has refused for good. Its mail has not left.
+  def by_hand
+    given = donated
+    carry_out_all
+    given.payments.sole.refund_by_member(by: members(:anna), seen: 3000, reason: "mistake", amount: 3000, note: "Un zero de més").tap do
+      it.update! by_hand: true, state: "done"
+      given.refund_by_hand it
     end
   end
 end

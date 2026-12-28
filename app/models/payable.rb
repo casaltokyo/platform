@@ -17,6 +17,9 @@ module Payable
     ActiveRecord::Associations::Preloader.new(records: payments.map(&:payable).grep(Booking), associations: {activity: :current_editions}).call
   end
 
+  # Who paid, for the board. Nil once the person was deleted.
+  def label = name
+
   # Why a member can give its money back.
   def reasons_to_return = Refund::BY_MEMBER
 

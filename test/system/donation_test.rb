@@ -30,7 +30,7 @@ class DonationOnAPhoneTest < ApplicationSystemTestCase
     assert_selector "h1", text: I18n.t("open.payments.show.title", locale: :ca)
     stripe_says "payment_intent.succeeded", Payment.sole
     assert_selector "h1", text: "Moltes gràcies!", wait: 10
-    assert_equal ["Donation", 3000, nil], [Payment.sole.payable_type, Payment.sole.amount, Donation.sole[:name]]
+    assert_equal ["Donation", 3000, nil], [Payment.sole.payable_type, Payment.sole.amount, Donation.sole.name]
   end
 
   test "an amount that is too small is refused with what was typed, and one of those offered goes on in Japanese" do

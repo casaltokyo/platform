@@ -1,4 +1,4 @@
-<%# locals: (url:, done:, payable:, amount:, pay:, pay_with_paypay:, wallet:) -%>
+<%# locals: (url:, payable:, amount:, pay:, pay_with_paypay:, wallet:) -%>
 <%# What pays is the same for every payable. The page around it says what is paid, and its buttons what they do. %>
 <% kinds = Payment.kinds_for(amount) %>
 <% content_for :loads_by_itself, "yes" %>
@@ -8,7 +8,7 @@
 <%= guarded_form_with url:, class: "space-y-6", data: {
       controller: "payment",
       action: "submit->payment#pay payment:ready->turnstile#ask payment:tried->turnstile#renew pageshow@window->payment#reload",
-      payment_accepts_value: kinds, payment_amount_value: amount, payment_done_value: done, payment_key_value: stripe_key,
+      payment_accepts_value: kinds, payment_amount_value: amount, payment_key_value: stripe_key,
       payment_language_value: stripe_language, payment_placeholders_value: { expiry: t("open.payments.new.expiry_example") },
       payment_script_value: stripe_script, payment_texts_value: refusals_in_words
     } do |form| %>

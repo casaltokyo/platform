@@ -13,8 +13,8 @@ class Booking::Message < ApplicationRecord
   # What it says can be over before it leaves: a place in the list that was offered at once, or an offer that ended.
   def current?
     return true if payment_returned? || refund_refused?
-    return refund.refunded_at.present? if refunded?
-    return refund.by_hand? && refund.refunded_at.nil? if refund_by_hand?
+    return refund.given_back? if refunded?
+    return refund.to_give_by_hand? if refund_by_hand?
     return cancellation? if booking.activity.cancelled?
 
     case kind

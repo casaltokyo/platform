@@ -40,11 +40,11 @@ class Open::PayingController < Open::BaseController
     return try_again(t(".another")) unless params[:payable] == @payable.id
 
     # Paid in another window. That it is late would send the person to begin and pay again.
-    return render(json: {paid: true}) if paid_already?
+    return render(json: {paid: true, done_url: path_to_wait}) if paid_already?
 
     payment = begin_payment or return try_again(@payable.errors.full_messages.first)
 
-    render json: {client_secret: payment.start, return_url: door_url}
+    render json: {client_secret: payment.start, return_url: door_url, done_url:}
     Incident.solve key: "stripe"
   rescue ApplicationGateway::Unavailable => error
     Rails.error.report error, handled: true
@@ -55,6 +55,9 @@ class Open::PayingController < Open::BaseController
   end
 
   private
+
+  # Where the script goes once Stripe has taken the money.
+  def done_url = path_to_wait
 
   def token = @payable.generate_token_for(:paying)
   def right_host? = [nil, request.host].include?(StripeGateway.host)

@@ -5,7 +5,7 @@
   <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
   <%= render "open/bookings/details", booking: @booking, ways: [Activity::Places::ONLINE], who: false %>
 
-  <%= render "open/payments/form", url: payment_path, done: payment_check_path, payable: @booking, amount: total,
+  <%= render "open/payments/form", url: payment_path, payable: @booking, amount: total,
         pay: t(".pay", total: yen(total)), pay_with_paypay: t(".pay_with_paypay", total: yen(total)), wallet: t(".wallet", total: yen(total)) %>
 
   <% if opened_by_link? %>
