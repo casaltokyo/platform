@@ -52,6 +52,29 @@
   <% end %>
 </section>
 
+<section id="purchases" class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".purchases" %></h2>
+  <% purchases = Contact::Purchase.of(@contact) %>
+  <% if purchases.empty? %>
+    <p><%= t ".no_purchases" %></p>
+  <% else %>
+    <ul class="divide-y divide-line border border-line">
+      <% purchases.each do |purchase| %>
+        <li id="<%= dom_id purchase.record %>" class="flex justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <h3 class="font-bold wrap-anywhere"><%= purchase.activity ? link_to(purchase.sold, gestio_activity_text_path(purchase.activity, purchase.activity.language_written), class: "underline") : purchase.sold %></h3>
+            <p class="text-sm text-quiet"><%= [l(purchase.at.to_date, format: :long), (t(".purchase_cancelled") if purchase.cancelled?)].compact.join(" · ") %></p>
+            <% if purchase.returned.positive? %>
+              <p class="text-sm"><%= t ".purchase_returned", amount: yens(purchase.returned) %></p>
+            <% end %>
+          </div>
+          <p class="shrink-0 font-bold"><%= if purchase.paid.positive? then yens(purchase.paid) elsif purchase.unpaid? then t(".purchase_waiting") elsif !purchase.cancelled? then t(".without_cost") end %></p>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
+
 <section id="photos" class="mt-10">
   <h2 class="mb-4 text-xl font-bold"><%= t ".photos" %></h2>
   <% refusals = @contact.all_photo_refusals.includes(:lifted_by).newest_first.to_a %>

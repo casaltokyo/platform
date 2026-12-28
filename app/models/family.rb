@@ -1,5 +1,6 @@
 # The adults and the children who come together. Every adult of it sees the same children.
 class Family < ApplicationRecord
+  include Importable
   include Sensitive
 
   has_many :children, dependent: :destroy
@@ -11,6 +12,7 @@ class Family < ApplicationRecord
     transaction do
       # Without reading the children, which nobody opened.
       [other.children, other.contacts].each { it.update_all family_id: id, updated_at: Time.current }
+      other.imported_records.update_all record_id: id, updated_at: Time.current
       other.reload.destroy!
       reload
     end

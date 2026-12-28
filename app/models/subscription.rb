@@ -10,7 +10,7 @@ class Subscription < ApplicationRecord
   belongs_to :consent, optional: true
 
   enum :subject, SUBJECTS.index_by(&:itself), validate: true, scopes: false, instance_methods: false
-  enum :source, %w[site preferences].index_by(&:itself), validate: true, prefix: true
+  enum :source, %w[site preferences old_site].index_by(&:itself), validate: true, prefix: true
   enum :left_because, [*DECISIONS, "dead_address", "no_address"].index_by(&:itself), validate: {allow_nil: true}, prefix: true
 
   after_create -> { SuppressionUpdate.ask contact.identity, subject }

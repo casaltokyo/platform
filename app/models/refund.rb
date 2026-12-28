@@ -7,6 +7,7 @@
 class Refund < ApplicationRecord
   include Claimable
   include HasTasks
+  include Importable
   include Reimbursable
   include Sensitive
 
@@ -27,7 +28,7 @@ class Refund < ApplicationRecord
 
   encrypts :note
 
-  enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", *BY_MEMBER].index_by(&:itself), prefix: :because
+  enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", "old_site", *BY_MEMBER].index_by(&:itself), prefix: :because
 
   normalizes :note, with: -> { it.gsub("\r\n", "\n").strip.presence }
 
@@ -40,7 +41,7 @@ class Refund < ApplicationRecord
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
-  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? }
+  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? || payment.at_square? }
   after_create_commit :carry_out_later, if: :pending?
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
   after_create -> { Task.ask I18n.t("gestio.refunds.square_task", amount: amount.to_fs(:delimited, delimiter: "."), locale: :ca), kind: "square_refund", about: self, due_on: 3.days.from_now.to_date }, if: :at_square?
@@ -72,7 +73,7 @@ class Refund < ApplicationRecord
   end
 
   # Only a member can do it, in Square's own pages.
-  def at_square? = payment.way == Payment::SQUARE && !by_hand? && refunded_at.nil?
+  def at_square? = payment.at_square? && !by_hand? && refunded_at.nil?
 
   def task_done(_task)
     money_sent on: Time.current if at_square?

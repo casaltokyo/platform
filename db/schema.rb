@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -791,6 +791,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["webauthn_id"], name: "index_passkeys_on_webauthn_id", unique: true
   end
 
+  create_table "past_sales", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.string "kind", null: false
+    t.string "title", null: false
+    t.datetime "sold_at", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_past_sales_on_contact_id"
+  end
+
   create_table "payment_fees", id: :string, force: :cascade do |t|
     t.string "payment_id", null: false
     t.integer "amount"
@@ -1320,6 +1331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "newsletter_issue_deliveries", "newsletter_issues"
   add_foreign_key "newsletter_issues", "members", column: "sent_by_id"
   add_foreign_key "passkeys", "identities"
+  add_foreign_key "past_sales", "contacts"
   add_foreign_key "payment_fees", "payments"
   add_foreign_key "payments", "members", column: "received_by_id"
   add_foreign_key "personal_links", "members", column: "added_by_id"

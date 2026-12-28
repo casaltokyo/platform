@@ -5,6 +5,7 @@
 #
 # answer and settle raise Conflict when it is no longer as the person had read it.
 class Conversation < ApplicationRecord
+  include Importable
   include Sensitive
 
   class Conflict < StandardError

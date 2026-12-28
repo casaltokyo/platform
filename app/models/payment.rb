@@ -13,6 +13,7 @@
 # cancelled when that was a mistake.
 class Payment < ApplicationRecord
   include Claimable
+  include Importable
   include Sensitive
 
   WALLETS = %w[apple_pay google_pay]
@@ -23,6 +24,9 @@ class Payment < ApplicationRecord
   }
   # A card at an event is charged with Square, and a member types it in.
   SQUARE = "square"
+  # The site before this one charged cards through the same account of Square.
+  OLD_SITE = "old_site"
+  AT_SQUARE = [SQUARE, OLD_SITE]
   BY_HAND = [*Activity::Places::WAYS_TO_PAY_LATER, SQUARE]
   UNDER_WAY = %w[starting open]
   WAYS = KINDS.values.flat_map { it[:ways] }
@@ -41,7 +45,7 @@ class Payment < ApplicationRecord
   enum :status, %w[starting open succeeded cancelled].index_by(&:itself), default: "starting", prefix: :money
 
   validates :amount, numericality: {only_integer: true, greater_than: 0}
-  validates :way, inclusion: [*WAYS, *BY_HAND], allow_nil: true
+  validates :way, inclusion: [*WAYS, *BY_HAND, OLD_SITE], allow_nil: true
   with_options if: :by_hand? do
     validates :received_by, presence: true
     validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: Expense.refusal(:in_the_future), allow_nil: true}
@@ -57,6 +61,9 @@ class Payment < ApplicationRecord
   end
 
   def by_hand? = way.in?(BY_HAND)
+  def at_square? = way.in?(AT_SQUARE)
+  # The person hears of it, so it has to be about something that writes to them.
+  def can_give_back? = left.positive? && payable.is_a?(Booking)
   def under_way? = status.in?(UNDER_WAY)
   # Stripe is being asked to end it, or was asked and did not answer.
   def ending? = !pending? || !due_at.future?
@@ -65,7 +72,7 @@ class Payment < ApplicationRecord
   def refunded = refunds.sum(&:amount)
   # Nothing of a receipt that was undone.
   def left = money_succeeded? ? amount - refunded : 0
-  def goes_back_by_hand? = by_hand? && way != SQUARE
+  def goes_back_by_hand? = by_hand? && !at_square?
   # Nobody knows who to give cash back to once that person was deleted.
   def can_go_back = (goes_back_by_hand? && payable.contact.nil?) ? 0 : left
   def not_accepted? = refunds.any? { it.reason.in? Refund::NOT_ACCEPTED }

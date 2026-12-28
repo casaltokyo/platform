@@ -11,6 +11,7 @@
 # Every change is one write transaction. SQLite lets in one at a time, so the places are counted there, from
 # what is read again inside it, and no counter is kept. A change that cannot be done is false, with an error.
 class Booking < ApplicationRecord
+  include Importable
   include Sensitive
   include WaitingList
   include Form
@@ -174,6 +175,8 @@ class Booking < ApplicationRecord
     # Their name is in it. The amounts stay in the rows.
     payments.each { it.order_details_attachment&.destroy! }
   end
+
+  def sold = activity.name
 
   private
 

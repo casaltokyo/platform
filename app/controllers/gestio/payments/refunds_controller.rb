@@ -1,6 +1,6 @@
 class Gestio::Payments::RefundsController < Gestio::BaseController
   before_action do
-    @payment = Payment.money_succeeded.find(params[:payment_id])
+    @payment = Payment.money_succeeded.where(payable_type: "Booking").find(params[:payment_id])
     @left = @payment.left
   end
 

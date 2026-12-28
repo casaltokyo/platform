@@ -1,0 +1,9 @@
+ja:
+  bookings:
+    details:
+      paid_with:
+        old_site: カード
+  booking_mailer:
+    payment_returned:
+      ways:
+        old_site: ご利用の同じカード

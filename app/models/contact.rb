@@ -1,6 +1,7 @@
 # Everything the Casal knows about one person. A person can have several addresses, and one of them is
 # where the mail goes.
 class Contact < ApplicationRecord
+  include Importable
   include Sensitive
   include Reader
 
@@ -23,6 +24,7 @@ class Contact < ApplicationRecord
   has_many :contact_messages, dependent: :destroy
   has_many :conversations, dependent: :destroy
   has_many :newsletter_deliveries, class_name: "NewsletterIssue::Delivery", dependent: :nullify
+  has_many :past_sales, dependent: :nullify
   has_many :reimbursements, dependent: :nullify
   has_one :pending_reimbursement, -> { pending }, class_name: "Reimbursement"
 

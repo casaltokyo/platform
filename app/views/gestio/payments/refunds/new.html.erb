@@ -1,7 +1,7 @@
 <% content_for :title, t(".title") %>
 
 <p class="font-bold wrap-anywhere"><%= @payment.payable.name || t("gestio.refunds.index.forgotten") %></p>
-<p class="mb-6 text-quiet wrap-anywhere"><%= @payment.payable.activity.name %> · <%= t @payment.way, scope: "gestio.payments.ways" %> · <%= yens @payment.amount %></p>
+<p class="mb-6 text-quiet wrap-anywhere"><%= @payment.payable.sold %> · <%= t @payment.way, scope: "gestio.payments.ways" %> · <%= yens @payment.amount %></p>
 
 <%= form_with model: @refund, url: gestio_payment_refund_path(@payment), class: "flex flex-col gap-5 sm:max-w-md" do |form| %>
   <% if @refund.errors.any? %>
@@ -23,6 +23,6 @@
     <%= form.text_area :note, rows: 3, required: true, maxlength: 1000, class: "field" %>
     <p class="mt-1 text-sm text-quiet"><%= t ".note_help" %></p>
   </div>
-  <p class="text-sm"><%= t(if @payment.way == Payment::SQUARE then ".square" elsif @payment.by_hand? then ".by_hand" else ".the_same_way" end) %></p>
+  <p class="text-sm"><%= t(if @payment.at_square? then ".square" elsif @payment.by_hand? then ".by_hand" else ".the_same_way" end) %></p>
   <%= form.submit t(".save"), class: "button" %>
 <% end %>
