@@ -112,7 +112,7 @@ module Booking::Paid
   def expects_payment?(payment) = held? || offered? || (confirmed? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
 
   # Those who wait have been offered what was free already.
-  def takes_place_after_all? = missed_the_places? && contact.present? && Activity::Capacity.of(activity).fits?(self)
+  def takes_place_after_all? = missed_the_places? && contact.present? && code_left? && Activity::Capacity.of(activity).fits?(self)
 
   def missed_the_places? = lapsed? && !activity.cancelled? && !activity.finished?
 
@@ -120,7 +120,7 @@ module Booking::Paid
   def end_payments = payments.under_way.each(&:end_now).any?
 
   def return_payment(payment)
-    full = missed_the_places? && payment.amount == total
+    full = missed_the_places? && payment.amount == total && code_left?
     payment.return_money(full ? "places_full" : "not_expected")
     messages.create!(kind: "payment_returned", payment:)
     payment.board_notices.create! kind: "payment_returned"

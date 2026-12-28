@@ -11,11 +11,14 @@ module Booking::Coded
 
   private
 
+  def code_left? = ticket_code.nil? || ticket_code.left.positive?
+
   # Inside the transaction that takes the places, so two people never get the last use. without is the booking that
   # this one comes instead of.
   def use_code(without:)
     typed = TicketCode.normalize_value_for(:code, code.to_s) or return true
-    found = activity.ticket_codes.usable.find_by(code: typed) or return refuse(:code_unknown)
+    found = activity.ticket_codes.find_by(code: typed)
+    return refuse(:code_unknown) if found.nil? || (found.withdrawn? && found != without&.ticket_code)
     return refuse(:code_used_up) if found.left(without:).zero?
 
     ticket = attendees.max_by { found.saves it.full_price }

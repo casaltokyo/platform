@@ -1,10 +1,15 @@
 <% content_for :title, t(".title") %>
 <p class="mb-6"><%= link_to t(".back", name: record_name(@activity)), gestio_activity_guest_list_path(@activity), class: "underline" %></p>
 
+<% if @activity.bookings.in_line.any? && !Booking.open_for?(@activity) %>
+  <p id="in-line" class="mb-6 max-w-md border-l-4 border-yellow bg-line p-4"><%= t ".in_line" %></p>
+<% end %>
+
 <% if @booking %>
   <%= form_with model: @booking, url: gestio_activity_guests_path(@activity), scope: :booking, method: :post, class: "flex max-w-md flex-col gap-6" do |form| %>
     <%= render "shared/errors", record: @booking %>
     <%= form.hidden_field :browser, id: nil %>
+    <%= hidden_field_tag :seen, @booking.price_now, id: nil %>
     <div>
       <% @booking.numbers.each do |kind, chosen| %>
         <% chosen.each do |key, number| %><%= hidden_field_tag "#{kind}[#{key}]", number, id: nil %><% end %>

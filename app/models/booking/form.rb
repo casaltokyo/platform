@@ -70,6 +70,10 @@ module Booking::Form
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
+  # Whether it has less than somebody asked for: the board can take an age or a product away while they write, and others
+  # can take the last ones.
+  def less_than?(asked) = asked.any? { |kind, sent| sent.any? { |key, number| number.to_i > numbers[kind].fetch(key, 0) } }
+
   def capacity(without: begun_before) = Activity::Capacity.of(activity, without:)
   def fits? = capacity.fits?(self)
 

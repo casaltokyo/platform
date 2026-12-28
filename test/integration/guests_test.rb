@@ -47,6 +47,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
 
   test "a list of 100 people asks no more of the database than one of ten" do
     @activity.update! places: 200
+    @many_codes = Array.new(90) { TicketCode.create!(activity: @activity, code: "CODI-#{it}", price: 0, uses: 9, added_by: members(:anna)) }
     sign_up_many 10
     few = queries { get @list }
     sign_up_many 90
@@ -62,6 +63,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
     get @list
     form = css_select("#export form").sole
     assert_equal "false", form["data-turbo"]
+    assert_equal ["1", nil], form.at_css("input[type=checkbox][name=allergies]").then { [it["value"], it["checked"]] }
 
     post form["action"]
     assert_equal GuestList::Spreadsheet::TYPE, response.media_type
@@ -101,6 +103,37 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_select "#by-way", "Square: 4.200 ¥"
   end
 
+  test "a product or a price that changes between the two steps is read again before anybody is added" do
+    path = new_gestio_activity_guest_path(@activity)
+    asked = {places: {adult: 1}, products: {rates(:chestnuts_apron).id => 2}}
+    get path, params: asked
+    form = css_select("form[action='#{gestio_activity_guests_path(@activity)}']").sole
+    sent = {**hidden_in(form).reject { |name, _| name.include?("attendees_attributes") }, "booking[name]" => "Nora Prova", "booking[language]" => "ca", "way" => "cash", "received_at" => Date.current.to_s}
+    assert_equal "5400", sent["seen"]
+
+    rates(:chestnuts_apron).update! stock: 1
+    post form["action"], params: URI.encode_www_form(sent)
+    assert_select "[role=alert]", /ja no es pot demanar/
+    assert_select "input[name=seen][value='4200']"
+
+    rates(:chestnuts_apron).update! stock: 10, price: 1500
+    post form["action"], params: URI.encode_www_form(sent)
+    assert_select "[role=alert]", /L'import ha canviat/
+    assert_select "input[name=seen][value='6000']"
+    assert_empty @activity.bookings
+  end
+
+  test "whoever adds somebody reads that others wait, once the sign-up is closed" do
+    @activity.update! places: 1, sign_up_closes_at: 1.hour.from_now
+    confirmed people: [{category: "adult", name: "Nora Prova"}]
+    waiting people: [{category: "adult", name: "Zoè Prova"}]
+    get new_gestio_activity_guest_path(@activity)
+    assert_select "#in-line", 0
+    travel 2.hours
+    get new_gestio_activity_guest_path(@activity)
+    assert_select "#in-line", /llista d'espera/
+  end
+
   test "what is wrong in the form of a member says why and keeps what was typed" do
     get new_gestio_activity_guest_path(@activity), params: {places: {adult: 0}}
     assert_select "[role=alert]", /Digues quantes persones/
@@ -129,6 +162,9 @@ class GuestsTest < ActionDispatch::IntegrationTest
     path = gestio_activity_other_incomes_path(@activity)
     post path, params: {other_income: {description: "Parada", amount: 0, way: "square", received_on: Date.current.to_s}}
     assert_response :unprocessable_content
+    post gestio_activity_ticket_codes_path(@activity), params: {ticket_code: {price: 0, uses: 0, code: "PARADA"}}
+    assert_response :unprocessable_content
+    assert_select "input[name='ticket_code[code]'][value=PARADA]"
     post path, params: {other_income: {description: "Parada", amount: 283_500, way: "square", received_on: Date.current.to_s}}
     follow_redirect!
     assert_select "#income", /Total.*283\.500 ¥/m
@@ -158,6 +194,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#codes", /retirat/
     get FORM, params: {places: {adult: 1}}
+    assert_select "input[name='booking[name]']", 1
     assert_select "input[name='booking[code]']", 0
   end
 
@@ -174,7 +211,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
   def sign_up_many(number)
     number.times do |index|
       booking = Booking.create!(activity: @activity, name: "Persona #{index} Prova", email_address: "p#{index}@example.com", language: "ca", state: "confirmed", confirmed_at: Time.current, way_to_pay: "cash",
-        contact: Contact.create!(name: "Persona #{index} Prova"), attendees_attributes: [{category: "adult", name: "Persona #{index} Prova", amount: 3000, allergies: "Cacauets"}], products_attributes: [{rate: rates(:chestnuts_apron), amount: 1200}])
+        added_by: members(:anna), contact: Contact.create!(name: "Persona #{index} Prova"), attendees_attributes: [{category: "adult", ticket_code: @many_codes[index], name: "Persona #{index} Prova", amount: 3000, allergies: "Cacauets"}], products_attributes: [{rate: rates(:chestnuts_apron), amount: 1200}])
       Payment.create!(payable: booking, amount: 4200, accepts: [], way: "cash", status: "succeeded", state: "done", received_at: Time.current, received_by: members(:anna))
     end
   end
