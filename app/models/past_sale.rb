@@ -16,8 +16,10 @@ class PastSale < ApplicationRecord
 
   # The person was deleted, or it is long ago. What was sold stays in the accounts, and its payments say who paid.
   def forget_person
-    remember_payer
-    update_columns contact_id: nil
+    transaction do
+      remember_payer
+      update_columns contact_id: nil
+    end
   end
 
   # Who bought it, as every payable says it.

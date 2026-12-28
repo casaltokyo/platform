@@ -21,6 +21,7 @@ ca:
           create:
             changed: "No s'ha publicat res: les fotos o la llista de persones han canviat mentre miraves aquesta pàgina. Torna-ho a mirar."
             done: Les fotos ja són a la web. Una que s'estigui preparant sortirà d'aquí a un moment.
+            looked: Mirat. Ja pots fer servir aquestes fotos.
           destroy:
             done: Les fotos ja no surten a la galeria.
         show:
@@ -30,6 +31,7 @@ ca:
           confirm_withdrawal: "Vols retirar totes les fotos de la galeria? No s'esborren, i les podràs tornar a publicar."
           edit: Descripció i crèdit
           held: Hi ha fotos que ningú ha mirat encara.
+          hidden_until_ready: "La pàgina continua amagada: abans s'ha de mirar qui surt a les fotos de la galeria, i encara s'estan preparant. Torna-ho a provar d'aquí a un moment."
           help: "Tria les fotos que han de sortir a la galeria. Hi posem el logotip i el nom de qui les ha fet. L'original no canvia."
           new_album: Un àlbum nou
           on_site: a la web

@@ -16,6 +16,8 @@ class PhotoUploadSystemTest < ApplicationSystemTestCase
     click_on "Envia-les"
     assert_text "Han arribat 2 fotos"
     assert_selector "#photos_refused li", count: 1
+    # Only the script of the page empties the field.
+    assert_field "Fotos", with: ""
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_equal 2, Photo.held.count
   end

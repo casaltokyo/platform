@@ -3,6 +3,6 @@ class Gestio::Activities::GuestListsController < Gestio::BaseController
 
   def show
     @list = GuestList.new(@activity)
-    @access_records = AccessRecord.where(attendee: Attendee.where(booking: @activity.bookings)).includes(:member, :identity, attendee: :booking).newest_first.limit(Gestio::FamiliesController::LATEST)
+    @access_records = AccessRecord.where(attendee: Attendee.where(booking: @activity.bookings)).includes(:member, :identity, attendee: :booking).newest_first.limit(AccessRecord::LATEST)
   end
 end

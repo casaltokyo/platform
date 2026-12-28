@@ -65,6 +65,25 @@ class ContactCleanupTest < ActiveSupport::TestCase
     assert_empty inactive & [wrote, came]
   end
 
+  test "each sign of the last three years keeps somebody by itself, and not once it is older" do
+    signs = {
+      sale: ->(who) { PastSale.create! contact: who, kind: "shop", title: "Samarreta", sold_at: Time.current },
+      paid: ->(who) { PastSale.create!(contact: who, kind: "shop", title: "Samarreta", sold_at: 5.years.ago).payments.create! accepts: [], amount: 100, way: "old_site", status: "succeeded", state: "done", received_at: Time.current, due_at: Time.current },
+      paid_back: ->(who) { Reimbursement.create!(contact: who).update_columns state: "paid", paid_on: Date.current },
+      lessons: ->(who) { LessonPack.of(pack_offers(:private_10), contact: who, teacher: contacts(:roger), language: "ca", offered_by: members(:anna)).tap(&:save!).update_columns state: "cancelled", created_at: 5.years.ago, expires_on: Date.current },
+      link: ->(who) { who.links_to_tasks.create! task: "lessons", person: "Vella Prova", expires_at: 1.minute.from_now, added_by: members(:anna) }
+    }
+    people = signs.keys.index_with { lone "#{it}@example.com" }
+    travel_to 6.years.from_now
+    assert_equal people.values.to_set, inactive.to_set & people.values
+    signs.each { |name, sign| sign.call people[name] }
+    LessonPack::Message.update_all state: "done"
+
+    assert_empty people.select { |_, who| inactive.include? who }.keys
+    travel 3.years + 1.day
+    assert_equal people.keys, people.select { |_, who| inactive.include? who }.keys
+  end
+
   test "neither the board nor a family with children leaves by itself" do
     member = members(:anna).contact
     travel_to 10.years.from_now

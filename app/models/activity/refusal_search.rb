@@ -54,7 +54,7 @@ class Activity::RefusalSearch
     children = family&.children.to_a
 
     standing.select { of_adults?(it, booking, family) || could_be_among?(it, attendees) }.map { Person.new(it, :refused) } +
-      children.reject(&:photos_allowed?).map { Person.new(it, :child) } +
+      (forgotten_child?(booking, attendees) ? self.children : children.reject(&:photos_allowed?)).map { Person.new(it, :child) } +
       without_permission(attendees, children)
   end
 
@@ -67,6 +67,9 @@ class Activity::RefusalSearch
   # Somebody who came with the booking of another person. An activity that does not ask for the names keeps none, and
   # then it can be anybody.
   def could_be_among?(refusal, attendees) = attendees.any? { it[:name].blank? || refusal.names?(it[:name]) }
+
+  # Nobody knows any more which child came, and any of them can have said no since.
+  def forgotten_child?(booking, attendees) = booking.name.nil? && attendees.any?(&:child?)
 
   # A booking can have the first name alone. Read with name, it would write down that a member opened the child, or downloaded
   # its data when the answer is a picture, and nobody gets to see the name here.

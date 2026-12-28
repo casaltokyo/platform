@@ -1,8 +1,10 @@
 require "test_helper"
+require "support/family_deleting"
 require "support/patufets"
 require "support/sent_photos"
 
 class FamilyDeletionTest < ActionDispatch::IntegrationTest
+  include FamilyDeleting
   include Patufets
   include SentPhotos
 
@@ -24,13 +26,27 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     assert_select "input[name='children[]']", 3
   end
 
-  test "whoever has read the page for a while can finish, and after half an hour cannot" do
-    sign_in @merce, created_at: 31.minutes.ago
-    assert_no_difference(-> { Child.count }) { delete_family }
+  test "whoever opened the page in time has a quarter of an hour to read it, and nobody else can send it" do
+    sign_in @merce, created_at: 14.minutes.ago
+    open_deletion
+    travel 16.minutes
+    assert_no_difference(-> { Child.count }) { send_deletion account: "1" }
     assert_redirected_to family_deletion_path
 
-    sign_in @merce, created_at: 29.minutes.ago
-    delete_family
+    sign_in @merce, created_at: 16.minutes.ago
+    assert_no_difference(-> { Child.count }) { send_deletion account: "1" }
+    @page_token = nil
+    assert_no_difference(-> { Child.count }) { send_deletion account: "1" }
+
+    sign_in identities(:jordi), created_at: 1.minute.ago
+    open_deletion
+    sign_in @merce, created_at: 1.minute.ago
+    assert_no_difference(-> { Child.count }) { send_deletion account: "1" }
+
+    sign_in @merce, created_at: 14.minutes.ago
+    open_deletion
+    travel 14.minutes
+    send_deletion account: "1"
     assert_redirected_to sign_in_path
     assert_equal I18n.t("open.family_deletions.create.all_gone", locale: :ca), flash[:notice]
   end
@@ -54,6 +70,21 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /translation missing/i, count: 0
   end
 
+  test "it says when a member has to decide about the money, and when a transfer can still come" do
+    moved, unseen = session_confirmed(@pau), session_confirmed(@laia)
+    assert moved.money_came(way: "cash", received_at: Time.current, seen: moved.total, by: members(:anna))
+    unseen.update_columns way_to_pay: "transfer"
+    @session.update_columns moved_at: 1.minute.from_now
+    travel_to Time.zone.local(2027, 1, 20, 12)
+
+    {"" => [/mirarà si et tornem els 1\.500 ¥/, /esperarem 90 dies/], "/ja" => [/1,500円の返金については/, /90日間/]}.each do |language, (money, transfer)|
+      sign_in @merce
+      get "#{language}/compte/familia/baixa"
+      assert_select "#coming li", money
+      assert_select "#unfinished li", transfer
+    end
+  end
+
   test "the photos that it ticks go at once from the galleries where it was, and no other" do
     gallery = in_gallery_of_family
     other = photos(:hill).tap { it.update! picture: upload(draw(80, 40)) }
@@ -73,7 +104,8 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
   test "photos alone, or too many of them, are for the board" do
     gallery = in_gallery_of_family
     sign_in @merce
-    post family_deletion_path, params: {photos: [gallery.id]}
+    open_deletion
+    send_deletion photos: [gallery.id]
     assert_equal I18n.t("open.family_deletions.create.nothing_chosen", locale: :ca), flash[:alert]
     delete_family photos: [gallery.id, *Array.new(Family::Deletion::MOST_PHOTOS) { "x#{it}" }]
     assert_match(/fins a 10 fotos/, flash[:alert])
@@ -84,7 +116,8 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
   test "photos go only with the account, and once" do
     gallery = in_gallery_of_family
     sign_in @merce
-    post family_deletion_path, params: {children: [@pau.id], photos: [gallery.id]}
+    open_deletion
+    send_deletion children: [@pau.id], photos: [gallery.id]
     assert_equal [false, true], [Child.exists?(@pau.id), Photo.exists?(gallery.id)]
 
     contacts(:merce).update! asked_to_leave_at: Time.current
@@ -95,7 +128,8 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
   test "one child goes and the parent stays signed in, and nobody deletes the child of another family" do
     stranger = Family.create!.children.create!(name: "Ona Inventada", birth_date: "2020-01-01")
     sign_in @merce
-    post family_deletion_path, params: {children: [@pau.id, stranger.id]}
+    open_deletion
+    send_deletion children: [@pau.id, stranger.id]
     assert_redirected_to family_path
     assert_equal [false, true, true], [@pau, @laia, stranger].map { Child.exists?(it.id) }
     get family_path
@@ -125,7 +159,10 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
 
   private
 
-  def delete_family(**) = post(family_deletion_path, params: {account: "1", **})
+  def delete_family(**)
+    open_deletion
+    send_deletion account: "1", **
+  end
 
   # A photo that visitors see, of an activity where the family was.
   def in_gallery_of_family

@@ -11,6 +11,9 @@ class Session < ApplicationRecord
   enum :opened_by, %w[email passkey].index_by(&:itself), prefix: true
   attribute :last_used_at, default: -> { Time.current }
 
+  # That the page with which a family deletes itself was opened in time. Whoever reads it has as long again to send it.
+  generates_token_for :family_deletion, expires_in: FRESH_FOR
+
   scope :active, -> { where(last_used_at: IDLE_TIMEOUT.ago.., created_at: LIFETIME.ago..) }
 
   def self.resume(id) = active.find_by(id:)&.tap(&:record_use)

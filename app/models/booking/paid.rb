@@ -111,7 +111,8 @@ module Booking::Paid
 
   def new_money(way:, received_at:, by:, amount: total) = payments.new(amount:, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data: test_data || activity.test_data)
 
-  def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
+  # Without validating, which would read the names of children for whoever pays, who can be somebody unknown.
+  def mark_as_test = [self, *attendees, *products].each { it.update_columns test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.
   def expects_payment?(payment) = held? || offered? || (confirmed? && !activity.cancelled? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)

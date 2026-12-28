@@ -70,3 +70,10 @@ donation:
   body:
     ca: <p>Faig aquest donatiu perquè el Casal pugui fer les seves activitats, i no espero res a canvi. Entenc que no es torna, tret que m'hagi equivocat d'import o hagi pagat dues vegades.</p>
     ja: <p>カザルの活動を支えるための寄付であり、見返りがないことを理解しました。金額を間違えた場合と二重に支払った場合を除き、返金されないことに同意します。</p>
+photo_sending:
+  title:
+    ca: Enllaç per enviar fotos d'una activitat
+    ja: 写真をお送りいただくページ
+  body:
+    ca: <p>Envia només fotos que hagis fet tu. En enviar-les, acceptes que el Casal les publiqui a la web i a les xarxes socials. Abans de publicar-les les mirem una per una, i podem no fer-les servir totes.</p>
+    ja: <p>ご自身で撮影した写真だけをお送りください。お送りいただいた写真は、当会のサイトやSNSに掲載することがあります。送信された時点で、掲載に同意いただいたものとします。掲載する前に1枚ずつ確認するため、すべての写真を掲載するとは限りません。</p>

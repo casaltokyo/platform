@@ -15,6 +15,7 @@ class Activity::FolderTest < ActiveSupport::TestCase
   end
 
   test "each activity that is to come gets one folder, also when the job runs twice" do
+    activities(:dinner).update_columns cancelled_at: Time.current
     2.times { every_minute }
 
     wanted = Activity.upcoming.not_cancelled.where(kind_name: %w[paid free session course])
@@ -22,6 +23,7 @@ class Activity::FolderTest < ActiveSupport::TestCase
     assert_equal wanted.map { Activity::Folder.name_for it }.sort, in_drive.sort
     assert_equal ["activities"], Fake::GoogleDriveGateway.files.pluck(:folder).uniq
     assert_not Activity::Folder.exists?(activity: activities(:walk))
+    assert_not Activity::Folder.exists?(activity: activities(:dinner))
   end
 
   test "a folder whose answer was lost is found by its mark, not made again" do
@@ -43,6 +45,19 @@ class Activity::FolderTest < ActiveSupport::TestCase
     every_minute
     assert_includes in_drive, "2126.12 #{Activity::Folder.name_for(@chestnuts.reload).split(" ", 2).last}"
     assert_equal folder.drive_id, folder.reload.drive_id
+  end
+
+  test "a folder that is gone from Drive is made again when it needs another name" do
+    every_minute
+    folder = @chestnuts.drive_folder
+    before = folder.drive_id
+    @chestnuts.update_columns starts_at: @chestnuts.starts_at + 1.month, ends_at: @chestnuts.ends_at + 1.month
+    folder.start_again
+    Fake::GoogleDriveGateway.files = []
+    Activity::Folder.find(folder.id).carry_out
+    assert_predicate folder.reload, :done?
+    assert_not_equal before, folder.drive_id
+    assert_includes in_drive, folder.name
   end
 
   test "a folder stays as it is while its activity has no name" do

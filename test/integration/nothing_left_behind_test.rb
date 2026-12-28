@@ -1,5 +1,6 @@
 require "test_helper"
 require "support/everything_kept"
+require "support/family_deleting"
 require "support/inbound_mails"
 require "support/patufets"
 require "support/sample_conversations"
@@ -8,6 +9,7 @@ require "support/signing_up"
 # What was deleted is nowhere, also in the tables that nobody thought of.
 class NothingLeftBehindTest < ActionDispatch::IntegrationTest
   include EverythingKept
+  include FamilyDeleting
   include InboundMails
   include Patufets
   include SampleConversations
@@ -76,7 +78,8 @@ class NothingLeftBehindTest < ActionDispatch::IntegrationTest
     get family_path
     assert_includes kept("Quimera", "Quimeres"), "attendees.name"
 
-    perform_enqueued_jobs { post family_deletion_path, params: {account: "1"} }
+    open_deletion
+    perform_enqueued_jobs { send_deletion account: "1" }
     assert_redirected_to sign_in_path
     assert_equal %w[payments.email_address payments.person photo_refusals.email_address photo_refusals.name subscriptions.left_address], kept(*WORDS)
     assert_empty kept("Pol Quimera", "Quimeres", "090-0000-0000", "Sóc la")

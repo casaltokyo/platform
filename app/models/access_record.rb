@@ -1,7 +1,10 @@
 # Who read the record of a child, and when. RecordedAccess writes them. One that names nobody was opened with the link of
-# the booking.
+# the booking, or in the browser that began it.
 class AccessRecord < ApplicationRecord
   include Sensitive
+
+  # How many a page shows.
+  LATEST = 20
 
   belongs_to :child, optional: true
   # A child that no family has saved, such as a guest.
