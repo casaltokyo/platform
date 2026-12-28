@@ -23,7 +23,7 @@ class Photo::WebVersion < ApplicationRecord
 
   class << self
     def make_all(photo, path)
-      whole = shrink(path, WIDTHS[:full]).copy_memory
+      whole = in_memory(shrink(path, WIDTHS[:full]))
 
       WIDTHS.each do |name, width|
         picture = (width < whole.width || whole.height > width * MOST_TIMES_AS_TALL) ? whole.thumbnail_image(width, height: width * MOST_TIMES_AS_TALL, size: :down) : whole
@@ -38,7 +38,15 @@ class Photo::WebVersion < ApplicationRecord
     private
 
     # Upright, and in the colours of a screen when the file has those of a printer.
-    def shrink(path, width) = Vips::Image.thumbnail(path, width, height: width * MOST_TIMES_AS_TALL, size: :down)
+    def shrink(path, width) = Vips::Image.thumbnail(path, width, height: width * MOST_TIMES_AS_TALL, size: :down, fail_on: :truncated)
+
+    # Not copy_memory, which does not look whether libvips could read the file: when it could not, the next use
+    # of the picture ends the whole process.
+    def in_memory(picture)
+      copy = Vips.vips_image_copy_memory(picture)
+      raise Vips::Error if copy.null?
+      Vips::Image.new(copy)
+    end
 
     # A wide picture fills the frame. A poster stands whole on white, because a cut would take its text.
     def for_social_networks(picture)

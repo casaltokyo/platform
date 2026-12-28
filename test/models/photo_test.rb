@@ -153,6 +153,17 @@ class PhotoTest < ActiveSupport::TestCase
     assert_refused(/malmesa/, with_ending(".jpg", "\xFF\xD8\xFF\xE0".b + "nothing"))
   end
 
+  test "a picture that is cut short gets no sizes, and is not shown with a part missing" do
+    {".jpg" => 0.5, ".png" => 0.9}.each do |ending, part|
+      whole = File.binread(draw(900, 600, ending:))
+      photo = new_photo with_ending(ending, whole.byteslice(0, (whole.bytesize * part).to_i))
+      photo.carry_out
+
+      assert_equal [1, "pending"], [photo.attempts, photo.state], ending
+      assert_empty photo.web_versions.reload
+    end
+  end
+
   test "a photo deleted while its sizes are being made has none left when the job ends" do
     photo = new_photo draw(900, 600)
     clear_enqueued_jobs

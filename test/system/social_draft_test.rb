@@ -17,9 +17,14 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
     page.current_window.resize_to 390, 844
   end
 
-  teardown { page.current_window.resize_to 1280, 900 }
+  teardown do
+    page.current_window.resize_to 1280, 900
+    # Chrome keeps the script for every page of the tests that follow.
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @sharing) if @sharing
+  end
 
   test "on a phone, a member copies the text that is on the screen, saves the picture and says that it is posted" do
+    sharing_is "undefined"
     visit gestio_activity_social_post_path(@post.activity)
     within_draft do
       click_on "Copia el text"
@@ -41,7 +46,8 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
         fetch(address).then(answer => answer.blob()).then(createImageBitmap).then(picture => done([picture.width, picture.height]))
       JS
     end
-    assert_no_selector "button", text: "Desa o comparteix la imatge"
+    assert_selector "html[data-asked-to-share='3']"
+    assert_no_button "Desa o comparteix la imatge"
   end
 
   test "saving one text leaves what is being written in another" do
@@ -80,21 +86,34 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
   end
 
   test "a phone that can share gets the picture in a button, until somebody refuses" do
-    page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
-      navigator.canShare = () => true
-      navigator.share = async ({ files }) => { document.title = `${files[0].name} ${files[0].type} ${files[0].size > 1000}` }
-    JS
+    sharing_is "({ files }) => files[0].type === 'image/jpeg'"
     visit gestio_activity_social_post_path(@post.activity)
-    within("#instagram") { click_on "Desa o comparteix la imatge" }
-    assert_title "instagram.jpg image/jpeg true"
+    %w[instagram facebook x].each do |network|
+      scroll_to find("##{network}")
+      within("##{network}") { click_on "Desa o comparteix la imatge" }
+      assert_title "#{network}.jpg image/jpeg true"
+    end
+    assert_selector "html[data-asked-to-share='3']"
+    scroll_to find("#instagram")
 
+    assert_selector "html[data-instagram='1']"
+
+    # One answer is still on its way when somebody refuses, and arrives after the refusal.
+    execute_script "window.held = new Promise(resolve => { window.letGo = resolve })"
+    come_back
+    assert_selector "html[data-held='true']"
     PhotoRefusal.create! name: "Dolors Prova", source: "message"
-    execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+    execute_script "window.held = null"
+    come_back
+    assert_selector "html[data-instagram='2']"
+    within("#instagram") { assert_no_button "Desa o comparteix la imatge" }
+    execute_script "window.letGo()"
+    assert_selector "html[data-instagram='3']"
     within("#instagram") { assert_no_button "Desa o comparteix la imatge" }
     assert_link "Baixa la imatge", minimum: 1
 
     PhotoRefusal.delete_all
-    execute_script "document.dispatchEvent(new Event('visibilitychange'))"
+    come_back
     within("#instagram") { assert_button "Desa o comparteix la imatge" }
   end
 
@@ -112,6 +131,41 @@ class SocialDraftSystemTest < ApplicationSystemTestCase
   end
 
   private
+
+  def come_back = execute_script("document.dispatchEvent(new Event('visibilitychange'))")
+
+  # What this Chrome can do changes with its version and its system, so the test says it. A button that is not there
+  # proves nothing before the page has decided, so the page counts how many pictures have asked, and the answers that
+  # each network got. An answer is complete when it is counted: what the page does with it comes before the next look.
+  def sharing_is(can_share)
+    @sharing = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS).fetch("identifier")
+      Object.defineProperty(navigator, 'canShare', {
+        get () {
+          const { dataset } = document.documentElement
+          dataset.askedToShare = Number(dataset.askedToShare ?? 0) + 1
+          return #{can_share}
+        }
+      })
+      const nativeFetch = window.fetch
+      window.fetch = async (address, ...options) => {
+        const network = String(address).match(/imatges[/](\\w+)/)?.[1]
+        const response = await nativeFetch(address, ...options)
+        if (!network) return response
+
+        const { dataset } = document.documentElement
+        const picture = await response.blob()
+        response.blob = async () => picture
+        if (network === 'instagram' && window.held) {
+          const { held } = window
+          dataset.held = true
+          await held
+        }
+        dataset[network] = Number(dataset[network] ?? 0) + 1
+        return response
+      }
+      navigator.share = async ({ files }) => { document.title = `${files[0].name} ${files[0].type} ${files[0].size > 1000}` }
+    JS
+  end
 
   def within_draft(&) = within("##{dom_id @draft}", &)
   def copied = evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")
