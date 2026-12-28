@@ -44,6 +44,9 @@ module Editioned
   # What the assistant may translate from. A record whose texts it does not write gives nothing.
   def source_to_translate(language) = source_in_other_language(language)
 
+  # What the assistant is told that they are: :private while they are only what somebody sent us.
+  def kind_of_texts = :public
+
   # The one that comes from no other text here, or the only one.
   def first_text = newest_editions.find { !it.source_id } || newest_editions.first
 
@@ -160,6 +163,8 @@ module Editioned
   # deletes it.
   def needed? = false
   def needed_because = model_name.param_key
+  # Whether the text in one language can stop being published while the record stays.
+  def withdrawable? = !needed?
   def why_needed = I18n.t("gestio.refusals.needed.#{needed_because}", locale: :ca)
 
   # The name of the sentence under gestio.texts.refused, when it is not publishable?.
