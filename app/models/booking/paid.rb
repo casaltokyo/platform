@@ -48,7 +48,7 @@ module Booking::Paid
   end
 
   # Money that a member was given, or saw in the account. Whoever paid before the activity gets the order details.
-  # Whoever had cancelled in time gets it back. Somebody can have sent more than the total, before taking out a place.
+  # Whoever had cancelled in time gets it back, and so does everybody in a course that was called off. Somebody can have sent more than the total, before taking out a place.
   def money_came(way:, received_at:, seen:, by:, amount: total)
     change do
       next refuse(:changed_meanwhile) if seen.to_i != total || (!unpaid? && !given_up_unpaid?)
@@ -67,7 +67,9 @@ module Booking::Paid
       end
 
       messages.create!(kind: "money_received", payment:) if order_details_due?(payment)
-      payment.return_money "cancelled" if cancelled? && (moved? || cancelled_at.before?(activity.refund_ends_at))
+      if activity.called_off? then payment.return_money "activity_cancelled"
+      elsif cancelled? && (moved? || cancelled_at.before?(activity.refund_ends_at)) then payment.return_money "cancelled"
+      end
       true
     end
   end

@@ -20,6 +20,7 @@ ca:
     payments:
       create:
         done: 'Apuntat: %{amount}.'
+        done_and_called_off: 'Apuntat: %{amount}. Com que el curs no es fa, la devolució ja és a «Devolucions».'
         done_and_returned: 'Apuntat: %{amount}. Com que havia cancel·lat a temps, la devolució ja és a «Devolucions».'
         done_and_told: 'Apuntat: %{amount}. La persona rebrà un correu amb la confirmació en PDF.'
       destroy:
@@ -39,7 +40,7 @@ ca:
         marked_by: apuntat per %{name}
         none: No hi ha res per cobrar.
         of_cancelled: D'activitats anul·lades
-        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí. No s'envia cap correu.
+        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí. Els d'un curs que no ha arribat al mínim es tornen de seguida.
         order_details: Confirmació en PDF
         pay_by: '%{way}, fins al %{time}'
         received: Rebuts
