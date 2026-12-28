@@ -30,13 +30,13 @@ class ContactMessage < ApplicationRecord
 
   private
 
-  def keep_for(contact) = update(contact:, test_data: contact.test_data)
+  def keep_for(contact) = update(contact:, test_data: trial_by?(contact))
 
   def work_and_finish
     return super unless Part.on?(:inbox)
 
     transaction do
-      Conversation.begin_with body, subject:, contact:, email_address:, name:, language:, test_data:
+      Conversation.begin_with(body, subject:, contact:, email_address:, name:, language:, test_data:)
       finish!
     end
   end
