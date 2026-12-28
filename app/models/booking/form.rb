@@ -17,8 +17,9 @@ module Booking::Form
       number = -> { it.to_i.clamp(0, MOST_OF_ONE) }
       new(activity:, **).tap do |booking|
         activity.bands_on_offer.each { |category| number[places[category]].times { booking.attendees.build(category:) } }
+        stock = booking.stock_on_offer
         activity.rates.select(&:product?).each do |rate|
-          [number[products[rate.id]], booking.stock_on_offer.stock_left(rate.id)].compact.min.times { booking.products.build(rate:) }
+          [number[products[rate.id]], stock.stock_left(rate.id)].compact.min.times { booking.products.build(rate:) }
         end
       end
     end
@@ -45,6 +46,14 @@ module Booking::Form
 
   # For whoever began when it cost nothing, and pays now.
   def mail_question = (Consent.question(:confirmation_by_email) if !agreed_to_mail && price_now&.positive?)
+
+  # The time of what was offered or held is over, before anything has given the places back. Whoever accepted an
+  # offer can do so again while it is open.
+  def ended
+    if offer_ends_at then :offer_ended unless offer_open?
+    elsif held? && hold.over? then :too_late
+    end
+  end
 
   # Why what was offered or held cannot be confirmed now, or nil. The board can take away an age or the ways to pay,
   # or put a price before it publishes the sentence that goes with it.

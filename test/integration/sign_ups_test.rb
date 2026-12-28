@@ -1003,8 +1003,34 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     confirm
     assert_select "[role=alert]", "S'ha acabat el termini per acceptar les places."
     assert_equal "held", booked.state
+    assert_select "main p", "S'ha acabat el termini per acceptar les places."
+    assert_equal ["No les vull"], css_select("main form button, main form input[type=submit]").map { it.text.presence || it["value"] }
 
     @activity.reload.update! sign_up_opens_at: 1.day.ago
+    get booking_path(secret: booked.secret)
+    confirm
+    assert_equal "confirmed", booked.state
+  end
+
+  test "a page whose time is over has no button to confirm, before the places are given back" do
+    held_too_long = held
+    get booking_path(secret: held_too_long.secret)
+    assert_select "form[action$='/confirmacio']"
+    travel Booking::HELD_FOR + 1.second
+    get booking_path(secret: held_too_long.secret)
+    assert_equal "held", held_too_long.reload.state
+    assert_select "main p", "S'ha acabat el temps per confirmar la inscripció. Torna a començar."
+    assert_select "main a[href='/activitats/castanyada-2126']", "Torna a començar"
+    assert_select "main form", 0
+  end
+
+  test "whoever accepted an offer and needed more than the half hour confirms it while it is open" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    booked.accept
+    travel Booking::HELD_FOR + 1.second
     get booking_path(secret: booked.secret)
     confirm
     assert_equal "confirmed", booked.state

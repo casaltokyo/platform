@@ -6,6 +6,16 @@ class Booking::FormTest < ActiveSupport::TestCase
 
   setup { @activity = activities(:chestnuts) }
 
+  test "the stock of all the products is counted once" do
+    glove = @activity.rates.create!(category: "product", name_ca: "Guants", name_ja: "手袋", price: 500, stock: 1)
+    apron = rates(:chestnuts_apron)
+    asked = nil
+    assert_queries_match(/FROM "booking_products".*GROUP BY/m, count: 1) do
+      asked = Booking.asked_for(@activity.reload, places: {"adult" => "1"}, products: {glove.id => "3", apron.id => "2"})
+    end
+    assert_equal({glove.id => 1, apron.id => 2}, asked.numbers[:products])
+  end
+
   test "the same browser holds one booking, and another person's stays" do
     @activity.update! places: 2
     held browser: "one"
