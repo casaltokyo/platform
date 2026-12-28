@@ -22,6 +22,8 @@ ca:
       unavailable:
         write_html: "Escriu-nos a %{address}."
   gestio:
+    refusals:
+      address_does_not_exist: "El correu ha tornat: aquesta adreça no existeix."
     contact_message_mailer:
       to_board:
         how_to_answer: Si respons aquest correu, la resposta va a qui ha escrit.
