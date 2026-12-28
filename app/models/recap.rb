@@ -55,7 +55,7 @@ class Recap < ApplicationRecord
       next post if post
 
       update! post: Post.create!(test_data:)
-      post.save_draft "ca", seen: nil, by:, title: activity.name, blocks: [{kind: "text", body: report_in_html}]
+      post.save_draft "ca", seen: nil, by:, title: activity.name, blocks: [{kind: "text", body: SafeText.from_plain(report)}]
       post.give_address
       post
     end
@@ -69,8 +69,4 @@ class Recap < ApplicationRecord
       saved
     end
   end
-
-  private
-
-  def report_in_html = report.split(/\n{2,}/).map { "<p>#{ERB::Util.h(it).gsub("\n", "<br>")}</p>" }.join
 end

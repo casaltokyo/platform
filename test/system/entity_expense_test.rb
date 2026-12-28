@@ -50,8 +50,4 @@ class EntityExpenseTest < ApplicationSystemTestCase
     assert_no_sideways_scroll
     assert_equal 2_200, Reimbursement.order(:id).last.amount
   end
-
-  private
-
-  def assert_no_sideways_scroll = assert(evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 end

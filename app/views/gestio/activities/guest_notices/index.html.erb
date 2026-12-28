@@ -17,6 +17,14 @@
   <p><%= t ".none" %></p>
 <% end %>
 
+<% if @activity.for_families? %>
+  <section id="details" class="mt-10">
+    <h2 class="text-xl font-bold"><%= t ".details" %></h2>
+    <p class="mt-1 mb-4 text-sm text-quiet"><%= t ".details_help", days: GuestNotice::PREPARE_BEFORE %></p>
+    <%= gestio_button_to t(".prepare_details"), gestio_activity_details_notice_path(@activity) %>
+  </section>
+<% end %>
+
 <section id="write" class="mt-10">
   <h2 class="text-xl font-bold"><%= t ".write" %></h2>
   <p class="mt-1 mb-4 text-sm text-quiet"><%= t ".write_help" %></p>

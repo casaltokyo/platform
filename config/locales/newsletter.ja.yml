@@ -22,8 +22,9 @@ ja:
       patufets: Casal Patufet（子ども向けの活動）
   newsletter_mailer:
     blocks:
-      activity_card:
+      card:
         more: 詳しく見る
+      activity_card:
         save_the_date: 日程が決まりました。詳細は後日お知らせします。
     edition:
       both_languages: このメールは、カタルーニャ語と日本語でお送りしています。日本語は下にあります。

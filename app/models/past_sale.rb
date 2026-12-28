@@ -12,7 +12,7 @@ class PastSale < ApplicationRecord
   normalizes :title, with: -> { it.squish }
   validates :title, presence: true
 
-  # Who bought it, as a booking says it.
-  def name = contact&.label
+  # Who bought it, as every payable says it.
+  def label = contact&.label
   def name_for_board = title
 end
