@@ -80,6 +80,8 @@ class Open::PaymentsController < Open::BaseController
   def redirect_to_link = redirect_to(public_send(:"#{@payable.model_name.singular}_path", secret: @payable.secret), status: :see_other)
   # Another payment can have begun in another window before this one ends, so the door says which one it was.
   def door_url(**) = payment_door_url(secret: @payable.generate_token_for(:paying), **)
+  helper_method :door_url
+
   def right_host? = [nil, request.host].include?(StripeGateway.host)
 
   def try_again(problem) = render(json: {problem:}, status: :unprocessable_content)

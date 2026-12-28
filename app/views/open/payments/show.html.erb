@@ -1,6 +1,7 @@
 <% if @waiting %>
   <% content_for :head do %>
-    <meta http-equiv="refresh" content="4">
+    <%# Through the door, because another window can have changed what the session pays. %>
+    <%= tag.meta "http-equiv": "refresh", content: "4;url=#{door_url(redirect_status: "succeeded")}" %>
   <% end %>
 <% end %>
 <% content_for :loads_by_itself, "yes" %>

@@ -3,7 +3,7 @@ class Open::ClassRequestsController < Open::BaseController
 
   FIELDS = %i[email_address family_name given_name kind level note phone times]
 
-  before_action(only: %i[new create]) { render :unavailable unless Consent.published?(:data_abroad) }
+  before_action(only: %i[new create]) { unavailable unless Consent.published?(:data_abroad) }
   before_action(only: %i[new create]) { @questions = Consent.missing(:data_abroad, contact: known) }
   guarded_against_spam only: :create
   # So that nobody fills the inbox with the address of somebody else. Without an address everybody would share one count.

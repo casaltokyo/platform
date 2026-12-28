@@ -75,6 +75,12 @@ class DonationTest < ActiveSupport::TestCase
     assert_equal 1, Contact.joins(:donations).distinct.count
   end
 
+  test "a donation is no product, so it cannot go back as a faulty one" do
+    refund = donated.payments.sole.refund_by_member(by: members(:anna), seen: 3000, reason: "faulty", amount: 3000, note: "Trencat")
+    assert_not refund.persisted?
+    assert_includes refund.errors, :reason
+  end
+
   test "what Stripe can no longer give back is owed to the person, who is asked how they want it" do
     given = donated
     STRIPE.refuses_refunds = "charge_expired_for_refund"

@@ -139,6 +139,13 @@ class DonationsTest < ActionDispatch::IntegrationTest
       end
       start_donation place: "203.0.113.7"
       assert_response :too_many_requests
+
+      booking = held
+      assert booking.go_to_pay(seen: booking.total, consent: Consent.read_in([booking.mail_question].compact))
+      get payment_door_path(secret: booking.generate_token_for(:paying))
+      post_guarded payment_path, {way: "card", payable: booking.id, seen: booking.total}, place: "203.0.113.7"
+      assert_response :success
+      get payment_door_path(secret: Donation.last.generate_token_for(:paying))
       start_donation place: "203.0.113.8"
       assert_response :success
     end
@@ -170,6 +177,31 @@ class DonationsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "h1", "Moltes gràcies!"
     assert_select "main p", /700 ¥/
+  end
+
+  test "the page that waits goes on with its own donation when another window begins a second one" do
+    send_donation other_amount: "700"
+    start_donation
+    get payment_check_path
+    first = Donation.sole
+    again = css_select("meta[http-equiv=refresh]").sole["content"].delete_prefix("4;url=")
+    send_donation other_amount: "800"
+
+    get again
+    follow_redirect!
+    assert_select "meta[http-equiv=refresh]"
+    stripe_says "payment_intent.succeeded", first.payments.sole
+    get again
+    follow_redirect!
+    assert_select "main p", /700 ¥/
+  end
+
+  test "whoever goes back from the page to pay reads that nothing came, and can go on" do
+    send_donation chosen: "1000"
+    get leave_payment_path
+    follow_redirect!
+    assert_select "h1", "No hem rebut el donatiu"
+    assert_select "main a[href='#{new_payment_path}']"
   end
 
   test "whoever comes back from PayPay in another browser finds the donation, for an hour" do

@@ -138,7 +138,7 @@ class Payment < ApplicationRecord
   def refund_by_member(by:, seen:, reason:, amount:, note:)
     with_lock do
       changed = seen.to_i != left
-      refund = refunds.new(amount:, note:, reason: reason.presence_in(Refund::BY_MEMBER), decided_by: by, test_data:)
+      refund = refunds.new(amount:, note:, reason: reason.presence_in(payable.reasons_to_return), decided_by: by, test_data:)
       changed ? refund.errors.add(:base, :changed_meanwhile, message: Refund.refusal(:changed_meanwhile)) : refund.save
       refund
     end
