@@ -120,6 +120,14 @@ The private list of names is a file outside the repository, one name per line. I
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
 - `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold what the lists of the site show, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.
 
+**Drafts for the social networks.** The platform publishes nothing on a network. When an activity enters a phase, and its kind has `social_drafts`, it gets a `SocialPost` with a `SocialDraft` for each network and language. A member copies the text, saves the picture and says that it is posted.
+- Only `activity.enter` prepares them, so an import writes none. `activity.prepare_social_post` makes those that are missing.
+- `draft.text` is nil until somebody writes one: `draft.words` then comes from the activity each time (`SocialDraft::Wording`), with its new dates and prices. `SocialDraft.typed(text, mark:)` gives what to save of a form. A posted text is the one that was on the screen, and stays as it was.
+- What a network accepts is in `SocialDraft::Network`, and nowhere else. A text that is too long is told, not refused, because some accounts can write more.
+- `SocialDraft::Picture` makes the JPEG of a network each time that it is asked for. It never cuts: it adds white around the picture.
+- `post.picture_ready?` is no while a photo has people to look for. `activity.photo_refusals(photo)` says who they are: from the confirmed bookings for a photo that was uploaded after the activity began, and otherwise everybody who ever refused and every child without a yes, registered or in an earlier booking, because it can be of any other day. A booking without names, of an activity that does not ask for them, can bring anybody who ever refused. `PhotoCheck` says that a member has looked for them in one photo. A new refusal asks again. A child that was looked for in a photo is not in it, whatever its family answers later, so that one is not asked again. Ask `PhotoCheck.of(activity, photo).needed?` before a photo of an activity goes anywhere else.
+- A photo that is deleted, with a draft that was posted with it, asks for a `Task` with `draft.ask_to_take_down`. Finishing the task and `take_down(by:)` are the same. An activity cannot be deleted while a photo that was posted with one of its drafts is still out there. `update_all` and `delete_all` ask nothing.
+
 **Tasks.** A `Task` is something that a member has to do by a day. Any part asks for one, about any record:
 
 ```ruby

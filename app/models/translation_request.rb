@@ -22,7 +22,7 @@ class TranslationRequest < ApplicationRecord
   def ask(seen:, by:)
     with_lock do
       update! seen:, asked_by: by
-      give_up_earlier by
+      give_up_earlier_proposals(by:)
       propose :translation
     end
   end
@@ -86,10 +86,5 @@ class TranslationRequest < ApplicationRecord
     elsif newest.outdated? && !proposal.outdated?
       "same_as_live"
     end
-  end
-
-  def give_up_earlier(member)
-    discard_undecided_proposals by: member
-    close_incidents_of_failed_proposals
   end
 end

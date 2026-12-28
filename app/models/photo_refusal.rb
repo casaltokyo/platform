@@ -26,6 +26,11 @@ class PhotoRefusal < ApplicationRecord
 
   def repeated? = self.class.standing.where(email_address:, contact_id:).any? { Contact.fold(it.name) == Contact.fold(name) }
 
+  # Whether it is of one of these people. One that knows its contact does not go by the address.
+  def of?(contact_ids:, email_addresses:)
+    contact_id ? contact_id.in?(contact_ids) : email_address.present? && email_address.in?(email_addresses)
+  end
+
   def lift(by:) = with_lock { update! lifted_at: Time.current, lifted_by: by unless lifted_at }
 
   def copy(**) = dup.update!(created_at:, **)
