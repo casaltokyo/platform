@@ -17,27 +17,27 @@
 <h2 class="mb-3 text-xl font-bold"><%= t ".requests" %></h2>
 <% if @requests.any? %>
   <ul id="requests" class="divide-y divide-line border border-line">
-    <% @requests.each do |request| %>
-      <li id="<%= dom_id request %>" class="px-4 py-3">
+    <% @requests.each do |refund_request| %>
+      <li id="<%= dom_id refund_request %>" class="px-4 py-3">
         <div class="flex justify-between gap-4">
           <div class="min-w-0">
-            <h3 class="font-bold wrap-anywhere"><%= request.booking.name || t(".forgotten") %></h3>
-            <p class="text-sm text-quiet wrap-anywhere"><%= request.booking.activity.name %> · <%= l request.created_at, format: :short %></p>
-            <% if request.moved? %><p class="font-bold"><%= t ".moved" %></p><% end %>
-            <% if request.reason %><p class="mt-1 whitespace-pre-line wrap-anywhere"><%= request.reason %></p><% end %>
+            <h3 class="font-bold wrap-anywhere"><%= refund_request.booking.name || t(".forgotten") %></h3>
+            <p class="text-sm text-quiet wrap-anywhere"><%= refund_request.booking.activity.name %> · <%= l refund_request.created_at, format: :short %></p>
+            <% if refund_request.moved? %><p class="font-bold"><%= t ".moved" %></p><% end %>
+            <% if refund_request.reason %><p class="mt-1 whitespace-pre-line wrap-anywhere"><%= refund_request.reason %></p><% end %>
           </div>
-          <p class="shrink-0 font-bold"><%= yens request.amount %></p>
+          <p class="shrink-0 font-bold"><%= yens refund_request.amount %></p>
         </div>
         <div class="mt-3 flex flex-wrap items-start gap-4">
-          <%= button_to t(request.to_give.zero? ? ".nothing_left" : ".give_all", amount: yens(request.to_give)), gestio_refund_request_path(request), method: :patch, params: { decision: "all" }, class: "button" %>
-          <% unless request.moved? %>
+          <%= button_to t(refund_request.to_give.zero? ? ".nothing_left" : ".give_all", amount: yens(refund_request.to_give)), gestio_refund_request_path(refund_request), method: :patch, params: { decision: "all" }, class: "button" %>
+          <% unless refund_request.moved? %>
             <details class="min-w-0 grow">
               <summary class="cursor-pointer py-2 underline"><%= t ".give_less" %></summary>
-              <%= form_with url: gestio_refund_request_path(request), method: :patch, class: "mt-3 flex flex-col gap-4 sm:max-w-md" do |form| %>
+              <%= form_with url: gestio_refund_request_path(refund_request), method: :patch, class: "mt-3 flex flex-col gap-4 sm:max-w-md" do |form| %>
                 <label class="block"><span class="mb-1 block font-bold"><%= t ".reason" %></span>
-                  <%= form.text_area :reason, rows: 3, required: true, maxlength: 1000, id: nil, class: "field" %></label>
+                  <%= form.text_area :reason, rows: 3, required: true, maxlength: Refund::LONGEST_NOTE, id: nil, class: "field" %></label>
                 <label class="block"><span class="mb-1 block font-bold"><%= t ".part" %></span>
-                  <%= form.number_field :amount, min: 1, max: [request.to_give, request.amount - 1].min, inputmode: "numeric", id: nil, class: "field" %></label>
+                  <%= form.number_field :amount, min: 1, max: [refund_request.to_give, refund_request.amount - 1].min, inputmode: "numeric", id: nil, class: "field" %></label>
                 <div class="flex flex-wrap gap-3">
                   <%= form.button t(".give_part"), name: :decision, value: "part", class: "button" %>
                   <%= form.button t(".give_nothing"), name: :decision, value: "nothing", class: "button-quiet" %>

@@ -191,7 +191,8 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=seen][value='6000']"
     post gestio_payment_refund_path(payment), params: {seen: 6000, refund: {amount: "1500", reason: "faulty", note: "El kit"}}
     follow_redirect!
-    assert_select "#refunds li", /1\.500|Un producte amb problemes · Anna Prova · El kit/
+    assert_select "#refunds li", /1\.500/
+    assert_select "#refunds li", /Un producte amb problemes · Anna Prova · El kit/
     get gestio_payments_path
     assert_select "#received li", /S'han tornat 1\.500 ¥/
   end

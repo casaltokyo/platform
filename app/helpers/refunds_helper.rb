@@ -1,5 +1,4 @@
 module RefundsHelper
-  # Where the money is now, for the board.
   def refund_in_words(refund)
     state = if refund.refunded_at then "done"
     elsif refund.by_hand? then "by_hand"

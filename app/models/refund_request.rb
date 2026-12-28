@@ -50,14 +50,11 @@ class RefundRequest < ApplicationRecord
   private
 
   def answer_with(state:, by:, answer: nil)
-    done = false
-    transaction do
-      lock!
+    with_lock do
       errors.clear
       done = waiting? ? update(state:, answer:, answered_by: by, answered_at: Time.current) && yield : refuse(:answered_already)
-      raise ActiveRecord::Rollback unless done
-    end
-    done.present?
+      done || raise(ActiveRecord::Rollback)
+    end.present?
   end
 
   def give_back(amount, by:) = payment.return_money("requested", amount:, note: answer, by:)

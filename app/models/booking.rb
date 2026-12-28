@@ -255,7 +255,10 @@ class Booking < ApplicationRecord
     in_the_form = in_the_form?
     give_up(gone, by:)
     returned = return_money_for(gone, reason:)
-    messages.create! :kind => (cancelled? ? "cancellation" : "change"), (returned.is_a?(RefundRequest) ? :refund_request : :refund) => returned unless in_the_form
+    unless in_the_form
+      messages.create! kind: cancelled? ? "cancellation" : "change",
+        refund: (returned if returned.is_a?(Refund)), refund_request: (returned if returned.is_a?(RefundRequest))
+    end
     true
   end
 

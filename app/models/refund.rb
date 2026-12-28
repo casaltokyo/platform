@@ -2,8 +2,8 @@
 # it is asked for it, however late the next try is. What came by hand, or what Stripe can no longer give back, waits
 # for a member among the reimbursements, and what was charged with Square is a task.
 #
-# The payable has a contact, who is owed what goes back by hand, and defines refunded(refund), for when the money is on its way, and refund_by_hand(refund), for when the
-# person has to say how they want it.
+# The payable has a contact, who is owed what goes back by hand, and defines refunded(refund), for when the money is on
+# its way, and refund_by_hand(refund), for when the person has to say how they want it.
 class Refund < ApplicationRecord
   include Claimable
   include HasTasks
@@ -43,9 +43,8 @@ class Refund < ApplicationRecord
   before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? }
   after_create_commit :carry_out_later, if: :pending?
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
-  after_create -> { Task.ask I18n.t("gestio.refunds.square_task", amount: amount.to_fs(:delimited, delimiter: "."), locale: :ca), kind: "square_refund", about: self, due_on: 3.days.from_now.to_date }, if: :at_square?
+  after_create :ask_for_square, if: :at_square?
 
-  # What Reimbursement asks.
   def owed = by_hand? ? amount : 0
   def owed_to = payment.payable.contact
 
@@ -95,6 +94,11 @@ class Refund < ApplicationRecord
   end
 
   private
+
+  def ask_for_square
+    Task.ask I18n.t("gestio.refunds.square_task", amount: amount.to_fs(:delimited, delimiter: "."), locale: :ca),
+      kind: "square_refund", about: self, due_on: 3.days.from_now.to_date
+  end
 
   def work_and_finish
     answer = StripeGateway.current(part: nil).refund(self)
