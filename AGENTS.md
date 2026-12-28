@@ -102,6 +102,12 @@ The private list of names is a file outside the repository, one name per line. I
 - `/esborrany` shows the draft to a member, or to whoever has a personal link of the task `preview`. A new kind of record with a page needs its own route in `config/routes/previews.rb`, called `<record>_preview`.
 - After `update_all` or an import, call `MenuEntry.refresh(path)`: an entry remembers since when its page can be opened.
 
+**Corrections of the old texts.** Each text of the old site is read once in both languages, and what is wrong in it is a `Correction` that waits until a member approves the whole list. `docs/reading_the_old_texts.md` is for whoever reads.
+- `bin/rails "corrections:texts[folder]"` writes out what nobody has read as it is now, and `bin/rails "corrections:load[file]"` loads what was found. Both files hold texts of the Casal: they never enter a repository, a log or an incident.
+- A `TextReading` says which version of a text was read (`Edition#reading`). A correction belongs to one version too, and names words that are in it once. When the text is another by now, or a member has a draft of it (`being_written?`), the correction is left out of the approval and shown apart.
+- `Correction::Approval` publishes only what the member had on the screen, each record in a transaction of its own. Drafts that a later import left go out with it once they have been read, also without corrections. A correction never writes a draft before that, so it is in nobody's way.
+- `Correction.waiting`, `Correction::List.new.new_texts` and `TextReading.unread` are what is left to do before the site opens.
+
 **Activities.** An `Activity` is a record with texts, a date and a kind. Its page, its place in the lists and its phases all come from it.
 - `activity.kind` answers what depends on the kind (`page?`, `payment?`, `sign_up`, `newsletter`, `social_drafts`, `calendar`, `grant_line`). No other code asks which kind it is: a new question is a new column of the table in `Activity::Kind`.
 - Only the phase is stored: `tentative`, `save_the_date`, `details`, `recap`. `activity.enter("details", by:)` moves it on and publishes its `first_text`, the one that is not a translation. `cancel(by:)` keeps the page, and `take_up_again` undoes it. `finished?` and `sign_up_state` come from the dates, each time they are asked.
