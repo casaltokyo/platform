@@ -2,7 +2,7 @@
 <%# More people than there are places left can ask for the list. %>
 <% whole = Activity::Capacity.whole(activity) %>
 <%# The first age begins with one person, so whoever comes alone only has to go on. %>
-<% first = activity.bands_on_offer.first if numbers.values.all?(&:empty?) %>
+<% first = bands.first if bands == activity.bands_on_offer && numbers.values.all?(&:empty?) %>
 <% products = activity.rates.select(&:product?) %>
 <% if bands.any? || products.any? %>
 <fieldset>

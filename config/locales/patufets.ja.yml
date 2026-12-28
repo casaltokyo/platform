@@ -9,6 +9,7 @@ ja:
         child:
           attributes:
             base:
+              already_saved: このお子さまは、すでにご家族のページに登録されています。
               changed_meanwhile: このページを開いている間に、ほかの方が内容を変更しました。現在の内容は下のとおりです。もう一度保存すると、入力した内容に変わります。
               not_accepted: 続けるには、プライバシーポリシーへの同意が必要です。チェックを入れてください。
   bookings:
@@ -24,7 +25,7 @@ ja:
         change: 変更する
         change_child: "%{name}さんの情報を変更する"
     children:
-      closed: 現在、お子さまを新しく登録できません。info@casal.tokyo までご連絡ください。
+      closed: 現在、お子さまの情報を登録・変更できません。info@casal.tokyo までご連絡ください。
       saved: 保存しました。
       edit:
         title: お子さまの情報を変更する

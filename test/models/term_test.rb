@@ -15,8 +15,8 @@ class TermTest < ActiveSupport::TestCase
 
     later = (2127..2130).map { |year| Term.create!(season: "spring", year:).tap { |term| copy_session(term) } }
     assert_equal later.reverse, Term.on_programme("ca")
-    activities(:castells).update! hidden_at: Time.current
-    assert_equal later.reverse, Term.on_programme("ca")
+    later.last.sessions.sole.update! hidden_at: Time.current
+    assert_equal [*later[0..2].reverse, terms(:autumn_2126)], Term.on_programme("ca")
   end
 
   test "only a session can be in a term, and leaves it when it becomes something else" do

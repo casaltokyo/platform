@@ -89,10 +89,92 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     get FIRST_STEP
     assert_select "input[name='children[]'][value='#{@pau.id}'][disabled]"
     assert_select "li", /Pau Inventat.*Ja hi està apuntada/m
-    send_children @pau, name: "Jordi Prova", email_address: "jordi@example.com"
+    get SESSION_FORM, params: {children: [@nil.id]}
+    send_children @pau, consent: css_select("input[name=consent]").sole["value"], name: "Jordi Prova", email_address: "jordi@example.com"
     assert_response :unprocessable_content
     assert_select "[role=alert]", /ja té una inscripció/
     assert_equal 1, Booking.count
+  end
+
+  test "going back from the last step finds the same children, and what was written" do
+    sign_in identities(:merce)
+    send_children @pau, @nil, name: "Mercè Nova"
+    follow_redirect!
+    follow_link "Canvia les dades"
+    assert_response :success
+    assert_equal [@nil.id, @pau.id].sort, css_select("input[type=hidden][name='children[]'], input[name='children[]'][checked]").pluck("value").uniq.sort
+    assert_select "input[name='booking[name]'][value='Mercè Nova']"
+    assert_select "[role=alert]:not([hidden])", 0
+  end
+
+  test "a family with one child that can come finds it ticked" do
+    [@laia, @nil].each(&:destroy!)
+    sign_in identities(:merce)
+    get FIRST_STEP
+    assert_select "input[name='children[]'][checked]", 1
+  end
+
+  test "the sessions of the past are apart, without those that were cancelled" do
+    came, cancelled = session_confirmed(@pau), session_confirmed(@nil)
+    waiting = booking_of(@laia).tap { assert it.wait, it.errors.full_messages.to_s }
+    assert cancelled.reload.cancel
+    sign_in identities(:merce)
+    get family_path
+    assert_select "##{ActionView::RecordIdentifier.dom_id cancelled}", /Nil Inventat.*cancel·lada/m
+    travel_to @session.ends_at
+    sign_in identities(:merce)
+    get family_path
+    assert_select "h2", "Sessions passades"
+    assert_select "##{ActionView::RecordIdentifier.dom_id came}", /Pau Inventat/
+    [cancelled, waiting].each { assert_select "##{ActionView::RecordIdentifier.dom_id it}", 0 }
+  end
+
+  test "a session that is called off says so in the page of the family" do
+    session_confirmed @pau
+    assert @session.reload.cancel(by: members(:anna))
+    sign_in identities(:merce)
+    get family_path
+    assert_select "li", /El cos i els castells.*Pau Inventat.*Aquesta activitat s'ha anul·lat/m
+  end
+
+  test "no child can be saved while the policy about it is not published" do
+    legal_texts(:data_abroad).editions.update_all state: "draft"
+    sign_in identities(:merce)
+    get edit_child_path(id: @pau)
+    assert_redirected_to family_path
+    get new_child_path
+    assert_redirected_to family_path
+    assert_equal "Ara mateix no es poden desar dades de criatures. Escriu-nos a info@casal.tokyo.", flash[:alert]
+  end
+
+  test "a child whom the other parent signed up meanwhile is left out, and the page says so" do
+    session_confirmed @pau, by: contacts(:jordi)
+    sign_in identities(:merce)
+    get SESSION_FORM, params: {children: [@pau.id, @nil.id]}
+    assert_select "[role=alert]", /ja té una inscripció/
+    assert_equal ["Nil Inventat, 8 anys"], css_select("section[aria-labelledby=children] li p.font-bold").map { it.text.squish }
+    get SESSION_FORM, params: {children: [@pau.id]}
+    assert_redirected_to FIRST_STEP
+    assert_match(/ja té una inscripció/, flash[:alert])
+  end
+
+  test "a family that picks children is not asked to bring an adult" do
+    @session.rates.create!(category: "adult", price: 500)
+    sign_in identities(:merce)
+    get FIRST_STEP
+    assert_select "select[name='places[adult]']"
+    assert_select "select[name='places[adult]'] option[selected][value='1']", 0
+  end
+
+  test "whoever left the family keeps the link of the booking that they made" do
+    session_confirmed @pau
+    sign_in identities(:jordi)
+    get FIRST_STEP
+    assert_select "li a[href*='la-meva-inscripcio']", 1
+    contacts(:merce).update! family: nil
+    get FIRST_STEP
+    assert_select "li", /Pau Inventat.*Ja hi està apuntada/m
+    assert_select "li a[href*='la-meva-inscripcio']", 0
   end
 
   test "a child who is not saved yet is added on the way, and comes back ticked" do
@@ -113,6 +195,10 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     assert_equal [identities(:carla).reload.contact.family, true], [child.family, child.photos_allowed]
     follow_redirect!
     assert_select "input[name='children[]'][checked][value='#{child.id}']"
+    # With the back button, or by the other parent.
+    post children_path, params: {child: {name: "ona  inventada", birth_date: "2019-05-01"}}
+    assert_response :unprocessable_content
+    assert_select "li", "Aquesta criatura ja està desada a la teva família."
     # The policy was accepted with the child.
     send_children child, name: "Carla Prova", email_address: "carla@example.com"
     assert_response :see_other
@@ -124,10 +210,15 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     get FIRST_STEP
     assert_select "li", /Laia Inventada.*Falta la data de naixement/m
     get edit_child_path(id: @laia, activity: "els-castells-2126")
+    read, consent = %w[settings_read consent].map { css_select("input[name=#{it}]").sole["value"] }
+    patch child_path(id: @laia), params: {settings_read: read, activity: "els-castells-2126", child: {name: "Laia Inventada", birth_date: "2023-11-05"}}
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /política de privacitat/
+    assert_equal [nil, 0], [@laia.reload.birth_date, contacts(:merce).consents.count]
     read = css_select("input[name=settings_read]").sole["value"]
     patch child_path(id: @laia), params: {settings_read: read, activity: "els-castells-2126", child: {name: "Laia Inventada", birth_date: ""}}
     assert_response :unprocessable_content
-    patch child_path(id: @laia), params: {settings_read: read, activity: "els-castells-2126", child: {name: "Laia Inventada", birth_date: "2023-11-05"}}
+    patch child_path(id: @laia), params: {settings_read: read, consent:, activity: "els-castells-2126", child: {name: "Laia Inventada", birth_date: "2023-11-05"}}
     assert_redirected_to places_path(slug: "els-castells-2126", children: [@laia.id])
 
     stranger = Family.create!.children.create!(name: "Ona Inventada")
@@ -140,7 +231,7 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
   test "what the other parent wrote meanwhile is shown before it is replaced" do
     sign_in identities(:merce)
     get edit_child_path(id: @pau)
-    read = css_select("input[name=settings_read]").sole["value"]
+    read, consent = %w[settings_read consent].map { css_select("input[name=#{it}]").sole["value"] }
     @pau.update! allergies: "Cacauets i ametlles"
     fields = {name: "Pau Inventat", birth_date: "2021-02-28", allergies: "Cap", photos_allowed: "true"}
     patch child_path(id: @pau), params: {settings_read: read, child: fields}
@@ -149,7 +240,7 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     assert_equal "Cacauets i ametlles", @pau.reload.allergies
 
     2.times do
-      patch child_path(id: @pau), params: {settings_read: css_select("input[name=settings_read]").first&.[]("value") || read, child: fields}
+      patch child_path(id: @pau), params: {settings_read: css_select("input[name=settings_read]").first&.[]("value") || read, consent:, child: fields}
       assert_redirected_to family_path
       assert_equal "Cap", @pau.reload.allergies
     end

@@ -5,7 +5,7 @@ class Open::ChildrenController < Open::BaseController
   rate_limit to: 30, within: 1.hour, only: %i[create update], by: -> { Current.identity.id }, with: -> { redirect_to family_path, status: :see_other, alert: t("open.too_many_tries") }
 
   before_action :find_child, only: %i[edit update]
-  before_action -> { redirect_to family_path, status: :see_other, alert: t("open.children.closed") unless Consent.published?(:data_abroad) }, only: %i[new create]
+  before_action -> { redirect_to family_path, status: :see_other, alert: t("open.children.closed") unless Consent.published?(:data_abroad) }
   helper_method :questions, :sign_up
 
   def new
@@ -26,7 +26,7 @@ class Open::ChildrenController < Open::BaseController
   end
 
   def update
-    return go_back if @child.save_from_family(child_params, read: params[:settings_read])
+    return go_back if save_changes
 
     render :edit, status: :unprocessable_content
   end
@@ -40,6 +40,19 @@ class Open::ChildrenController < Open::BaseController
   def child_params = params.expect(child: %i[allergies birth_date name photos_allowed])
 
   def questions = @_questions ||= Consent.missing(:data_abroad, contact: Current.identity.contact)
+
+  # The board can have written the child, and then nobody has accepted the policy yet.
+  def save_changes
+    asked = questions
+    accepted = true
+    Child.transaction do
+      saved = @child.save_from_family(child_params, read: params[:settings_read])
+      accepted = asked.none? || Consent.give(Current.identity.contact, asked, answer: params[:consent], form: "family") if saved
+      raise ActiveRecord::Rollback unless saved && accepted
+
+      true
+    end.tap { @child.errors.add :base, :not_accepted unless accepted }
+  end
 
   def save_new_child
     asked = questions

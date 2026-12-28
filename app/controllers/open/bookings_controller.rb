@@ -17,9 +17,10 @@ class Open::BookingsController < Open::BaseController
 
   def new
     begin_booking
-    return back_to_places(alert: @booking.errors.generate_message(:base, :nobody)) if @booking.pieces.none?
+    gone = leave_out_children
+    return back_to_places(alert: gone || @booking.errors.generate_message(:base, :nobody)) if @booking.pieces.none?
 
-    flash.now[:alert] = not_on_offer if taken_off_meanwhile?
+    flash.now[:alert] = gone || (not_on_offer if taken_off_meanwhile?)
     if (begun = Booking.begun_in(browser, activity: @activity))
       @booking.repeat_answers begun
     elsif (contact = Current.identity&.contact)
@@ -51,6 +52,16 @@ class Open::BookingsController < Open::BaseController
 
   def begin_booking
     @booking = Booking.asked_for(@activity, **numbers, children: ticked_children, language: I18n.locale, browser:, contact: Current.identity&.contact, asked_by: Current.identity)
+  end
+
+  # A page can be older than what the other parent did. Says why, or nil when all of them can come.
+  def leave_out_children
+    ids = @booking.children_ids
+    reasons = ids.any? ? @booking.picks.select { it.reason && it.child.id.in?(ids) }.to_h { [it.child.id, it.reason] } : {}
+    return if reasons.empty?
+
+    @booking.attendees.delete(@booking.attendees.select { reasons.key?(it.child_id) })
+    reasons.value?(:signed_up) ? @booking.errors.generate_message(:base, :child_signed_up) : not_on_offer
   end
 
   def answers

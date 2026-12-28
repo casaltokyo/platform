@@ -66,6 +66,30 @@ class Booking::SavedChildrenTest < ActiveSupport::TestCase
     assert booking_of(@pau, by: contacts(:jordi)).take_places
   end
 
+  test "a payment that is still under way keeps the child, also after the half hour" do
+    parts(:card_payments).switch_on
+    paying = booking_of(@pau).tap { assert it.take_places }
+    assert paying.go_to_pay(seen: paying.total)
+    paying.begin_payment("card").start
+    travel 31.minutes
+    other = booking_of(@pau, by: contacts(:jordi))
+    assert_not other.take_places
+    assert_equal %i[child_signed_up], reasons(other)
+  end
+
+  test "a guest with the name of a saved child has not answered about photos" do
+    booking = booking_of(@pau)
+    booking.attendees.build category: "infant", name: "Pau", age: 4
+    booking.consent = Consent.read_in(booking.questions)
+    assert booking.take_places, booking.errors.full_messages.to_s
+    assert booking.confirm(way_to_pay: "cash")
+    [@laia, @nil].each { it.update! photos_allowed: true }
+
+    photo = photos(:hill).tap { it.update_columns created_at: @session.ends_at }
+    guest = booking.attendees.find { it.child_id.nil? }
+    assert_includes Activity.find(@session.id).photo_refusals(photo).map(&:key), "Attendee/#{guest.id}"
+  end
+
   test "a child who accepted the place of the list stays signed up when the time of the offer has passed" do
     @session.update! places: 1
     taken = session_confirmed(@laia)

@@ -9,6 +9,7 @@ ca:
         child:
           attributes:
             base:
+              already_saved: Aquesta criatura ja està desada a la teva família.
               changed_meanwhile: Algú ha canviat aquestes dades mentre tenies la pàgina oberta. A sota veus com són ara. Si tornes a desar, quedaran les que has escrit tu.
               not_accepted: Marca la casella de la política de privacitat per continuar.
   bookings:
@@ -73,7 +74,7 @@ ca:
         change: Canvia
         change_child: "Canvia les dades de %{name}"
     children:
-      closed: Ara mateix no es poden desar criatures noves. Escriu-nos a info@casal.tokyo.
+      closed: Ara mateix no es poden desar dades de criatures. Escriu-nos a info@casal.tokyo.
       saved: Dades desades.
       edit:
         title: Canvia les dades

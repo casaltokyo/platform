@@ -21,6 +21,9 @@ module Booking::SavedChildren
     children.select(&:birth_date).each { attendees.build.stand_for it }
   end
 
+  # The link of a booking opens it for whoever has it. The adult who made it can have left the family since.
+  def shows_link_to?(booking) = asked_by.contact.present? && self.class.of_family(asked_by.contact).exists?(booking.id)
+
   def children_ids = pieces.grep(Attendee).filter_map(&:child_id)
 
   # What the first step of the form chose, as it sends it.

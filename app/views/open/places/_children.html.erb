@@ -16,7 +16,7 @@
           </label>
           <% case pick.reason %>
           <% when :signed_up %>
-            <p class="ml-8 text-sm"><%= t pick.attendee.booking.state, scope: "open.places.children.already" %> <%= link_to t("open.places.children.see"), booking_path(secret: pick.attendee.booking.secret), class: "underline", data: { turbo_frame: "_top" } %></p>
+            <p class="ml-8 text-sm"><%= t pick.attendee.booking.state, scope: "open.places.children.already" %> <%= link_to t("open.places.children.see"), booking_path(secret: pick.attendee.booking.secret), class: "underline", data: { turbo_frame: "_top" } if booking.shows_link_to?(pick.attendee.booking) %></p>
           <% when :no_birth_date %>
             <p class="ml-8 text-sm"><%= t "open.places.children.no_birth_date" %> <%= link_to t("open.places.children.write_it"), edit_child_path(id: pick.child, activity: slug), class: "underline", data: { turbo_frame: "_top" } %></p>
           <% when :other_age %>

@@ -25,6 +25,7 @@ class Child < ApplicationRecord
 
   # When the family writes it, and not the board.
   validates :birth_date, presence: true, on: :family
+  validate -> { errors.add :base, :already_saved if saved_already? }, on: :family, if: :new_record?
 
   def self.oldest_first = all.sort_by { [it.birth_date || Date.current, it.name] }
 
@@ -39,5 +40,13 @@ class Child < ApplicationRecord
     return unless birth_date
 
     on.year - birth_date.year - ((on < birth_date.next_year(on.year - birth_date.year)) ? 1 : 0)
+  end
+
+  private
+
+  # Two rows of one child could both be signed up for a session. Read in this way nothing is written down, because
+  # nobody gets to see it.
+  def saved_already?
+    family.children.reject(&:new_record?).any? { it[:birth_date] == self[:birth_date] && Contact.fold(it[:name]) == Contact.fold(self[:name]) }
   end
 end

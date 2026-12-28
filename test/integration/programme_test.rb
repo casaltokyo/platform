@@ -25,6 +25,7 @@ class ProgrammeTest < ActionDispatch::IntegrationTest
     session_confirmed @pau, @nil
     get "/patufets/programacio"
     assert_equal "max-age=0, public, s-maxage=86400", response.headers["cache-control"]
+    assert_select "article h3", "El cos i els castells"
     assert_no_match(/Pau|Nil|Cacauets|Mercè|merce@/, response.body)
     assert_select "turbo-frame", 0
   end

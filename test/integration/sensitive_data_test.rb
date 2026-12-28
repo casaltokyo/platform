@@ -49,10 +49,10 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       sign_in identities(:merce)
       get family_path
       get new_child_path
-      post children_path, params: {consent: css_select("input[name=consent]").sole["value"], child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      post children_path, params: {consent: css_select("input[name=consent]").sole["value"], child: {name: "Nil Inventat Prova", birth_date: "2022-03-04", allergies: "Ametlles"}}
       assert_response :see_other
       get edit_child_path(id: children(:pau))
-      patch child_path(id: children(:pau)), params: {settings_read: css_select("input[name=settings_read]").sole["value"], child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      patch child_path(id: children(:pau)), params: {consent: css_select("input[name=consent]").first&.[]("value"), settings_read: css_select("input[name=settings_read]").sole["value"], child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
       assert_response :see_other
       sign_in members(:anna)
       post gestio_contact_search_path, params: {query: "Nil Inventat"}

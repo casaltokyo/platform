@@ -33,7 +33,7 @@
       <label class="flex items-start gap-2"><%= form.radio_button :photos_allowed, answer, class: "mt-1 size-4 shrink-0" %> <%= t words, scope: "open.bookings.form" %></label>
     <% end %>
   </fieldset>
-  <%= render("open/consents/fields", questions:) if child.new_record? %>
+  <%= render "open/consents/fields", questions: %>
   <%= form.submit t(".save"), class: "button w-full" %>
 <% end %>
 <p class="mt-8"><%= sign_up ? link_to(t(".back_to_sign_up"), places_path(slug: sign_up[:activity], children: sign_up[:children]), class: "underline") : link_to(t(".back"), family_path, class: "underline") %></p>
