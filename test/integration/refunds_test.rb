@@ -60,6 +60,11 @@ class RefundsTest < ActionDispatch::IntegrationTest
     post form["action"]
     follow_redirect!
     assert_select "[role=alert]", /ja no espera/
+
+    reimbursement = booking.contact.pending_reimbursement
+    assert reimbursement.pay(seen: reimbursement.mark, paid_by: members(:anna), paid_on: Date.current, payment_method: "transfer")
+    get gestio_refunds_path
+    assert_select "#refunds li", /Tornat el .+, amb un reemborsament/
   end
 
   test "after the date it warns, takes the reason in both languages, and a member grants it with one click" do
