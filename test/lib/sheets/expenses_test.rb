@@ -146,6 +146,8 @@ class SheetExpensesTest < ActiveSupport::TestCase
     assert_nothing_kept(/\Aexpenses\/L2.tsv has 1000 as its charged_to_grant, and totals.tsv says 1001\z/) { bring lists: {"L2" => [LINE]}, totals: "L2\t1\t1001\n" }
     assert_nothing_kept(/\Aexpenses\/L2.tsv has 1 as its lines, and totals.tsv says 2\z/) { bring lists: {"L2" => [LINE]}, totals: "L2\t2\t1000\n" }
     assert_nothing_kept(/\Aexpenses\/totals.tsv does not say how many lines L2 has\z/) { bring lists: {"L2" => [LINE]}, totals: "" }
+    assert_nothing_kept(/\Aexpenses\/totals.tsv says that L3 has 2 lines, and expenses\/L3.tsv is missing or empty\z/) { bring lists: {"L2" => [LINE]}, totals: "L2\t1\t1000\nL3\t2\t1000\n" }
+    assert_nothing_kept(/\Aexpenses\/totals.tsv says that form has 1 lines/) { bring lists: {"L2" => [LINE]}, totals: "L2\t1\t1000\nform\t1\t\n" }
     assert_nothing_kept(/that does not fit: charged_to_grant/) { bring lists: {"L2" => [LINE.merge(charged_to_grant: "9000")]} }
     assert_nothing_kept(/\Aexpenses\/members.tsv has to say/) { bring lists: {"L2" => [LINE]}, treasurer: nil }
   end

@@ -5,17 +5,20 @@ class ActivityPair < ApplicationRecord
   belongs_to :old, class_name: "Activity"
   belongs_to :apart_by, class_name: "Member", optional: true
 
-  scope :waiting, -> { where(apart_at: nil) }
+  scope :undecided, -> { where(apart_at: nil) }
+  # Two lines of the sheet are two activities, also when a member matched the lines after the pair was found.
+  scope :waiting, -> { undecided.where.not(activity_id: in_sheet, old_id: in_sheet) }
 
   delegate :name, :starts_at, to: :activity
 
   class << self
+    def in_sheet = ImportedRecord.where(source: CalendarRow::SOURCE).activity_ids
+
     def look_for
       from_there = Activity.where(id: ImportedRecord.wix.activity_ids)
-      in_sheet = ImportedRecord.where(source: CalendarRow::SOURCE).activity_ids.pluck(:record_id).to_set
+      lines = in_sheet.pluck(:record_id).to_set
       Activity.dated.where.not(id: ImportedRecord.wix.activity_ids).includes(:current_editions).find_each do |activity|
-        # Two lines of the sheet are two activities.
-        candidates = activity.likeness.among(from_there).reject { in_sheet.include?(it.activity.id) && in_sheet.include?(activity.id) }
+        candidates = activity.likeness.among(from_there).reject { lines.include?(it.activity.id) && lines.include?(activity.id) }
         candidates.each { create_or_find_by! activity:, old: it.activity }
       end
     end

@@ -57,8 +57,10 @@ ca:
         confirmed: Confirmada
         done: Fet
         held: A mig acceptar una plaça oferta
+        lapsed: Va perdre la plaça oferta
         offered: Té una plaça oferta
         pending: Encara no s'ha fet
+        undone: "Anul·lat: els diners no havien arribat"
         waiting: En llista d'espera
     menu:
       changes_exports: Canvis des d'un moment

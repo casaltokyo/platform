@@ -26,7 +26,11 @@ class ChangesSince::Spreadsheet
 
   private
 
-  def of_payments(record) = record.is_a?(Refund) ? of_refund(record) : of_payment(record, kind: "payment", amount: record.amount, state: "done", stripe: record.stripe_id)
+  def of_payments(record)
+    return of_refund(record) if record.is_a?(Refund)
+
+    of_payment(record, kind: "payment", amount: record.amount, state: record.money_succeeded? ? "done" : "undone", stripe: record.stripe_id)
+  end
 
   def of_refund(refund)
     of_payment(refund.payment, kind: "refund", amount: -refund.amount, state: refund.refunded_at ? "done" : "pending", stripe: refund.stripe_id)

@@ -53,6 +53,7 @@ ca:
       payment_over: El temps per pagar s'ha acabat.
       payment_under_way: Stripe diu que el pagament encara està en marxa.
       refund_failed: 'Stripe no ha pogut fer la devolució (%{reason}).'
+      refund_twice: 'Stripe diu que ha retornat aquests diners, i també són entre els reemborsaments. Cal mirar-ho a Stripe abans de pagar-los, o si ja s''han pagat.'
       refund_waiting: 'Stripe encara no ha fet la devolució (%{reason}). Pot ser que no hi hagi prou diners al compte de Stripe.'
   open:
     bookings:

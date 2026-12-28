@@ -53,7 +53,8 @@ class Payment < ApplicationRecord
   validates :amount, numericality: {only_integer: true, greater_than: 0}
   validates :way, inclusion: [*WAYS, *BY_HAND, OLD_SITE], allow_nil: true
   with_options if: :by_hand? do
-    validates :received_by, presence: true
+    # The old site does not say which member took it.
+    validates :received_by, presence: true, on: :create, unless: -> { EdgeTags.importing }
     validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: Expense.refusal(:in_the_future), allow_nil: true}
   end
 

@@ -417,6 +417,12 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert Incident.sole.closed_at
     carry_out_all
     assert_includes mails.last(2).map(&:subject), "Com vols rebre els diners?: Castanyada"
+
+    # Stripe had made it after all.
+    2.times { stripe_says_of refund, "refund.updated", status: "succeeded" }
+    carry_out_all
+    assert_match(/també són entre els reemborsaments/, Incident.unsolved.sole.reason)
+    assert_equal [refund], booking.contact.pending_reimbursement.items
   end
 
   test "once an activity is cancelled nobody gives up a place alone, and what went back for it never goes back again" do
