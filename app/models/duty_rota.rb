@@ -33,9 +33,10 @@ class DutyRota
     DutyTurn.transaction do
       raise Conflict unless mark == seen
 
+      # Also those that have passed, or whoever is left out now would come back.
+      DutyTurn.delete_all
       beginnings.each do |starts_on|
         member = Member.current.find_by(id: members[starts_on.iso8601])
-        DutyTurn.where(starts_on:).delete_all
         DutyTurn.create!(starts_on:, member:) if member
       end
       self.class.continue
@@ -43,7 +44,7 @@ class DutyRota
     @_saved = nil
   end
 
-  # With whoever has not had one for longest, and nobody twice in a row if there is another.
+  # With whoever has not had one for longest since the board chose, and nobody twice in a row if there is another.
   def fill(starts_on)
     return if DutyTurn.exists?(starts_on:)
 

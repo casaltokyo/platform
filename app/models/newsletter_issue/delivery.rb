@@ -22,7 +22,7 @@ class NewsletterIssue::Delivery < ApplicationRecord
   end
 
   def mail
-    NewsletterMailer.issue([edition, other_edition].compact, to: contact.email_address, secret: contact.identity.newsletter_secret).message.tap do
+    NewsletterMailer.issue([edition, other_edition].compact, to: contact.email_address, secret: contact.identity.newsletter_secret, subject: batch.subject).message.tap do
       it.message_stream = batch.stream
       it.metadata = {"batch" => batch_id, "delivery" => id}
     end

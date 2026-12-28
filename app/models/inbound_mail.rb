@@ -94,7 +94,12 @@ class InboundMail
   def header(name) = headers(name).first
   def ids_in(name) = header(name).to_s.scan(/<([^<>\s]+)>/).flatten
 
-  def address_in(text) = text.to_s[ADDRESS]&.then { tidy it }
+  # The first one that is written. Whoever sends it chooses the name too, which can look like an address.
+  def address_in(text)
+    first = text.to_s.gsub(/"(?:\\.|[^"\\])*"/, "").split(",").find { it.include? "@" }.to_s
+    (first[/<#{ADDRESS}>/o] || first)[ADDRESS]&.then { tidy it }
+  end
+
   def tidy(address) = Identity.normalize_value_for(:email_address, address.to_s)
 
   def text_of_html

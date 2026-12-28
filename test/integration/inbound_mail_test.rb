@@ -54,12 +54,36 @@ class InboundMailTest < ActionDispatch::IntegrationTest
   end
 
   test "the answer goes where the person asks for it, and the page still says who wrote" do
-    arrive reply_to: "Oficina <oficina@example.com>"
-    assert_equal ["oficina@example.com", "marta@example.com"], Conversation.sole.then { [it.email_address, it.messages.sole.email_address] }
+    arrive reply_to: "Oficina <oficina@example.com>", id: "a@mail.example.com"
+    conversation = Conversation.sole
+    assert_equal ["oficina@example.com", "marta@example.com"], [conversation.email_address, conversation.messages.sole.email_address]
+    arrive from: "Oficina <oficina@example.com>", id: "b@mail.example.com", refers_to: "a@mail.example.com", text: "I el preu?"
+    perform_enqueued_jobs { conversation.answer "Són 10 euros.", by: @anna, seen: conversation.reload.mark }
+    sent = Fake::PostmarkGateway.sent.last.fetch(:mail)
+    assert_equal "b@mail.example.com", sent.in_reply_to
+    assert_match(/> I el preu\?/, sent.body.decoded.dup.force_encoding("UTF-8"))
 
     Conversation.destroy_all
     arrive reply_to: "Anna <#{@anna.email_address}>"
     assert_equal "marta@example.com", Conversation.sole.email_address
+  end
+
+  test "a name that looks like an address does not get the answer" do
+    ['"altra@example.com" <oficina@example.com>', "altra@example.com <oficina@example.com>", '"Prova \\" <altra@example.com>" <oficina@example.com>',
+      "Prova, Marta <oficina@example.com>", "oficina@example.com, Altra <altra@example.com>"].each do |reply_to|
+      arrive reply_to: reply_to
+      assert_equal "oficina@example.com", Conversation.order(:id).last.email_address, reply_to
+    end
+  end
+
+  test "a reply that names no mail that we know goes to the conversation that we answered last" do
+    2.times { arrive id: "#{it}@mail.example.com" }
+    first, second = Conversation.order(:id).to_a
+    [first, second].each { it.reload.answer "Al setembre.", by: @anna, seen: it.mark }
+    arrive refers_to: "0@mail.example.com", text: "I el preu?"
+    assert_operator first.reload.last_message_at, :>, second.reload.last_message_at
+    arrive refers_to: "unknown@mail.example.com", text: "D'acord."
+    assert_equal "D'acord.", second.messages.reload.last.body
   end
 
   test "somebody who is a contact is found, and a text in Japanese is answered in Japanese" do
@@ -196,7 +220,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     came_back({"Type" => "HardBounce", "Metadata" => {"delivery" => "none"}})
     assert conversation.reload.answered?
 
-    2.times { came_back({"Type" => "HardBounce", "Metadata" => left}) }
+    dispatch = Message::Dispatch.sole
+    dispatch.update! state: "in_progress"
+    came_back({"Type" => "HardBounce", "Metadata" => left})
+    assert conversation.reload.answered?
+    dispatch.update! state: "done"
+    travel(2.minutes) { perform_enqueued_jobs { UnfinishedWorkJob.perform_later } }
+    assert conversation.reload.waiting?
+    came_back({"Type" => "HardBounce", "Metadata" => left})
     assert conversation.reload.waiting?
     get gestio_conversation_path(conversation)
     assert_select "#messages li:last-child", /aquesta adreça no existeix/
@@ -209,6 +240,15 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     came_back({"Type" => "HardBounce", "Metadata" => Fake::PostmarkGateway.sent.last.fetch(:mail).metadata.stringify_keys})
     assert conversation.reload.no_answer?
     assert_empty Incident.unsolved
+  end
+
+  test "what a program writes for a member, or about nothing that is here, is not kept" do
+    program = {"Auto-Submitted" => "auto-replied (vacation)"}
+    arrive id: "a@mail.example.com"
+    answered_by_mail text: "Soc de vacances.", headers: program
+    arrive from: "Nora <nora@example.com>", text: "Soc de vacances.", headers: program
+    assert_equal ["waiting", %w[received]], Conversation.sole.then { [it.state, it.messages.map(&:kind)] }
+    assert_equal 1, BoardNotice.where(kind: "message", subject: Conversation.sole).count
   end
 
   test "a member who wrote as anybody else is answered, not noted" do
@@ -311,8 +351,10 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     parts(:inbox).switch_off
     arrive
     assert_response :ok
+    arrive password: "wrong"
+    assert_response :unauthorized
     assert_empty Conversation.all
-    assert_nil WebhookEvent.sole.payload
+    assert_empty WebhookEvent.all
   end
 
   private

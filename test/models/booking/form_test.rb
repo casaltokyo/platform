@@ -2,9 +2,20 @@ require "test_helper"
 require "support/sample_bookings"
 
 class Booking::FormTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   include SampleBookings
 
   setup { @activity = activities(:chestnuts) }
+
+  test "the stock of all the products is counted once" do
+    glove = @activity.rates.create!(category: "product", name_ca: "Guants", name_ja: "手袋", price: 500, stock: 1)
+    apron = rates(:chestnuts_apron)
+    asked = nil
+    assert_queries_match(/FROM "booking_products".*GROUP BY/m, count: 1) do
+      asked = Booking.asked_for(@activity.reload, places: {"adult" => "1"}, products: {glove.id => "3", apron.id => "2"})
+    end
+    assert_equal({glove.id => 1, apron.id => 2}, asked.numbers[:products])
+  end
 
   test "the same browser holds one booking, and another person's stays" do
     @activity.update! places: 2
@@ -15,6 +26,44 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal [second, again].map(&:id).sort, Booking.held.ids.sort
     assert_equal ["full"], reasons(booking(adults: 2, browser: "two").tap { assert_not it.take_places }).map(&:to_s)
     assert Booking.exists?(second.id)
+  end
+
+  test "places whose time is over go to those who wait, and not again to the same browser" do
+    @activity.update! places: 1
+    late = held(browser: "one")
+    first = waiting
+    travel Booking::HELD_FOR + 1.second
+    again = booking(browser: "one")
+    assert_not again.take_places
+    assert_equal [:full], reasons(again)
+    assert_equal "held", late.reload.state
+    look_for_unfinished_work
+    assert_equal %w[lapsed offered], [late, first].map { it.reload.state }
+
+    first.cancel
+    held browser: "one"
+    travel Booking::HELD_FOR + 1.second
+    @activity.reload.update! places: 2
+    second = held(browser: "one")
+    third = held(browser: "one")
+    assert_equal [false, true], [second, third].map { Booking.exists?(it.id) }
+  end
+
+  test "a booking comes with its hold, which can be gone a moment later" do
+    secret = held(browser: "one").secret
+    begun = assert_queries_count(1) { Booking.begun_in("one", activity: @activity) }
+    opened = Booking.from_link(secret)
+    Booking::Hold.delete_all
+    assert_equal [nil, nil], [begun, opened].map(&:ended)
+  end
+
+  test "a time that ends while the places are counted leaves one booking" do
+    first = held(browser: "one")
+    again = booking(browser: "one")
+    travel_on = -> { travel Booking::HELD_FOR + 1.second }
+    again.define_singleton_method(:capacity) { |**asked| super(**asked).tap { travel_on.call } }
+    assert again.take_places
+    assert_not Booking.exists?(first.id)
   end
 
   test "whoever asks for the list again while a place is offered gets no second one" do

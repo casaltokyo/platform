@@ -85,9 +85,37 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     arrive only: CarryOutJob, from: "Nora <nora@example.com>", id: "b@mail.example.com"
     arrive only: CarryOutJob, from: "Pol <pol@example.com>", refers_to: "b@mail.example.com"
     perform_enqueued_jobs
-    assert_equal 1, Proposal.to_decide.count
+    assert_empty Proposal.to_decide.where(record: Conversation.last.messages.to_a)
     get gestio_conversations_path
     assert_select "#needless", 0
+  end
+
+  test "a thank you of the person does not hide what somebody else asked before it, until we answer" do
+    answers READING.merge(needs_answer: false)
+    arrive id: "a@mail.example.com"
+    arrive from: "Pol <pol@example.com>", refers_to: "a@mail.example.com", text: "Hi puc venir jo també?"
+    arrive refers_to: "a@mail.example.com", text: "Gràcies!"
+    conversation = Conversation.sole
+    assert_not conversation.reading.needs_answer?
+    get gestio_conversations_path
+    assert_select "#needless", 0
+    assert_select "#unassigned li", 1
+
+    conversation.answer "I tant.", by: members(:anna), seen: conversation.mark
+    arrive refers_to: "a@mail.example.com", text: "Gràcies a tots!"
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+  end
+
+  test "what the assistant says late of an older message is left when a newer one came" do
+    answers READING
+    arrive only: CarryOutJob, id: "a@mail.example.com"
+    first = Proposal.sole
+    arrive only: CarryOutJob, refers_to: "a@mail.example.com", text: "I el preu?"
+    first.carry_out
+    assert_equal "discarded", first.reload.decision
+    perform_enqueued_jobs { Proposal.where.not(id: first.id).sole.carry_out_later }
+    assert_equal 1, Proposal.to_decide.count
   end
 
   test "one who asks for the answer at another address is read too" do
@@ -96,7 +124,9 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     arrive id: "a@mail.example.com", reply_to: "escola@example.com", text: "Podem venir?"
     assert_equal ["Podem venir?"], questions
     arrive from: "Escola <escola@example.com>", refers_to: "a@mail.example.com", text: "Som trenta."
-    assert_equal ["Podem venir?"], questions
+    assert_equal ["Podem venir?", "Som trenta."], questions
+    arrive from: "Pol <pol@example.com>", refers_to: "a@mail.example.com", text: "Jo també vinc."
+    assert_equal ["Podem venir?", "Som trenta."], questions
     assert_nil Conversation.sole.reading
   end
 
@@ -179,14 +209,14 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft with an address that is not ours is not shown" do
-    ["Mira https://evil.example.com/a", "Escriu a mallory@example.com", "Entra a evil.example.com/pagament", "Escriu a a@évil.example.com", "Mira #{Addressed.site},https://evil.example.com", "Escriu a #{InboundMail::OURS}.jp", "Mira #{Addressed.site.chomp("/")}.evil.example"].each do |draft|
+    ["Mira https://evil.example.com/a", "Escriu a mallory@example.com", "Entra a evil.example.com/pagament", "Escriu a a@évil.example.com", "Mira #{Addressed.site},https://evil.example.com", "Escriu a #{InboundMail::OURS}.jp", "Escriu a altre#{InboundMail::OURS}", "Escriu a altre.#{InboundMail::OURS}", "Mira #{Addressed.site.chomp("/")}.evil.example"].each do |draft|
       answers READING.merge(draft:)
       arrive
       get gestio_conversation_path(Conversation.last)
       assert_empty css_select("textarea").text.strip, draft
       assert_select "#reading", /Vol saber/
     end
-    answers READING.merge(draft: "Escriu a info@casal.tokyo. O mira #{Addressed.site}ja/activitats, a les 10.30 h.")
+    answers READING.merge(draft: "Escriu a info@casal.tokyo. メールはinfo@casal.tokyoまで。 O mira #{Addressed.site}ja/activitats, a les 10.30 h.")
     arrive
     get gestio_conversation_path(Conversation.last)
     assert_match "info@casal.tokyo", css_select("textarea").text
@@ -204,14 +234,83 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     arrive only: CarryOutJob
     conversation = Conversation.sole
     get gestio_conversation_path(conversation)
-    assert_select "#reading [data-controller=wait][data-wait-url-value='#{gestio_conversation_reading_path(conversation)}']"
-    get gestio_conversation_reading_path(conversation), as: :turbo_stream
+    assert_select "#reading [data-controller=wait][data-wait-url-value='#{gestio_conversation_reading_path(conversation, seen: conversation.mark)}']"
+    get gestio_conversation_reading_path(conversation, seen: conversation.mark), as: :turbo_stream
     assert_response :no_content
 
     perform_enqueued_jobs
-    get gestio_conversation_reading_path(conversation), as: :turbo_stream
+    get gestio_conversation_reading_path(conversation, seen: conversation.mark), as: :turbo_stream
     assert_equal ["reading"], css_select("turbo-stream").pluck("target")
     assert_includes response.body, "Té un esborrany de resposta."
+  end
+
+  test "a page that waits for a reading does not show the one of a message that is not on it" do
+    answers READING
+    arrive only: CarryOutJob, id: "a@mail.example.com"
+    before = Conversation.sole.mark
+    arrive only: CarryOutJob, refers_to: "a@mail.example.com", text: "I el preu?"
+    2.times do
+      get gestio_conversation_reading_path(Conversation.sole, seen: before), as: :turbo_stream
+      assert_equal ["reading"], css_select("turbo-stream").pluck("target")
+      assert_includes response.body, "hi ha hagut canvis"
+      assert_not_includes response.body, READING[:summary]
+      perform_enqueued_jobs
+    end
+  end
+
+  test "a conversation with more than the assistant gets is not among those that need no answer" do
+    answers READING.merge(needs_answer: false)
+    arrive id: "a@mail.example.com", text: "Hi puc venir?"
+    (Message::MOST_IN_THREAD - 1).times { arrive refers_to: "a@mail.example.com", text: "Gràcies!" }
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+    arrive refers_to: "a@mail.example.com", text: "Gràcies!"
+    get gestio_conversations_path
+    assert_select "#needless", 0
+
+    arrive from: "Nora <nora@example.com>", text: "Bon dia. " * 3_000 + "Hi puc venir?"
+    arrive from: "Pol <pol@example.com>", text: "Gràcies!", files: [["pregunta.pdf", "application/pdf", "%PDF"]]
+    assert_equal [false] * 3, Conversation.all.map { it.reading.needs_answer? }
+    get gestio_conversations_path
+    assert_select "#needless", 0
+  end
+
+  test "an answer that never arrived is not taken for one" do
+    threads = []
+    answers ->(fields) { READING.merge(needs_answer: false).tap { threads << fields["thread"].pluck("from") } }
+    arrive id: "a@mail.example.com"
+    conversation = Conversation.sole
+    conversation.answer "Al setembre.", by: @anna, seen: conversation.mark
+    Message::Dispatch.sole.came_back
+    arrive refers_to: "a@mail.example.com", text: "Gràcies!"
+    assert_equal %w[person person], threads.last
+    get gestio_conversations_path
+    assert_select "#needless", 0
+
+    Message::Dispatch.sole.update! state: "done"
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+  end
+
+  test "a reading that nobody waits for any more asks nothing and leaves no incident" do
+    answers READING
+    arrive only: CarryOutJob
+    conversation = Conversation.sole
+    conversation.answer "Al setembre.", by: @anna, seen: conversation.mark
+    Fake::OpenRouterGateway.fail_with ApplicationGateway::Refused.new("No")
+    asked = Fake::OpenRouterGateway.sent.size
+    Proposal.sole.carry_out
+    assert_equal ["done", "discarded"], Proposal.sole.then { [it.state, it.decision] }
+    assert_equal asked, Fake::OpenRouterGateway.sent.size
+    assert_empty Incident.all
+
+    arrive only: CarryOutJob, from: "Nora <nora@example.com>"
+    nora = Conversation.order(:id).last
+    late = Proposal.order(:id).last
+    late.define_singleton_method(:settle) { |**changes| super(**changes).tap { nora.reload.settle("no_answer", by: nil, seen: nora.mark) if changes.key?(:sent) } }
+    late.carry_out
+    assert_equal ["done", "discarded"], [late.reload.state, late.decision]
+    assert_empty Incident.all
   end
 
   test "a new message takes the place of the reading of the one before, and an answer that comes late is left out" do

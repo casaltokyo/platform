@@ -6,6 +6,8 @@ module Activity::PhotoRefusals
   Person = Data.define(:record, :reason) do
     def key = "#{record.class.name}/#{record.id}"
     def name = record.name
+    # Who booked for somebody without a name.
+    def booked_by = record.booking.name
   end
 
   # Only its own bookings say who can be in a photo of the activity. A poster, or a photo of another year, can show
@@ -39,7 +41,7 @@ module Activity::PhotoRefusals
     family = booking.contact&.family
     children = family&.children.to_a
 
-    standing.select { of_adults?(it, booking, family) || of_somebody_named?(it, attendees) }.map { Person.new(it, :refused) } +
+    standing.select { of_adults?(it, booking, family) || could_be_among?(it, attendees) }.map { Person.new(it, :refused) } +
       children.reject(&:photos_allowed?).map { Person.new(it, :child) } +
       without_permission(attendees, children)
   end
@@ -50,17 +52,26 @@ module Activity::PhotoRefusals
     refusal.of? contact_ids: adults.map(&:id), email_addresses: [booking.email_address, *adults.flat_map { it.identities.map(&:email_address) }]
   end
 
-  # Somebody who came with the booking of another person.
-  def of_somebody_named?(refusal, attendees)
+  # Somebody who came with the booking of another person. An activity that does not ask for the names keeps none, and
+  # then it can be anybody.
+  def could_be_among?(refusal, attendees)
     name = Contact.fold(refusal.name)
-    name.present? && attendees.any? { Contact.fold(it.name) == name }
+    attendees.any? { it.name.blank? || Contact.fold(it.name) == name }
   end
 
-  # Those of a family have answered already when they were registered.
+  # A booking can have the first name alone. child.name would write down that a member opened the child, or downloaded
+  # its data when the answer is a picture, and nobody gets to see the name here.
+  def named_as?(attendee, child)
+    words, all = [attendee.name, child[:name]].map { Contact.fold(it).split }
+    words.any? && all.first(words.size) == words
+  end
+
+  # A child of the family has answered already when it was registered, and a guest has not.
   def without_permission(attendees, children)
     minors, adults = attendees.partition(&:child?)
-    unanswered = minors.select { it.photos_allowed.nil? }
-    unanswered = [] if children.any? && children.all?(&:photos_allowed?) && minors.size <= children.size
+    allowed = children.select(&:photos_allowed?)
+    # Each child answers for one of them.
+    unanswered = minors.select { it.photos_allowed.nil? }.reject { |minor| allowed.index { named_as?(minor, it) }&.then { allowed.delete_at it } }
 
     adults.select { it.photos_allowed == false }.map { Person.new(it, :refused) } +
       (unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }

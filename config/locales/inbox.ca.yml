@@ -75,6 +75,10 @@ ca:
         by_assistant: "Segons l'assistent:"
         see_draft: "Té un esborrany de resposta. Obre'l (perdràs el que hagis escrit aquí)."
         working: L'assistent està llegint el missatge.
+      readings:
+        show:
+          changed: Mentre tenies la pàgina oberta hi ha hagut canvis en aquesta conversa.
+          see: "Mira com està ara (perdràs el que hagis escrit aquí)."
       responsibilities:
         update:
           given: "Ara ho porta %{name}."
