@@ -8,7 +8,7 @@ class GuestList
 
   # By name. The names are encrypted, so the database cannot sort them.
   def bookings
-    @_bookings ||= activity.bookings.confirmed.includes(:added_by, :contact, attendees: :ticket_code, products: :rate, payments: :refunds)
+    @_bookings ||= activity.bookings.confirmed.includes(:added_by, :contact, attendees: %i[child ticket_code], products: :rate, payments: :refunds)
       .sort_by { [Contact.fold(it.name), it.id] }
   end
 
@@ -24,7 +24,7 @@ class GuestList
   def answering = activity.bookings.unconfirmed.count
 
   # The answer of the form can be older than a refusal, or somebody else can have signed them up.
-  def no_photos?(attendee) = attendee.photos_allowed == false || refused_names.include?(Contact.fold(attendee.name))
+  def no_photos?(attendee) = attendee.photos_now == false || refused_names.include?(Contact.fold(attendee.name))
 
   # Those who refused with the address or the contact of a booking, and are none of its people by their name.
   def others_without_photos(booking)

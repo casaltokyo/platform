@@ -101,7 +101,7 @@ tar --create --directory FOLDER . | bin/deploy_settings FILE -- bin/kamal app ex
 | File | Columns | What it is |
 |---|---|---|
 | `calendar/2026.tsv`, one for each year | `name`, `dates`, `kind`, and if there are any `time`, `series`, `cancelled` | A line of the calendar sheet. `dates` holds the day and month of each, with commas: `24/5, 15/11`. A `?` after a date says that it is not sure. `cancelled` holds in the same way those that were called off |
-| `patufets.tsv` | `date`, `time`, and if there are any `cancelled`, `name` | A session in each line |
+| `patufets.tsv` | `date`, `time`, and if there are any `cancelled`, `name` | A session in each line. It goes into the term of its date, such as "Hivern 2027" from January to March, which is made if it is missing. A member can put it in another |
 
 `kind` is `paid`, `free`, `session` (one of many, such as a book club), `course` or `internal` (a meeting, or a date to avoid). `time` is as `10:30-12:30`. `series` is the name that an activity of every year has each time.
 

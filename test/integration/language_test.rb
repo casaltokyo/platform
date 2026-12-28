@@ -20,6 +20,7 @@ class LanguageTest < ActionDispatch::IntegrationTest
   end
 
   test "every page of visitors speaks the language of its address" do
+    LegalText.write_missing
     sign_in members(:anna)
     addresses = SiteAddresses.list.reject { it.controller.start_with? "gestio/" }.map(&:path).select { it.match? %r{\A/(ja|entra|butlleti|classes-de-catala|compte|blog|el-meu-paquet|la-meva-inscripcio|no-vull-sortir-a-les-fotos)?(/|\z)} }
     assert_operator addresses.size, :>=, 8
@@ -30,8 +31,8 @@ class LanguageTest < ActionDispatch::IntegrationTest
 
       assert_select "html[lang=#{path.start_with?("/ja") ? "ja" : "ca"}]", {count: 1}, path
     end
-    assert_equal %w[/ /blog /butlleti /butlleti/baixa /butlleti/confirmacio /butlleti/correu /butlleti/temes /classes-de-catala/peticio /classes-de-catala/peticio/formulari /compte /compte/claus/nova /el-meu-paquet /entra /entra/enllac /la-meva-inscripcio /no-vull-sortir-a-les-fotos /no-vull-sortir-a-les-fotos/formulari], pages.reject { it.start_with? "/ja" }.sort
-    assert_equal %w[/ja /ja/activitats /ja/blog /ja/butlleti /ja/butlleti/baixa /ja/butlleti/confirmacio /ja/butlleti/correu /ja/butlleti/temes /ja/calendari /ja/classes-de-catala/peticio /ja/classes-de-catala/peticio/formulari /ja/compte /ja/compte/claus/nova /ja/contacte/missatge /ja/contacte/missatge/rebut /ja/el-meu-paquet /ja/entra /ja/entra/enllac /ja/la-meva-inscripcio /ja/no-vull-sortir-a-les-fotos /ja/no-vull-sortir-a-les-fotos/formulari], pages.select { it.start_with? "/ja" }.sort
+    assert_equal %w[/ /blog /butlleti /butlleti/baixa /butlleti/confirmacio /butlleti/correu /butlleti/temes /classes-de-catala/peticio /classes-de-catala/peticio/formulari /compte /compte/claus/nova /compte/familia /compte/familia/criatures/nova /el-meu-paquet /entra /entra/enllac /la-meva-inscripcio /no-vull-sortir-a-les-fotos /no-vull-sortir-a-les-fotos/formulari], pages.reject { it.start_with? "/ja" }.sort
+    assert_equal %w[/ja /ja/activitats /ja/blog /ja/butlleti /ja/butlleti/baixa /ja/butlleti/confirmacio /ja/butlleti/correu /ja/butlleti/temes /ja/calendari /ja/classes-de-catala/peticio /ja/classes-de-catala/peticio/formulari /ja/compte /ja/compte/claus/nova /ja/compte/familia /ja/compte/familia/criatures/nova /ja/contacte/missatge /ja/contacte/missatge/rebut /ja/el-meu-paquet /ja/entra /ja/entra/enllac /ja/la-meva-inscripcio /ja/no-vull-sortir-a-les-fotos /ja/no-vull-sortir-a-les-fotos/formulari /ja/patufets/programacio], pages.select { it.start_with? "/ja" }.sort
   end
 
   test "a page for signing in names itself and the Casal once in its title" do

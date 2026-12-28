@@ -1,6 +1,6 @@
 <%# locals: (booking:, ways: booking.ways_on_offer, who: true) -%>
 <dl class="divide-y divide-line border-y border-line">
-  <% { **(who ? { t("bookings.details.who") => [booking.name, booking.email_address, booking.phone].compact } : {}), **booking_rows(booking, ways:) }.each do |label, lines| %>
+  <% { **(who ? who_is_coming(booking) : {}), **booking_rows(booking, ways:) }.each do |label, lines| %>
     <div class="py-3">
       <dt class="text-sm text-quiet"><%= label %></dt>
       <% lines.each do |line| %>

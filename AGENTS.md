@@ -113,7 +113,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `Wix::Table` reads a sheet that somebody saved as text with tabs, by the names of its columns.
 
 **The sheets of the board.** `old_site:import_activities` and `old_site:import_expenses` read files with tabs that somebody prepares (`Sheets::Activities`, `Sheets::Expenses`, `docs/old_site.md`). Their rows in `ImportedRecord` have the source `calendar` and `expenses`, and those of the lessons `lessons`.
-- An activity from a sheet is always tentative. One that can be an activity that is here waits as a `CalendarRow`, and two that are both here are an `ActivityPair`. `Activity::Likeness` says which can be the same and which are certain, and `ImportMatch` is what the page shows.
+- An activity from a sheet is always tentative. A session of the Patufets gets the `Term` of its date (`CalendarRow#term`), and one that has a term already keeps it. One that can be an activity that is here waits as a `CalendarRow`, and two that are both here are an `ActivityPair`. `Activity::Likeness` says which can be the same and which are certain, and `ImportMatch` is what the page shows.
 - `Activity::Joining` makes one of two. What an activity gets with `has_many` moves by itself, and a test asks for its name. What there can be only one of goes in `ONE_OF_EACH`, or in `both_worked_on?` when neither may be lost. Whoever had signed up hears only of another hour or place than they knew.
 - An activity that an import creates takes nothing from the manual of its series, which would write tasks.
 - `old_site:import_lessons` (`Sheets::Lessons`) brings the packs of lessons that are not used up. Such a pack is `paid` without a `Payment` (`paid_before_platform?`), and `given_before` says how many of its lessons were given by then. Whatever reads the payment of a pack expects that there can be none. A member can stop one, which gives nothing back: the note says what goes back by hand.
@@ -135,6 +135,15 @@ The private list of names is a file outside the repository, one name per line. I
 - The part `activities` needs no key. What writes to Google Calendar belongs to the part `calendars`.
 - `activity.duplicate(by:, starts_at:)` copies what `Activity::Duplication::COPIED` names. A part adds its association there, and its record defines `copy_to(activity, days:)`.
 - `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February, and `HolidayRenewalJob` looks for it each week and keeps it in `HolidayList`. The board has an incident only if the next year is still missing in December. The file is where a new platform starts: `bin/rails holidays:renew` writes a newer one, to commit it.
+
+**The Patufets.** A `Term` is a season of a year, with its `sessions`: activities of the kind `session` that have its `term`. `in_terms` in `Activity::Kind` says which kinds can have one.
+- `/patufets/programacio` shows the last four terms that have a session to show, so a term has no state of its own. The colours of a season are the classes `season-*` in `application.css`: white can be read only on the dark one.
+- `Term::NewSession` adds a session with the place, the numbers, the questions and the ways to pay of the last one.
+- `activity.for_families?` is yes for a session of a term. Somebody who is signed in then ticks children of the family (`booking.bring(children)`), and nobody is asked again what the family has saved. Everybody else gets the usual form, and an address that is typed never shows a child.
+- `Attendee#child` is the saved child, or nil for a guest. The attendee keeps a copy of that day, and `allergies_now` and `photos_now` say what the family says today: whoever looks after the children gets those. Reading them also writes down who did.
+- A child is once in a session: `activity.attendees_of_children(ids)` is read inside the transaction that takes the places. What gives a place in another way, as a payment that comes late does, asks for it too.
+- `/compte/familia` shows every adult of a family the same children and sign-ups (`Booking.of_family`). `child.save_from_family` is for a parent and `save_settings` for a member.
+- Tests use `test/support/patufets.rb`.
 
 **Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.
 - `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or `EdgePurge.once_for_everything`, call it: what an import saves does not ask.

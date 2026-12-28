@@ -205,6 +205,20 @@ class ImportMatchTest < ActiveSupport::TestCase
     assert_equal [true, old.kind_name, old.phase], own.reload.then { [it.cancelled?, it.kind_name, it.phase] }
   end
 
+  test "a session of the old site gets the term of its line, or that of the activity that it joins" do
+    line = {name: "Casal Patufet", dates: "15/3", kind: "session", series: "Patufets"}
+    import events: [old_event("patufets", "Casal Patufet", **EVENT)]
+    import_activities calendar(2026, line)
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+    winter = Term.find_by!(season: "winter", year: 2026)
+    assert_equal ["session", winter], here("patufets").record.then { [it.kind_name, it.term] }
+
+    own = own_activity(kind_name: "session", starts_at: Time.utc(2026, 3, 22, 2), ends_at: Time.utc(2026, 3, 22, 6))
+    old = own_activity(kind_name: "session", starts_at: Time.utc(2026, 3, 22, 2), ends_at: Time.utc(2026, 3, 22, 6), term: winter)
+    assert Activity::Joining.new(own, old).call
+    assert_equal winter, own.reload.term
+  end
+
   test "a line that was called off says so to whoever joins it" do
     import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
     import_activities calendar(2026, LINE.merge(dates: nil, cancelled: "15/3"))

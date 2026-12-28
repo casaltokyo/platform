@@ -48,6 +48,24 @@ class SheetActivitiesTest < ActiveSupport::TestCase
     assert_equal ["session", "Patufets"], rows.first.record.then { [it.kind_name, it.series.name] }
   end
 
+  test "the sessions of the Patufets are in the term of their date, and no other session is" do
+    spring = Term.create!(season: "spring", year: 2026)
+    import_activities calendar(2026, {name: "Casal Patufet", dates: "5/7", kind: "session"}, {name: "Club de lectura", dates: "6/7", kind: "session"}, {name: "Reunió dels Patufets", dates: "7/7", kind: "internal"})
+      .merge(sessions({date: "31/3/2026"}, {date: "1/4/2026"}, {date: "28/6/2026"}, {date: "20/12/2026"}))
+
+    terms = ImportedRecord.where(source: "calendar").order(:outside_id).map { it.record.term }
+    assert_equal [%w[winter 2026], %w[spring 2026], %w[spring 2026], %w[summer 2026], nil, nil, %w[autumn 2026]], terms.map { it && [it.season, it.year.to_s] }
+    assert_equal [spring], terms[1..2].uniq
+  end
+
+  test "a session that a member has put in another term stays there" do
+    import_activities sessions({date: "20/9/2026"})
+    autumn = Term.create!(season: "autumn", year: 2026)
+    in_calendar("2026-09-20 patufets").record.update! term: autumn
+    import_activities sessions({date: "20/9/2026", time: "10:30-12:30"})
+    assert_equal autumn, in_calendar("2026-09-20 patufets").record.term
+  end
+
   test "a second import creates nothing, and says what changed in the sheet" do
     import_activities calendar(2027, SHEET)
     assert_no_difference(-> { Activity.count + ImportedRecord.count + Series.count }) { assert_equal [0, 1], import_activities(calendar(2027, SHEET)).values_at(:activities_new, :activities_same) }

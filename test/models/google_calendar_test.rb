@@ -22,7 +22,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
     write_calendars
 
     public_ones = Activity.where(ends_at: Time.zone.local(2026)..).where.not(id: activities(:secret, :board_meeting)).map { it.id.delete "-" }
-    assert_equal 3, public_ones.size
+    assert_equal 4, public_ones.size
     assert_equal public_ones.sort, ids("public")
     assert_equal [*public_ones, *activities(:secret, :board_meeting).map { it.id.delete "-" }].sort, ids("board").grep_v(/festiu/)
     assert_equal "Reunió de la junta", event("board", :board_meeting)["summary"]
@@ -115,7 +115,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     travel 1.minute
     calendar.carry_out
-    assert_equal ["done", 3], [calendar.state, ids("public").size]
+    assert_equal ["done", 4], [calendar.state, ids("public").size]
     assert_empty Incident.all
   end
 
@@ -345,7 +345,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     Part[:calendars].switch_on
     carry_out
-    assert_equal 3, ids("public").size
+    assert_equal 4, ids("public").size
     assert_equal 2, GoogleCalendar.where.not(written_at: nil).count
     assert_empty CalendarRepair.all
   end
@@ -359,7 +359,7 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
     Part[:activities].switch_on
     carry_out
-    assert_equal 3, ids("public").size
+    assert_equal 4, ids("public").size
   end
 
   test "nobody else's identifier looks like one of ours" do
