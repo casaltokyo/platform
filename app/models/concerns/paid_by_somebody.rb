@@ -9,12 +9,14 @@ module PaidBySomebody
     scope :settled, -> { where.not(id: Payment.where(payable_type: klass.polymorphic_name, id: Refund.unsettled.select(:payment_id)).select(:payable_id)) }
   end
 
+  # Who the row or its contact says that paid, while one of them does.
+  def payer_details = {name: try(:name) || contact&.name, email_address: try(:email_address) || contact&.email_address}
+
   private
 
   # The accounts have to say who paid for as long as they are kept, also when nothing else knows the person any more.
   def remember_payer
-    name = try(:name) || contact&.name
-    email_address = try(:email_address) || contact&.email_address
-    payments.each { it.remember_payer name:, email_address: } if name || email_address
+    details = payer_details
+    payments.each { it.remember_payer(**details) } if details.values.any?
   end
 end

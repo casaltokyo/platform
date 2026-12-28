@@ -33,6 +33,16 @@ class ChangesSinceTest < ActiveSupport::TestCase
     assert_equal [Refund.sole], records("payments")
   end
 
+  test "the file has who bought something in the old site that is no booking here" do
+    sale = PastSale.create!(contact: contacts(:merce), kind: "shop", title: "Samarreta", sold_at: @moment)
+    sale.payments.create!(amount: 2_000, accepts: [], way: Payment::OLD_SITE, status: "succeeded", received_at: @moment + 1.hour, state: "done")
+    texts = -> { ChangesSince::Spreadsheet.new("payments", rows("payments")).rows.sole }
+
+    assert_equal ["Samarreta", "Mercè Prova", "merce@example.com"], texts.call & ["Samarreta", "Mercè Prova", "merce@example.com"]
+    sale.reload.forget_person
+    assert_equal ["Samarreta", "Mercè Prova", "merce@example.com"], texts.call & ["Samarreta", "Mercè Prova", "merce@example.com"]
+  end
+
   test "a refund asked for after the moment is there before it is done" do
     payment = paid
     travel_to @moment + 1.hour

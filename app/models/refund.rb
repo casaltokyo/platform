@@ -62,8 +62,8 @@ class Refund < ApplicationRecord
   def payer = payment ? payment.payer : [person, email_address].compact.join(" · ").presence
 
   def outlive_payment
-    known = payment.payable
-    update_columns person: payment.person || known.try(:name) || known.contact&.name, email_address: payment.email_address || known.try(:email_address) || known.contact&.email_address, payment_id: nil
+    known = payment.payable.payer_details
+    update_columns person: payment.person || known[:name], email_address: payment.email_address || known[:email_address], payment_id: nil
   end
 
   def owed = by_hand? ? amount : 0
