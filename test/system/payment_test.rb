@@ -40,6 +40,15 @@ class PaymentOnAPhoneTest < ApplicationSystemTestCase
     assert_equal 2, Payment.count
   end
 
+  test "whoever presses again in a window that was left open after paying in another sees that they are coming" do
+    go_to_pay "ca"
+    payment = Booking.last.begin_payment("card").tap(&:start)
+    stripe_says "payment_intent.succeeded", payment
+    pay_with ACCEPTED
+    assert_selector "h1", text: I18n.t("open.bookings.show.titles.confirmed", locale: :ca)
+    assert_equal 1, Payment.count
+  end
+
   test "the button of a wallet pays, and says which one it was" do
     go_to_pay "ca"
     click_on "Google Pay"
