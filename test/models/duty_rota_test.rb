@@ -44,19 +44,19 @@ class DutyRotaTest < ActiveSupport::TestCase
     assert_equal [@anna, @bernat] * 3, members_in_turn
   end
 
-  test "with more members than turns in a year, each keeps theirs" do
+  test "with more members than turns in a year, each keeps theirs, also after a swap or when somebody leaves" do
     all = [@anna, @bernat, @clara] + Array.new(4) { Member.create!(name: "Prova #{it}", email_address: "prova#{it}@example.com") }
     choose(*all)
+    choose @bernat, @anna, *all.drop(2)
     travel_to 2.months.from_now
     DutyRotaJob.perform_now
-    assert_equal all.rotate, members_in_turn.first(7)
+    assert_equal [@anna, *all.drop(2), @bernat], members_in_turn
 
-    assert_equal @bernat, members_in_turn.last
     all.last.remove by: @anna
     choose @anna, @clara
     travel_to 2.months.from_now
     DutyRotaJob.perform_now
-    assert_not_includes members_in_turn, @bernat
+    assert_equal [@clara, @anna] * 3, members_in_turn
   end
 
   test "an empty rota stays empty, and one of a single member is all theirs" do
