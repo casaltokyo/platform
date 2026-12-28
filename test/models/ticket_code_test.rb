@@ -64,6 +64,25 @@ class TicketCodeTest < ActiveSupport::TestCase
     assert_equal [1, 0], [Booking.count, again.total]
   end
 
+  test "whoever goes back in the form keeps a code that was withdrawn meanwhile, and nobody else gets it" do
+    begun = held(code: "VOLUNTARIS", browser: "one")
+    @code.withdraw
+    again = booking(browser: "one").tap { it.repeat_answers begun }
+    assert again.take_places, again.errors.full_messages.to_s
+    assert_equal 0, again.total
+    assert_refused :code_unknown, booking(code: "VOLUNTARIS", browser: "two")
+  end
+
+  test "a payment that comes too late does not use a code again that somebody else has used" do
+    @code.update! uses: 1, price: 1000
+    late = held(code: "VOLUNTARIS")
+    late.update_columns state: "lapsed", contact_id: contacts(:roger).id
+    payment = Payment.create!(payable: late, amount: 1000, accepts: %w[card], due_at: 1.hour.from_now, status: "succeeded", received_at: Time.current)
+    held code: "VOLUNTARIS"
+    late.reload.paid payment
+    assert_equal ["lapsed", "not_expected", 1], [late.reload.state, payment.refunds.sole.reason, @code.used]
+  end
+
   test "a code that is withdrawn stays with whoever has used it" do
     coded = held(code: "VOLUNTARIS")
     @code.withdraw
@@ -82,6 +101,8 @@ class TicketCodeTest < ActiveSupport::TestCase
   test "a code has to save something, and be used at least once" do
     refused = TicketCode.new(activity: @activity, added_by: members(:anna), price: 3000, uses: 0).tap(&:validate)
     assert_equal %i[price uses], refused.errors.attribute_names.sort
+    refused = TicketCode.new(activity: @activity, added_by: members(:anna), code: "A_B", price: 0, uses: TicketCode::MOST_USES + 1).tap(&:validate)
+    assert_equal %i[code uses], refused.errors.attribute_names.sort.uniq
   end
 
   private

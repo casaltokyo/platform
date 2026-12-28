@@ -71,10 +71,7 @@ class Open::BookingsController < Open::BaseController
     try_again
   end
 
-  # The board can take an age or a product away while somebody writes, and others can take the last ones.
-  def taken_off_meanwhile?
-    numbers.any? { |kind, sent| sent.any? { |key, number| number.to_i > @booking.numbers[kind].fetch(key, 0) } }
-  end
+  def taken_off_meanwhile? = @booking.less_than?(numbers)
 
   def closed = Booking.new.errors.generate_message(:base, :closed)
   def not_on_offer = @booking.errors.generate_message(:base, :not_on_offer)

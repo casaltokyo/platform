@@ -3,6 +3,7 @@ ca:
     attributes:
       booking:
         code: Codi (si en tens)
+        received_at: Quin dia va pagar
     errors:
       models:
         booking:
@@ -53,6 +54,7 @@ ca:
         new:
           title: Apunta algú
           back: 'Torna a la llista: %{name}'
+          in_line: Hi ha gent a la llista d'espera. Com que la inscripció és tancada, ja no se'ls ofereix cap plaça. Abans d'apuntar algú altre, mira si els vols avisar.
           next: Continua
           other_numbers: Canvia quants són
           save: Apunta-ho

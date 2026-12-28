@@ -80,11 +80,50 @@ class Booking::ByHandTest < ActiveSupport::TestCase
 
   test "the same form that is sent twice adds one person, and what is not valid adds nobody" do
     by_hand browser: "one"
-    [[booking(browser: "one"), "free", nil], [booking(name: ""), "free", nil], [booking, "card", nil], [booking, "cash", 2.days.from_now], [booking, "later_square", nil]].each do |refused, way, received_at|
-      assert_not refused.put_on_list(way:, received_at:, by: @anna)
+    [[booking(browser: "one"), "free", nil], [booking(name: ""), "free", nil], [booking, "card", nil], [booking, "cash", 2.days.from_now], [booking, "later_square", nil], [booking(adults: 0), "free", nil]].each do |refused, way, received_at|
+      assert_not by_hand_or_not(refused, way:, received_at:)
       assert_predicate refused.errors, :any?
     end
     assert_equal [1, 0], [Booking.count, Payment.count]
+  end
+
+  test "nobody is added to an activity that is cancelled, nor for another price than the member read" do
+    changed = booking
+    seen = changed.price_now
+    rates(:chestnuts_adult).update! price: 5000
+    @activity.reload
+    refused = booking
+    assert_not by_hand_or_not(refused, way: "cash", seen:)
+    assert_equal %i[other_total], reasons(refused)
+
+    @activity.cancel by: @anna
+    refused = booking
+    assert_not by_hand_or_not(refused, way: "cash")
+    assert_equal %i[no_list], reasons(refused)
+    assert_equal [0, 0], [Booking.count, Payment.count]
+  end
+
+  test "a payment without its day says so in Catalan" do
+    refused = booking
+    assert_not by_hand_or_not(refused, way: "cash", received_at: nil)
+    assert_equal ["Quin dia va pagar no pot estar en blanc"], refused.errors.full_messages
+  end
+
+  test "whoever has paid before the activity gets the details of the order, and whoever pays at the door does not" do
+    before = by_hand(way: "cash")
+    travel_to @activity.starts_at
+    door = by_hand(way: "cash", received_at: Date.current)
+    assert_equal [before.last_payment, nil], [before, door].map { it.messages.confirmation.sole.payment }
+  end
+
+  test "somebody can be added while others wait only when the sign-up has closed" do
+    @activity.update! places: 1, sign_up_closes_at: 1.hour.from_now
+    taken = by_hand
+    in_line = waiting
+    travel 2.hours
+    taken.cancel
+    assert_equal "waiting", in_line.reload.state
+    assert_equal "confirmed", by_hand.state
   end
 
   test "somebody who signed up can be left without having to pay" do
@@ -109,12 +148,13 @@ class Booking::ByHandTest < ActiveSupport::TestCase
     assert_empty Refund.all
     assert booking.cancel
     assert_equal [3000], Refund.all.map(&:amount)
+    assert_equal [0, {}], Activity::Income.new(@activity).then { [it.of_sign_ups, it.by_way] }
     assert_equal 3000, paid.reload.amount
   end
 
   private
 
-  def by_hand_or_not(booking, way: "free", received_at: Date.current) = booking.put_on_list(way:, received_at:, by: @anna)
+  def by_hand_or_not(booking, way: "free", received_at: Date.current, seen: booking.price_now) = booking.put_on_list(way:, received_at:, seen:, by: @anna)
 
   def by_hand(way: "free", received_at: Date.current, **)
     booking(**).tap { assert by_hand_or_not(it, way:, received_at:), it.errors.full_messages.to_s }
