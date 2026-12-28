@@ -25,15 +25,15 @@ class Fake::OpenRouterGateway < OpenRouterGateway
   def self.reset
     super
     self.answers = INVENTED.dup
-    self.keeps_texts = false
   end
 
-  # A test says that the company keeps texts by now.
-  class_attribute :keeps_texts, default: false
-
-  def keeps_nothing? = !keeps_texts
-
   private
+
+  def kept_nowhere
+    raise self.class.failure if self.class.failure
+
+    [{model_id: KINDS[:private][:model], tag: "google-vertex/global", safety_retention: false}]
+  end
 
   def post(question)
     record(:ask, question:)

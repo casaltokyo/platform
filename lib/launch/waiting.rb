@@ -28,9 +28,14 @@ class Launch::Waiting
   def delivered_outside? = PostmarkGateway.current(part: nil).delivered_outside?(@mail_records.domain)
 
   def payments
-    return unless StripeGateway.ready?(part: nil) && StripeGateway.test?
+    return unless StripeGateway.ready?(part: nil)
 
-    ["The keys of Stripe are those for trying, so no payment is real. Put in the real ones as docs/first_start.md says under \"Paying online, with Stripe\"."]
+    wrong = case StripeGateway.wrong_keys(open: true)
+    when :mixed_keys then "One key of Stripe is real and another is for trying, so nobody can pay."
+    when :live_keys_on_test_address then "The keys of Stripe are the real ones, and the site has only the address for trying."
+    else "The keys of Stripe are those for trying, so no payment is real." if StripeGateway.test?
+    end
+    ["#{wrong} Put in the real ones, and the address of visitors, as docs/first_start.md says under \"Paying online, with Stripe\"."] if wrong
   end
 
   def texts

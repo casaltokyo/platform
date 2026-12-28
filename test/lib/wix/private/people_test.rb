@@ -115,6 +115,22 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_not there(:contact, "ona").refuses_photos?
   end
 
+  test "what somebody only tried here decides nothing, and they stay" do
+    ona, pau = %w[ona pau].map { Contact.for("#{it}@example.com", name: "Prova", test_data: true) }
+    PhotoRefusal.create! contact: ona, name: "Prova", email_address: "ona@example.com", source: "photo_page", test_data: true
+    PhotoRefusal.create! name: "Prova", email_address: "segona@example.com", source: "photo_page", test_data: true
+    [ona, pau].each do |contact|
+      contact.subscribe %w[general], source: :site, test_data: true, **Consent.question(:newsletter).to_consent
+      contact.leave_newsletter because: :asked
+    end
+    import_private contacts: [old_contact("ona", labels: %w[custom.no-photos], others: ["segona@example.com"]), old_contact("pau", state: "UNSUBSCRIBED")]
+
+    assert_equal [false] * 4, [ona, ona.identity, pau, pau.identity].map { it.reload.test_data }
+    assert_equal %w[ona@example.com segona@example.com], PhotoRefusal.where(test_data: false, source: "old_site").map(&:email_address).sort
+    assert_equal %w[activities classes general], ona.subjects.sort
+    assert_equal [%w[asked]], [pau.subscriptions.where(test_data: false).map(&:left_because).uniq]
+  end
+
   test "a list without that label stops, because nobody would know who refuses" do
     assert_stops_privately(/no label for those who refuse photos/) { import_private contacts: [old_contact("ona")], labels: [] }
   end

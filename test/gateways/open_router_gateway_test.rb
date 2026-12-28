@@ -23,6 +23,14 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "a company list that takes too long is no crash" do
+    on_the_server(openrouter_api_key: "x") do
+      gateway = OpenRouterGateway.current(part: nil)
+      gateway.define_singleton_method(:exchange) { |_| raise Timeout::Error }
+      assert_raises(ApplicationGateway::Unavailable) { gateway.keeps_nothing? }
+    end
+  end
+
   test "a public text goes to Opus" do
     question = question_for(kind: :public)
 

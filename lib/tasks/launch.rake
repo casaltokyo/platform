@@ -1,4 +1,11 @@
 namespace :launch do
+  # Until the domain moves, the address of visitors is still the old site. So without a name it is the first one, where
+  # the platform always is.
+  said = lambda do |host|
+    others = Rails.configuration.x.site_hosts - [host]
+    puts "This is about https://#{host}.", *("Once the domain has moved, look at the other addresses too: #{others.map { Launch.command "launch:check[#{it}]" }.join ", "}." if others.any?), ""
+  end
+
   # With LIST=file, also the addresses of that file, one in each line.
   others = -> { ENV["LIST"] ? File.readlines(ENV["LIST"], chomp: true) : [] }
   host_of = ->(arguments) { arguments[:host] || Rails.configuration.x.site_hosts.first || abort("No address to look at: APP_HOSTS is empty.") }
@@ -7,7 +14,8 @@ namespace :launch do
 
   desc "Look whether the live site is ready, and list what waits for a person: launch:check or launch:check[www.example.com]"
   task :check, [:host] => :environment do |_, arguments|
-    check = Launch::Check.new(host_of.call(arguments), other_addresses: others.call)
+    host = host_of.call(arguments).tap(&said)
+    check = Launch::Check.new(host, other_addresses: others.call)
     puts check.summary
     problems = check.problems
     waiting = Launch::Waiting.new.list
@@ -20,7 +28,8 @@ namespace :launch do
 
   desc "Say whether the site can open: the same as launch:check, and nothing may wait for a person"
   task :open, [:host] => :environment do |_, arguments|
-    problems = [*Launch::Check.new(host_of.call(arguments), other_addresses: others.call).problems, *Launch::Waiting.new.list]
+    host = host_of.call(arguments).tap(&said)
+    problems = [*Launch::Check.new(host, other_addresses: others.call).problems, *Launch::Waiting.new.list]
     abort "The site cannot open yet (#{problems.size}):\n#{problems.map { "- #{it}" }.join "\n"}" if problems.any?
     puts "The site can open. Nothing is wrong and nothing waits for a person."
   rescue Launch::Unreachable => error

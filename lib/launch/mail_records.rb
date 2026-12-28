@@ -9,12 +9,15 @@ class Launch::MailRecords
 
   def self.domain = ApplicationMailer.default[:from].split("@").last
 
-  def initialize(domain: self.class.domain, dns: Resolv::DNS.new)
+  def initialize(domain: self.class.domain, dns: Resolv::DNS.new(Resolv::DNS::Config.default_config_hash.merge(raise_timeout_errors: true)))
     @domain = domain
     @dns = dns
   end
 
   def problems
+    # Every domain has these, so without them it was not asked, and what is missing says nothing.
+    raise Launch::Unreachable, "The records of #{@domain} cannot be read" if ask(@domain, :NS).none?
+
     [
       ("The mail of #{@domain} does not go to Google any more, so the board gets none. #{UNTOUCHED}" unless mail_at_google?),
       ("#{@domain} does not say any more that Google may send its mail (the SPF record). #{UNTOUCHED}" unless texts(@domain).any? { it.start_with?("v=spf1") && it.include?("include:_spf.google.com") }),
@@ -24,14 +27,20 @@ class Launch::MailRecords
   end
 
   # Without it, what Postmark sends is not recognised as ours.
-  def postmark? = @dns.getresources("pm-bounces.#{@domain}", Resolv::DNS::Resource::IN::CNAME).any? { it.name.to_s == "pm.mtasv.net" }
+  def postmark? = ask("pm-bounces.#{@domain}", :CNAME).any? { it.name.to_s == "pm.mtasv.net" }
 
   private
 
   def mail_at_google?
-    servers = @dns.getresources(@domain, Resolv::DNS::Resource::IN::MX).map { it.exchange.to_s }
+    servers = ask(@domain, :MX).map { it.exchange.to_s }
     servers.any? && servers.all? { it.match? GOOGLE }
   end
 
-  def texts(name) = @dns.getresources(name, Resolv::DNS::Resource::IN::TXT).map { it.strings.join }
+  def texts(name) = ask(name, :TXT).map { it.strings.join }
+
+  def ask(name, kind)
+    @dns.getresources(name, Resolv::DNS::Resource::IN.const_get(kind))
+  rescue Resolv::ResolvTimeout
+    raise Launch::Unreachable, "The records of #{@domain} do not answer"
+  end
 end

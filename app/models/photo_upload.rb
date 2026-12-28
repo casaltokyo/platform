@@ -22,7 +22,7 @@ class PhotoUpload < ApplicationRecord
     # Gives the photo, with the reason in its errors when it was not accepted.
     def receive(picture, from:)
       # The album is begun only for a photo that is accepted.
-      photo = Photo.new(album: from.activity.album || Album.new, picture:, held_at: Time.current, test_data: from.activity.test_data)
+      photo = Photo.new(album: from.activity.album || Album.new, picture:, held_at: Time.current, test_data: from.test_data || from.activity.test_data)
       return photo unless photo.valid? && room_for?(photo, from)
 
       # Before the transaction, because it takes a second.

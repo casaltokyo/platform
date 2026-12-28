@@ -7,6 +7,16 @@ class LessonPackTest < ActiveSupport::TestCase
 
   setup { LegalText.write_missing }
 
+  test "a pack for somebody who only tries the site has the mark, unless it is said" do
+    PackOffer.update_all test_data: false
+    contacts(:elna).update! test_data: true
+    of = ->(**more) { LessonPack.of(pack_offers(:private_5), contact_id: contacts(:elna).id, **more).test_data }
+
+    assert_equal [true, false], [of.call, of.call(test_data: false)]
+    contacts(:elna).update! test_data: false
+    assert_equal [false, true], [of.call, of.call(test_data: true)]
+  end
+
   test "a pack of ten with three lessons given has seven left" do
     assert_equal 7, with_given(3).left
   end

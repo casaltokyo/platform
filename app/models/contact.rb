@@ -94,11 +94,14 @@ class Contact < ApplicationRecord
 
   def children = family ? family.children : Child.none
 
-  # The family that this person is in, or a new one.
   # Whether what they send now is only a trial. The contact itself can be one that was here before.
   def trying? = test_data || Part.trying?
 
-  def join_or_begin_family = with_lock { family || update!(family: Family.new(test_data:)) && family }
+  # Somebody who tried the site, and is a real person of the Casal. What they tried stays invented.
+  def keep_for_good = [self, family, *identities].compact.each { it.update! test_data: false }
+
+  # The family that this person is in, or a new one.
+  def join_or_begin_family(test_data: self.test_data) = with_lock { family || update!(family: Family.new(test_data:)) && family }
 
   def last_of_family? = family.present? && family.contacts.excluding(self).none?
 

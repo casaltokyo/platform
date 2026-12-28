@@ -34,7 +34,7 @@ class Wix::Private::People < Wix::Private::Step
 
   def gone?(id: nil, addresses: []) = @gone_ids.include?(id) || addresses.any? { @gone_addresses.include? it }
 
-  def known_by(addresses) = Identity.where(email_address: addresses).where.not(contact: nil).in_order_of(:email_address, addresses).first&.contact
+  def known_by(addresses) = Identity.where(email_address: addresses).where.not(contact: nil).in_order_of(:email_address, addresses).first&.contact&.then { real it }
 
   # After the families, which say who reads about the Patufets.
   def subscribe(subscriptions)
@@ -97,7 +97,7 @@ class Wix::Private::People < Wix::Private::Step
       main, *others = person.addresses
       @counts[:contacts_with_more_addresses] += 1 if others.any?
       attributes = {name: person.name, phone: person.phone, language: person.language, test_data: @test_data}
-      main ? Contact.for(main, **attributes) : Contact.create!(**attributes)
+      main ? real(Contact.for(main, **attributes)) : Contact.create!(**attributes)
     end
   end
 
@@ -110,7 +110,7 @@ class Wix::Private::People < Wix::Private::Step
 
   # One that was lifted here stays lifted, and each address is looked at by itself.
   def refuse_photos(contact, person)
-    unless contact.all_photo_refusals.exists?
+    unless decisions(contact.all_photo_refusals).exists?
       PhotoRefusal.create!(contact:, name: contact.label, email_address: contact.email_address, source: "old_site", test_data: @test_data)
       @counts[:photo_refusals] += 1
     end
@@ -127,7 +127,7 @@ class Wix::Private::People < Wix::Private::Step
   # A refusal that belongs to a contact says nothing about whoever else has that address by now.
   def refused_already?(address)
     owner = known_by([address])
-    (owner ? owner.all_photo_refusals : PhotoRefusal.where(contact: nil, email_address: address)).exists?
+    decisions(owner ? owner.all_photo_refusals : PhotoRefusal.where(contact: nil, email_address: address)).exists?
   end
 
   def state_of(entry)
@@ -146,12 +146,12 @@ class Wix::Private::People < Wix::Private::Step
     contact.stop_family_messages
     left = {left_at: Time.current, left_because: reason}
     contact.subscriptions.current.update_all(updated_at: Time.current, **left)
-    contact.subscriptions.none? ? subjects_of(contact).map { subscription(contact, it, **left) } : []
+    decisions(contact.subscriptions).none? ? subjects_of(contact).map { subscription(contact, it, **left) } : []
   end
 
   # Whoever has one here, also one that they left, has decided already.
   def read_from_now(contact, states)
-    return [] unless states.include?("reads") && contact.identity && contact.subscriptions.none?
+    return [] unless states.include?("reads") && contact.identity && decisions(contact.subscriptions).none?
 
     @counts[:readers_new] += 1
     subjects_of(contact).map { subscription(contact, it, left_at: nil, left_because: nil) }

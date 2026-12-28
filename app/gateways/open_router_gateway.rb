@@ -61,7 +61,11 @@ class OpenRouterGateway < ApplicationGateway
 
   private
 
-  def kept_nowhere = Timeout.timeout(1.minute) { JSON.parse(exchange(Net::HTTP::Get.new(KEEP_NOTHING)).body, symbolize_names: true).fetch(:data) }
+  def kept_nowhere
+    Timeout.timeout(1.minute) { JSON.parse(exchange(Net::HTTP::Get.new(KEEP_NOTHING)).body, symbolize_names: true).fetch(:data) }
+  rescue Timeout::Error
+    raise Unavailable.because(:ai_timeout), cause: nil
+  end
 
   def post(question)
     request = Net::HTTP::Post.new(ADDRESS, "Authorization" => "Bearer #{ServiceKeys[:openrouter_api_key]}", "Content-Type" => "application/json")

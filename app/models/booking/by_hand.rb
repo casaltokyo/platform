@@ -72,7 +72,9 @@ module Booking::ByHand
 
   def contact_by_hand
     details = {name:, phone:, language:, test_data: activity.test_data}
-    email_address ? Contact.for(email_address, **details) : Contact.create!(**details)
+    return Contact.create!(**details) unless email_address
+
+    Contact.for(email_address, **details).tap { it.keep_for_good if it.test_data && !test_data }
   end
 
   def refuse_by_hand(reason)

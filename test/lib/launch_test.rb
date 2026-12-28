@@ -36,6 +36,24 @@ class LaunchTest < ActiveSupport::TestCase
     end
   end
 
+  test "an old address that leads to one without https is named, and one with a question is followed with it" do
+    ready do
+      answers["/so/something"] = [301, {"location" => "http://#{HOST}/blog"}, ""]
+      assert_includes Launch::OldAddresses.new(HOST).problems.sole, "leads to an address without https"
+
+      answers["/so/something"] = [301, {"location" => "https://#{HOST}/blog?page=2"}, ""]
+      answers["/blog?page=2"] = [404, {}, ""]
+      assert_includes Launch::OldAddresses.new(HOST).problems.sole, "leads to /blog, answers \"not found\""
+    end
+  end
+
+  test "a list can have addresses as a browser copies them, and where each leads" do
+    ready do
+      list = Launch::OldAddresses.new(HOST, others: ["/cal%C3%A7ots", "/castanyes\t/blog"]).list
+      assert_equal %w[/calçots /castanyes], list & %w[/calçots /cal%C3%A7ots /castanyes]
+    end
+  end
+
   test "both languages of an old address are asked for, and what the import and a member added" do
     Address.create! path: "/old-post-of-the-import", kind: "wix", place: "/blog"
     on_the_live_site old: {"/rekishi" => "/rekishi", "/ja/only-japanese" => "/blog", "/so/*" => "/blog"} do
@@ -52,6 +70,27 @@ class LaunchTest < ActiveSupport::TestCase
       answers["/large.webp"] = [200, {"content-type" => "image/webp"}, "x" * 2_100_000]
 
       assert_equal "The home page https://#{HOST}/ weighs 2.1 MB on a phone, and at most it can weigh 2.0 MB. Take away pictures or choose smaller ones. The heaviest are /large.webp (2.1 MB) and / (0.0 MB).", problems.sole
+    end
+  end
+
+  test "a part of the home page that fails is named, and one that moved is followed" do
+    ready do
+      answers["/"] = page(%(<img src="/broken.webp"><img src="/moved.webp">))
+      answers["/broken.webp"] = [500, {}, ""]
+      answers["/moved.webp"] = [302, {"location" => "/large.webp"}, ""]
+      answers["/large.webp"] = [200, {"content-type" => "image/webp"}, "x" * 2_100_000]
+
+      heavy, broken = weight
+      assert_match "/large.webp (2.1 MB)", heavy
+      assert_equal "A part of the home page https://#{HOST}/ does not load, so its weight is not known: /broken.webp (500). Look at the incidents of the workspace, and try again.", broken
+    end
+  end
+
+  test "the home page in Japanese is weighed too" do
+    ready do
+      answers["/ja"] = page %(<img src="/large.webp">)
+      answers["/large.webp"] = [200, {"content-type" => "image/webp"}, "x" * 2_100_000]
+      assert_match "https://#{HOST}/ja weighs 2.1 MB", weight.sole
     end
   end
 
@@ -116,6 +155,16 @@ class LaunchTest < ActiveSupport::TestCase
       domain.records.delete record
       assert_includes mail_records.problems.sole, words
     end
+  end
+
+  test "records that cannot be read are not taken for missing ones" do
+    domain.records.delete ["casal.example", Domain::Records::NS]
+    assert_raises(Launch::Unreachable) { mail_records.problems }
+
+    @_domain = nil
+    domain.define_singleton_method(:getresources) { |*| raise Resolv::ResolvTimeout }
+    assert_raises(Launch::Unreachable) { mail_records.problems }
+    assert_raises(Launch::Unreachable) { mail_records.postmark? }
   end
 
   test "mail that goes to another company than Google is wrong, also only a part of it" do

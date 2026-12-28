@@ -61,7 +61,7 @@ class PostmarkGateway < ApplicationGateway
   # none for them.
   def delivered_outside?(domain)
     recent = ask { it.get_messages(count: 50, offset: 0, status: "sent") }
-    recent.reject { |mail| mail[:recipients].all? { it.downcase.end_with? "@#{domain}" } }.first(5).any? do |mail|
+    recent.reject { |mail| mail[:recipients].all? { it.downcase.end_with? "@#{domain}" } }.first(20).any? do |mail|
       ask { it.get_message(mail[:message_id]) }[:message_events].any? { it["Type"] == "Delivered" && !it["Recipient"].downcase.end_with?("@#{domain}") }
     end
   end

@@ -61,7 +61,7 @@ class Open::ChildrenController < Open::BaseController
       accepted = Consent.give(contact, asked, answer: params[:consent], form: "family")
       raise ActiveRecord::Rollback unless accepted
 
-      family = contact.join_or_begin_family.reload
+      family = contact.join_or_begin_family(test_data: contact.trying?).reload
       @child.assign_attributes family:, test_data: family.test_data || Part.trying?
       @child.save(context: :family) || raise(ActiveRecord::Rollback)
     end.tap { @child.errors.add :base, :not_accepted unless accepted }

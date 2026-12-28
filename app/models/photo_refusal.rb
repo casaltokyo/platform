@@ -24,7 +24,7 @@ class PhotoRefusal < ApplicationRecord
 
   def standing? = lifted_at.nil?
 
-  def repeated? = self.class.standing.where(email_address:, contact_id:).any? { Contact.fold(it.name) == Contact.fold(name) }
+  def repeated? = self.class.standing.where(email_address:, contact_id:, test_data:).any? { Contact.fold(it.name) == Contact.fold(name) }
 
   # Whether somebody has the same name, without capitals or accents.
   def names?(other) = Contact.fold(name).then { it.present? && it == Contact.fold(other) }

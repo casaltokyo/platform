@@ -18,8 +18,8 @@ class Member < ApplicationRecord
   validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: Identity::LONGEST_ADDRESS}
   validate(on: :create) { errors.add :email_address, :taken if self.class.address? email_address }
 
-  # Somebody who tried the site before stays, with what the board keeps of them as a person.
-  after_create -> { [identity, identity.contact].compact.each { it.update! test_data: false } }, unless: :test_data
+  # Also somebody who tried the site before.
+  after_create -> { identity.contact ? identity.contact.keep_for_good : identity.update!(test_data: false) }, unless: :test_data
 
   def self.with_address(email_address) = current.joins(:identity).find_by(identities: {email_address:})
   def self.address?(email_address) = with_address(email_address).present?

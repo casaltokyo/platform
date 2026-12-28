@@ -1,9 +1,10 @@
 # Follows every address of the old site, and the short ones on paper, to the page where it has to end.
 class Launch::OldAddresses
-  # others are more of them, one in each line, from a list that is not in the repository.
+  # others are more of them, one in each line, from a list that is not in the repository. What follows a tab is where
+  # it leads, as in the files of the import.
   def initialize(host, others: [])
     @host = host
-    @others = others.map(&:strip).reject { it.blank? || it.start_with?("#") }
+    @others = others.map { Address.decode it.split("\t").first.to_s.strip }.reject { it.blank? || it.start_with?("#") }
   end
 
   def problems = Launch::Visitor.new(@host).visit { |visitor| list.filter_map { |path| problem(visitor, path) } }
@@ -25,8 +26,9 @@ class Launch::OldAddresses
 
     target = URI.join("https://#{@host}", first["location"])
     return "#{link path} sends people to another site, #{target.host}. Correct where it leads in config/legacy_addresses.tsv." unless target.host == @host
+    return "#{link path} leads to an address without https. This is a fault of the platform: tell whoever maintains it." unless target.scheme == "https"
 
-    last = visitor.get(Address.decode(target.path))
+    last = visitor.get([Address.decode(target.path), target.query].compact.join("?"))
     if last.is_a? Net::HTTPRedirection then "#{link path} needs more than one step to arrive. Make it lead to the last page, in config/legacy_addresses.tsv."
     elsif !last.is_a?(Net::HTTPOK) then not_there(path, last, target.path)
     elsif !first.is_a?(Net::HTTPMovedPermanently) then "#{link path} leads to its new page only for now (#{first.code}), so search engines keep the old one. This is a fault of the platform: tell whoever maintains it."
