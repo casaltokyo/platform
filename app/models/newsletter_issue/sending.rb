@@ -70,11 +70,9 @@ module NewsletterIssue::Sending
   end
 
   def prepare_batch(subject, contacts)
-    batch = batches.create!(subject:)
-    rows = contacts.map do |contact|
+    batches.create!(subject:).fill(contacts.map do |contact|
       edition, other_edition = (contact.language ? [contact.language] : Edition::LANGUAGES).map { live_edition it }
-      {id: SecureRandom.uuid_v7(extra_timestamp_bits: 12), newsletter_issue_id: id, batch_id: batch.id, contact_id: contact.id, edition_id: edition.id, other_edition_id: other_edition&.id}
-    end
-    NewsletterIssue::Delivery.insert_all! rows
+      {newsletter_issue_id: id, contact_id: contact.id, edition_id: edition.id, other_edition_id: other_edition&.id}
+    end)
   end
 end

@@ -8,6 +8,7 @@ class Attendee < ApplicationRecord
   belongs_to :booking, inverse_of: :attendees
   # One that the family has saved. What is written here is a copy of that day.
   belongs_to :child, optional: true
+  belongs_to :ticket_code, optional: true
 
   sensitive :name, :allergies
 
@@ -21,6 +22,8 @@ class Attendee < ApplicationRecord
   validates :age, inclusion: {in: ->(attendee) { AGES.fetch(attendee.category) }}, allow_nil: true, if: -> { AGES.key? category }
   validates :name, presence: true, on: :answers, if: :asked_name?
   validates :age, presence: true, on: :answers, if: :asked_age?
+
+  scope :using_a_code, -> { where.not(ticket_code_id: nil).where(cancelled_at: nil).joins(:booking).merge(Booking.where.not(state: Booking::OVER)) }
 
   delegate :activity, to: :booking
 
@@ -36,12 +39,18 @@ class Attendee < ApplicationRecord
   def asked_age? = child? && !child_id && activity.asks?(:children)
   def asked_name? = !child_id && (activity.asks?(:photos) || asked_age?)
   def asked? = !child_id && (asked_name? || activity.asks?(:allergies))
-  def price = activity.price_of(category)
+  def full_price = activity.price_of(category)
+  def price = ticket_code ? ticket_code.price_instead_of(full_price) : full_price
 
   def stand_for(child)
     age = child.age(on: activity.day)
     assign_attributes child:, age:, category: activity.category_of(child), **child.slice(:name, :allergies), photos_allowed: child.photos_allowed?
   end
+
+  # What whoever looks after them has to know. Of a saved child it is what the family says now, and not the copy, for as
+  # long as the copy is kept.
+  def allergies_now = child ? (child.allergies unless activity.ends_at.before?(ALLERGIES_KEPT.ago)) : allergies
+  def photos_now = child ? child.photos_allowed? : photos_allowed
 
   def keep_what_is_asked
     return if child_id

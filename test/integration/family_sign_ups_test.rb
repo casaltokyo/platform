@@ -47,6 +47,24 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     assert_no_match(/Pau/, mails.last.text_part.body.decoded)
   end
 
+  test "the guest list says of a saved child what its family says now, and who opened it is written down" do
+    session_confirmed @pau, @nil
+    @pau.update! allergies: "Ous", photos_allowed: false
+    @nil.update! photos_allowed: true
+    sign_in members(:anna)
+    get gestio_activity_guest_list_path(@session)
+
+    assert_select "#guests ul li", /Pau Inventat.*Sense fotos.*Al·lèrgies: Ous/m
+    assert_select "#guests ul li", /Nil Inventat.*Fotos, sí/m
+    assert_select "#guests", {text: /Cacauets/, count: 0}
+    assert_equal [@nil, @pau], AccessRecord.where(member: members(:anna)).map(&:child).sort_by(&:name)
+
+    travel_to @session.ends_at + 31.days
+    get gestio_activity_guest_list_path(@session)
+    assert_select "#guests ul li", /Pau Inventat/
+    assert_select "#guests", {text: /Ous/, count: 0}
+  end
+
   test "typing the address of a family shows none of its children, and changes nothing" do
     get FIRST_STEP
     assert_no_match(/Pau|Laia|Nil/, response.body)

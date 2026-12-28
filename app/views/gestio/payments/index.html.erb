@@ -1,5 +1,15 @@
 <% content_for :title, t(".title") %>
 
+<% if @overdue.any? %>
+  <section class="mb-10">
+    <h2 class="mb-3 text-xl font-bold"><%= t ".overdue" %></h2>
+    <p class="mb-4 text-sm text-quiet"><%= t ".overdue_help" %></p>
+    <ul id="overdue" class="divide-y divide-line border border-l-4 border-line border-l-red">
+      <%= render partial: "gestio/payments/booking", collection: @overdue %>
+    </ul>
+  </section>
+<% end %>
+
 <h2 class="mb-3 text-xl font-bold"><%= t ".unpaid" %></h2>
 <p class="mb-4 text-sm text-quiet"><%= t ".unpaid_help" %></p>
 <% if @unpaid.any? %>
@@ -15,6 +25,15 @@
     <p class="my-2 text-sm text-quiet"><%= t ".of_cancelled_help" %></p>
     <ul id="of-cancelled" class="divide-y divide-line border border-line">
       <%= render partial: "gestio/payments/booking", collection: @of_cancelled %>
+    </ul>
+  </details>
+<% end %>
+<% if @given_up.any? %>
+  <details class="mt-4">
+    <summary class="cursor-pointer py-1 underline"><%= t ".given_up" %></summary>
+    <p class="my-2 text-sm text-quiet"><%= t ".given_up_help" %></p>
+    <ul id="given-up" class="divide-y divide-line border border-line">
+      <%= render partial: "gestio/payments/booking", collection: @given_up %>
     </ul>
   </details>
 <% end %>
@@ -36,7 +55,7 @@
           <div class="flex flex-wrap items-center gap-x-6 gap-y-2 empty:hidden">
             <%= link_to t(".order_details"), private_file_path(payment.order_details.attachment), target: "_blank", rel: "noopener", class: "py-1 underline" if payment.order_details.attached? %>
             <%= link_to t(".give_back"), new_gestio_payment_refund_path(payment), class: "py-1 underline" if payment.left.positive? %>
-            <%= button_to t(".undo"), gestio_payment_path(payment), method: :delete, class: "py-1 underline", form: { data: { turbo_confirm: t(".confirm_undoing") } } if payment.undoable? %>
+            <%= button_to t(".undo"), gestio_payment_path(payment), method: :delete, class: "py-1 underline", form: { data: { turbo_confirm: t(payment.refunded.positive? ? ".confirm_undoing_all" : ".confirm_undoing") } } if payment.undoable? %>
           </div>
         </div>
         <p class="shrink-0 font-bold"><%= yens payment.amount %></p>

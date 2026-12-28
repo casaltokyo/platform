@@ -70,6 +70,11 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       filter.filter({"attendees" => [{"name" => "Nil"}], "family_name" => "x", "allergies" => "x"}))
   end
 
+  test "what a member types about money, codes and guests is hidden from the log" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    %w[guest_notice other_income ticket_code].each { assert_equal({it => "[FILTERED]"}, filter.filter({it => {"note" => "x"}})) }
+  end
+
   test "the words of a correction are hidden from the log" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 

@@ -65,7 +65,7 @@ class Open::BookingsController < Open::BaseController
   end
 
   def answers
-    sent = params.expect(booking: [:email_address, :language, :name, :phone, attendees_attributes: [%i[age allergies category name photos_allowed]]])
+    sent = params.expect(booking: [:code, :email_address, :language, :name, :phone, attendees_attributes: [%i[age allergies category name photos_allowed]]])
     people = sent.delete(:attendees_attributes)&.values || []
     @everybody_answered = @booking.fill_in_people(people)
     sent
@@ -82,11 +82,7 @@ class Open::BookingsController < Open::BaseController
     try_again
   end
 
-  # The board can take an age or a product away while somebody writes, and others can take the last ones.
-  def taken_off_meanwhile?
-    sent_children.size > @booking.children_ids.size ||
-      numbers.any? { |kind, sent| sent.any? { |key, number| number.to_i > @booking.choices[kind].fetch(key, 0) } }
-  end
+  def taken_off_meanwhile? = sent_children.size > @booking.children_ids.size || @booking.less_than?(numbers)
 
   def closed = Booking.new.errors.generate_message(:base, :closed)
   def not_on_offer = @booking.errors.generate_message(:base, :not_on_offer)

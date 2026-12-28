@@ -1,0 +1,23 @@
+ja:
+  booking_mailer:
+    buttons:
+      payment_reminder: お申し込み内容を見る
+    payment_reminder:
+      subject: お支払いのお願い：%{activity}
+      intro: このお申し込みのお支払いをまだ確認できていません。お支払い方法と期限は次のとおりです。すでにお支払い済みの場合、お手続きは必要ありません。
+  guest_mailer:
+    before: 変更前：%{words}
+    rows:
+      meeting_point: 集合場所
+      when: 日時
+      where: 場所
+    sentences:
+      cancellation: 申し訳ありませんが、このイベントは中止することになりました。
+      change: イベントの日時または場所が変更になりました。そのためにご参加いただけない場合は、お申し込みをキャンセルしてください。
+      money_back: お支払いいただいた金額は全額返金します。返金をお申し出いただく必要はありません。
+      reminder: イベントの開催日が近づきました。当日お会いできるのを楽しみにしています。
+    subjects:
+      cancellation: イベント中止のお知らせ：%{activity}
+      change: 日時・場所変更のお知らせ：%{activity}
+      message: カザルからのお知らせ：%{activity}
+      reminder: 開催日が近づいたイベントのご案内：%{activity}

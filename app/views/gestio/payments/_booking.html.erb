@@ -2,27 +2,14 @@
 <li id="<%= dom_id booking %>" class="px-4 py-3">
   <div class="flex justify-between gap-4">
     <div class="min-w-0">
-      <h3 class="font-bold wrap-anywhere"><%= booking.name || t("gestio.payments.index.forgotten") %></h3>
+      <h3 class="font-bold wrap-anywhere"><%= booking_name booking %></h3>
       <p class="text-sm text-quiet wrap-anywhere"><%= booking.activity.name %></p>
-      <p class="text-sm text-quiet"><%= t "gestio.payments.index.pay_by", way: t(booking.way_to_pay, scope: "gestio.activities.ways_to_pay"), time: l(booking.pay_by, format: :short) %></p>
+      <p class="text-sm text-quiet"><%= t "gestio.payments.index.#{booking.cancelled? ? "cancelled_at" : "pay_by"}", way: t(booking.way_to_pay, scope: "gestio.activities.ways_to_pay"), time: l(booking.cancelled_at || booking.pay_by, format: :short) %></p>
     </div>
-    <p class="shrink-0 font-bold"><%= yens booking.total %></p>
+    <% unless booking.cancelled? %><p class="shrink-0 font-bold"><%= yens booking.total %></p><% end %>
   </div>
-  <details class="mt-2">
-    <summary class="cursor-pointer py-1 underline"><%= t "gestio.payments.index.mark" %></summary>
-    <%= form_with url: gestio_payments_path, class: "mt-3 flex flex-col gap-4 sm:max-w-md" do |form| %>
-      <%= form.hidden_field :booking_id, value: booking.id, id: nil %>
-      <%= form.hidden_field :seen, value: booking.total, id: nil %>
-      <fieldset>
-        <legend class="mb-1 font-bold"><%= t "gestio.payments.index.way" %></legend>
-        <% Payment::BY_HAND.each do |way| %>
-          <label class="flex items-center gap-3 py-2"><%= form.radio_button :way, way, checked: way == booking.way_to_pay, required: true, id: nil, class: "size-5 shrink-0" %> <%= t way, scope: "gestio.activities.ways_to_pay" %></label>
-        <% end %>
-      </fieldset>
-      <label class="block"><span class="mb-1 block font-bold"><%= t "gestio.payments.index.received_at" %></span>
-        <%= form.date_field :received_at, value: Date.current, max: Date.current, required: true, id: nil, class: "field" %></label>
-      <p class="text-sm text-quiet"><%= t "gestio.payments.index.mark_help" %></p>
-      <%= form.submit t("gestio.payments.index.save", amount: yens(booking.total)), class: "button" %>
-    <% end %>
-  </details>
+  <%= render "gestio/payments/receipt", booking: %>
+  <% if booking.overdue? && !booking.activity.cancelled? && !booking.activity.finished? %>
+    <%= gestio_button_to t("gestio.payments.index.release"), gestio_booking_path(booking), method: :delete, params: { seen: booking.standing, back: request.fullpath }, form: { class: "mt-2", data: { turbo_confirm: t("gestio.payments.index.confirm_release", name: booking_name(booking)) } } %>
+  <% end %>
 </li>

@@ -1,0 +1,112 @@
+ca:
+  booking_mailer:
+    buttons:
+      payment_reminder: Mira la inscripció
+    payment_reminder:
+      subject: 'Pagament pendent: %{activity}'
+      intro: Encara no ens consta el pagament d'aquesta inscripció. A sota hi ha com es paga i fins quan. Si ja has pagat, no cal que facis res.
+  gestio:
+    activities:
+      guest_notices:
+        index:
+          title: Avisos
+          help: "%{days} dies abans de l'activitat es prepara un recordatori. Si canvies el dia, l'hora o el lloc, o cancel·les l'activitat, també es prepara un avís. No surt res fins que un membre ho aprova."
+          next: Continua
+          none: Encara no hi ha cap avís.
+          write: Escriu a tothom qui ve
+          write_help: Cadascú el rep en el seu idioma, encara que no rebi el butlletí. Abans d'enviar-lo veuràs com queda.
+      plan_nav:
+        notices: Avisos
+    guest_notices:
+      destroy:
+        done: No s'enviarà.
+      fields:
+        body_ca: En català
+        body_ja: En japonès
+      kinds:
+        cancellation: Avís de cancel·lació
+        change: Avís de canvi
+        message: Missatge
+        reminder: Recordatori
+      obstacles:
+        cancelled: L'activitat està cancel·lada.
+        decided: Aquest avís ja s'ha enviat o s'ha descartat.
+        late: Ja és massa tard per enviar-lo.
+        no_text_ca: Falta el text en català. Hi ha gent que el rebrà en aquest idioma.
+        no_text_ja: Falta el text en japonès. Hi ha gent que el rebrà en aquest idioma.
+        nobody: Ara no hi ha ningú que l'hagi de rebre per correu.
+      open: Mira'l i aprova'l
+      refusals:
+        decided: Aquest avís ja s'ha enviat o s'ha descartat, i no es pot canviar.
+        empty: Escriu el missatge.
+      sendings:
+        create:
+          changed: "No s'ha enviat: mentre miraves aquesta pàgina ha canviat l'activitat, el text o la gent que l'ha de rebre. Mira-ho i torna-ho a provar."
+          done:
+            one: S'està enviant a 1 persona.
+            other: S'està enviant a %{count} persones.
+          refused: No s'ha enviat. A sota hi ha el motiu.
+      show:
+        back: 'Torna als avisos: %{name}'
+        confirm:
+          one: Vols enviar-lo a 1 persona? No es pot desfer.
+          other: Vols enviar-lo a %{count} persones? No es pot desfer.
+        confirm_dismissing: Segur que no cal enviar-lo?
+        dismiss: No cal enviar-lo
+        from_manual: 'Fes servir un text del manual:'
+        limited:
+          one: Els correus encara no surten per a tothom. Ara només arribarà a 1 persona, i els altres no el rebran després. Per canviar-ho, encén la part «%{part}».
+          other: Els correus encara no surten per a tothom. Ara només arribarà a %{count} persones, i els altres no el rebran després. Per canviar-ho, encén la part «%{part}».
+        mail: Com queda
+        mail_help: Cadascú el rep en el seu idioma, amb l'enllaç de la seva inscripció si encara la pot canviar. La frase dels diners només la rep qui ha de pagar o ha pagat.
+        mail_help_reminder: Cadascú el rep en el seu idioma. A sota hi haurà el dia, l'hora, el lloc, el que té reservat i l'enllaç de la seva inscripció.
+        message: El missatge
+        save: Desa el text
+        send:
+          one: Envia'l a 1 persona
+          other: Envia'l a %{count} persones
+        sending: Enviament
+        without_address: 'No tenen correu, i se''ls ha de dir d''una altra manera:'
+        words: Vols afegir-hi alguna cosa?
+        words_help: No cal. L'avís ja diu el que ha de dir.
+        would_get:
+          one: És per a 1 persona amb correu.
+          other: És per a %{count} persones amb correu.
+      states:
+        dismissed: No es va enviar.
+        sent: Enviat el %{time} per %{name}.
+        waiting: Espera que algú l'aprovi.
+      tasks:
+        cancellation: 'Aprova l''avís de cancel·lació: %{name}'
+        change: 'Aprova l''avís de canvi: %{name}'
+        reminder: 'Aprova el recordatori: %{name}'
+      update:
+        saved: Text desat. Mira com queda abans d'enviar-lo.
+    incidents:
+      what:
+        guest_notice_batch: Una tanda de correus d'un avís als assistents
+        guest_reminders_job: Els recordatoris de les activitats
+        unpaid_places_job: Els recordatoris de pagament i la llista de places sense pagar
+    payments:
+      index:
+        confirm_release: Vols alliberar la plaça de %{name}? La seva inscripció quedarà cancel·lada, i la plaça s'oferirà a qui s'espera. La persona rebrà un correu.
+        overdue: Ha passat el dia per pagar
+        overdue_help: Cobra-les o allibera-les. Si alliberes una plaça, s'ofereix a la primera persona de la llista d'espera.
+        release: Allibera la plaça
+      task: 'Cobra o allibera les places sense pagar: %{name}'
+  guest_mailer:
+    before: 'Abans: %{words}'
+    rows:
+      meeting_point: Punt de trobada
+      when: Dia i hora
+      where: Lloc
+    sentences:
+      cancellation: Hem hagut de cancel·lar aquesta activitat. Ens sap greu.
+      change: Hem canviat el dia, l'hora o el lloc de l'activitat. Si per això no pots venir, cancel·la la inscripció, si us plau.
+      money_back: Et tornarem tot el que has pagat. No cal que ho demanis.
+      reminder: L'activitat és d'aquí a pocs dies. T'hi esperem!
+    subjects:
+      cancellation: 'Activitat cancel·lada: %{activity}'
+      change: 'Canvi de dia, hora o lloc: %{activity}'
+      message: 'Missatge del Casal: %{activity}'
+      reminder: 'Recordatori: %{activity}'

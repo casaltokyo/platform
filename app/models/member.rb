@@ -3,6 +3,8 @@ class Member < ApplicationRecord
   belongs_to :identity
   belongs_to :added_by, class_name: "Member", optional: true
   belongs_to :removed_by, class_name: "Member", optional: true
+  has_one :discord_account
+  has_many :discord_link_codes
 
   scope :current, -> { where(removed_at: nil) }
   scope :removed, -> { where.not(removed_at: nil) }
@@ -41,6 +43,8 @@ class Member < ApplicationRecord
 
       update! removed_at: Time.current, removed_by: by
       identity.shut_out
+      discord_account&.destroy!
+      discord_link_codes.delete_all
       true
     end
   end

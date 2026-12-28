@@ -71,6 +71,10 @@ module Booking::Form
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
+  # Whether it has less than somebody asked for: the board can take an age or a product away while they write, and others
+  # can take the last ones.
+  def less_than?(asked) = asked.any? { |kind, sent| sent.any? { |key, number| number.to_i > choices[kind].fetch(key, 0) } }
+
   def capacity(without: begun_before) = Activity::Capacity.of(activity, without:)
   def fits? = capacity.fits?(self)
 
@@ -83,6 +87,7 @@ module Booking::Form
 
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)
+    self.code = other.ticket_code&.code
     fill_in_people other.pieces.grep(Attendee).reject(&:child_id).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
   end
 

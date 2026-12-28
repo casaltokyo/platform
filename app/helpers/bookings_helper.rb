@@ -57,7 +57,7 @@ module BookingsHelper
   # label with its lines. ways are those that the person can still choose.
   def booking_rows(booking, ways: booking.ways_on_offer)
     price = booking.price_now
-    rows = {what: what_is_booked(booking, price), when: when_and_where(booking.activity)}
+    rows = {what: what_is_booked(booking, price), code: [booking.ticket_code&.code].compact, when: when_and_where(booking.activity)}.compact_blank
     if price&.positive?
       rows[:total] = [yen(price)]
       rows[:payment] = booking.confirmed? ? how_it_was_paid(booking) : booking_payment_in_words(booking, ways)
