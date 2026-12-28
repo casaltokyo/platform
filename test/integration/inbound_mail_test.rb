@@ -63,8 +63,8 @@ class InboundMailTest < ActionDispatch::IntegrationTest
   end
 
   test "a name that looks like an address does not get the answer" do
-    ['"altra@example.com" <oficina@example.com>', "altra@example.com <oficina@example.com>", '"Prova, \\"altra@example.com\\"" <oficina@example.com>',
-      "Prova, Marta <oficina@example.com>", "oficina@example.com, altra@example.com"].each do |reply_to|
+    ['"altra@example.com" <oficina@example.com>', "altra@example.com <oficina@example.com>", '"Prova \\" <altra@example.com>" <oficina@example.com>',
+      "Prova, Marta <oficina@example.com>", "oficina@example.com, Altra <altra@example.com>"].each do |reply_to|
       arrive reply_to: reply_to
       assert_equal "oficina@example.com", Conversation.order(:id).last.email_address, reply_to
     end
