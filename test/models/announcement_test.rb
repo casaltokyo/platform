@@ -89,14 +89,14 @@ class AnnouncementTest < ActiveSupport::TestCase
   end
 
   test "a link is a whole address of the web, in which nothing hides" do
-    {"example.com/fira" => "https://example.com/fira", " http://example.com " => "http://example.com", "https://example.com/祭り?a=1#b" => "https://example.com/祭り?a=1#b",
+    {"example.com/fira" => "https://example.com/fira", " http://example.com " => "http://example.com", "HTTPS://Example.com" => "HTTPS://Example.com", "https://example.com/祭り?a=1#b" => "https://example.com/祭り?a=1#b",
      "https://example.com:8080/x@y" => "https://example.com:8080/x@y", "" => nil}.each do |typed, link|
       announcement = Announcement.new(organization: "Llibreters", link: typed)
       assert_predicate announcement, :valid?, typed
       assert_equal [link], [announcement.link]
     end
 
-    ["javascript:alert(1)", "mailto:a@example.com", "/gestio", "//example.com", "https://example.com@evil.example.org", "https://localhost", "https://exаmple.com", "https://example.com/\u202Egpj", "https://example.com/a b",
+    ["javascript:alert(1)", "mailto:a@example.com", "/gestio", "//example.com", "https://example.com@evil.example.org", "https://localhost", "https://exаmple.com", "https://\u017Fhop.example.com", "https://example.\u212Ar", "https://example.com/\u202Egpj", "https://example.com/a b", "https://example.com/a\u3000b",
       "https://example.com/\nhttps://example.org", "ftp://example.com", "https://example.com/#{"a" * 500}"].each do |link|
       announcement = Announcement.new(organization: "Llibreters", link:)
       assert_not announcement.valid?, link

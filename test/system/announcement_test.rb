@@ -67,6 +67,21 @@ class AnnouncementSystemTest < ApplicationSystemTestCase
     assert_text "Aprovat. A la pàgina es veurà d'aquí a uns segons."
   end
 
+  test "a link that another member changed is not approved until this one has read it" do
+    announcement = with_both
+    sign_in members(:anna)
+    visit gestio_announcement_text_path(announcement, "ca")
+    Announcement.find(announcement.id).update! link: "https://example.org"
+    within_language("Japonès") { fill_in "Títol", with: "本の市" }
+    assert_selector "#approval-state dd", text: "https://example.org"
+    click_on "Aprova'l"
+    assert_text "ha canviat mentre el miraves"
+    assert_not_predicate announcement.reload, :approved?
+
+    click_on "Aprova'l"
+    assert_text "Aprovat. A la pàgina es veurà d'aquí a uns segons."
+  end
+
   test "settings that nobody saved are not approved without a word" do
     announcement = with_both
     sign_in members(:anna)

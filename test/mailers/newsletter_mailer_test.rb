@@ -82,6 +82,16 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     end
   end
 
+  test "an approved text leaves out an announcement that is not on the page any more" do
+    draft([{kind: "text", body: "<p>Hola!</p>"}, {kind: "announcement_card", announcement_id: announcements(:concert).id}], "ca").publish by: @anna
+    assert_includes plain(mail("ca")), "Concert de Nadal"
+    announcements(:concert).take_off
+    [page(mail("ca")).text, plain(mail("ca"))].each do |text|
+      assert_includes text, "Hola!"
+      assert_not_includes text, "Concert de Nadal"
+    end
+  end
+
   test "one of several days says the first and the last, and the hour when it begins" do
     activities(:chestnuts).update_columns ends_at: "2126-11-03 13:00"
 

@@ -99,10 +99,10 @@ ca:
         settings:
           confirm_deletion: "Vols esborrar «%{name}» i totes les seves versions? No es podrà recuperar. La conversa amb qui ho demanava es queda a la bústia."
         states:
-          live: Aprovat
+          live: Text a punt
           none_live: Sense aprovar
         status:
-          live: "Aprovat el %{time}."
+          live: "Text aprovat el %{time}."
           no_text: Falta el text.
     blocks:
       add_kind:

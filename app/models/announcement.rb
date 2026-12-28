@@ -26,7 +26,8 @@ class Announcement < ApplicationRecord
   def ended? = ends_on.present? && ends_on.past?
   def current? = approved? && !ended?
 
-  def mark = [settings_mark, *newest_editions.map(&:mark)].join(" ")
+  # The settings and each text apart, because the page of a member can have a new version of only one of them.
+  def mark = [settings_mark, *Edition::LANGUAGES.map { newest_edition(it)&.mark.to_s }]
 
   # Why it cannot be approved now, by the names of gestio.announcements.obstacles.
   def obstacles
@@ -54,7 +55,7 @@ class Announcement < ApplicationRecord
   def publishable? = approved?
   def unpublishable_because = "announcement_not_approved"
   # It is on the page in both languages, or on none.
-  def withdrawable? = !approved?
+  def withdrawable? = false
   def needed_because = "announcement_approved"
 
   private

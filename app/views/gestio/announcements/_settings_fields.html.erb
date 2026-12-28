@@ -16,4 +16,5 @@
 <%# The frame of the settings is all that changes when they are saved, and the approval above names them. %>
 <% if turbo_frame_request? && request.get? %>
   <%= turbo_stream.replace "approval-state", partial: "gestio/announcements/approval_state" %>
+  <%= turbo_stream.replace "seen-settings", partial: "gestio/announcements/seen", locals: { piece: "settings" } %>
 <% end %>

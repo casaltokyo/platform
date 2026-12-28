@@ -1,10 +1,11 @@
 <%# locals: () -%>
 <section id="approval" aria-labelledby="approval-title" class="mb-8 border-l-4 border-yellow bg-line px-5 py-4">
-  <h2 id="approval-title" class="text-xl font-bold"><%= announcement_state @record %></h2>
-  <% if @record.conversation %>
-    <p class="mt-1"><%= link_to t(".conversation"), gestio_conversation_path(@record.conversation), class: "underline" %></p>
-  <% end %>
   <%= render "gestio/announcements/approval_state" %>
+  <% unless @record.approved? %>
+    <% ["settings", *Edition::LANGUAGES].each do |piece| %>
+      <%= render "gestio/announcements/seen", piece: %>
+    <% end %>
+  <% end %>
   <div class="mt-4 flex flex-wrap items-center gap-4">
     <% if @record.approved? %>
       <%= gestio_button_to t(".take_off"), gestio_announcement_approval_path(@record, text_language: language), method: :delete,

@@ -55,7 +55,8 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
   test "an announcement that changed meanwhile is read again before it is approved" do
     announcement = with_both
     open_editor announcement
-    seen = css_select("input[name=seen][form=approve]").sole["value"]
+    seen = css_select("input[name='seen[]'][form=approve]").pluck("value")
+    assert_equal announcement.mark, seen
     announcement.update! link: "https://example.org"
     approve(announcement, seen:)
     assert_match(/ha canviat mentre el miraves/, flash[:alert])
@@ -67,13 +68,17 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
     patch gestio_announcement_text_path(announcement, "ja"), params: {seen: "", title: "ブックフェア", blocks: {Block.new_id => {kind: "text", body: "<p>来てください。</p>"}}}, as: :turbo_stream
     assert_select "turbo-stream[target=approval-state] li", text: /Falta l'últim dia/
     assert_select "turbo-stream[target=approval-state] li", {text: /Falta el text en japonès/, count: 0}
-    assert_select "turbo-stream[target=approval-state] input[name=seen][value='#{Announcement.find(announcement.id).mark}']"
+    japanese = Announcement.find(announcement.id).mark.last
+    assert_select "turbo-stream[target=seen-ja] input[value='#{japanese}']"
+    assert_select "turbo-stream[target=seen-ca], turbo-stream[target=seen-settings]", 0
 
     open_editor announcement
     frame = {"Turbo-Frame" => "settings"}
     patch gestio_announcement_path(announcement), params: {settings_read: css_select("input[name=settings_read]").sole["value"], text_language: "ca", record: {organization: "Llibreters", link: "", ends_on: 3.days.from_now.to_date}}, headers: frame
     get response.location, headers: frame
-    assert_select "turbo-frame#settings turbo-stream[target=approval-state] input[name=seen][value='#{Announcement.find(announcement.id).mark}']"
+    assert_select "turbo-frame#settings turbo-stream[target=approval-state]"
+    assert_select "turbo-frame#settings turbo-stream[target=seen-settings] input[value='#{Announcement.find(announcement.id).mark.first}']"
+    assert_select "turbo-stream[target=seen-ca], turbo-stream[target=seen-ja]", 0
   end
 
   test "settings that cannot be are said next to their field" do
@@ -88,6 +93,7 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
   test "an approved one can be corrected, but not be left in one language" do
     announcement = approved
     open_editor announcement
+    assert_select "#text-ca"
     assert_select "[id^=withdraw-]", 0
     delete gestio_announcement_text_publication_path(announcement, "ja"), params: {live: announcement.live_edition("ja").mark}
     assert_match(/en els dos idiomes/, flash[:alert])
@@ -105,7 +111,7 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
     assert_select "main li h2", {text: "Fira del llibre", count: 0}
     get gestio_announcement_text_path(announcement, "ca")
     assert_select "#approval h2", "Per aprovar"
-    assert_select "#withdraw-ca"
+    assert_select "#states-ca", "Text a punt"
 
     delete gestio_announcement_path(announcement)
     assert_redirected_to gestio_announcements_path
@@ -153,6 +159,17 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
     approve announcement
     assert_response :not_found
     assert_not_predicate announcement.reload, :approved?
+  end
+
+  test "an issue keeps showing the announcement that was chosen, and says why it is not in the mail" do
+    issue = newsletter_issues(:autumn)
+    issue.save_draft "ca", seen: issue.newest_edition("ca").mark, by: @anna, title: "Butlletí", blocks: [{kind: "announcement_card", announcement_id: announcements(:concert).id}]
+    announcements(:concert).take_off
+    get gestio_newsletter_issue_text_path(issue, "ca")
+    assert_select "section[data-kind=announcement_card]" do
+      assert_select "option[selected]", "Concert de Nadal · Cor Inventat"
+      assert_select "p", "Al correu no hi surt. L'anunci no està aprovat."
+    end
   end
 
   test "the issue offers what is on the page, and nothing else" do

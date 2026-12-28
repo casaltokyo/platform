@@ -58,6 +58,13 @@ class AnnouncementRequestTest < ActionDispatch::IntegrationTest
     assert_nil Conversation.sole.announcement.link
   end
 
+  test "what an invented contact sends has the mark of invented data" do
+    contacts(:merce).update! test_data: true
+    get new_announcement_request_path
+    send_form email_address: "merce@example.com"
+    assert_equal [true, true], Conversation.sole.then { [it.test_data, it.announcement.test_data] }
+  end
+
   test "what looks like HTML is text" do
     get new_announcement_request_path
     send_form title: "<b>Fira</b>", body: "<script>alert(1)</script>\n<a href='https://example.org'>Clica</a>"
@@ -81,7 +88,7 @@ class AnnouncementRequestTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
       assert_select "[role=alert] li", 1
     end
-    {ends_on: "2027-02-28", link: "https://example.com@example.org"}.each { |field, value| assert_nothing_kept { send_form field => value } }
+    {ends_on: "2027-02-28", link: "https://example.com@example.org", title: "a" * 101, body: "a" * 3_001, organization: "a" * 101}.each { |field, value| assert_nothing_kept { send_form field => value } }
 
     send_form ends_on: "2028-03-02"
     assert_select "[role=alert] li", "Últim dia és massa lluny: com a màxim, d'aquí a un any"
