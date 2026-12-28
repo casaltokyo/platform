@@ -133,7 +133,7 @@ class Booking::RefundsTest < ActiveSupport::TestCase
 
     assert request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
     assert payment.undo_receipt
-    assert_not_predicate given_back(payment, seen: 3000), :persisted?
+    assert_not_predicate given_back(payment, seen: 0, amount: 3000), :persisted?
     assert_empty Refund.all
   end
 
@@ -147,6 +147,14 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
     assert payment.undo_receipt
     assert_empty Refund.all
+  end
+
+  test "a failure that Stripe tells while its first answer is being written down is heard later" do
+    refund = given_back(paid.payments.sole)
+    refund.claim
+    assert_raises(ApplicationGateway::Unavailable) { refund.reload.heard_from_stripe "failed" }
+    assert_nothing_raised { refund.reload.heard_from_stripe "succeeded" }
+    assert_equal "in_progress", refund.reload.state
   end
 
   test "a refund is still made, and can still fail, after the person and what was written of them are gone" do
@@ -402,7 +410,7 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_equal 1, mails.count { it.subject.start_with? "Com vols" }
 
     other = paid
-    STRIPE.status_of_refunds = "pending"
+    STRIPE.status_of_refunds = "requires_action"
     other.cancel
     carry_out_all
     stripe_says_of other.payments.sole.refunds.sole, "refund.updated", status: "succeeded"

@@ -33,6 +33,8 @@ class RefundsTest < ActionDispatch::IntegrationTest
   test "a page from before the date does not cancel after it without saying that the money no longer comes back" do
     booking = paid
     travel_to @activity.starts_at - 4.days
+    delete booking_change_path, params: {secret: booking.secret, state: "confirmed"}
+    assert_predicate booking.reload, :confirmed?
     patch booking_change_path, params: {secret: booking.secret, all: "x", state: "confirmed"}
     follow_redirect!
     assert_select "[role=alert]", /ha canviat mentrestant/

@@ -14,6 +14,7 @@ class Refund < ApplicationRecord
   NOT_ACCEPTED = %w[places_full not_expected]
   BY_MEMBER = %w[faulty double mistake other]
   LONGEST_NOTE = 1000
+  FAILED = %w[failed canceled]
   # Stripe has no money of ours to give back now. It can have some later.
   NO_MONEY = %w[balance_insufficient insufficient_funds]
   # Somebody stopped it in Stripe's own pages, or the bank of the person has claimed it.
@@ -36,7 +37,7 @@ class Refund < ApplicationRecord
   # It is deleted with the person, and the refund goes on.
   validates :note, presence: true, on: :create, if: -> { reason.in? BY_MEMBER }
   validates :note, length: {maximum: LONGEST_NOTE}
-  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.amount - payment.refunded if amount.to_i > payment.amount - payment.refunded }, on: :create
+  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.left if amount.to_i > payment.left }, on: :create
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
@@ -65,7 +66,10 @@ class Refund < ApplicationRecord
   # done.
   def heard_from_stripe(status)
     with_lock do
-      undone = status.in?(%w[failed canceled]) && done? && !by_hand?
+      undone = status.in?(FAILED) && done? && !by_hand?
+      # Its work is writing down an older answer at this moment. The news comes again in a minute.
+      raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: status) if status.in?(FAILED) && in_progress?
+
       update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone
     end
   end
@@ -105,7 +109,7 @@ class Refund < ApplicationRecord
     update! stripe_id: answer.id
     case answer.status
     when "succeeded" then finish_and_tell
-    when "pending" then wait_for answer.reason
+    when "pending", "requires_action" then wait_for answer.reason
     else end_another_way answer.reason
     end
   rescue StripeGateway::Rejected => error

@@ -363,7 +363,9 @@ class PaymentTest < ActiveSupport::TestCase
 
   test "no more goes back than was paid" do
     payment = paying
-    payment.refunds.create! amount: payment.amount - 1, reason: "not_expected"
+    assert_not payment.refunds.new(amount: 1, reason: "not_expected").valid?
+    stripe_says "payment_intent.succeeded", payment
+    payment.reload.refunds.create! amount: payment.amount - 1, reason: "not_expected"
 
     assert_not payment.refunds.new(amount: 2, reason: "not_expected").valid?
     assert payment.refunds.new(amount: 1, reason: "not_expected").valid?
