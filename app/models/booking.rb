@@ -141,6 +141,11 @@ class Booking < ApplicationRecord
     pieces.sum { cost_of it } if charged? || on_offer?
   end
 
+  def on_offer?
+    products, people = pieces.partition { it.is_a? Product }
+    people.all? { it.category.in? activity.bands_on_offer } && products.all? { it.rate.in? activity.rates.select(&:product?) }
+  end
+
   def cost_of(piece) = charged? ? piece.amount : piece.price
 
   # Whoever signs up when the date has passed has until the activity begins, and for one that has begun, until it
@@ -200,11 +205,6 @@ class Booking < ApplicationRecord
     return true unless (question = mail_question)
 
     Consent.give(contact, [question], answer:, form: "sign_up", proven: false) && update!(agreed_to_mail: true)
-  end
-
-  def on_offer?
-    products, people = pieces.partition { it.is_a? Product }
-    people.all? { it.category.in? activity.bands_on_offer } && products.all? { it.rate.in? activity.rates.select(&:product?) }
   end
 
   # What each one costs today is what it costs for good.

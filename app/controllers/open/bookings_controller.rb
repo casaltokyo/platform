@@ -37,7 +37,7 @@ class Open::BookingsController < Open::BaseController
       redirect_to booking_path(secret: @booking.secret), status: :see_other
     elsif @booking.errors.added?(:base, :closed)
       back_to_places alert: closed
-    elsif @booking.errors.added?(:base, :full)
+    elsif @booking.errors.added?(:base, :full) || !@booking.on_offer?
       try_again_with_what_is_left
     else
       try_again

@@ -601,6 +601,17 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=wait]", 1
   end
 
+  test "a product that the board removes while the form is being sent is said, also when something else is missing" do
+    ["Nora Prova", ""].each do |name|
+      kit = @activity.rates.create!(category: "product", name_ca: "Guants", name_ja: "手袋", price: 500)
+      while_it_is_sent(-> { kit.destroy! }) { send_answers products: {kit.id => 1}, name: }
+      assert_response :unprocessable_content
+      assert_select "[role=alert]", /ja no es pot demanar/
+      assert_select "input[name='booking[email_address]'][value='nora@example.com']"
+    end
+    assert_nil booked
+  end
+
   test "a text that the board withdraws while the form is being sent closes it" do
     while_it_is_sent(-> { legal_texts(:data_abroad).editions.update_all state: "draft" }) { send_answers }
     assert_redirected_to "/activitats/castanyada-2126/inscripcio"
@@ -1032,6 +1043,10 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     booked.accept
     travel Booking::HELD_FOR + 1.second
     get booking_path(secret: booked.secret)
+    adult = rates(:chestnuts_adult).destroy!
+    confirm
+    assert_select "[role=alert]", /ja no es pot demanar/
+    @activity.rates.create! adult.slice(:category, :price)
     confirm
     assert_equal "confirmed", booked.state
   end

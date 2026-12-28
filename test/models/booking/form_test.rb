@@ -2,6 +2,7 @@ require "test_helper"
 require "support/sample_bookings"
 
 class Booking::FormTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   include SampleBookings
 
   setup { @activity = activities(:chestnuts) }
@@ -25,6 +26,27 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal [second, again].map(&:id).sort, Booking.held.ids.sort
     assert_equal ["full"], reasons(booking(adults: 2, browser: "two").tap { assert_not it.take_places }).map(&:to_s)
     assert Booking.exists?(second.id)
+  end
+
+  test "places whose time is over go to those who wait, and not again to the same browser" do
+    @activity.update! places: 1
+    late = held(browser: "one")
+    first = waiting
+    travel Booking::HELD_FOR + 1.second
+    again = booking(browser: "one")
+    assert_not again.take_places
+    assert_equal [:full], reasons(again)
+    assert_equal "held", late.reload.state
+    look_for_unfinished_work
+    assert_equal %w[lapsed offered], [late, first].map { it.reload.state }
+
+    first.cancel
+    held browser: "one"
+    travel Booking::HELD_FOR + 1.second
+    @activity.reload.update! places: 2
+    second = held(browser: "one")
+    third = held(browser: "one")
+    assert_equal [false, true], [second, third].map { Booking.exists?(it.id) }
   end
 
   test "whoever asks for the list again while a place is offered gets no second one" do

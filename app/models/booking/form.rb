@@ -38,7 +38,7 @@ module Booking::Form
 
     # The one that this browser holds and has not confirmed. A place that was offered is not given back by going
     # through the form again.
-    def begun_in(browser, activity:) = held.find_by(activity:, browser:, offer_ends_at: nil)
+    def begun_in(browser, activity:) = held.where(activity:, browser:, offer_ends_at: nil).order(:created_at, :id).last
   end
 
   # What the form asks, chosen before a contact is found by the address that somebody types.
@@ -91,6 +91,7 @@ module Booking::Form
 
   private
 
-  # Whoever went back in the form and sends it again has one booking, not two.
-  def begun_before = (Booking.uncached { Booking.begun_in(browser, activity:) } if browser)
+  # Whoever went back in the form and sends it again has one booking, not two. When the time of the first is over,
+  # its places go to those who wait.
+  def begun_before = (Booking.uncached { Booking.begun_in(browser, activity:)&.then { it unless it.ended } } if browser)
 end
