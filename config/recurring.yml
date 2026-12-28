@@ -18,6 +18,9 @@ production:
     class: QueueFiguresJob
     queue: figures
     schedule: every minute
+  recap_requests:
+    class: RecapRequestsJob
+    schedule: every day at 9am Asia/Tokyo
   retention:
     class: RetentionJob
     schedule: every day at 4am

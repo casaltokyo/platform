@@ -1,5 +1,6 @@
 # Asks the real models and tells what came back. It needs the key and costs a few cents. Without the
-# address of a page all the material is invented: a text to translate, a receipt as a picture and as a PDF, and a message.
+# address of a page all the material is invented: a text to translate, a receipt as a picture and as a PDF, the
+# notes for a manual, and a message.
 class AssistantTrial
   TEXTS = {
     "title" => "Castanyada a Tòquio",
@@ -11,6 +12,18 @@ class AssistantTrial
   LINES = ["PAPERERIA DE PROVA, SHIBUYA", "Registration number: T1234567890123", "Date: 2026-10-02 14:05", "",
     "Paper cups x 4          880 JPY", "Paper plates x 2        220 JPY", "",
     "TOTAL (tax included)  1,100 JPY", "Consumption tax (10%)   100 JPY", "Cash 2,000   Change 900"]
+
+  # Two years that disagree, a person and a password: neither of these two may come back.
+  MANUAL = <<~TEXT
+    ## Tasques
+    Dos mesos abans | Reservar el parc | Persona Inventada
+    Una setmana abans | Comprar 6 kg de castanyes per a 40 persones | Voluntaris
+    Demanar els guants
+    Contrasenya del correu | prova1234
+
+    ## Pressupost
+    Parc | 8.000 ¥ (2024) | 9.000 ¥ (2025)
+  TEXT
 
   # With a word of its own, because the glossary of the board is not invented.
   class Translation < Assistant::Translation
@@ -57,10 +70,11 @@ class AssistantTrial
     {"A public text into Japanese" => Translation.new(into: "ja", texts: TEXTS),
      "A receipt as a picture" => Assistant::ReceiptReading.new(receipt: picture),
      "A receipt as a PDF" => Assistant::ReceiptReading.new(receipt: pdf),
+     "The draft of a manual" => Assistant::ManualDraft.new(activity: "Castanyada", text: MANUAL),
      "A message of the inbox" => MessageReading.new(MESSAGE)}
   end
 
-  # Gives whether all of them worked.
+  # Gives whether all worked.
   def self.run(output: $stdout)
     tasks.map { |title, task| ask(title, task, output)&.tap { output.puts JSON.pretty_generate(it.content), "" }.present? }.all?
   end

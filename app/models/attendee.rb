@@ -17,12 +17,20 @@ class Attendee < ApplicationRecord
   validates :allergies, length: {maximum: 1000}
   validates :age, numericality: {only_integer: true}, allow_nil: true
   validates :age, inclusion: {in: ->(attendee) { AGES.fetch(attendee.category) }}, allow_nil: true, if: -> { AGES.key? category }
-  validates :name, presence: true, on: :answers, if: -> { activity.asks?(:photos) || (child? && activity.asks?(:children)) }
-  validates :age, presence: true, on: :answers, if: -> { child? && activity.asks?(:children) }
+  validates :name, presence: true, on: :answers, if: :asked_name?
+  validates :age, presence: true, on: :answers, if: :asked_age?
 
   delegate :activity, to: :booking
 
+  # The privacy policy promises it.
+  ALLERGIES_KEPT = 30.days
+
+  def self.forget_old = where.not(allergies: nil).joins(booking: :activity).merge(Activity.where(ends_at: ..ALLERGIES_KEPT.ago)).update_all(allergies: nil)
+
   def child? = category != "adult"
+  def asked_age? = child? && activity.asks?(:children)
+  def asked_name? = activity.asks?(:photos) || asked_age?
+  def asked? = asked_name? || activity.asks?(:allergies)
   def price = activity.price_of(category)
 
   # For a child, no answer is a no.

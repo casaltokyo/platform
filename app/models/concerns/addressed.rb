@@ -41,8 +41,8 @@ module Addressed
   # The Catalan path. LanguageHelper#address_in gives it in another language.
   def path = current_address&.path
 
-  # For what is read outside the site.
-  def web_address(language) = URI.join(Addressed.site, Address.in_language(language.to_sym, path)).to_s
+  # For what leaves the site, such as a mail or a calendar.
+  def page_url(language) = URI.join(Addressed.site, Address.in_language(language.to_sym, path)).to_s
 
   # Nil while it is hidden or nothing is published.
   def visible_from = (shown_since if hidden_at.nil? && live_editions.any?)

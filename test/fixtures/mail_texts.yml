@@ -1,0 +1,6 @@
+reminder:
+  manual: winter_dinner
+  name: Recordatori
+  days_before: 3
+  body_ca: Ens veiem dissabte!
+  body_ja: 土曜日にお会いしましょう。

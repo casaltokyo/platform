@@ -5,6 +5,7 @@ module Activity::Places
 
   QUESTIONS = %w[allergies children language phone photos]
   WAYS_TO_PAY_LATER = %w[cash transfer]
+  REFUND_DAYS = 7.days
   LISTS = {asks: QUESTIONS, bands_without_place: Rate::AGE_BANDS, pay_later: WAYS_TO_PAY_LATER}
 
   included do
@@ -16,10 +17,13 @@ module Activity::Places
     LISTS.each { |name, values| validate -> { errors.add name, :inclusion if (self[name] - values).any? } }
     validate -> { errors.add :rates, :ordered, message: self.class.refusal(:ordered) }, if: :ordered_product_removed?
 
+    normalizes :pay_until, :refund_until, with: -> { it.change(sec: 0) }
+    validates :pay_until, :refund_until, comparison: {less_than_or_equal_to: :starts_at, message: refusal(:after_starting)}, allow_nil: true, if: :starts_at
+
     before_destroy :stay_with_bookings, prepend: true
     after_save -> { bookings.unconfirmed.find_each(&:end_with_activity) }, if: -> { saved_change_to_cancelled_at? && cancelled? }
     # As stored: a form can save an activity that somebody else changed after it was read.
-    after_save -> { as_stored.bookings.unconfirmed.where.not(offer_ends_at: nil).find_each(&:move_end_of_offer) }, if: -> { saved_change_to_sign_up_closes_at? || saved_change_to_starts_at? }
+    after_save -> { as_stored.bookings.offered_a_place.find_each(&:move_end_of_offer) }, if: -> { saved_change_to_sign_up_closes_at? || saved_change_to_starts_at? }
     after_save -> { as_stored.follow_bookings }
   end
 
@@ -33,13 +37,33 @@ module Activity::Places
 
   def most_of(band) = public_send(:"most_#{band}s")
 
+  # Until then whoever cancels gets everything back without asking.
+  def refund_ends_at = refund_until || starts_at - REFUND_DAYS
+  def pay_ends_at = pay_until || refund_ends_at
+
+  # The board can withdraw the account while somebody is about to confirm.
+  def ways_on_offer = pay_later.select { it != "transfer" || LegalText.published?(:bank_account) }
+
+  def priced? = rates.any? { it.price.positive? }
+
   def price_of(band) = rates.any? ? rates.find { it.category == band }.price : 0
 
   # After every change of a booking or of the activity, in the same transaction: the free places go to those who
-  # wait for them, and the page says whether there are any left. It is purged only when that changes.
+  # wait for them, as long as they can answer, and the page says whether there are any left. It is purged only when
+  # that changes.
   def follow_bookings
-    offer_free_places if sign_up_state == :open
-    note_availability if takes_sign_ups?
+    offer_free_places if Booking.open_for?(self)
+    note_availability
+  end
+
+  def note_availability
+    return unless takes_sign_ups?
+
+    now = Activity::Capacity.of(self).availability
+    return if now == availability
+
+    update_columns availability: now
+    EdgePurge.ask purge_tags
   end
 
   private
@@ -49,23 +73,16 @@ module Activity::Places
   def offer_free_places
     capacity = Activity::Capacity.of(self)
     self.class.uncached { bookings.in_line.includes(:attendees, :products).load }.each do
-      next unless capacity.fits?(it)
+      next unless capacity.fits?(it, without_products: it.numbers[:places].any?)
 
-      it.offer
+      it.offer capacity
       capacity = Activity::Capacity.of(self)
     end
   end
 
-  def note_availability
-    now = Activity::Capacity.of(self).availability
-    return if now == availability
-
-    update_columns availability: now
-    EdgePurge.ask purge_tags
-  end
-
+  # Also when it would become the price of an age.
   def ordered_product_removed?
-    removed = rates.select(&:marked_for_destruction?)
+    removed = rates.select { it.marked_for_destruction? || (it.persisted? && it.category_changed?) }
     removed.any? && Booking::Product.exists?(rate: removed)
   end
 

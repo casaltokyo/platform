@@ -18,6 +18,11 @@ class Member < ApplicationRecord
 
   def self.address?(email_address) = current.joins(:identity).exists?(identities: {email_address:})
 
+  # For a copy of something that somebody had to do.
+  def self.if_current(member) = (member if member&.current?)
+
+  def current? = removed_at.nil?
+
   def email_address=(address)
     self.identity = Identity.find_or_initialize_by(email_address: address)
   end

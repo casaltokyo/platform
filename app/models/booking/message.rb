@@ -1,0 +1,28 @@
+# A mail about a booking. It is a row, so that it is not lost when its worker is killed.
+class Booking::Message < ApplicationRecord
+  include Claimable
+  include Sensitive
+
+  belongs_to :booking, inverse_of: :messages
+
+  enum :kind, %w[confirmation change waiting offer cancellation].index_by(&:itself), validate: true
+
+  # What it says can be over before it leaves: a place in the list that was offered at once, or an offer that ended.
+  def current?
+    return cancellation? if booking.activity.cancelled?
+
+    case kind
+    when "confirmation" then booking.confirmed?
+    when "change" then !booking.over?
+    when "waiting" then booking.waiting? && booking.activity.sign_up_state == :open
+    when "offer" then (booking.offered? || booking.held?) && booking.offer_open?
+    when "cancellation" then booking.cancelled?
+    end
+  end
+
+  private
+
+  def work
+    BookingMailer.with(booking:).public_send(kind).deliver_now if current?
+  end
+end

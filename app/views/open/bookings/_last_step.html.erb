@@ -1,0 +1,24 @@
+<%# locals: (booking:) -%>
+<% price = booking.price_now %>
+<%= form_with url: booking_confirmation_path, class: "space-y-4" do |form| %>
+  <%= hidden_field_tag :secret, params[:secret], id: nil %>
+  <%= hidden_field_tag :seen, price, id: nil %>
+  <% if price&.positive? %>
+    <% ways = booking.activity.ways_on_offer %>
+    <% if ways.many? %>
+      <fieldset>
+        <legend class="mb-2 font-bold"><%= t "open.bookings.show.ways_to_pay" %></legend>
+        <% ways.each do |way| %>
+          <label class="flex items-center gap-2 py-1"><%= form.radio_button :way_to_pay, way, required: true, class: "size-4" %> <%= way_to_pay_in_words way %></label>
+        <% end %>
+      </fieldset>
+    <% else %>
+      <%= form.hidden_field :way_to_pay, value: ways.first %>
+    <% end %>
+  <% end %>
+  <%= render "open/consents/fields", questions: [booking.mail_question].compact %>
+  <%= form.submit price&.positive? ? t("open.bookings.show.confirm_paid", total: yen(price)) : t("open.bookings.show.confirm_free"), class: "button w-full text-balance whitespace-normal" %>
+<% end %>
+<% if part_on?(:sign_ups) && booking.in_the_form? && booking.activity.path %>
+  <p><%= link_to t("open.bookings.show.back"), new_booking_path(slug: slug_of(booking.activity), **booking.numbers), class: "underline" %></p>
+<% end %>

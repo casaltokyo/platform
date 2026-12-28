@@ -25,7 +25,7 @@ class Assistant::MessageReading < Assistant::Task
 
     Activity.shown_in(Edition::LANGUAGES).not_cancelled.upcoming.for_calendar.limit(MOST_ACTIVITIES).map do |activity|
       edition = activity.edition_for("ca")
-      {name: edition.name, starts_at: activity.starts_at.iso8601, page: activity.web_address(edition.language)}
+      {name: edition.name, starts_at: activity.starts_at.iso8601, page: activity.page_url(edition.language)}
     end
   end
 end

@@ -32,7 +32,7 @@ class CalendarEvent < Data.define(:id, :title, :description, :location, :starts,
 
       kept(:public).shown_in(Edition::LANGUAGES).not_cancelled.for_calendar.map do |activity|
         texts = Edition::LANGUAGES.filter_map { activity.live_edition(it) }
-        links = texts.map { I18n.t("public.calendar_feeds.more", address: activity.web_address(it.language), locale: it.language) }
+        links = texts.map { I18n.t("public.calendar_feeds.more", address: activity.page_url(it.language), locale: it.language) }
         of activity, title: texts.map(&:name).uniq.join(" / "), description: links.join("\n")
       end
     end

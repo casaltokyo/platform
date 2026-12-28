@@ -1,0 +1,108 @@
+ca:
+  social_drafts:
+    between_prices: ", "
+    price: "Preu: %{prices}"
+  gestio:
+    menu:
+      social_posts: Xarxes socials
+    activities:
+      above_texts:
+        social_post: Textos i imatges per a les xarxes
+      refusals:
+        photos_out: "No es pot esborrar mentre una foto seva sigui en una xarxa social. Esborra-la d'allà i digues-ho a «Textos i imatges per a les xarxes», o anul·la l'activitat."
+      social_posts:
+        show:
+          title: "Xarxes: %{name}"
+          back: Torna a l'activitat
+          cancelled: L'activitat està anul·lada. Abans de publicar res, mira si encara té sentit.
+          not_prepared: Encara no hi ha textos per a la fase en què és ara l'activitat.
+          other_kind: Aquest tipus d'activitat no té textos per a les xarxes.
+          phases: Fases
+          prepare: Prepara'ls
+          tentative: "Quan anunciïs la data o publiquis els detalls, aquí hi haurà els textos i les imatges."
+    incidents:
+      what:
+        proposal_social_text: Un text per a les xarxes que l'assistent no ha pogut escriure
+    social_posts:
+      index:
+        title: Xarxes socials
+        all_posted: Tot publicat.
+        intro: "La web no publica res a les xarxes. Obre una activitat, copia el text i desa la imatge, enganxa-ho a l'aplicació de cada xarxa i digues aquí que ja està."
+        none: Ara mateix no hi ha res per publicar.
+        to_take_down: Fotos que cal treure de les xarxes
+        to_take_down_help: "Aquestes fotos ja no són a la web, però es van publicar a les xarxes. Esborra-les d'allà i marca-ho."
+        waiting: "Falta publicar: %{drafts}."
+      fields:
+        photo: Imatge
+      phases:
+        details: Detalls
+        recap: Resum
+        save_the_date: Anunci de la data
+      post:
+        change_picture: Canvia la imatge
+        check:
+          title: Abans de fer servir aquesta imatge
+          help: "Mira si hi surt algú d'aquesta llista. Si hi surt, tria una altra imatge."
+          pass: No hi surt cap d'aquestes persones
+          reasons:
+            child: menor sense permís
+            refused: no vol sortir a les fotos
+          unnamed: Algú sense nom
+        choose_picture: Tria una imatge
+        download: Baixa la imatge
+        meta_inbox: "Respon els comentaris i els missatges d'Instagram i Facebook a la bústia de Meta"
+        networks: Xarxes
+        no_picture: Encara no hi ha cap imatge.
+        open: "Obre %{network}"
+        page_closed: "Els visitants encara no poden obrir la pàgina de l'activitat: l'enllaç dels textos no portaria enlloc."
+        picture: Imatge
+        picture_failed: "La imatge no s'ha pogut preparar. Torna-la a pujar o tria'n una altra."
+        picture_help: "Si no en tries cap, és el cartell de l'activitat. Surt sencera a totes les xarxes: on no hi cap, s'hi afegeix blanc als costats."
+        picture_help_recap: "Si no en tries cap, és la primera foto del resum. Surt sencera a totes les xarxes: on no hi cap, s'hi afegeix blanc als costats."
+        picture_waiting: "La imatge s'està preparant. Torna a obrir la pàgina d'aquí a un moment."
+        save_picture: Desa la imatge
+        share_picture: Desa o comparteix la imatge
+      update:
+        changed: "No s'ha desat: algú ha canviat la imatge mentrestant. Mira la que hi ha ara i, si cal, torna a triar."
+        saved: La imatge s'ha desat.
+    social_drafts:
+      copied: Copiat
+      copy: Copia el text
+      fields:
+        text: Text
+      follows_activity: el text que surt de l'activitat
+      length:
+        fits: "%{length} de %{longest} caràcters"
+        free: "%{length} caràcters"
+        too_long:
+          one: "Sobra 1 caràcter: n'hi caben %{longest}."
+          other: "Sobren %{count} caràcters: n'hi caben %{longest}."
+      mark_posted: Ja l'he publicat
+      name: "%{network} en %{language}"
+      not_posted: No està publicat
+      not_translated: "L'activitat encara no té el text publicat en %{language}. Aquí hi ha el títol de l'altre idioma: canvia'l o publica primer la traducció."
+      outdated: "L'activitat ha canviat després d'aquest text. Mira que la data, el lloc i els preus encara siguin els bons."
+      posted: "Publicat per %{name}, %{time}"
+      proposal:
+        ask: Demana un text a l'assistent
+        ask_again: Demana'n un altre a l'assistent
+        discard: Descarta'l
+        failed: L'assistent no ha pogut escriure el text.
+        outdated: "L'assistent havia escrit un text, però l'activitat ha canviat i ja no serveix."
+        ready: "Proposta de l'assistent. Comprova'n les dades abans de fer-la servir."
+        use: Fes-lo servir
+        working: "L'assistent està escrivint el text. Sortirà aquí."
+      proposals:
+        update:
+          impossible: "No s'ha fet: algú ha canviat el text o l'activitat mentrestant."
+      refusals:
+        posted: ja s'ha publicat i no es pot canviar
+      save: Desa
+      show:
+        back: Torna a tots els textos
+      start_again: Torna al text de l'activitat
+      start_again_confirm: Vols perdre aquest text i tornar al que surt de l'activitat?
+      takedown:
+        asked: "La foto d'aquesta publicació ja no és a la web. Esborra-la també d'allà."
+        done: Ja l'he esborrada
+        taken_down: "Foto esborrada de la xarxa per %{name}, %{time}"
