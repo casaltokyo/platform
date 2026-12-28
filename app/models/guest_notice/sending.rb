@@ -10,15 +10,20 @@ module GuestNotice::Sending
 
   def sent? = sent_at.present?
 
-  # Those with an address, and of them those whom mail reaches now.
-  def with_address = @_with_address ||= recipients.includes(:attendees, :products, payments: :refunds).select(&:email_address)
+  # The bookings and the contacts with an address, and of them those whom mail reaches now.
+  def with_address
+    @_with_address ||= recipients.includes(:attendees, :products, payments: :refunds).select(&:email_address) + families.includes(:identity).to_a
+  end
+
   def reached_now = with_address.select { PostmarkGateway.reaches? it.email_address }
 
   # They have to be told in another way.
   def without_address = recipients.where(email_address: nil).where.not(contact_id: nil)
 
   def sending_mark
-    Digest::SHA256.hexdigest [kind, body_ca, body_ja, GuestNotice::Facts.of(activity).to_column, activity.name, reached_now.map(&:id).sort, PostmarkGateway.reaches_everybody?].to_json
+    said = sessions.map { [GuestNotice::Facts.of(it).to_column, it.name] }
+    said << sessions.map { [it.live_editions.map(&:id).sort, it.rates.map { |rate| [rate.name, rate.price] }] } if to_families_alone?
+    Digest::SHA256.hexdigest [kind, body_ca, body_ja, said, reached_now.map(&:id).sort, PostmarkGateway.reaches_everybody?].to_json
   end
 
   # Why it cannot be sent, by the names of gestio.guest_notices.obstacles.
@@ -27,7 +32,8 @@ module GuestNotice::Sending
 
     [
       (:late if late?),
-      (:cancelled if activity.cancelled? && (reminder? || change?)),
+      (:cancelled if activity&.cancelled? && !cancellation? && !message?),
+      *(missing_pages if to_families_alone?),
       *languages_without_words.map { :"no_text_#{it}" },
       (:nobody if reached_now.empty?)
     ].compact
@@ -37,13 +43,13 @@ module GuestNotice::Sending
   def send_out(by:, seen:)
     with_lock do
       @_with_address = nil
-      activity.reload
+      about.reload
       next false if obstacles.any? || sending_mark != seen
 
-      reached_now.each_slice(PostmarkGateway::LARGEST_BATCH) do |bookings|
-        batches.create!.fill(bookings.map { {guest_notice_id: id, booking_id: it.id} })
+      reached_now.each_slice(PostmarkGateway::LARGEST_BATCH) do |recipients|
+        batches.create!.fill(recipients.map { {guest_notice_id: id, booking_id: (it.id if it.is_a?(Booking)), contact_id: (it.id if it.is_a?(Contact))} })
       end
-      update! sent_at: Time.current, sent_by: by, for_everybody: PostmarkGateway.reaches_everybody?, facts_sent: GuestNotice::Facts.of(activity).to_column
+      update! sent_at: Time.current, sent_by: by, for_everybody: PostmarkGateway.reaches_everybody?, facts_sent: calendar? ? facts_of_sessions : GuestNotice::Facts.of(activity).to_column
       tasks.undone.each { it.finish by: }
       true
     end
@@ -53,6 +59,7 @@ module GuestNotice::Sending
     case kind
     when "message" then true
     when "cancellation" then activity.cancelled?
+    when "calendar" then facts_of_sessions == facts_sent
     else !activity.cancelled? && !late? && GuestNotice::Facts.from(facts_sent).same?(GuestNotice::Facts.of(activity))
     end
   end
@@ -64,10 +71,23 @@ module GuestNotice::Sending
 
   private
 
-  def late? = (reminder? && activity.starts_at.past?) || (change? && activity.finished?)
+  def late? = ((reminder? || details?) && activity.starts_at.past?) || (change? && activity.finished?)
 
   # What a member wrote in one language has to reach those who read the other one too.
   def languages_without_words
-    bodies.any? ? with_address.map(&:language).uniq.sort - bodies.keys : []
+    bodies.any? ? languages - bodies.keys : []
   end
+
+  # What the mail says has to be on the site, in the language of each one.
+  def missing_pages
+    return [:no_sessions] if sessions.empty?
+    return [:no_page] if !Activity.on_site? || sessions.any? { !it.visible? || (details? && !it.details?) }
+
+    (languages - sessions.map { |session| session.live_editions.map(&:language) }.reduce(:&)).map { :"no_page_#{it}" }
+  end
+
+  def languages = with_address.map { self.class.language_of(it) }.uniq.sort
+
+  # As the database gives it back.
+  def facts_of_sessions = sessions.to_h { [it.id, GuestNotice::Facts.of(it).to_column] }
 end

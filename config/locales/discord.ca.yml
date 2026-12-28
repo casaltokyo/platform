@@ -15,8 +15,8 @@ ca:
           zero: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}."
           one: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}. Té un avís: mira-la abans d'aprovar-la."
           other: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}. Té %{count} avisos: mira-la abans d'aprovar-la."
-        guest_notice: "Un correu per als convidats de «%{activity}» espera que algú l'aprovi."
-        guest_notice_tomorrow: "Falta un dia per a «%{activity}», i un correu per als convidats encara espera que algú l'aprovi."
+        guest_notice: "Un correu sobre «%{activity}» espera que algú l'aprovi."
+        guest_notice_tomorrow: "Falta un dia per a «%{activity}», i un correu per a la gent encara espera que algú l'aprovi."
         incident: "Ha fallat una cosa i espera que algú la miri: %{incident}."
         late_message: "Un missatge de la bústia fa més de tres dies laborables que espera resposta."
         message: Hi ha un missatge nou a la bústia.

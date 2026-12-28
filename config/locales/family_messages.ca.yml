@@ -1,0 +1,96 @@
+ca:
+  family_mailer:
+    links:
+      programme: Programació i inscripcions
+      session: Mira la sessió
+      sign_up: Apunta-hi les criatures
+    rows:
+      meeting_point: Punt de trobada
+      price: Preu
+      sign_up: Inscripcions
+      when: Dia i hora
+      where: Lloc
+    sentences:
+      calendar: Aquestes són les pròximes sessions dels Patufets. Anoteu-vos-les al calendari!
+      cancellation: Hem hagut de cancel·lar aquesta sessió dels Patufets. Ens sap greu. Si ja l'havíeu pagat, us tornarem tot el que vau pagar i no cal que ho demaneu.
+      change: Hem canviat el dia, l'hora o el lloc d'aquesta sessió dels Patufets. Si ja hi teniu inscripció i no us va bé, la podeu cancel·lar i us tornarem tot el que heu pagat.
+      details: Us expliquem com serà la pròxima sessió dels Patufets.
+    stop: Si no en vols rebre més, pots aturar aquests correus
+    subjects:
+      calendar: 'Calendari dels Patufets: %{name}'
+      cancellation: 'Sessió dels Patufets cancel·lada: %{name}'
+      change: 'Canvi en una sessió dels Patufets: %{name}'
+      details: 'Pròxima sessió dels Patufets: %{name}'
+    why: Reps aquest correu perquè la teva família és dels Patufets.
+  gestio:
+    activities:
+      guest_lists:
+        show:
+          make_sheet: Fes l'enllaç
+          openings: Quan s'ha obert
+          sheet: Llista per a qui fa la sessió
+          sheet_help: Un enllaç per a una persona, sense compte. Hi veurà els noms, l'edat d'aquell dia, les al·lèrgies i si poden sortir a les fotos. L'endemà de la sessió ja no s'obre, i aquí queda escrit cada cop que s'obre.
+          teacher: Per a qui és
+      guest_notices:
+        index:
+          details: Detalls per a les famílies
+          details_help: "Un correu a totes les famílies amb la carta, el dia, el lloc i l'enllaç per apuntar-s'hi. Es prepara sol %{days} dies abans de la sessió, o quan ho demanis aquí. No surt fins que un membre ho aprova."
+          prepare_details: Prepara'l ara
+      sheet_links:
+        create:
+          made: L'enllaç per a %{person} ja està fet. Copia'l i envia-l'hi.
+          no_person: Escriu per a qui és l'enllaç.
+        destroy:
+          cancelled: L'enllaç de %{person} ja no funciona.
+    contacts:
+      show:
+        no_family_messages: No vol els correus dels Patufets des del %{day}.
+    guest_notices:
+      kinds:
+        calendar: Calendari per a les famílies
+        details: Detalls per a les famílies
+      obstacles:
+        no_page: La pàgina de la sessió encara no es veu a la web amb tots els detalls.
+        no_page_ca: Falta una pàgina en català. Hi ha gent que rebrà el correu en aquest idioma.
+        no_page_ja: Falta una pàgina en japonès. Hi ha gent que rebrà el correu en aquest idioma.
+        no_sessions: Aquest trimestre no té cap sessió anunciada que encara s'hagi de fer.
+      show:
+        back_to_term: 'Torna al trimestre: %{name}'
+        copied: Copiat.
+        copy: 'Copia el text: %{language}'
+        families: Per a les famílies
+        families_help: Això diu el correu, a cadascú en el seu idioma. També ho pots enganxar al grup de les famílies, perquè no hi surt cap criatura.
+        families_help_change: Les famílies que no hi tenen inscripció reben aquest text. També el pots enganxar al grup, perquè no hi surt cap criatura.
+        to_paste: 'Text per a les famílies: %{language}'
+      tasks:
+        details: 'Aprova els detalls per a les famílies: %{name}'
+    terms:
+      show:
+        calendar: Calendari per a les famílies
+        calendar_help: "Un correu a totes les famílies amb les sessions anunciades d'aquest trimestre. Els detalls de cada sessió van en un altre correu, que es prepara sol %{days} dies abans."
+        prepare_calendar: Prepara el calendari
+  open:
+    families:
+      show:
+        messages: Correus dels Patufets
+    family_messages_stops:
+      show:
+        title: Correus dels Patufets
+        begin_again: Els vull tornar a rebre
+        bookings: Els correus sobre les teves inscripcions t'arribaran igualment.
+        getting: Reps el calendari i els detalls de cada sessió.
+        stop: No els vull rebre
+        stopped: No t'enviarem ni el calendari ni els detalls de les sessions.
+    session_sheets:
+      photos:
+        allowed: Pot sortir a les fotos.
+        refused: No li feu fotos.
+        unknown: No sabem si pot sortir a les fotos. Pregunteu-ho abans.
+      show:
+        title: Qui ve
+        cancelled: Aquesta sessió s'ha cancel·lat.
+        nobody: Encara no s'hi ha apuntat ningú.
+        people:
+          one: 1 persona
+          other: "%{count} persones"
+        until: Aquest enllaç és per a %{person} i funciona fins al %{day}. No el passis a ningú, si us plau.

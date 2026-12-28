@@ -1,0 +1,48 @@
+ja:
+  family_mailer:
+    links:
+      programme: プログラム・お申し込み
+      session: この回のページを見る
+      sign_up: お子さまの参加を申し込む
+    rows:
+      meeting_point: 集合場所
+      price: 料金
+      sign_up: お申し込み
+      when: 日時
+      where: 場所
+    sentences:
+      calendar: Casal Patufet（子ども向けの活動）のこれからの日程をお知らせします。カレンダーにご記入ください。
+      cancellation: 申し訳ありませんが、Casal Patufet（子ども向けの活動）のこの回は中止することになりました。すでにお支払い済みの場合は、全額返金します。返金をお申し出いただく必要はありません。
+      change: Casal Patufet（子ども向けの活動）のこの回の日時または場所が変更になりました。すでにお申し込み済みで、ご都合が合わない場合は、キャンセルしていただけます。お支払いいただいた金額は全額返金します。
+      details: Casal Patufet（子ども向けの活動）の次回の内容をお知らせします。
+    stop: 今後このメールが不要な場合は、こちらから配信を停止できます
+    subjects:
+      calendar: Casal Patufetの日程：%{name}
+      cancellation: Casal Patufet中止のお知らせ：%{name}
+      change: Casal Patufet変更のお知らせ：%{name}
+      details: Casal Patufet次回のご案内：%{name}
+    why: このメールは、Casal Patufetに登録されているご家族の皆さまにお送りしています。
+  open:
+    families:
+      show:
+        messages: Casal Patufetのお知らせメール
+    family_messages_stops:
+      show:
+        title: Casal Patufetのお知らせメール
+        begin_again: もう一度受け取る
+        bookings: お申し込みに関するメールは、引き続きお送りします。
+        getting: 日程と各回のご案内をメールでお送りしています。
+        stop: 配信を停止する
+        stopped: 日程と各回のご案内メールの配信を停止しました。
+    session_sheets:
+      photos:
+        allowed: 写真の掲載に同意しています。
+        refused: 写真を撮らないでください。
+        unknown: 写真についての回答がありません。撮影の前にご確認ください。
+      show:
+        title: 参加者リスト
+        cancelled: この回は中止になりました。
+        nobody: お申し込みはまだありません。
+        people:
+          other: "%{count}名"
+        until: "このリンクは%{person}さん専用です。%{day}まで開くことができます。ほかの方には共有しないでください。"

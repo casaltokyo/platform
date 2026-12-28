@@ -5,12 +5,19 @@ module Activity::OfATerm
   # What a family sees of one of its children: the booking that has it already, or why it cannot be picked.
   Pick = Data.define(:child, :attendee, :reason)
 
+  # The list of who comes, for the teacher.
+  SHEET_TASK = "teacher_sheet"
+
   included do
     belongs_to :term, optional: true, inverse_of: :sessions
+
+    has_many :sheet_links, -> { where(task: SHEET_TASK) }, class_name: "PersonalLink", as: :subject, dependent: :destroy
 
     normalizes :term_id, with: -> { it.presence }
     before_validation -> { self.term = nil }, unless: -> { kind.in_terms? }
     validates :term, presence: {message: refusal(:gone)}, if: -> { term_id && term_id_changed? }
+
+    after_save -> { sheet_links.where(cancelled_at: nil).update_all expires_at: sheet_ends_at }, if: :saved_change_to_ends_at?
 
     scope :of_terms, -> { where.not(term_id: nil) }
     scope :for_programme, -> { order(:starts_at, :id).for_list.includes(:rates) }
@@ -19,6 +26,8 @@ module Activity::OfATerm
   def for_families? = term_id.present?
 
   def day = starts_at.to_date
+  # The day after, a link shows nothing.
+  def sheet_ends_at = ends_at.end_of_day
 
   # By the age of that day.
   def category_of(child) = Attendee.category_at(child.age(on: day))

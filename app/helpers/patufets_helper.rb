@@ -34,6 +34,16 @@ module PatufetsHelper
     end
   end
 
+  # For the teacher, with the age of that day.
+  def sheet_name(attendee)
+    return child_in_words(attendee.child, on: attendee.activity.day) if attendee.child
+
+    [attendee.name || name_of_piece(attendee), (t("open.families.show.age", count: attendee.age) if attendee.age)].compact.join(", ")
+  end
+
+  # Nobody has said it of whoever a member wrote down.
+  def sheet_photos(list, attendee) = list.no_photos?(attendee) ? "refused" : {true => "allowed"}.fetch(attendee.photos_now, "unknown")
+
   # For the workspace.
   def season_in_words(season) = t(season, scope: "gestio.terms.seasons")
 end
