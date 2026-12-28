@@ -128,7 +128,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `/compte/familia` shows every adult of a family the same children and sign-ups (`Booking.of_family`). `child.save_from_family` is for a parent and `save_settings` for a member.
 - `Contact.hearing_of_patufets` are the adults of the families with children, without those who stopped these mails (`contact.stop_family_messages`). Nobody else gets them. The link to stop has a secret of its own, `identity.family_messages_secret`, because people forward these mails: it opens nothing else.
 - What the families are told is a `GuestNotice` (see below): `calendar` of a `Term`, and `details`, `change` and `cancellation` of a session. `GuestNotice.waiting_for(about, kind)` gives the one that waits, or a new one. `family_mailer/_words` is the text of the mail and the one to paste in the group of the families: never put there a child, the link of a booking or anything of one person.
-- `session.sheet_links` are the personal links to the list of a session for its teacher, at `/patufets/llista`. They end with the day of the session, also when it moves. Each opening is a `PersonalLink::Opening`, and each saved child that was read an `AccessRecord`.
+- `session.sheet_links` are the personal links to the list of a session for its teacher, at `/patufets/llista`. They end with the day of the session, also when it moves, and one that has ended does not come back. Each opening is a `PersonalLink::Opening`, and each saved child that was read an `AccessRecord`.
 - Tests use `test/support/patufets.rb`.
 
 **Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.

@@ -52,7 +52,7 @@ module FamilyMessagesHelper
     when "details"
       form = takes_children?(session) && sign_up_here?(session)
       form ? [t("family_mailer.links.sign_up"), places_url(slug: slug_of(session), locale:)] : [t("family_mailer.links.session"), session.page_url(I18n.locale)]
-    when "change" then [t("family_mailer.links.session"), session.page_url(I18n.locale)]
+    when "change" then [t("family_mailer.links.session"), session.page_url(I18n.locale)] if Activity.on_site? && session.visible?
     end
   end
 end

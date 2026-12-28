@@ -96,6 +96,54 @@ class GuestNoticeFamiliesTest < ActiveSupport::TestCase
     assert_equal [first - 1.hour, 2], [notice.before.starts_at, notice.families.count]
   end
 
+  test "whoever had signed up before a change that is undone is told again, when the families heard of it in between" do
+    first = @session.starts_at
+    session_confirmed @pau
+    travel 1.minute
+    Activity.find(@session.id).update! starts_at: first - 1.hour
+    travel 1.minute
+    send_to_families GuestNotice.waiting_for(@session.reload, "details")
+    travel 1.minute
+    Activity.find(@session.id).update! starts_at: first
+
+    assert_equal %w[jordi merce], @session.reload.guest_notices.change.sole.families.map { it.email_address[/\w+/] }.sort
+  end
+
+  test "the details of a session that left its term reach nobody, also when they were approved" do
+    notice = GuestNotice.waiting_for(@session, "details")
+    for_everybody do
+      assert notice.send_out(by: members(:anna), seen: notice.sending_mark)
+      @session.reload.update! term: nil
+      GuestNotice::Batch.unfinished.each(&:carry_out)
+      assert_equal %i[nobody], GuestNotice.waiting_for(Activity.find(@session.id), "details").obstacles
+    end
+
+    assert_empty mails
+  end
+
+  test "a calendar that leaves late still goes out when one of its sessions is over, and not when one has changed" do
+    another_session("Els gegants", "巨人", at: Time.zone.local(2027, 2, 14, 10))
+    notice = GuestNotice.waiting_for(@term, "calendar")
+    for_everybody { assert notice.send_out(by: members(:anna), seen: notice.sending_mark) }
+
+    travel_to @session.ends_at + 1.hour
+    assert_predicate again(notice).sole, :still_true?
+    @term.sessions.order(:starts_at).last.update! starts_at: Time.zone.local(2027, 2, 14, 11)
+    assert_not_predicate again(notice).sole, :still_true?
+  end
+
+  test "a change of a session that visitors cannot open has no link to it" do
+    send_to_families GuestNotice.waiting_for(@term, "calendar")
+    travel 1.minute
+    move
+    Fake::PostmarkGateway.sent.clear
+    @session.reload.update! hidden_at: Time.current
+    send_to_families @session.guest_notices.change.sole
+
+    assert_match(/Abans|Hem canviat/, mail_to("merce").text_part.decoded)
+    assert_no_match(/els-castells/, mail_to("merce").text_part.decoded)
+  end
+
   test "a session that is cancelled is told to the families, and its details do not leave" do
     send_to_families GuestNotice.waiting_for(@term, "calendar")
     details = GuestNotice.waiting_for(@session, "details")

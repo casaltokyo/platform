@@ -40,12 +40,12 @@
   <p class="mt-10"><%= link_to t(".codes"), gestio_activity_ticket_codes_path(@activity), class: "underline" %></p>
 <% end %>
 
-<% if @activity.for_families? %>
+<% if @activity.for_families? || @activity.sheet_links.usable.exists? %>
   <section id="sheet" class="mt-10 border-t border-line pt-6">
     <h2 class="mb-1 text-xl font-bold"><%= t ".sheet" %></h2>
     <p class="mb-3 text-sm text-quiet"><%= t ".sheet_help" %></p>
     <%= render "gestio/personal_links/list", links: @activity.sheet_links.usable.includes(:added_by).order(:id), address: ->(link) { session_sheet_url(secret: link.secret, locale: nil) }, cancel: ->(link) { gestio_activity_sheet_link_path(@activity, link) } %>
-    <% unless @activity.sheet_ends_at.past? || @activity.cancelled? %>
+    <% if @activity.for_families? && @activity.sheet_ends_at.future? && !@activity.cancelled? %>
       <%= form_with url: gestio_activity_sheet_links_path(@activity), class: "flex flex-wrap items-end gap-2 sm:max-w-xl" do |form| %>
         <div class="grow basis-60">
           <%= form.label :person, t(".teacher"), class: "mb-1 block font-bold" %>

@@ -17,7 +17,7 @@ module Activity::OfATerm
     before_validation -> { self.term = nil }, unless: -> { kind.in_terms? }
     validates :term, presence: {message: refusal(:gone)}, if: -> { term_id && term_id_changed? }
 
-    after_save -> { sheet_links.where(cancelled_at: nil).update_all expires_at: sheet_ends_at }, if: :saved_change_to_ends_at?
+    after_save -> { sheet_links.usable.update_all expires_at: sheet_ends_at }, if: :saved_change_to_ends_at?
 
     scope :of_terms, -> { where.not(term_id: nil) }
     scope :for_programme, -> { order(:starts_at, :id).for_list.includes(:rates) }

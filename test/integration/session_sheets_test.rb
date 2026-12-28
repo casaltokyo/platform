@@ -76,6 +76,21 @@ class SessionSheetsTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2027, 1, 23)
     get @sheet
     assert_response :not_found
+
+    @session.reload.update! starts_at: Time.zone.local(2027, 1, 30, 10), ends_at: Time.zone.local(2027, 1, 30, 12)
+    get @sheet
+    assert_response :not_found, "a link that has ended does not come back"
+  end
+
+  test "a link can still be cancelled when the session has left its term" do
+    open_sheet
+    @session.reload.update! term: nil
+    sign_in members(:anna)
+    get gestio_activity_guest_list_path(@session)
+    assert_select "#sheet input[name=person]", 0
+    delete css_select("#sheet form[action*=llistes]").first["action"]
+    get @sheet
+    assert_response :not_found
   end
 
   test "a member makes the link, sees when it was opened, and stops it before" do

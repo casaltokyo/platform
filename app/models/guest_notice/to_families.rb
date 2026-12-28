@@ -33,7 +33,7 @@ module GuestNotice::ToFamilies
 
     def families_hear?(activity, kind, from: nil)
       case kind
-      when "details" then true
+      when "details" then activity.for_families?
       when "change" then activity.for_families? && families_know?(activity, sent_at: from...activity.moved_at)
       when "cancellation" then activity.for_families? && families_know?(activity)
       else false
@@ -55,11 +55,12 @@ module GuestNotice::ToFamilies
   def to_families_alone? = kind.in?(KINDS)
   def to_families? = calendar? || self.class.families_hear?(activity, kind, from: signed_up_from)
 
+  # Whoever signed up after a change knows already.
   def families
     return Contact.none unless to_families?
     return Contact.hearing_of_patufets if to_families_alone?
 
-    told = [recipients, activity.bookings.confirmed].flat_map { |bookings| bookings.where.not(contact_id: nil).pluck(:contact_id) }
+    told = [recipients, (activity.bookings.confirmed.where(confirmed_at: activity.moved_at..) if change?)].compact.flat_map { |bookings| bookings.where.not(contact_id: nil).pluck(:contact_id) }
     Contact.hearing_of_patufets.where.not(id: told)
   end
 
