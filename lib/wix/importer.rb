@@ -37,7 +37,7 @@ class Wix::Importer
 
     list.items.map do |item|
       picture = item.dig("image", "imageInfo") or raise Stopped, "The gallery #{gallery} has something that is not a picture"
-      picture.is_a?(Hash) ? picture.fetch("id") : Wix::RichContent.id_in(picture)
+      (picture.is_a?(Hash) ? picture.fetch("id") : Wix::RichContent.id_in(picture)) or raise Stopped, "The gallery #{gallery} names a picture in a way that nobody has seen: #{picture}"
     end
   end
 

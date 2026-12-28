@@ -25,7 +25,7 @@ class BookingMailer < ApplicationMailer
     @what = [name_of_activity(@booking.activity), *pieces_in_words(@booking.pieces_of(@payment))].join(", ")
     @received = l(@payment.received_at.to_date, format: :long)
     @gaps = [@way, @what, @payment.amount.to_fs(:delimited), @received]
-    write template_name: action_name
+    write template_name: action_name, subject: (t(".subject_not_expected", activity: name_of_activity(@booking.activity)) unless @refund.because_places_full?)
   end
 
   def refunded
@@ -40,17 +40,19 @@ class BookingMailer < ApplicationMailer
   private
 
   def write_about_money(amount, intro:, words:)
-    @amount, @intro, @words = amount, intro, words
+    @amount, @opening, @words = amount, intro, words
     write template_name: "refund"
   end
 
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
-  def write(template_name: "booking")
+  def write(template_name: "booking", subject: nil)
     @coming_back = params[:refund] || params[:refund_request]
     attach_order_details if @payment
+    # Nobody is expected any more when it leaves after the activity.
+    @intro = (@payment && @booking.activity.finished?) ? "money_received" : action_name
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 
-    mail to: @booking.email_address, subject: default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:
+    mail to: @booking.email_address, subject: subject || default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:
   end
 
   # The file is kept also when the mail does not leave, for the page of the booking and the workspace.

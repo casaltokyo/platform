@@ -7,9 +7,9 @@
     <% refunds.each do |refund| %>
       <p><%= t(if refund.refunded_at then ".done" elsif refund.by_hand? then ".by_hand" elsif refund.failed? then ".delayed" else ".on_its_way" end, amount: yen(refund.amount), time: refund.refunded_at&.then { l(it.to_date, format: :long) }) %></p>
     <% end %>
-    <% requests.each do |request| %>
-      <p><%= t request.state, scope: "open.bookings.money_back", amount: yen(request.amount) %></p>
-      <% if request.answer %><p class="whitespace-pre-line wrap-anywhere"><%= request.answer %></p><% end %>
+    <% requests.each do |refund_request| %>
+      <p><%= t refund_request.state, scope: "open.bookings.money_back", amount: yen(refund_request.amount) %></p>
+      <% if refund_request.answer %><p class="whitespace-pre-line wrap-anywhere"><%= refund_request.answer %></p><% end %>
     <% end %>
   </section>
 <% end %>
