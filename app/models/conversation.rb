@@ -74,7 +74,7 @@ class Conversation < ApplicationRecord
       return unless mail.reply?
 
       Message.of_mails(mail.references).last&.conversation ||
-        joins(:messages).where(email_address: mail.answer_to, messages: {kind: "answer"}).order(last_message_at: :desc).first
+        Message.answer.joins(:conversation).where(conversations: {email_address: mail.answer_to}).order(:id).last&.conversation
     end
   end
 
