@@ -63,7 +63,7 @@
       <li id="<%= dom_id refund %>" class="flex justify-between gap-4 px-4 py-3">
         <div class="min-w-0">
           <h3 class="font-bold wrap-anywhere"><%= refund.payment.payable.name || t(".forgotten") %></h3>
-          <p class="text-sm text-quiet wrap-anywhere"><%= refund.payment.payable.activity.name %></p>
+          <p class="text-sm text-quiet wrap-anywhere"><%= refund.payment.payable.paid_for_in_words %></p>
           <p class="text-sm"><%= refund_in_words refund %></p>
           <% if refund.another_way? %>
             <%= button_to t(".other_way"), gestio_refund_other_way_path(refund), class: "button-quiet my-2 text-sm", form: { data: { turbo_confirm: t(refund.at_square? ? ".square_sure" : ".other_way_sure") } } %>

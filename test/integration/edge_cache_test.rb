@@ -88,6 +88,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "of all addresses, only public pages may be stored, whoever asks" do
+    LegalText.write_missing
     addresses = self.class.addresses
     assert_empty %w[/entra /ja/entra /compte /ja/compte/claus/nova /gestio /gestio/membres] - addresses.map(&:path)
     assert_empty %w[/ /ja /activitats /blog /ja/blog/pagina/2 /blog/calcotada /ja/qui-som] - addresses.select(&:public?).map(&:path)

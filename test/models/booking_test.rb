@@ -467,7 +467,7 @@ class BookingTest < ActiveSupport::TestCase
   test "each refusal has its sentence in both languages" do
     %w[ca ja].each do |language|
       reasons = I18n.t("activerecord.errors.models.booking.attributes.base", locale: language).keys
-      used = Rails.root.glob("app/models/booking{.rb,/*.rb}").flat_map { it.read.scan(/refuse\(:(\w+)\)|:base, :(\w+)/) }.flatten.compact.uniq
+      used = Rails.root.glob("app/models/{booking,payable,booking/*}.rb").flat_map { it.read.scan(/refuse\(:(\w+)\)|:base, :(\w+)/) }.flatten.compact.uniq
       assert_equal used.sort, reasons.map(&:to_s).sort
     end
   end

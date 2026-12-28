@@ -4,7 +4,8 @@ class Gestio::PaymentsController < Gestio::BaseController
     @of_cancelled, @unpaid = unpaid.partition { it.activity.cancelled? }
     @given_up = Booking.given_up_unpaid.includes(activity: :current_editions).order(cancelled_at: :desc)
     received = Payment.money_succeeded
-    @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment, payable: {activity: :current_editions}).order(received_at: :desc, id: :desc), total: received.count)
+    @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment).order(received_at: :desc, id: :desc), total: received.count)
+    Payable.load_for @received
   end
 
   def create

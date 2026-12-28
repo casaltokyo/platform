@@ -1,0 +1,58 @@
+ja:
+  activerecord:
+    attributes:
+      donation:
+        amount: 金額
+        email_address: メールアドレス
+        name: お名前（任意）
+        other_amount: ご希望の金額（円）
+    errors:
+      models:
+        donation:
+          attributes:
+            amount:
+              not_a_number: は数字で入力してください（例：3000）
+              not_an_integer: は数字で入力してください（例：3000）
+              too_little: は%{least}円以上で入力してください
+              too_much: がオンライン決済の上限を超えています。info@casal.tokyo までご連絡ください
+            base:
+              consent: ご寄付の前に、文章をお読みになり、チェックを入れてください。
+              paid_already: このご寄付はすでに受け取りました。ありがとうございます。
+              payment_ending: 前回のお支払いの手続きを終了しているところです。1分ほど待ってから、もう一度お試しください。
+              too_many_cards: カードが何度も承認されなかったため、このご寄付はオンラインでお支払いいただけなくなりました。info@casal.tokyo までご連絡ください。
+              way_to_pay: 別のお支払い方法を選んでください。
+  donation_mailer:
+    thanks:
+      subject: ご寄付ありがとうございます
+      intro: ご寄付を受け取りました。カザルの活動をご支援いただき、ありがとうございます。
+      amount: ご寄付の金額
+      mistake: 金額を間違えた場合や、二重にお支払いになった場合は、このメールへの返信または info@casal.tokyo までお知らせください。
+    refund_by_hand:
+      subject: ご寄付の返金方法についてのお伺い
+    refunded:
+      subject: ご寄付の返金手続き完了のお知らせ
+  open:
+    donations:
+      new:
+        title: 寄付する
+        least: "%{amount}からご寄付いただけます。"
+        other: その他
+        submit: お支払いに進む
+      unavailable:
+        write_html: "現在、オンラインでのご寄付を受け付けていません。%{address} までご連絡ください。"
+      payments:
+        create:
+          another: 別の画面で、ほかのご寄付の手続きが始まりました。この画面では料金は発生していません。こちらのご寄付は、金額の選択からもう一度お進みください。
+        new:
+          title: "%{total}のご寄付"
+          back: 金額を変更する
+          gift: カザルの活動を支えるためのご寄付です。確認のメールをお送りします。
+          pay: "%{total}を寄付する"
+          pay_with_paypay: PayPay で%{total}を寄付する
+          wallet: "次のボタンでお支払いになると、%{total}のご寄付になります。"
+        show:
+          not_now: このご寄付は、オンラインでお支払いいただけなくなりました。ご寄付をご希望の場合は、info@casal.tokyo までご連絡ください。
+          not_received: ご寄付をまだ受け取っていません
+          received: "%{amount}のご寄付を受け取りました。確認のメールをお送りしました。"
+          thanks: ありがとうございます
+          try_again: もう一度試す

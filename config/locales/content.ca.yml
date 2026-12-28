@@ -12,6 +12,7 @@ ca:
       needed:
         legal_text: "Els textos legals no es poden retirar ni esborrar: els formularis i el peu de la web hi porten. Si cal canviar-ne un, publica'n una versió nova."
         page_contact: "La pàgina de contacte no es pot amagar ni esborrar: hi ha el formulari per escriure al Casal."
+        page_donations: "La pàgina de donatius no es pot amagar ni esborrar: hi ha el formulari per fer-ne."
         page_home: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
       address:
         invalid: "Fes servir només lletres sense accents, xifres i guions, com ara «calcotada-2027»."
@@ -142,6 +143,7 @@ ca:
         hide: Amaga
         needed:
           page_contact: És la pàgina de contacte. La seva adreça no canvia i no es pot amagar ni esborrar.
+          page_donations: És la pàgina de donatius. La seva adreça no canvia i no es pot amagar ni esborrar. El formulari surt després del primer bloc quan es pot pagar en línia i els textos legals «Formulari de donatius» i «Formularis d'inscripció i de contacte» són publicats.
           page_home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
         new_short_address: Una adreça curta nova
         path: Adreça

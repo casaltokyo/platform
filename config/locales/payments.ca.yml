@@ -65,7 +65,7 @@ ca:
         paying: Hi ha un pagament en marxa. Si ja has pagat, espera uns segons i torna a obrir aquesta pàgina.
     payments:
       create:
-        another_booking: En una altra finestra has obert el pagament d'una altra inscripció, i aquí no s'ha cobrat res. Per pagar aquesta, torna a la pàgina de l'activitat.
+        another: En una altra finestra has obert el pagament d'una altra inscripció, i aquí no s'ha cobrat res. Per pagar aquesta, torna a la pàgina de l'activitat.
         unavailable: Ara mateix no es pot pagar en línia. No s'ha cobrat res. Torna-ho a provar d'aquí a una estona.
       new:
         title: Pagament

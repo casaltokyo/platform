@@ -7,7 +7,7 @@
 #   cancelled  Stripe takes no more money for it
 #
 # Its work is to end it at Stripe: from due_at on nobody should pay any more. What it is for, the payable, keeps
-# what it holds until then. The payable defines paid(payment) and payment_cancelled(payment).
+# what it holds until then. The payable includes Payable, and defines paid(payment) and payment_cancelled(payment).
 #
 # Money in cash or by transfer has a row when a member says that it came. It is succeeded from the beginning, and
 # cancelled when that was a mistake.
@@ -21,6 +21,7 @@ class Payment < ApplicationRecord
     "card" => {part: :card_payments, ways: ["card", *WALLETS], amounts: 50..99_999_999},
     "paypay" => {part: :paypay, ways: %w[paypay], amounts: 50..1_000_000}
   }
+  LEAST_ONLINE = KINDS.values.map { it[:amounts].min }.min
   # A card at an event is charged with Square, and a member types it in.
   SQUARE = "square"
   BY_HAND = [*Activity::Places::WAYS_TO_PAY_LATER, SQUARE]

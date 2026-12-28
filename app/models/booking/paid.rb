@@ -2,25 +2,20 @@
 # with the money, or because Stripe takes no more for it.
 module Booking::Paid
   extend ActiveSupport::Concern
+  include Payable
 
   included do
-    has_many :payments, as: :payable, dependent: :restrict_with_exception
-
     scope :unpaid, -> { without_money.confirmed }
     # A transfer that was on its way can still come.
     scope :given_up_unpaid, -> { without_money.cancelled.where(cancelled_at: 90.days.ago..).where.not(confirmed_at: nil).where.not(contact_id: nil) }
     scope :without_money, -> { where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
-
-    # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
-    # lasts less than the link of the booking.
-    generates_token_for :paying, expires_in: 1.hour
   end
 
   def ways_on_offer = activity.ways_on_offer - [*(Activity::Places::ONLINE if Payment.kinds_for(price_now.to_i).none?)]
 
   def online? = ways_on_offer.include?(Activity::Places::ONLINE)
   def ready_to_pay? = !late && online? && !obstacle && !mail_question
-  def paying? = payments.any?(&:under_way?)
+  def paid_for_in_words = activity.name
 
   # The last step, for whoever pays online: what comes next is the page to pay.
   def go_to_pay(seen:, consent: nil)
@@ -43,14 +38,8 @@ module Booking::Paid
       next refuse(:other_total) unless seen.to_i == total
       next refuse(obstacle) if obstacle
       next refuse(:mail_not_accepted) if mail_question
-      next refuse(:too_many_cards) if payments.any?(&:too_many_cards?)
 
-      payment = payments.under_way.first || new_payment
-      next refuse(:payment_ending) if payment.persisted? && payment.ending?
-      next refuse(:way_to_pay) unless payment.ways.include?(way)
-
-      mark_as_test if payment.test_data
-      payment.update! way:
+      payment = payment_by(way, amount: total, due_at: hold.ends_at)
     end && payment
   end
 
@@ -112,11 +101,6 @@ module Booking::Paid
   # The law asks for them when somebody pays for what is still to come.
   def order_details_due?(payment) = confirmed? && payment.received_at.to_date < activity.starts_at.to_date && !activity.cancelled? && email_address
 
-  def new_payment
-    payments.new(amount: total, accepts: Payment.kinds_for(total), due_at: hold.ends_at, test_data: test_data || StripeGateway.test?)
-  end
-
-  # What was paid with invented money is deleted before the site opens.
   def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.

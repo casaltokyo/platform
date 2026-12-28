@@ -277,9 +277,4 @@ class Booking < ApplicationRecord
       refusal.save! unless refusal.repeated?
     end
   end
-
-  def refuse(reason)
-    errors.add :base, reason
-    false
-  end
 end
