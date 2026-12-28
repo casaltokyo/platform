@@ -128,6 +128,13 @@ class Booking::ByHandTest < ActiveSupport::TestCase
     assert_not_predicate payment.reload.order_details, :attached?
   end
 
+  test "nothing leaves about a receipt that was undone when the activity is over by then" do
+    assert by_hand(way: "cash").last_payment.undo_receipt
+    @activity.update_columns starts_at: 3.hours.ago, ends_at: 1.hour.ago
+    carry_out_all
+    assert_empty mails
+  end
+
   test "somebody can be added while others wait only when the sign-up has closed" do
     @activity.update! places: 1, sign_up_closes_at: 1.hour.from_now
     taken = by_hand
