@@ -4,7 +4,6 @@
 module RecordedAccess
   extend ActiveSupport::Concern
 
-  # Nobody knows who is asking.
   Unknown = Class.new(StandardError)
 
   private

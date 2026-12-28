@@ -46,7 +46,6 @@ class Payment < ApplicationRecord
   # What the person got when it was paid. It is never made again: the activity can change later.
   has_one_attached :order_details
 
-  # See remember_payer.
   encrypts :person, :email_address
 
   enum :status, %w[starting open succeeded cancelled].index_by(&:itself), default: "starting", prefix: :money

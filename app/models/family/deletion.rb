@@ -66,7 +66,7 @@ class Family::Deletion
   def galleries
     return [] if contact.nil? || contact.asked_to_leave_at
 
-    came = Booking.confirmed.where(contact: adults).select(:activity_id)
+    came = Booking.confirmed.where(contact: contact.household).select(:activity_id)
     Album.published.where(activity: Activity.where(id: came)).includes(activity: :live_editions)
       .map { [it.activity, it.shown_photos.to_a] }.reject { |_, photos| photos.empty? }
   end
@@ -86,19 +86,18 @@ class Family::Deletion
 
   private
 
-  def adults = contact.family&.contacts || contact
-
   def pending_bookings
     return [] unless contact
 
-    Booking.pending.merge(Activity.not_cancelled).where(contact: adults).includes(:products, :hold, attendees: :child, payments: :refunds, activity: :live_editions).sort_by { it.activity.starts_at }
+    Booking.pending.merge(Activity.not_cancelled).where(contact: contact.household).includes(:products, :hold, attendees: :child, payments: :refunds, activity: :live_editions).sort_by { it.activity.starts_at }
   end
 
   def what_goes_of(booking)
     return booking.pieces if account? && booking.contact_id == contact.id
 
     people = booking.pieces.grep(Attendee)
-    gone = people.select { it.child_id.in? children.map(&:id) }
+    chosen = children.map(&:id)
+    gone = people.select { it.child_id.in? chosen }
     # Products do not stay without anybody who comes for them.
     (gone.any? && gone.size == people.size) ? booking.pieces : gone
   end
@@ -111,6 +110,8 @@ class Family::Deletion
 
   # One can go with another that is the same picture.
   def remove_photos
+    return if @photo_ids.empty?
+
     galleries.flat_map(&:last).select { it.id.in? @photo_ids }.each { |photo| PhotoRemoval.carry_out(photo, by: nil) if Photo.exists?(photo.id) }
   end
 

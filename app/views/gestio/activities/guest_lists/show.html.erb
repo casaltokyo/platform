@@ -74,7 +74,7 @@
     <% listed = @list.people.map(&:id) %>
     <ul class="text-sm">
       <% @access_records.each do |record| %>
-        <li class="wrap-anywhere"><%= t record.exported ? "exported" : "opened", scope: "gestio.families.show", who: record.who || t("gestio.families.show.the_family"), child: (record.attendee.name if record.attendee_id.in?(listed)) || name_of_piece(record.attendee), time: l(record.created_at, format: :long) %></li>
+        <li class="wrap-anywhere"><%= access_in_words record, child: (record.attendee.name if record.attendee_id.in?(listed)) || name_of_piece(record.attendee) %></li>
       <% end %>
     </ul>
   </section>

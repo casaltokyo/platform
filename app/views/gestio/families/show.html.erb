@@ -65,7 +65,7 @@
     <% names = @children.to_h { [it.id, it.name] } %>
     <ul class="divide-y divide-line border border-line text-sm">
       <% @access_records.each do |record| %>
-        <li class="px-4 py-2"><%= t(record.exported ? ".exported" : ".opened", who: record.who || t(".the_family"), child: names[record.child_id], time: l(record.created_at, format: :long)) %></li>
+        <li class="px-4 py-2"><%= access_in_words record, child: names[record.child_id] %></li>
       <% end %>
     </ul>
   <% end %>

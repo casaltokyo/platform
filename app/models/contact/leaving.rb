@@ -33,9 +33,9 @@ module Contact::Leaving
   # What cannot be done any more once nobody knows who the person is.
   def unfinished
     reasons = {
-      booked: -> { bookings.pending.any? || children_booked? },
+      booked: -> { booked? || children_booked? },
       lessons_left: -> { lessons_left? },
-      money_owed: -> { reimbursements.pending.any? },
+      money_owed: -> { money_owed? },
       money_to_return: -> { money_to_return? },
       mail_to_send: -> { mail_to_send? }
     }
@@ -67,10 +67,14 @@ module Contact::Leaving
 
   private
 
+  def booked? = bookings.pending.any?
+
   def lessons_left? = [*lesson_packs.going_on, *taught_packs.going_on].any? { it.left.positive? }
 
   # Another adult can have signed them up, and be gone.
   def children_booked? = last_of_family? && family.children_booked?
+
+  def money_owed? = reimbursements.pending.any?
 
   def money_to_return?
     payments.under_way.any? || Refund.unsettled.where(payment: payments).any? || RefundRequest.waiting.where(booking: bookings).any? ||
@@ -83,7 +87,7 @@ module Contact::Leaving
 
   # Somebody who still has to come would be on the list without a name or an address.
   def stay_with_pending_bookings
-    refuse_to_leave :booked if bookings.pending.any?
+    refuse_to_leave :booked if booked?
     refuse_to_leave :children_booked if children_booked?
   end
 
@@ -92,7 +96,7 @@ module Contact::Leaving
   end
 
   def stay_while_owed_money
-    refuse_to_leave :money_owed if reimbursements.pending.any?
+    refuse_to_leave :money_owed if money_owed?
   end
 
   def refuse_to_leave(reason)
