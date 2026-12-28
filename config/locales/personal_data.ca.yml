@@ -22,6 +22,8 @@ ca:
     refunds:
       of_past_sale: Devolució d'una compra a la web antiga
       of_past_year: Devolució d'un pagament d'un any anterior
+      states:
+        done_in_past_year: Tornat el %{time}
     subscriptions:
       left:
         deleted: "Es va esborrar dels contactes el %{time}."
