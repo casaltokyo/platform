@@ -91,6 +91,7 @@ class SheetLessonsTest < ActiveSupport::TestCase
 
   test "one that has ended meanwhile can still be corrected, also to none" do
     bring LINE
+    assert_stops(/: expires_on in line 2\z/) { bring LINE.merge(expires_on: "1/6/2026") }
     travel_to Time.utc(2027, 8, 1)
     assert_equal({packs_changed_there: 1}, bring(LINE.merge(left: "3")))
     assert_equal({packs_changed_there: 1}, bring(LINE.merge(left: "0")))
@@ -112,8 +113,8 @@ class SheetLessonsTest < ActiveSupport::TestCase
   test "of two kinds with one name, the lessons or the price say which" do
     PackOffer.create! name_ca: LINE[:pack], name_ja: "Prova", lesson_count: 8, price: 30_000, weeks: 8
     assert_stops(/: pack in line 2\z/) { bring LINE }
-    bring LINE.merge(lessons: "8")
-    assert_equal [8, 30_000], packs.sole.then { [it.lesson_count, it.price] }
+    bring LINE.merge(lessons: "8", price: "28000")
+    assert_equal [8, 28_000], packs.sole.then { [it.lesson_count, it.price] }
   end
 
   test "what is invented is marked, and the pack is in the language of the pupil" do
@@ -129,6 +130,9 @@ class SheetLessonsTest < ActiveSupport::TestCase
     assert_match(/Escriu per què/, pack.errors.full_messages.sole)
     assert_no_difference(-> { Refund.count }) { assert pack.stop(by: members(:anna), seen: pack.mark_to_stop, because: "casal", number: 4, note: "Prova") }
     assert_equal ["stopped", nil], [pack.reload.state, pack.refund_of_stop]
+    assert_equal({packs_changed_here: 1}, bring(LINE.merge(left: "3")))
+    assert_equal 4, pack.reload.left
+    assert_equal 1, bring(LINE.merge(bought_on: "2/10/2026"))[:packs_new]
     mail = LessonPackMailer.with(lesson_pack: pack, refund: nil).stopped
     [mail.text_part, mail.html_part].each do |part|
       assert_match(/Prova/, part.body.decoded)

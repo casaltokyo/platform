@@ -40,7 +40,10 @@ class OldGuestsAndPacksTest < ActionDispatch::IntegrationTest
       assert_select "main", /Queden 3 classes de 10/
     end
     post gestio_lesson_pack_stop_path(pack), params: {seen: pack.mark_to_stop, stop: {because: "pupil", note: "Et tornem els diners a la targeta."}}
-    assert_redirected_to gestio_lesson_pack_path(pack)
+    follow_redirect!
+    assert_select "main", /amb la teva explicació/
+    assert_select "#paid-before"
+    assert_select "#paid-before input", 0
     get lesson_pack_path(secret: pack.secret)
     assert_select "main", /s'ha acabat|es va acabar|Acabat/i
     assert_select "main", text: /cap import|No et tornem/, count: 0

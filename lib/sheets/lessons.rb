@@ -15,7 +15,7 @@ class Sheets::Lessons
   def run
     @known = ImportedRecord.where(source: SOURCE).includes(:record).index_by(&:outside_id)
     stop_when_twice @folder.lessons
-    @missing = @known.except(*@folder.lessons.map { id_of it }).values.reject(&:deleted?).map(&:record).select { it.left.positive? }
+    @missing = @known.except(*@folder.lessons.map { id_of it }).values.reject(&:deleted?).map(&:record).select { it.paid? && it.left.positive? }
     packs = @folder.lessons.to_h { [it, (pack_of(it) if to_write?(it))] }
     raise Stopped, "lessons.tsv has something that cannot be used: #{@wrong.map { |column, lines| "#{column} in line #{lines.join(", ")}" }.join("; ")}" if @wrong.any?
 
@@ -33,7 +33,7 @@ class Sheets::Lessons
   end
 
   # What was marked or changed here is newer than the list. Joining two contacts saves the pack too, and is no change of it.
-  def changed_here?(known) = known.record.lessons.any? || known.record.last_save&.saved_at&.after?(known.updated_at)
+  def changed_here?(known) = known.record.stopped? || known.record.lessons.any? || known.record.last_save&.saved_at&.after?(known.updated_at)
 
   def pack_of(row)
     offer = offer_of(row)
@@ -47,8 +47,8 @@ class Sheets::Lessons
     {"pack" => offer, "left" => left, "bought_on" => bought_on&.then { it <= Date.current }}.each { |column, right| wrong row, column unless right }
     pack.validate
     known = @known[id_of(row)]
-    # One that is here can have ended since. A new one that has cannot be used.
-    pack.errors.delete :expires_on if known && pack.expires_on
+    # One that is here can have ended since. Any other day that is over is a mistake.
+    pack.errors.delete :expires_on if known && pack.expires_on == known.record.expires_on
     # Its day or address was corrected, and this would be the same pack again.
     %w[bought_on email].each { wrong row, it } if known.nil? && @missing.any? { it.contact == pack.contact }
     {"email" => :contact_id, "expires_on" => :expires_on, "left" => :given_before, "lessons" => :lesson_count, "price" => :price, "teacher" => :teacher_id}
@@ -59,7 +59,7 @@ class Sheets::Lessons
   # Two on sale can have one name, and then the lessons or the price say which.
   def offer_of(row)
     offers = PackOffer.where(name_ca: row["pack"]&.squish)
-    offers = offers.where({lesson_count: number(row, "lessons"), price: row.yen("price")}.compact) if offers.many?
+    {lesson_count: number(row, "lessons"), price: row.yen("price")}.compact.each { |name, value| offers = offers.where(name => value) if offers.many? }
     offers.first if offers.one?
   end
 

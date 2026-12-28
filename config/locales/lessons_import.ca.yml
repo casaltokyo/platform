@@ -2,6 +2,8 @@ ca:
   gestio:
     lesson_packs:
       stops:
+        create:
+          done_by_hand: Paquet acabat. L'alumne rebrà un correu amb la teva explicació.
         new:
           by_hand: Des d'aquí no es torna res.
           confirm_by_hand: Vols acabar aquest paquet? No es pot desfer, i l'alumne rebrà un correu amb la teva explicació.
