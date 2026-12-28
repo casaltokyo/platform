@@ -1,0 +1,113 @@
+require "test_helper"
+require "support/sent_photos"
+
+# What an activity has only one of, when two become one. The rest is in ImportMatchTest.
+class Activity::JoiningTest < ActiveSupport::TestCase
+  include SentPhotos
+
+  setup do
+    @walk, @anna = activities(:walk), members(:anna)
+    @kept = Activity.create!(kind_name: "paid", starts_at: @walk.starts_at, ends_at: @walk.ends_at)
+    @kept.save_draft "ca", seen: nil, by: nil, title: "Passejada nostra", blocks: [{kind: "text", body: "<p>Nostre</p>"}]
+    @kept.give_address
+    @gallery, @path = albums(:passejada), with_original(photos(:path))
+  end
+
+  test "a gallery moves as it is when the kept one has none, and visitors go on seeing it" do
+    published_at = @gallery.published_at
+    join
+    assert_equal [@gallery, published_at, [@path]], @kept.album.then { [it, it.published_at, it.shown_photos.to_a] }
+  end
+
+  test "a gallery that was hidden with its activity does not appear with the kept one" do
+    @kept.newest_edition("ca").publish(by: nil)
+    @kept.update! announced_at: 1.day.ago, phase: "save_the_date"
+    @walk.update! hidden_at: 1.day.ago
+    join
+    assert_predicate @kept, :visible?
+    assert_equal [@gallery, nil, [], true], @kept.album.then { [it, it.published_at, it.shown_photos.to_a, @path.reload.in_gallery?] }
+  end
+
+  test "the photos of a second gallery go into the kept one and wait, with the credit and the origin that they had" do
+    ours, shown = gallery_of_ours(photographer: "Pau Inventat")
+    held = new_photo(album: @gallery, held_at: Time.current)
+    row = ImportedRecord.create!(source: "wix", outside_id: "album prova", record: @gallery)
+    join
+
+    assert_equal ours, @kept.album
+    assert_equal [@path, held, shown].sort_by(&:id), ours.photos.in_order.to_a
+    assert_equal [[shown], [@path]], [ours.shown_photos.to_a, ours.to_publish.to_a]
+    assert_equal ["Dolors Prova", "Pau Inventat"], [@path, shown].map { it.reload.credit }
+    assert_predicate held.reload, :held_at
+    assert_not Album.exists?(@gallery.id)
+    assert_equal [ours, nil], row.reload.then { [it.record, it.deleted_at] }
+  end
+
+  test "photos whose photographer nobody knows do not get the one of the kept gallery" do
+    @gallery.update_columns photographer: nil
+    ours, shown = gallery_of_ours(photographer: "Pau Inventat")
+    sent = send_photo(from: sender(activity: @kept))
+    EdgePurge.delete_all
+    join
+
+    assert_equal [nil, "Pau Inventat", nil], [@path, shown, sent].map { it.reload.credit }
+    assert_nil ours.reload.photographer
+    assert_nil sent.photographer
+    assert_includes EdgePurge.pluck(:tag), Photo.edge_tag_of(@path.id)
+  end
+
+  test "the folder in Drive moves when the kept one has none" do
+    folder = Activity::Folder.of(@walk)
+    join
+    assert_equal folder, @kept.drive_folder
+  end
+
+  test "of two folders in Drive both stay with their photos, and what waits for one that was never made goes into the kept one" do
+    [true, false].each do |made|
+      other = Activity.create!(kind_name: "paid", starts_at: @walk.starts_at, ends_at: @walk.ends_at)
+      ours, theirs = [@kept, other].map { Activity::Folder.of it }
+      theirs.update_columns drive_id: "made", state: "done" if made
+      upload = send_photo(from: sender(activity: other)).photo_upload
+      assert Activity::Joining.new(@kept.reload, other).call
+
+      assert_equal ours, @kept.reload.drive_folder
+      assert_nil theirs.reload.activity
+      assert_equal (made ? theirs : ours), upload.reload.folder
+    end
+  end
+
+  test "the photos for the report of the grant move, and those of the kept one stay when both have some" do
+    sample = grant_samples(:walk)
+    join
+    assert_equal sample, @kept.grant_sample
+
+    other = Activity.create!(kind_name: "paid", starts_at: @walk.starts_at, ends_at: @walk.ends_at)
+    second = GrantSample.of(other)
+    assert Activity::Joining.new(@kept, other).call
+    assert_equal sample, @kept.reload.grant_sample
+    assert_not GrantSample.exists?(second.id)
+  end
+
+  test "a video that was looked at in both is looked at once" do
+    [@kept, @walk].each { PhotoCheck.create! activity: it, video: "youtube:prova", checked_by: @anna, people: [] }
+    join
+    assert_equal 1, @kept.photo_checks.where(video: "youtube:prova").count
+  end
+
+  private
+
+  def join
+    assert Activity::Joining.new(@kept, @walk.reload).call
+    @kept.reload
+  end
+
+  def gallery_of_ours(photographer:)
+    album = @kept.begin_gallery
+    album.update!(photographer:)
+    photo = ready_photo(album:)
+    perform_enqueued_jobs { photo.update! in_gallery: true }
+    photo.update_columns published_at: Time.current
+    album.update! published_at: Time.current, published_by: @anna
+    [album, photo]
+  end
+end

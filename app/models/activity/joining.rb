@@ -6,8 +6,8 @@ class Activity::Joining
     series_id sign_up_closes_at sign_up_opens_at term_id venue_id]
   # The pairs go with the other activity. The rest has a rule of its own below.
   BY_RULE = %i[activity_pairs addresses current_editions editions live_editions pairs_as_old]
-  # Those of which a record has one of each, by this column.
-  ONE_OF_EACH = {photo_checks: :photo_id, tasks: :kind, text_readings: :language, translation_requests: :language}
+  # Those of which a record has one of each, by this column, or by each of these.
+  ONE_OF_EACH = {photo_checks: %i[photo_id video], tasks: :kind, text_readings: :language, translation_requests: :language}
 
   def self.moved = Activity.reflect_on_all_associations(:has_many).reject(&:through_reflection?).map(&:name) - BY_RULE
 
@@ -66,6 +66,7 @@ class Activity::Joining
       offer edition
       edition.update_columns state: "archived"
     end
+    @other.album&.withdraw
     @other.reload
   end
 
@@ -89,14 +90,31 @@ class Activity::Joining
     self.class.moved.each do |name|
       association = Activity.reflect_on_association(name)
       ours, theirs = [@kept, @other].map { association.klass.where(association.foreign_key => it.id, **(association.type ? {association.type => "Activity"} : {})) }
-      if (column = ONE_OF_EACH[name])
-        theirs.where(column => ours.where.not(column => nil).select(column)).destroy_all
-      end
+      Array(ONE_OF_EACH[name]).each { |column| theirs.where(column => ours.where.not(column => nil).select(column)).destroy_all }
       theirs.update_all association.foreign_key => @kept.id
     end
     Recap.where(activity: @other).update_all activity_id: @kept.id
     Block::ActivityCard.where("settings ->> 'activity_id' = ?", @other.id).find_each { it.update_columns settings: it.settings.merge("activity_id" => @kept.id) }
+    move_gallery
+    move_folder
+    @other.grant_sample&.update_columns activity_id: @kept.id unless @kept.grant_sample
     @kept.reload
+  end
+
+  def move_gallery
+    return unless @other.album
+
+    @kept.album ? @kept.album.take_in(@other.album) : @other.album.update!(activity: @kept)
+  end
+
+  # Of two that are in Drive both stay there, each with the photos that it got, and the board can put them together. In
+  # one that was never made the photos would wait for ever.
+  def move_folder
+    return unless (folder = @other.drive_folder)
+
+    if @kept.drive_folder.nil? then folder.update_columns activity_id: @kept.id
+    elsif folder.drive_id.nil? then folder.photo_uploads.update_all folder_id: @kept.drive_folder.id, updated_at: Time.current
+    end
   end
 
   def fill_in
