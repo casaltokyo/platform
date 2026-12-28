@@ -130,6 +130,13 @@ class DonationTest < ActiveSupport::TestCase
     assert_equal [{call: :start, payment: payment.id, amount: 3000, accepts: %w[card paypay]}], STRIPE.sent
   end
 
+  test "what is paid with test keys is invented" do
+    given = donation
+    assert_not given.test_data
+    payment = given.begin_payment("card")
+    assert_equal [true, true], [given.reload.test_data, payment.test_data]
+  end
+
   test "each refusal has its sentence in both languages" do
     used = [Donation, Payable].flat_map { Rails.root.join("app/models/#{it.name.underscore}.rb").read.scan(/refuse\(:(\w+)\)|:base, :(\w+)/) }.flatten.compact.uniq
     %w[ca ja].each do |language|
