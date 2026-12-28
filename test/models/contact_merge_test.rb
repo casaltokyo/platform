@@ -95,7 +95,7 @@ class ContactMergeTest < ActiveSupport::TestCase
   test "everything that a contact has knows how to move" do
     associations = Contact.reflect_on_all_associations(:has_many)
 
-    assert_equal %i[access_records bookings consents identities photo_refusals reimbursements subscriptions], associations.map(&:name).sort
+    assert_equal %i[access_records bookings consents identities newsletter_deliveries photo_refusals reimbursements subscriptions], associations.map(&:name).sort
     assert_raises(ArgumentError) { Contact::Merge.new(@kept, Contact.find(@kept.id)) }
   end
 

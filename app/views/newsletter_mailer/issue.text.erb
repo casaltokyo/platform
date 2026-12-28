@@ -22,4 +22,7 @@
 <% end -%>
 <% end -%>
 Casal Català Tokyo · 一般社団法人 カザル・東京カタルーニャ会
+<% @editions.each do |edition| -%>
+<%= association_address edition.language %>
+<% end -%>
 info@casal.tokyo

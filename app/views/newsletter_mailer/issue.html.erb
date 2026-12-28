@@ -21,7 +21,7 @@
                 <%= render "newsletter_mailer/ways_out", edition: %>
               <% end %>
             <% end %>
-            <p style="margin:16px 0 0"><span lang="ca">Casal Català Tokyo</span> · <span lang="ja">一般社団法人 カザル・東京カタルーニャ会</span><br><%= mail_to "info@casal.tokyo", **mail_link %></p>
+            <p style="margin:16px 0 0"><span lang="ca">Casal Català Tokyo</span> · <span lang="ja">一般社団法人 カザル・東京カタルーニャ会</span><br><% @editions.each do |edition| %><span lang="<%= edition.language %>"><%= association_address edition.language %></span><br><% end %><%= mail_to "info@casal.tokyo", **mail_link %></p>
           </td>
         </tr>
       </table>

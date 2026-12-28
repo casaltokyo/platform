@@ -59,6 +59,10 @@ class BlockTest < ActiveSupport::TestCase
     end
   end
 
+  test "a page can have a link to a place of its own" do
+    assert_predicate write([{kind: "text", body: "<p><a href='#inscripcio'>Vine</a></p>"}]), :ready_to_publish?
+  end
+
   test "publishing says which blocks miss something, and a hidden one may" do
     draft = write([{kind: "button", label: "", link: "javascript:alert(1)"}, {kind: "video", link: "https://example.com/film"}, {kind: "picture", link: "contacte"}])
 

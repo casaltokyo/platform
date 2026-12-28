@@ -533,13 +533,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
     t.index ["parent_id"], name: "index_menu_entries_on_parent_id"
   end
 
+  create_table "newsletter_issue_batches", id: :string, force: :cascade do |t|
+    t.string "newsletter_issue_id", null: false
+    t.string "subject", null: false
+    t.datetime "left_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["newsletter_issue_id"], name: "index_newsletter_issue_batches_on_newsletter_issue_id"
+    t.index ["state", "due_at"], name: "index_newsletter_issue_batches_on_state_and_due_at"
+  end
+
+  create_table "newsletter_issue_deliveries", id: :string, force: :cascade do |t|
+    t.string "newsletter_issue_id", null: false
+    t.string "batch_id", null: false
+    t.string "contact_id"
+    t.string "edition_id", null: false
+    t.string "other_edition_id"
+    t.string "state", default: "waiting", null: false
+    t.string "message_id"
+    t.integer "refusal"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_id"], name: "index_newsletter_issue_deliveries_on_batch_id"
+    t.index ["contact_id"], name: "index_newsletter_issue_deliveries_on_contact_id"
+    t.index ["edition_id"], name: "index_newsletter_issue_deliveries_on_edition_id"
+    t.index ["newsletter_issue_id"], name: "index_newsletter_issue_deliveries_on_newsletter_issue_id"
+    t.index ["other_edition_id"], name: "index_newsletter_issue_deliveries_on_other_edition_id"
+  end
+
   create_table "newsletter_issues", id: :string, force: :cascade do |t|
     t.string "subject", default: "general", null: false
     t.string "purpose"
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "sent_at"
+    t.string "sent_by_id"
     t.index ["purpose"], name: "index_newsletter_issues_on_purpose", unique: true
+    t.index ["sent_by_id"], name: "index_newsletter_issues_on_sent_by_id"
   end
 
   create_table "outside_entities", id: :string, force: :cascade do |t|
@@ -698,6 +733,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
     t.index ["activity_id"], name: "index_rates_on_activity_id"
   end
 
+  create_table "registered_addresses", id: :string, force: :cascade do |t|
+    t.string "purpose", default: "association", null: false
+    t.string "in_japanese", null: false
+    t.string "in_latin_letters", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purpose"], name: "index_registered_addresses_on_purpose", unique: true
+  end
+
   create_table "reimbursements", id: :string, force: :cascade do |t|
     t.string "contact_id"
     t.string "state", default: "pending", null: false
@@ -784,6 +828,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
     t.index ["consent_id"], name: "index_subscriptions_on_consent_id"
     t.index ["contact_id"], name: "index_subscriptions_on_contact_id"
     t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
+  end
+
+  create_table "suppression_updates", id: :string, force: :cascade do |t|
+    t.string "identity_id", null: false
+    t.string "subject", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity_id"], name: "index_suppression_updates_on_identity_id"
+    t.index ["state", "due_at"], name: "index_suppression_updates_on_state_and_due_at"
   end
 
   create_table "translation_requests", id: :string, force: :cascade do |t|
@@ -873,6 +930,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
   add_foreign_key "members", "members", column: "added_by_id"
   add_foreign_key "members", "members", column: "removed_by_id"
   add_foreign_key "menu_entries", "menu_entries", column: "parent_id"
+  add_foreign_key "newsletter_issue_batches", "newsletter_issues"
+  add_foreign_key "newsletter_issue_deliveries", "contacts"
+  add_foreign_key "newsletter_issue_deliveries", "editions"
+  add_foreign_key "newsletter_issue_deliveries", "editions", column: "other_edition_id"
+  add_foreign_key "newsletter_issue_deliveries", "newsletter_issue_batches", column: "batch_id"
+  add_foreign_key "newsletter_issue_deliveries", "newsletter_issues"
+  add_foreign_key "newsletter_issues", "members", column: "sent_by_id"
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
@@ -891,5 +955,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_200300) do
   add_foreign_key "subscription_requests", "editions", column: "policy_edition_id"
   add_foreign_key "subscriptions", "consents"
   add_foreign_key "subscriptions", "contacts"
+  add_foreign_key "suppression_updates", "identities"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"
 end
