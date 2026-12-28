@@ -148,6 +148,32 @@ class TryingTheSiteTest < ActionDispatch::IntegrationTest
     assert_equal [false] * 3, [tried.reload, family.reload, family.children.sole].map(&:test_data)
   end
 
+  test "a child that is not saved leaves the family invented" do
+    sign_in members(:anna)
+    family = Contact.of_visitor("berta@example.com", name: "Berta Prova", test_data: true).join_or_begin_family
+    post gestio_family_children_path(family), params: {child: {name: "", birth_date: "2020-01-01"}}
+
+    assert_response :unprocessable_content
+    assert family.reload.test_data
+  end
+
+  test "whoever tried the site and is corrected by a member, or gets another address, stays" do
+    sign_in members(:anna)
+    corrected, second = %w[dolors berta].map { Contact.of_visitor("#{it}@example.com", name: it.capitalize, test_data: true) }
+    get edit_gestio_contact_path(corrected)
+    patch gestio_contact_path(corrected), params: {contact: {email_address: "dolors"}, settings_read:}
+    assert corrected.reload.test_data
+    patch gestio_contact_path(corrected), params: {contact: {name: "Dolors Prova", roles: %w[teacher]}, settings_read:}
+    post gestio_contact_addresses_path(second), params: {email_address: "altra@example.com"}
+
+    assert_equal [false] * 4, [corrected, corrected.identity, second, second.identity].map { it.reload.test_data }
+  end
+
+  test "what the assistant reads of a message of a trial has the mark" do
+    conversations(:question).update! test_data: true
+    assert messages(:question).propose(:message_reading).test_data
+  end
+
   test "a subject that somebody adds in a trial has the mark, and the person has not" do
     Part[:mail_to_everybody].switch_off
     contact = contacts(:merce)
@@ -169,6 +195,8 @@ class TryingTheSiteTest < ActionDispatch::IntegrationTest
   private
 
   # Every form of a visitor. Each one has to leave something, or this test would see nothing of it.
+  def settings_read = css_select("form input[name=settings_read]").sole["value"]
+
   def use_every_form
     use_forms_of_a_writer
     leaves(Booking, Contact) { send_answers email_address: "ve@example.com" }

@@ -10,6 +10,8 @@ namespace :launch do
   others = -> { ENV["LIST"] ? File.readlines(ENV["LIST"], chomp: true) : [] }
   host_of = ->(arguments) { arguments[:host] || Rails.configuration.x.site_hosts.first || abort("No address to look at: APP_HOSTS is empty.") }
 
+  not_checked = ->(error) { "Not checked. #{error.message}. Run this again in some minutes. If it says the same, tell whoever maintains the platform." }
+
   question_named = ->(name) { Launch::Confirmations.find(name) || abort("There is no \"#{name}\". There are: #{Launch::Confirmations::ALL.map(&:name).join ", "}.") }
 
   desc "Look whether the live site is ready, and list what waits for a person: launch:check or launch:check[www.example.com]"
@@ -23,7 +25,7 @@ namespace :launch do
     abort "\nNot ready. What is wrong (#{problems.size}):\n#{problems.map { "- #{it}" }.join "\n"}" if problems.any?
     puts "", "What the platform does by itself is ready."
   rescue Launch::Unreachable => error
-    abort "Not checked. #{error.message}"
+    abort not_checked.call(error)
   end
 
   desc "Say whether the site can open: the same as launch:check, and nothing may wait for a person"
@@ -33,7 +35,7 @@ namespace :launch do
     abort "The site cannot open yet (#{problems.size}):\n#{problems.map { "- #{it}" }.join "\n"}" if problems.any?
     puts "The site can open. Nothing is wrong and nothing waits for a person."
   rescue Launch::Unreachable => error
-    abort "Not checked. #{error.message}"
+    abort not_checked.call(error)
   end
 
   desc "Say that you have seen something that no program can see: launch:confirm[phones], or launch:confirm for the list"

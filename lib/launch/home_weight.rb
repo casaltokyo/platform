@@ -66,7 +66,6 @@ class Launch::HomeWeight
       *page.css("link[rel=stylesheet], link[rel=modulepreload], link[rel=icon]").pluck("href"),
       *page.css("script[src], turbo-frame[src], video[poster]").map { it["src"] || it["poster"] },
       *page.css("img").map { picture it },
-      # The browser takes the first kind that it can show, and only that one.
       *page.css("[style*='url(']").flat_map { it["style"].scan(ADDRESS_IN_STYLE).flatten }
     ].compact
   end

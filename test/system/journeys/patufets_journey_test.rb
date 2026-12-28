@@ -16,7 +16,8 @@ class PatufetsJourneyTest < ApplicationSystemTestCase
   test "a family hears of a session, signs two children up and pays, the teacher sees them, and the session is called off" do
     the_families_get_the_calendar
     the_families_get_the_details
-    a_parent_signs_up_from_the_mail
+    # Chrome has the real clock, and would find the cookie of the sign-in too old some months after that day.
+    stub_const(Session, :LIFETIME, 100.years) { a_parent_signs_up_from_the_mail }
     the_teacher_opens_the_list
     the_session_is_called_off
   end

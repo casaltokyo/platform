@@ -62,7 +62,7 @@ class OpenRouterGateway < ApplicationGateway
   private
 
   def kept_nowhere
-    Timeout.timeout(1.minute) { parse exchange(Net::HTTP::Get.new(KEEP_NOTHING)).body }&.fetch(:data) || raise(Unavailable.because(:ai_unavailable, code: 200))
+    Timeout.timeout(1.minute) { parse exchange(Net::HTTP::Get.new(KEEP_NOTHING)).body }&.dig(:data) || raise(Unavailable.because(:ai_unavailable, code: 200))
   rescue Timeout::Error
     raise Unavailable.because(:ai_timeout), cause: nil
   end

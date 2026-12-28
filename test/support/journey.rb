@@ -14,6 +14,7 @@ module Journey
       # A change of a text is saved after two seconds.
       Capybara.default_max_wait_time = 6
       LegalText.write_missing
+      everything_is_older_than Time.zone.local(2027, 1, 10, 12)
       travel_to Time.zone.local(2027, 1, 10, 12)
     end
     teardown do
@@ -23,6 +24,15 @@ module Journey
   end
 
   private
+
+  # The fixtures are written with the real clock, which leaves the day of the journey behind.
+  def everything_is_older_than(day)
+    ApplicationRecord.connection.then do |database|
+      database.tables.select { database.column_exists? it, :created_at }.each do |table|
+        database.update "UPDATE #{table} SET created_at = #{database.quote day - 1.day} WHERE created_at >= #{database.quote day}"
+      end
+    end
+  end
 
   def on_a_phone = page.current_window.resize_to(390, 844)
   def on_a_computer = page.current_window.resize_to(1280, 900)

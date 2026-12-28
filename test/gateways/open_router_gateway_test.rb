@@ -24,8 +24,8 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
   end
 
   test "a list that is not one is no answer" do
-    stub_request(:get, OpenRouterGateway::KEEP_NOTHING).to_return body: "<html>"
-    on_the_server(openrouter_api_key: "x") { assert_raises(ApplicationGateway::Unavailable) { OpenRouterGateway.current(part: nil).keeps_nothing? } }
+    stub_request(:get, OpenRouterGateway::KEEP_NOTHING).to_return({body: "<html>"}, {body: {error: "busy"}.to_json})
+    on_the_server(openrouter_api_key: "x") { 2.times { assert_raises(ApplicationGateway::Unavailable) { OpenRouterGateway.current(part: nil).keeps_nothing? } } }
   end
 
   test "a company list that takes too long is no crash" do

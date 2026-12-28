@@ -75,7 +75,7 @@ class LaunchTaskTest < ActiveSupport::TestCase
   test "a site that does not answer is said plainly" do
     @problems = -> { raise Launch::Unreachable, "https://#{HOST} does not answer (SocketError)" }
 
-    %w[check open].each { assert_equal ["Not checked. https://#{HOST} does not answer (SocketError)\n", 1], run_task(it).last(2) }
+    %w[check open].each { assert_equal ["Not checked. https://#{HOST} does not answer (SocketError). Run this again in some minutes. If it says the same, tell whoever maintains the platform.\n", 1], run_task(it).last(2) }
   end
 
   test "what somebody confirms is kept, shown in the list and can be taken back" do
