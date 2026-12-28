@@ -3,6 +3,12 @@ require "test_helper"
 class RegisteredAddressTest < ActiveSupport::TestCase
   setup do
     LegalText.write_missing
+    # The fixtures have it published, and only a draft takes the address.
+    LegalText.of("places_full").then do |text|
+      text.editions.each { it.blocks.delete_all }
+      text.editions.delete_all
+      text.reload.write_first_draft
+    end
     @address = registered_addresses(:association)
   end
 

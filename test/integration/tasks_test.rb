@@ -31,13 +31,13 @@ class TasksTest < ActionDispatch::IntegrationTest
   test "one tap marks a task as done from where it was, and another one brings it back" do
     get gestio_activity_tasks_path(@activity)
     button = css_select("#late form").sole
-    post button["action"], headers: {"Referer" => gestio_activity_tasks_url(@activity)}
+    post button["action"], params: {back: button.at_css("[name=back]")["value"]}
     assert_redirected_to gestio_activity_tasks_path(@activity)
     assert_equal @anna, @task.reload.done_by
     follow_redirect!
     assert_select "[role=status]", "Feta: «Comprar les castanyes»."
 
-    delete css_select("#done form").sole["action"]
+    delete css_select("#done form").sole["action"], params: {back: "https://elsewhere.example.com/"}
     assert_redirected_to gestio_tasks_path
     assert_not_predicate @task.reload, :done?
   end
