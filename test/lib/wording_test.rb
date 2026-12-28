@@ -37,6 +37,10 @@ class WordingTest < ActiveSupport::TestCase
   test "nothing is approved without its English, or with the mark of an older page" do
     assert_raises(Wording::Missing) { wording.approve wording.mark }
     translate_all
+    good = @folder.join("english.yml").read
+    english good.sub("EN visits.title", '" "')
+    assert_raises(Wording::Missing) { wording.approve wording.mark }
+    english good
     seen = wording.mark
     say "visits", ca: {"visits" => {"title" => "Hola"}}
     translate_all

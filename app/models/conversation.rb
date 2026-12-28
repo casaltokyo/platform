@@ -20,8 +20,6 @@ class Conversation < ApplicationRecord
   belongs_to :contact, optional: true
   belongs_to :member, optional: true
   belongs_to :settled_by, class_name: "Member", optional: true
-
-  invented_with :contact
   has_many :messages, -> { order(:id) }, dependent: :destroy, inverse_of: :conversation
   has_many :board_notices, as: :subject, dependent: :delete_all
   # One that was approved is ours by now, and stays on the page without what was written about it.
@@ -57,7 +55,8 @@ class Conversation < ApplicationRecord
         next if mail.automatic_reply? && (conversation.nil? || mail.member)
         next conversation.take_in(mail) if conversation
 
-        contact = Identity.find_by(email_address: mail.answer_to)&.contact
+        # No form sends a mail, so whoever writes one is real, also if they had tried the site.
+        contact = Identity.find_by(email_address: mail.answer_to)&.contact&.kept_unless(false)
         begin_with mail.text, message: {files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name},
           email_address: mail.answer_to, name: mail.name, subject: mail.subject, contact:, language: mail.language || contact&.language
       end

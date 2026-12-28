@@ -55,7 +55,13 @@ Never choose `create` for a platform that had data. Never delete the copies to g
 The new server gets the database and the files from their copies, so the old one does not have to answer. Allow an hour, in which the site does not answer.
 
 1. Prepare the new server with everything in "What has to be ready" of [first_start.md](first_start.md). The private key for the copies has to be in its place before anything runs.
-2. If the old server still runs, stop it, so that nobody writes there any more and the last change is in the copies:
+2. If the old server still runs, count what it has, and keep what this says:
+
+   ```sh
+   bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails rehearsal:count"
+   ```
+
+   Then stop it, so that nobody writes there any more and the last change is in the copies. **From here until step 4 has ended, merge nothing:** a deploy would start the old server again.
 
    ```sh
    bin/deploy_settings FILE -- bin/kamal app stop
@@ -64,15 +70,11 @@ The new server gets the database and the files from their copies, so the old one
    ```
 
    **Two servers must never copy to the same place at once.**
-3. In `FILE`, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings FILE`.
+3. In `FILE`, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings FILE`, or `bin/deploy_settings --env production FILE` once the repository is public.
 4. Run "First boot" with `restore`.
 5. Bring the files back: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails files:restore"`.
-6. Compare the two sides. Before step 2 and after step 5, run this and see that both say the same. It also says whether the key opens what is encrypted, and how many files are whole:
-
-   ```sh
-   bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails rehearsal:count"
-   ```
-7. Lead the tunnel to the new server, and look at the site: `bin/rails launch:check`.
+6. Count again, with the same command, and compare it with step 2. It also says whether the key opens what is encrypted, and how many files are whole.
+7. Lead the tunnel to the new server, and look at the site: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails launch:check"`.
 8. Delete the volume of the old server only when the new one has made copies for a day.
 
 ### Rehearsals
@@ -84,7 +86,7 @@ The workflow "Move rehearsal" does this move with invented data, to a machine th
 | A restore, on the server | 27 December 2026 | Not measured | The database came back whole, with the last thing that was written |
 | A move to an empty machine, with invented data | Not done yet | | |
 
-When both have a day: `bin/rails "launch:confirm[rehearsals]"`. Repeat the move once a year, and after a change of what copies the data.
+When both have a day: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse 'bin/rails "launch:confirm[rehearsals]"'`. Repeat the move once a year, and after a change of what copies the data.
 
 ## Look after it
 
@@ -129,7 +131,7 @@ Only when whoever answers for the platform says so. It cannot be undone: somebod
    ```sh
    gitleaks git --redact
    bin/privacy_check
-   bin/privacy_check --commits "$(git rev-list --max-parents=0 HEAD)..HEAD"
+   bin/privacy_check --commits HEAD
    ```
 
 2. Read the titles, texts and comments of all pull requests and issues. They become public too, and no edit removes what was there before the edit.

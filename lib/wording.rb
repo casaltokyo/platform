@@ -73,7 +73,7 @@ class Wording
     end
   end
 
-  def english_of(key, original) = english[key]&.then { it["en"] if it["of"] == original }
+  def english_of(key, original) = english[key]&.then { it["en"].presence if it["of"] == original }
 
   def english = @_english ||= YAML.load_file(@english)
   def approved = @_approved ||= YAML.load_file(@approved)

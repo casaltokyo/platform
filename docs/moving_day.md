@@ -8,6 +8,8 @@ How the domain leaves the old site and reaches this one, who does each step, and
 bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails launch:check"
 ```
 
+Every `test_data:`, `launch:check`, `launch:open` and `launch:confirm` here runs there: on your own machine it would look at another database. Only `launch:captures` runs on your own machine.
+
 There are three people in this list, and one person can be more than one of them:
 
 | Who | What they need |
@@ -32,8 +34,8 @@ There are three people in this list, and one person can be more than one of them
 3. **The technician:** delete what was invented. Look first at what would go:
 
    ```sh
-   bin/rails test_data:look
-   bin/rails test_data:delete
+   bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails test_data:look"
+   bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails test_data:delete"
    ```
 
    **Do this before the last import.** Somebody can have tried a form with their real address, and a refusal or a departure that was only a trial would hold back what the old site knows about them. If it was deleted after an import, run both imports again.
@@ -51,7 +53,7 @@ Allow one or two days between the first step and the domain. Choose days without
 | 3 | The board and the treasurer | Compare the numbers that each import printed with those of the old site and of the sheets | `bin/rails "launch:confirm[import_counts]"` |
 | 4 | The board | In the workspace, look at what the last import brought: "Correccions", "La web antiga", "Fotos per mirar", "Activitats repetides" | The four pages have nothing left |
 | 5 | Everybody who prepared a file | Delete the files that were made for the imports, on every computer, and empty the bin | `bin/rails "launch:confirm[import_files]"` |
-| 6 | The technician | On the server: `bin/rails launch:open`. With the addresses of the folder: `LIST=file bin/rails launch:open` | It says "The site can open" |
+| 6 | The technician | On the server: `bin/rails launch:open`. The import has written the addresses of the folder, so it follows those too | It says "The site can open" |
 | 7 | The board | In the old site: **disconnect the domain**. Do not close the site and do not cancel the plan | The old site says that it has no domain |
 | 8 | The technician | At Cloudflare: lead every address of the site to the tunnel. See "The domain" | `bin/rails "launch:check[www.example.com]"`, with the real address, finds nothing wrong |
 | 9 | Everybody | Look at the pages, as in "After the move" | |
@@ -64,7 +66,7 @@ Step 8 changes only the records of the site itself. **Never touch the records of
 2. Change the records of those addresses, with and without `www`, so that they lead to the tunnel, with the proxy on.
 3. **Open the page and look at it, not at the record.** The old site is at Cloudflare too, so it can go on answering although the record is right. If the pages are still the old ones after an hour, put the records back as they were, connect the domain in the old site again, and ask its support to let go of the address. Then try another day.
 4. Look at `_dmarc`. If it leads to the old site instead of having a text of its own, replace it with a text: `v=DMARC1; p=none`, with the address for the reports if there was one. With a text of its own already, leave it.
-5. Merge something, or start "First boot" with `stop`: the deploy sends Cloudflare the rules for the new addresses, and tells them to Stripe.
+5. Merge a pull request, also a small one: the deploy sends Cloudflare the rules for the new addresses, and tells them to Stripe.
 
 ### After the move
 

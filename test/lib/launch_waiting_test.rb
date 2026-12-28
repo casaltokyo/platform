@@ -29,6 +29,11 @@ class LaunchWaitingTest < ActiveSupport::TestCase
   test "a sentence of the platform that nobody has approved waits" do
     @sentences = Wording.new.sentences.first(1)
     assert_equal ["1 sentence of the platform is not approved. docs/runbook.md says how, under \"Approve the wording\"."], waiting
+    stub_const(Wording, :FOLDER, Pathname(Dir.mktmpdir)) do
+      Wording::FOLDER.join("english.yml").write "{}"
+      Wording::FOLDER.join("approved.yml").write "{}"
+      assert on_the_server(**KEYS) { Launch::Waiting.new(mail_records:).list.grep(/sentences of the platform are not approved/) }.one?
+    end
     assert_includes Rails.root.join("docs/runbook.md").read, "## Approve the wording"
   end
 

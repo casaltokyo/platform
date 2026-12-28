@@ -1,5 +1,3 @@
-require "selenium-webdriver"
-
 # Pictures of the same pages of a site, for a person who compares the old one with this one.
 class Launch::Captures
   WIDTHS = [390, 1280]
@@ -19,6 +17,8 @@ class Launch::Captures
   end
 
   def take
+    # The server has no browser, and not this gem either.
+    require "selenium-webdriver"
     @folder.mkpath
     browser = Selenium::WebDriver.for(:chrome, options: Selenium::WebDriver::Options.chrome(args: %w[headless=new hide-scrollbars]))
     WIDTHS.flat_map do |width|

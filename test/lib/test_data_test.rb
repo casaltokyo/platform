@@ -103,6 +103,18 @@ class TestDataTest < ActiveSupport::TestCase
     assert_not Photo.exists?(photo.id)
   end
 
+  test "the menu forgets the page of something invented" do
+    activity = Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)
+    activity.move_to "/activitats/quimera"
+    activity.save_draft("ca", seen: nil, by: nil, title: "Quimera", blocks: [{kind: "text", body: "<p>Hola</p>"}])
+    assert activity.enter("details", by: nil), activity.errors.full_messages.to_s
+    entry = MenuEntry.create!(area: "menu", link: "/activitats/quimera", name_ca: "Quimera", name_ja: "Quimera")
+    assert entry.reachable_from
+
+    TestData::Deletion.new.run
+    assert_nil entry.reload.reachable_from
+  end
+
   test "a poster that was invented is not taken from a real post" do
     posts(:calcotada).update! poster: new_photo(test_data: true)
     assert_match(/"posts" without the mark/, assert_raises(TestData::Deletion::Refused) { TestData::Deletion.new.run }.message)
@@ -129,14 +141,103 @@ class TestDataTest < ActiveSupport::TestCase
     assert_equal "offered", waiting.reload.state
   end
 
-  test "what belongs to something invented is invented" do
+  test "what was joined to somebody invented later stays real, and so does whoever they are" do
+    real, tried = contacts(:jordi), Contact.for("ona@example.com", name: "Ona Prova", test_data: true)
+    conversation = Conversation.begin_with("Una pregunta", contact: real, email_address: "jordi@example.com", name: "Jordi", language: "ca")
+    Contact::Merge.new(tried, real).call
+
+    TestData::Deletion.new.run
+    assert_equal tried, conversation.reload.contact
+    assert_not tried.reload.test_data
+  end
+
+  test "a photo that a real gallery brought to an invented one stays real when it is edited" do
+    photo = new_photo
+    photo.album.update_columns test_data: true
+    photo.reload.update! photographer: "Anna Prova"
+    assert_not photo.test_data
+  end
+
+  test "a receipt is as invented as its activity, also when that is corrected" do
+    invented = Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)
+    expense = Expense.begin_with(upload(draw(300, 300)), by: members(:anna))
+    assert_not expense.test_data
+    expense.update! activity_choice: invented.id
+    assert expense.test_data
+    expense.update! activity_choice: activities(:walk).id
+    assert_not expense.test_data
+
+    TestData::Deletion.new.run
+    assert Expense.exists?(expense.id)
+  end
+
+  test "an invented photo among those of a report stops it, by the identifier in the list" do
+    photo = new_photo(test_data: true)
+    GrantSample.of(activities(:walk)).update_columns photo_ids: [photo.id]
+    assert_match(/1 in "grant_samples" without the mark/, assert_raises(TestData::Deletion::Refused) { TestData::Deletion.new.run }.message)
+  end
+
+  test "an incident of a job about something invented goes, and any other stays" do
     contact = Contact.create!(name: "Ona Prova", test_data: true)
+    about = ->(key, record) { Incident.create!(key:, kind: "job", reason: "x", job: {arguments: [{_aj_globalid: record.to_gid.to_s}]}) }
+    invented, real = about.call("a", contact), about.call("b", contacts(:merce))
+
+    TestData::Deletion.new.run
+    assert_equal [false, true], [invented, real].map { Incident.exists?(it.id) }
+  end
+
+  test "a file that something real has too stays" do
+    real = with_original(photos(:hill))
+    copy = new_photo(test_data: true).tap { it.original_attachment.update_columns blob_id: real.original.blob.id }
+    TestData::Deletion.new.run
+
+    assert_not Photo.exists?(copy.id)
+    assert StoredFile.on_disk?(real.reload.original.blob)
+  end
+
+  test "a lesson that a teacher marked with a link of the trial stays" do
+    link = contacts(:roger).links_to_tasks.create!(task: "lessons", person: "Roger", added_by: members(:anna), expires_at: 1.day.from_now, test_data: true)
+    pack = LessonPack.new(contact: contacts(:elna), teacher: contacts(:roger), state: "paid", language: "ca", name_ca: "Prova", name_ja: "Prova", price: 1, lesson_count: 2, expires_on: 1.month.from_now).tap { it.save!(validate: false) }
+    lesson = pack.lessons.new(given_on: Date.current, personal_link: link).tap { it.save!(validate: false) }
+    TestData::Deletion.new.run
+    assert_nil lesson.reload.personal_link_id
+  end
+
+  test "whoever looked for people in an invented video leaves nothing" do
+    video = SiteFile.create!(upload: upload(in_file("video.pdf") { File.write it, "%PDF-1.4" }), test_data: true)
+    check = PhotoCheck.new(activity: activities(:walk), video: video.id, checked_by: members(:anna), people: []).tap { it.save!(validate: false) }
+    TestData::Deletion.new.run
+    assert_not PhotoCheck.exists?(check.id)
+  end
+
+  test "the calendars, the menu and the lists of who waits follow, and all of it is undone when one of them fails" do
+    invent_a_family
+    asked = 0
+    stub_singleton(GoogleCalendar, :ask, -> { asked += 1 }) { TestData::Deletion.new.run }
+    assert_equal 1, asked
+
+    invented = Contact.create!(name: "Ona Prova", test_data: true)
+    assert_raises(RuntimeError) { stub_singleton(GoogleCalendar, :ask, -> { raise "no" }) { TestData::Deletion.new.run } }
+    assert Contact.exists?(invented.id)
+  end
+
+  test "the folders in Drive that keep a photo of a trial are named" do
+    walk = activities(:walk)
+    folder = Activity::Folder.of(walk).tap { it.update_columns drive_id: "abc", name: "2027.01 Passejada" }
+    photo = PhotoUpload.receive(upload(draw(60, 40)), from: walk.open_photo_link(by: members(:anna)).photo_senders.create!(name: "Pau Inventat"))
+    mark photo, photo.photo_upload.tap { it.update_columns drive_id: "def" }
+
+    assert_match "still have photos that somebody sent in a trial. Delete them there:\n- 2027.01 Passejada: 1\n", output_of("delete")
+    assert Activity::Folder.exists?(folder.id)
+  end
+
+  test "what belongs to something invented is invented" do
     album = Album.create!(name: "Prova", test_data: true)
     activity = Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)
     expense = Expense.begin_with(upload(draw(300, 300)), by: members(:anna)).tap { it.update! activity_choice: activity.id }
     pieces = [new_photo(album:), Family.create!(test_data: true).children.create!(name: "Pol Inventat", birth_date: "2020-01-01"), expense,
-      Conversation.begin_with("Hola", contact:, email_address: "ona@example.com", name: "Ona", language: "ca"), activity.personal_links.create!(task: "photo_sending", person: "Tothom", added_by: members(:anna), expires_at: 1.day.from_now)]
-    assert_equal [true] * 5, pieces.map { it.reload.test_data }
+      activity.personal_links.create!(task: "photo_sending", person: "Tothom", added_by: members(:anna), expires_at: 1.day.from_now)]
+    assert_equal [true] * 4, pieces.map { it.reload.test_data }
     assert_not new_photo.test_data
   end
 
@@ -163,6 +264,15 @@ class TestDataTest < ActiveSupport::TestCase
   end
 
   private
+
+  def stub_singleton(object, name, body)
+    object.singleton_class.alias_method :before_stub, name
+    object.define_singleton_method(name) { |*| body.call }
+    yield
+  ensure
+    object.singleton_class.alias_method name, :before_stub
+    object.singleton_class.remove_method :before_stub
+  end
 
   def mark(*records) = records.each { it.update_columns test_data: true }
 

@@ -89,7 +89,7 @@ Only then delete what was put aside, in the same shell. A restore that finds som
 bin/kamal server exec "docker run --rm --user 0:0 --volume casal_storage:/rails/storage --entrypoint bash localhost:$REGISTRY_PORT/casal:latest -c 'rm -r /rails/storage/before*'"
 ```
 
-**When the server itself is lost:** prepare the new one as in "What has to be ready", with the private key for the copies in its place before anything runs. In the file with the values, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings` again. Then run "First boot" with `restore`. That brings back the database, and the database knows which files there were. Bring the files back too:
+**When the server itself is lost:** prepare the new one as in "What has to be ready", with the private key for the copies in its place before anything runs. In the file with the values, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings` again, with `--env production` once the repository is public. Then run "First boot" with `restore`. That brings back the database, and the database knows which files there were. Bring the files back too:
 
 ```sh
 bin/deploy_settings ~/casal-deploy.txt -- bin/kamal app exec --primary --reuse "bin/rails files:restore"

@@ -5,7 +5,7 @@
 #
 # They are secrets of the repository: GitHub Free has no secrets of an environment while the
 # repository is private. Once it is public, they move to an environment `production` that only `main` can use, as
-# docs/runbook.md says, and then every use of this script has --env production.
+# docs/runbook.md says, and then the values go to GitHub with --env production.
 
 require "open3"
 require "yaml"

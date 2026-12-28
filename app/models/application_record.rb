@@ -8,8 +8,9 @@ class ApplicationRecord < ActiveRecord::Base
     self.settings = names
   end
 
-  # What is of something invented is invented too, and is deleted with it before the site opens.
+  # What begins with something invented is invented too, and is deleted with it before the site opens. Only then: a real
+  # record that is joined to something invented later stays.
   def self.invented_with(*owners)
-    before_validation -> { self.test_data ||= owners.any? { |owner| public_send(owner).try(:test_data) } }
+    before_validation -> { self.test_data ||= owners.any? { |owner| public_send(owner).try(:test_data) } }, on: :create
   end
 end

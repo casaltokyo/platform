@@ -134,7 +134,7 @@ jobs:
           bin/kamal app exec --primary --reuse "bin/rails rehearsal:fill"
           bin/kamal app exec --primary --reuse "bin/rails rehearsal:count" | tr --delete '\r' | grep --extended-regexp --only-matching '(table|children) .*: [0-9]+$' > before
           cat before
-          grep --quiet --line-regexp 'table children: 1' before
+          for table in active_storage_blobs children editions members; do grep --quiet --line-regexp "table $table: [1-9][0-9]*" before; done
           grep --quiet --line-regexp 'children whose name can be read: 1' before
 
       - name: Stop the first server, with its last change in the copies

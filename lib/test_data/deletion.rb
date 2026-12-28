@@ -39,7 +39,7 @@ class TestData::Deletion
     "newsletter_issue_deliveries" => %w[newsletter_issue_id contact_id],
     "passkeys" => %w[identity_id],
     "personal_link_openings" => %w[personal_link_id],
-    "photo_checks" => %w[photo_id activity_id],
+    "photo_checks" => %w[photo_id activity_id video],
     "photo_web_versions" => %w[photo_id],
     "rates" => %w[activity_id],
     "sessions" => %w[identity_id],
@@ -54,9 +54,9 @@ class TestData::Deletion
   OF_RAILS = /\A(solid_|sqlite_|schema_migrations\z|ar_internal_metadata\z)/
 
   # The database does not know that these columns point at another table.
-  UNDECLARED = {"blocks" => {"parent_id" => "blocks"}, "identities" => {"contact_id" => "contacts"}, "tasks" => {"manual_task_id" => "manual_tasks"}}
+  UNDECLARED = {"blocks" => {"parent_id" => "blocks"}, "identities" => {"contact_id" => "contacts"}, "photo_checks" => {"video" => "site_files"}, "tasks" => {"manual_task_id" => "manual_tasks"}}
   # What is real goes on without these.
-  LEFT_EMPTY = {"contacts" => %w[family_id]}
+  LEFT_EMPTY = {"contacts" => %w[family_id], "lessons" => %w[personal_link_id]}
   # Texts that can hold the identifier of another record.
   MENTIONS = {"blocks" => "settings", "grant_samples" => "photo_ids", "incidents" => "job"}
   IDENTIFIER = /\h{8}(?:-\h{4}){3}-\h{12}/
@@ -78,20 +78,22 @@ class TestData::Deletion
     [counts, obstacles]
   end
 
-  # Gives how many rows went from each table, and the folders in Drive that are left.
+  # Gives how many rows went from each table, and what is left in Drive: folders of invented activities, and those of real
+  # ones with a photo that somebody sent in a trial.
   def run
     EdgePurge.once_for_everything do
       ApplicationRecord.transaction do
         find_all
         raise Refused, "Something real needs what was invented:\n#{obstacles.map { "- #{it}" }.join "\n"}" if obstacles.any?
 
-        folders = @gone["activity_folders"].each_slice(500).flat_map { |ids| Activity::Folder.where(id: ids).where.not(drive_id: nil).pluck(:name) }
+        folders = Activity::Folder.where(id: @gone["activity_folders"].to_a).where.not(drive_id: nil).pluck(:name)
+        copies = PhotoUpload.where(id: @gone["photo_uploads"].to_a).where.not(drive_id: nil).where.not(folder_id: @gone["activity_folders"].to_a).joins(:folder).group("activity_folders.name").count
         lost_guests = (Booking.where(id: @gone["bookings"].to_a).distinct.pluck(:activity_id) - @gone["activities"].to_a)
         delete_rows
         Activity.where(id: lost_guests).find_each(&:follow_bookings)
         MenuEntry.find_each(&:save!)
         GoogleCalendar.ask
-        [counts, folders.sort]
+        [counts, folders.sort, copies.sort]
       end
     end
   end

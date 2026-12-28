@@ -61,7 +61,8 @@ class Expense < ApplicationRecord
   belongs_to :activity, optional: true
   belongs_to :grant_year, optional: true
 
-  invented_with :activity, :outside_entity
+  invented_with :outside_entity
+  before_validation :follow_mark_of_activity, if: :activity_id_changed?
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   has_one_attached :receipt
@@ -270,6 +271,13 @@ class Expense < ApplicationRecord
   def warnings = Warnings.of([self]).fetch(self)
 
   private
+
+  # One that was corrected from an invented activity to a real one is real.
+  def follow_mark_of_activity
+    if activity&.test_data then self.test_data = true
+    elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = outside_entity&.test_data || false
+    end
+  end
 
   def change(seen:, from:)
     done = with_lock do

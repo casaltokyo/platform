@@ -33,6 +33,12 @@ class StartTest < ActiveSupport::TestCase
     assert_includes output, '["anna@example.com", "@example.org"]'
   end
 
+  # The image has none of the gems for development and tests, and the server loads every file when it starts.
+  test "every file loads with the gems of the server alone" do
+    output, status = production "Rails.application.eager_load!", "BUNDLE_WITHOUT" => "development:test"
+    assert_predicate status, :success?, output
+  end
+
   private
 
   def production(script, **variables)
