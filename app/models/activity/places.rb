@@ -72,7 +72,7 @@ module Activity::Places
 
   private
 
-  # Once, when every place is somebody's: those that are only held can come back in half an hour.
+  # Once, when every place is somebody's for good: one that is held or offered can still come back.
   def tell_when_full(now)
     return update_columns(told_full_at: nil) if told_full_at && now != "none"
     return if told_full_at || now != "none" || cancelled? || bookings.unconfirmed.any? || bookings.confirmed.none?

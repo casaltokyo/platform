@@ -11,13 +11,13 @@ class DiscordGateway < ApplicationGateway
   self.keys = %i[discord_application_id discord_bot_token discord_channel_id discord_public_key]
   self.longest_silence = 10
 
-  def post(message, nonce:, channel: ServiceKeys[:discord_channel_id])
+  def post(message, nonce:, channel: board_channel)
     ask Net::HTTP::Post, "/channels/#{channel}/messages", {**message.to_h, nonce:, enforce_nonce: true}
   end
 
   # To whoever used a command, with the token that came with it, which is good for some minutes.
   def reply(message, token:)
-    ask Net::HTTP::Post, "/webhooks/#{ServiceKeys[:discord_application_id]}/#{token}", message.to_h
+    ask Net::HTTP::Post, "/webhooks/#{application}/#{token}", message.to_h
   end
 
   # The name of the channel and the server that it is in.
@@ -25,7 +25,7 @@ class DiscordGateway < ApplicationGateway
 
   # In place of those that the server had.
   def register(commands, server:)
-    ask Net::HTTP::Put, "/applications/#{ServiceKeys[:discord_application_id]}/guilds/#{server}/commands", commands
+    ask Net::HTTP::Put, "/applications/#{application}/guilds/#{server}/commands", commands
   end
 
   # Yields a file that is gone afterwards.
@@ -41,6 +41,9 @@ class DiscordGateway < ApplicationGateway
   end
 
   private
+
+  def application = ServiceKeys[:discord_application_id]
+  def board_channel = ServiceKeys[:discord_channel_id]
 
   def ask(method, path, content = nil)
     request = method.new(URI("#{API}#{path}"), "Authorization" => "Bot #{ServiceKeys[:discord_bot_token]}", "User-Agent" => "DiscordBot (#{Addressed.site}, 1)")

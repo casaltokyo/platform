@@ -56,7 +56,7 @@ class Activity::NoticesTest < ActiveSupport::TestCase
 
     assert_equal %w[save_the_date details recap], activity.board_notices.order(:id).pluck(:kind)
     activity.destroy!
-    assert_empty told
+    assert_empty BoardNotice.where(subject: activity)
   end
 
   test "one that is cancelled is told, with the list of who gets money back when there is one" do

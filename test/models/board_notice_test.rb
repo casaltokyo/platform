@@ -154,6 +154,17 @@ class BoardNoticeTest < ActiveSupport::TestCase
     assert_predicate Incident.sole.closed_at, :present?
   end
 
+  test "one that is not sent any more says nothing about whether Discord works" do
+    failed = notice_of("message")
+    DISCORD.fail_with ApplicationGateway::Refused.new("discord.com: 403")
+    send_notices
+    dealt_with = BoardNotice.create!(kind: "task_due", subject: Task.create!(name: "Tasca", due_on: Date.current, done_at: Time.current))
+    send_notices
+
+    assert_equal %w[failed done], [failed, dealt_with].map { it.reload.state }
+    assert_nil Incident.sole.closed_at
+  end
+
   test "a failure that passes is tried again" do
     notice = notice_of("message")
     DISCORD.fail_with ApplicationGateway::Unavailable.new("discord.com: 429")

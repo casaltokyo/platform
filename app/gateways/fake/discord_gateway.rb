@@ -15,11 +15,10 @@ class Fake::DiscordGateway < DiscordGateway
   def self.posts = sent.select { it[:path].to_s.end_with? "/messages" }.pluck(:content)
   def self.replies = sent.select { it[:path].to_s.start_with? "/webhooks/" }.pluck(:content)
 
-  def post(message, nonce:, channel: "1") = super
-  def reply(message, token:) = ask(Net::HTTP::Post, "/webhooks/1/#{token}", message.to_h)
-  def register(commands, server:) = ask(Net::HTTP::Put, "/applications/1/guilds/#{server}/commands", commands)
-
   private
+
+  def application = "1"
+  def board_channel = "1"
 
   def ask(method, path, content = nil)
     record method::METHOD, path:, content: content

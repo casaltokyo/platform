@@ -1,5 +1,5 @@
 # Registers the commands of the bot in the server of one channel, and writes a message there. For the day that the keys
-# exist, and after a change of the commands. The channel of the board gets nothing.
+# exist, and after a change of the commands.
 class DiscordTrial
   def self.run(channel, output: $stdout)
     gateway = DiscordGateway.current(part: nil)

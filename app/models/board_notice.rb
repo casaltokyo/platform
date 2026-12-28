@@ -28,7 +28,7 @@ class BoardNotice < ApplicationRecord
 
   def carry_out = (super if DiscordGateway.ready?(part: :discord))
 
-  # The others failed because Discord did.
+  # Discord has just taken one, so what failed is tried again.
   def finish!(**)
     super
     self.class.retryable.update_all state: "pending", attempts: 0
@@ -41,9 +41,12 @@ class BoardNotice < ApplicationRecord
 
   private
 
+  # One that nobody has to read any more says nothing about whether Discord works.
+  def work_and_finish = Kind[kind].waits?(subject) ? super : settle(state: "done")
+
   # By the nonce Discord recognises, for some minutes, one whose answer was lost.
   def work
-    DiscordGateway.current(part: :discord).post message, nonce: id.delete("-").last(LONGEST_NONCE) if Kind[kind].waits?(subject)
+    DiscordGateway.current(part: :discord).post message, nonce: id.delete("-").last(LONGEST_NONCE)
   end
 
   # One incident for all of them.

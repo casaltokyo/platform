@@ -1,4 +1,4 @@
-# The hook stays outside the part: Discord tries it before the part can be switched on.
+# The hook stays outside the part: Discord tries it before the part is switched on.
 post "hooks/discord", to: "hooks/discord#create"
 
 namespace :gestio do

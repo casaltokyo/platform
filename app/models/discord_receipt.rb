@@ -31,7 +31,7 @@ class DiscordReceipt < ApplicationRecord
 
     # Nobody would know that the file was lost.
     raise ApplicationGateway::Refused, refusal unless answerable?
-    reply DiscordMessage.new(I18n.t("gestio.discord.receipts.refused", locale: :ca, name: filename, reason: refusal), only_you: true)
+    reply DiscordMessage.new(DiscordInteraction.text("receipts.refused", name: filename, reason: refusal), only_you: true)
   end
 
   # Gives a sentence for the member when the file cannot be a receipt.
@@ -49,8 +49,8 @@ class DiscordReceipt < ApplicationRecord
   def tell_of_expense
     return unless answerable?
 
-    open = {label: I18n.t("gestio.discord.receipts.complete", locale: :ca), url: Rails.application.routes.url_helpers.edit_gestio_expense_url(expense, **ActionMailer::Base.default_url_options)}
-    reply DiscordMessage.new(I18n.t("gestio.discord.receipts.kept", locale: :ca, name: filename), buttons: [open], only_you: true)
+    complete = BoardNotice::Kind["expense_sent"].link(expense).merge(label: DiscordInteraction.text("receipts.complete"))
+    reply DiscordMessage.new(DiscordInteraction.text("receipts.kept", name: filename), buttons: [complete], only_you: true)
   rescue ApplicationGateway::Refused => error
     logger.warn "A receipt was kept, and Discord took no answer: #{error.message}"
   end
