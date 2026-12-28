@@ -120,7 +120,7 @@ class PhotoUploadTest < ActiveSupport::TestCase
     assert_empty Fake::GoogleDriveGateway.files.select { it[:entry].content_type == "image/jpeg" }
     assert_empty PhotoUpload.all
 
-    travel 8.days
+    travel 32.days
     PhotoSender.forget_old
     assert_empty PhotoSender.all
   end
@@ -142,6 +142,40 @@ class PhotoUploadTest < ActiveSupport::TestCase
     every_minute
     assert_empty copies.call
     assert_empty PhotoUpload.all
+  end
+
+  test "a copy that somebody moved out of our sight in Drive leaves an incident, because the photo had to go" do
+    photo = send_photo
+    look_through photo
+    every_minute
+    PhotoRemoval.carry_out photo.reload, by: members(:anna)
+    Fake::GoogleDriveGateway.files = []
+    PhotoUpload.carry_out_unfinished
+    perform_enqueued_jobs
+    assert_predicate PhotoUpload.sole, :failed?
+    assert_equal "photo_upload", PhotoUpload.sole.incidents.sole.kind
+  end
+
+  test "a folder that somebody deleted in Drive is made again for the next copy" do
+    first = send_photo
+    look_through first
+    every_minute
+    folder = @walk.reload.drive_folder
+    before = folder.drive_id
+    Fake::GoogleDriveGateway.files = []
+
+    second = send_photo(draw(80, 40))
+    look_through second
+    Fake::GoogleDriveGateway.fail_with GoogleDriveGateway::NotThere.new("www.googleapis.com: 404")
+    second.photo_upload.reload.carry_out
+    Fake::GoogleDriveGateway.fail_with nil
+    assert_nil folder.reload.drive_id
+    travel 2.minutes
+    every_minute
+    assert_not_equal before, folder.reload.drive_id
+    assert_predicate second.photo_upload.reload, :done?
+    assert_equal [folder.drive_id], Fake::GoogleDriveGateway.files.select { it[:entry].content_type == "image/jpeg" }.pluck(:folder)
+    assert_empty Incident.all
   end
 
   test "a copy that is asked for again still goes with its photo" do
@@ -195,12 +229,13 @@ class PhotoUploadTest < ActiveSupport::TestCase
     assert_equal (chestnuts.ends_at + 30.days).to_date, link.reload.expires_at.to_date
   end
 
-  test "who sent nothing is forgotten after a week, and not before" do
+  test "who sent nothing is forgotten when the link has ended, and not before" do
     nobody, somebody = sender("Nil Inventat"), sender
     send_photo(from: somebody)
+    travel 8.days
     PhotoSender.forget_old
     assert_equal [nobody, somebody].sort_by(&:id), PhotoSender.order(:id).to_a
-    travel 8.days
+    @walk.photo_link.cancel by: members(:anna)
     PhotoSender.forget_old
     assert_equal [somebody], PhotoSender.all.to_a
   end

@@ -37,7 +37,9 @@ class Activity::Folder < ApplicationRecord
     end
   end
 
-  def start_again = self.class.where(id:).start_again
+  def start_again(**) = self.class.where(id:).start_again(**)
+  # Somebody deleted it in Drive, or moved it where we cannot see it.
+  def make_again = start_again(drive_id: nil)
   def finish!(**) = super(drive_id:, name:, **)
 
   private
@@ -46,13 +48,19 @@ class Activity::Folder < ApplicationRecord
     return unless activity && (wanted = self.class.name_for(activity))
 
     drive = GoogleDriveGateway.current(part: nil)
-    if drive_id
-      drive.rename drive_id, wanted unless name == wanted
-    else
-      # An answer that was lost can have made it.
-      mark = "folder-#{id}"
-      self.drive_id = (drive.find(mark:, folder: drive.activities_folder) || drive.create_folder(name: wanted, parent: drive.activities_folder, mark:)).id
-    end
+    drive.rename drive_id, wanted if drive_id && name != wanted
+    self.drive_id ||= make(drive, wanted)
     self.name = wanted
+  rescue GoogleDriveGateway::NotThere
+    raise unless drive_id
+
+    self.drive_id = make(drive, wanted)
+    self.name = wanted
+  end
+
+  # An answer that was lost can have made it.
+  def make(drive, name)
+    mark = "folder-#{id}"
+    (drive.find(mark:, folder: drive.activities_folder) || drive.create_folder(name:, parent: drive.activities_folder, mark:)).id
   end
 end

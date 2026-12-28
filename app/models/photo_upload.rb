@@ -110,6 +110,11 @@ class PhotoUpload < ApplicationRecord
     elsif there
       drive.remove there
     end
+  rescue GoogleDriveGateway::NotThere => error
+    raise unless photo
+
+    folder.make_again
+    raise GoogleDriveGateway::Unavailable, error.message
   end
 
   def mark = "photo-#{id}"

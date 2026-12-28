@@ -144,10 +144,10 @@ The private list of names is a file outside the repository, one name per line. I
 - The picture for social networks of an earlier mark is in sent mails: its address leads to the new one through `former_keys`.
 - Never put the name of whoever sent or refused a photo in a public page: the credit is what a member wrote.
 
-**Photos that people send.** While a member keeps the link of an activity open (`activity.open_photo_link(by:)`, a `PersonalLink` of the task `photo_sending`), whoever has it says a name, which makes a `PhotoSender`, and sends photos with the secret of that one. The page needs the part `photo_uploads`.
+**Photos that people send.** While a member keeps the link of an activity open (`activity.open_photo_link(by:)`, a `PersonalLink` of the task `photo_sending`), whoever has it says a name, which makes a `PhotoSender`, and sends photos with the secret of that one. The page needs the part `photo_uploads` and the published sentence `photo_sending`, which says what they agree to.
 - `PhotoUpload.receive(file, from: sender)` gives a `Photo` that is held back, in the album of the activity, or one with the reason in its errors. A link takes 300 photos and 3 GB in all.
 - The name is for members alone, and the photo does not take the credit of its album: a member writes who took it.
-- The upload is `Claimable`: when a member has looked at the photo, a JPEG without its position goes to the folder of the activity in Drive, and it goes to the bin there when the photo is deleted.
+- The upload is `Claimable`: when a member has looked at the photo, a JPEG without its position goes to the folder of the activity in Drive, and it goes to the bin there when the photo is deleted. One that Drive does not find any more leaves an incident, because somebody can have moved it.
 
 **Folders in Drive.** Each activity whose kind has `folder` gets one before it begins, such as `2027.03 Calçotada`. `Activity::Folder.carry_out_unfinished` looks every minute for what has none or has another name by now, so nothing says what changed. A name that a member gave by hand stays until the activity changes.
 - What we make in Drive carries a mark of ours (`mark:`), and `find` looks for it before making it again. Never link to Drive from the site.

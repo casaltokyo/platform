@@ -47,6 +47,19 @@ class Activity::FolderTest < ActiveSupport::TestCase
     assert_equal folder.drive_id, folder.reload.drive_id
   end
 
+  test "a folder that is gone from Drive is made again when it needs another name" do
+    every_minute
+    folder = @chestnuts.drive_folder
+    before = folder.drive_id
+    @chestnuts.update_columns starts_at: @chestnuts.starts_at + 1.month, ends_at: @chestnuts.ends_at + 1.month
+    folder.start_again
+    Fake::GoogleDriveGateway.files = []
+    Activity::Folder.find(folder.id).carry_out
+    assert_predicate folder.reload, :done?
+    assert_not_equal before, folder.drive_id
+    assert_includes in_drive, folder.name
+  end
+
   test "a folder stays as it is while its activity has no name" do
     every_minute
     folder, name = @chestnuts.drive_folder, @chestnuts.drive_folder.name

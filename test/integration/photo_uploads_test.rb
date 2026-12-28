@@ -54,6 +54,23 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     assert_select "main li img", 1
   end
 
+  test "without the sentence that the board publishes there is no form, and the member reads why" do
+    link = @walk.open_photo_link(by: members(:anna))
+    get "/envia-fotos", params: {secret: link.secret}
+    assert_select "form", /acceptes que es publiquin/
+
+    LegalText.of("photo_sending").live_editions.each(&:archived!)
+    get "/envia-fotos", params: {secret: link.secret}
+    assert_select "main form", 0
+    assert_select "main a[href^='mailto:']", 1
+    post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: "Pau"}}
+    assert_empty PhotoSender.all
+
+    sign_in members(:anna)
+    get gestio_activity_gallery_path(@walk)
+    assert_select "#photo-link a[href=?]", gestio_legal_text_text_path(LegalText.of("photo_sending"), "ja")
+  end
+
   test "nobody sends anything without a name, a person behind it, or a link that is open" do
     link = @walk.open_photo_link(by: members(:anna))
     post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: " "}}
