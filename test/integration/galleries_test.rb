@@ -75,6 +75,15 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     tags.each { |path, carried| assert carried.intersect?(EdgePurge.pluck(:tag).map { "t-#{it}" }), path }
   end
 
+  test "a photo that is added to a gallery later purges its page" do
+    get "/activitats/passejada-2026/fotos"
+    carried = response.headers["cache-tag"].split(",")
+    @album.photos.published.each { it.update! published_at: nil }
+    EdgePurge.delete_all
+    publish
+    assert carried.intersect?(EdgePurge.pluck(:tag).map { "t-#{it}" })
+  end
+
   test "a photo that is removed answers not found in every size" do
     photo = ready_photo(album: @album)
     addresses = photo.web_versions.map(&:address)
