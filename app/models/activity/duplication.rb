@@ -36,7 +36,7 @@ module Activity::Duplication
     ends_at = moved_to + (self.ends_at - starts_at)
     sign_up_opens_at, sign_up_closes_at = sign_up_to_duplicate(moved_to)
     super().merge(kind_name:, series_id:, venue_id:, needs_sign_up:, places:, starts_at: moved_to, ends_at:,
-      bands_without_place:, most_adults:, most_minors:, most_infants:, asks:, pay_later:,
+      bands_without_place:, most_adults:, most_minors:, most_infants:, fewest:, asks:, pay_later:,
       responsible: Member.if_current(responsible), second_responsible: Member.if_current(second_responsible),
       sign_up_opens_at:, sign_up_closes_at:, **deadlines_to_duplicate(moved_to))
   end

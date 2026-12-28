@@ -40,7 +40,8 @@ class InventedContent
       @photos = Array.new(8) { |number| album.photos.create!(picture: drawing(number), description_ca: "Dibuix de prova #{number + 1}", description_ja: "試し描き#{number + 1}") }
       home
       page "/qui-som", ca: ["Qui som?", "<p>Som un casal inventat per provar la web.</p><p>#{LONG}</p>"], ja: ["私たちについて", "<p>ウェブサイトを試すための架空の団体です。</p><p>#{LONG_JA}</p>"]
-      page "/classes-de-catala", ca: ["Classes de català", "<p>#{LONG}</p>"], ja: ["カタルーニャ語コース", "<p>#{LONG_JA}</p>"]
+      page "/classes-de-catala", ca: ["Classes de català", [{kind: "text", body: "<p>#{LONG}</p>"}, {kind: "classes", shows: "packs"}, {kind: "classes", shows: "request"}]],
+        ja: ["カタルーニャ語コース", [{kind: "text", body: "<p>#{LONG_JA}</p>"}, {kind: "classes", shows: "packs"}, {kind: "classes", shows: "request"}]]
       page "/patufets", ca: ["Patufets", EVERYTHING[:ca]]
       legal_texts
       people
@@ -53,6 +54,7 @@ class InventedContent
       activities
       patufets
       expenses
+      classes
       newsletter
       budget_of_a_past_activity
       receipts_of_others
@@ -98,6 +100,7 @@ class InventedContent
       activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago,
         asks: %w[allergies children phone photos], pay_later: %w[cash transfer], **common
       activity "Taller de panellets", "パネレッツ教室", noon + 40.days, "details", rates: {adult: 2000}, poster: @photos[5], sign_up_opens_at: 10.days.from_now, places: 12, **common
+      activity "Curs de català per a principiants", "カタルーニャ語入門コース", noon + 25.days, "details", kind_name: "course", ends_at: noon + 60.days, rates: {adult: 24_000}, sign_up_opens_at: 2.days.ago, places: 8, **common
       activity "Sopar de Nadal", "クリスマスディナー", noon + 70.days, "save_the_date", rates: {adult: 6000}, **common
       activity "Una sorpresa", nil, noon + 90.days, nil, kind_name: "free"
       activity "Reunió de la junta", nil, noon + 7.days, nil, kind_name: "internal"
@@ -135,8 +138,8 @@ class InventedContent
       Task.create! name: "Renovar el domini de prova", due_on: 3.days.from_now.to_date, test_data: true
     end
 
-    def activity(title, title_ja, starts_at, phase, kind_name: "paid", rates: {}, product: nil, **)
-      record = Activity.create!(kind_name:, starts_at:, ends_at: starts_at + 4.hours, test_data: true, **)
+    def activity(title, title_ja, starts_at, phase, kind_name: "paid", ends_at: starts_at + 4.hours, rates: {}, product: nil, **)
+      record = Activity.create!(kind_name:, starts_at:, ends_at:, test_data: true, **)
       rates.each { |category, price| record.rates.create! category:, price: }
       record.rates.create!(category: "product", name_ca: product[0], name_ja: product[1], price: product[2], stock: 10) if product
       record.save_draft("ca", seen: nil, by: nil, title:, blocks: [{kind: "text", body: "<p>#{LONG}</p>"}])
@@ -244,6 +247,19 @@ class InventedContent
       Contact.for("merce@example.com").subscribe %w[general patufets], source: :site, **read
       Contact.for("roger@example.com").tap { |reader| reader.subscribe %w[general classes], source: :site, **read }.leave_newsletter because: :asked, subjects: %w[classes]
       Subscription.update_all test_data: true
+    end
+
+    def classes
+      [["Paquet de 5 classes particulars", "個人レッスン5回パック", 5, 20_000], ["Paquet de 10 classes particulars", "個人レッスン10回パック", 10, 40_000], ["Paquet de 5 classes en grup", "グループレッスン5回パック", 5, 15_000], ["Paquet de 10 classes en grup", "グループレッスン10回パック", 10, 30_000]]
+        .each { |name_ca, name_ja, lesson_count, price| PackOffer.create! name_ca:, name_ja:, lesson_count:, price:, test_data: true }
+      pupil = Contact.for("elna@example.com", name: "Elna Prova", language: "ca", roles: %w[pupil], test_data: true)
+      Conversation.begin_with "Quina classe vols fer: Particular\nNivell de català: A2\nQuins dies i hores et van bé: Dimarts a partir de les 19:00", subject: I18n.t("class_requests.subject", locale: :ca), contact: pupil, email_address: pupil.email_address, name: pupil.name,
+        language: "ca", test_data: true
+      teacher = Contact.in_order.find { it.roles == %w[teacher] }
+      LessonPack.of(PackOffer.find_by!(price: 40_000), contact: pupil, teacher:, language: "ca", test_data: true).save!
+      paid = LessonPack.of(PackOffer.find_by!(price: 20_000), contact: pupil, teacher:, language: "ca", test_data: true)
+      paid.update! state: "paid", paid_at: Time.current, activity: GrantYear.covering(Date.current).standing_activities.find_by!(purpose: "adult_classes")
+      2.times { paid.lessons.create! given_on: Date.current }
     end
 
     def newsletter

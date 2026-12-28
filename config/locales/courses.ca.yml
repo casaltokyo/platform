@@ -1,0 +1,38 @@
+ca:
+  booking_mailer:
+    buttons:
+      goes_ahead: Mira la teva inscripció
+    called_off:
+      subject: 'El curs no es fa: %{activity}'
+      intro: No hem arribat al mínim d'alumnes i aquest curs no es farà. Ens sap greu.
+      money: Et tornem tot el que has pagat. T'escriurem quan els diners siguin de camí.
+    goes_ahead:
+      subject: 'El curs es fa: %{activity}'
+      intro: Ja hi ha prou alumnes i el curs es fa. T'hi esperem!
+  bookings:
+    details:
+      minimum: Mínim d'alumnes
+  public:
+    activities:
+      course:
+        goes_ahead: Ja hi ha prou alumnes. El curs es fa.
+        to_be_decided:
+          one: El curs es fa si hi ha com a mínim %{count} alumne el %{time}. Si no, no es fa i et tornem tot l'import.
+          other: El curs es fa si hi ha com a mínim %{count} alumnes el %{time}. Si no, no es fa i et tornem tot l'import.
+        to_be_decided_free:
+          one: El curs es fa si hi ha com a mínim %{count} alumne el %{time}. Si no, no es fa i t'avisem per correu.
+          other: El curs es fa si hi ha com a mínim %{count} alumnes el %{time}. Si no, no es fa i t'avisem per correu.
+  gestio:
+    activities:
+      course:
+        goes_ahead: El curs es fa. Ja s'ha dit als alumnes. Ara n'hi ha %{pupils}.
+        to_be_decided: "Alumnes confirmats: %{pupils}. Mínim: %{fewest}. El %{time} la plataforma el confirma o l'anul·la, i ho diu als alumnes."
+      fields:
+        fewest: Mínim d'alumnes
+      help:
+        fewest: Si 3 dies abans de començar no hi són, el curs s'anul·la sol.
+      refusals:
+        more_than_places: no pot ser més gran que el nombre de places
+    incidents:
+      what:
+        course_decision: Confirmar o anul·lar un curs

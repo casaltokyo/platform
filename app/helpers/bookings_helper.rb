@@ -63,6 +63,7 @@ module BookingsHelper
       rows[:payment] = booking.confirmed? ? how_it_was_paid(booking) : booking_payment_in_words(booking, ways)
     end
     rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
+    rows[:minimum] = [course_minimum(booking.activity)] if booking.activity.goes_ahead_state
     rows[:cancelling] = [cancelling_rule(booking.activity, price)]
     rows[:returns] = [t("bookings.details.returns_rule")] if booking.pieces.any?(Booking::Product)
     rows.transform_keys { t(it, scope: "bookings.details") }
@@ -73,7 +74,13 @@ module BookingsHelper
   def way_to_pay_in_words(way, booking)
     return t(way, scope: "bookings.details.ways") unless way == Activity::Places::ONLINE
 
-    t "bookings.details.ways.online", ways: Payment.kinds_for(booking.price_now).map { t(it, scope: "bookings.details.kinds") }.join(t("support.array.words_connector"))
+    online_in_words booking.price_now
+  end
+
+  def online_in_words(amount) = t("bookings.details.ways.online", ways: Payment.kinds_for(amount).map { t(it, scope: "bookings.details.kinds") }.join(t("support.array.words_connector")))
+
+  def paid_in_words(payment)
+    [t(payment.way, scope: "bookings.details.paid_with"), t("bookings.details.paid", amount: yen(payment.amount), time: l(payment.by_hand? ? payment.received_at.to_date : payment.received_at, format: :long))]
   end
 
   # The page of one of the legal texts, or nil while nobody can open it.
@@ -102,7 +109,7 @@ module BookingsHelper
   def how_it_was_paid(booking)
     return [(way_to_pay_in_words(booking.way_to_pay, booking) if booking.way_to_pay), pay_by(booking)].compact unless (payment = booking.last_payment)
 
-    [t(payment.way, scope: "bookings.details.paid_with"), t("bookings.details.paid", amount: yen(payment.amount), time: l(payment.by_hand? ? payment.received_at.to_date : payment.received_at, format: :long))]
+    paid_in_words payment
   end
 
   def pay_by(booking) = t("bookings.details.pay_by", time: l(booking.pay_by, format: :long))

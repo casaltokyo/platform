@@ -57,6 +57,14 @@
         <%= render "gestio/texts/errors", id: "places-errors", messages: @record.errors[:places] %>
         <p id="places-help" class="mt-1 text-sm text-quiet"><%= t "help.places", scope: %></p>
       </div>
+      <% if @record.kind.course? %>
+        <div>
+          <%= fields.label :fewest, t("fields.fewest", scope:), class: "mb-1 block font-bold" %>
+          <%= fields.number_field :fewest, min: 1, class: "field sm:max-w-40", aria: { describedby: "fewest-errors fewest-help" } %>
+          <%= render "gestio/texts/errors", id: "fewest-errors", messages: @record.errors[:fewest] %>
+          <p id="fewest-help" class="mt-1 text-sm text-quiet"><%= t "help.fewest", scope: %></p>
+        </div>
+      <% end %>
       <div>
         <div class="grid gap-4 sm:grid-cols-3">
           <% %i[most_adults most_minors most_infants].each do |name| %>
