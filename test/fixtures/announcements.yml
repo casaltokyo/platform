@@ -1,0 +1,7 @@
+# On the page in both languages.
+concert:
+  organization: Cor Inventat
+  link: https://example.com/concert
+  ends_on: 2126-12-05
+  approved_at: 2026-01-10 12:00
+  approved_by: anna

@@ -7,8 +7,8 @@ class LegalTextTest < ActiveSupport::TestCase
     LegalText.write_missing
 
     assert_equal LegalText.purposes.keys.sort, LegalText.pluck(:purpose).sort
-    assert_equal 20, Edition.where(owner_type: "LegalText").draft.count
-    assert_equal 20, Edition.where(owner_type: "LegalText").count
+    assert_equal 22, Edition.where(owner_type: "LegalText").draft.count
+    assert_equal 22, Edition.where(owner_type: "LegalText").count
     paths = LegalText.all.to_h { [it.purpose, it.path] }.compact
     assert_equal({"privacy" => "/privacitat", "legal_notice" => "/avis-legal", "refunds" => "/devolucions", "photos" => "/fotos-de-les-activitats"}, paths)
     LegalText.find_each { |text| assert_equal [nil, "ja"], %w[ja ca].map { text.newest_edition(it).source&.language } }
@@ -40,7 +40,7 @@ class LegalTextTest < ActiveSupport::TestCase
     Rails.application.load_tasks unless Rake::Task.task_defined?("db:prepare")
     Rake::Task["db:prepare"].actions.last.call
 
-    assert_equal 10, LegalText.count
+    assert_equal 11, LegalText.count
   end
 
   test "the tables, the lists and the links of the files reach the page" do

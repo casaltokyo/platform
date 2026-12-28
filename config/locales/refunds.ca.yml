@@ -1,0 +1,140 @@
+ca:
+  bookings:
+    details:
+      paid_with:
+        square: Targeta (Square)
+  booking_mailer:
+    money:
+      asked_for: Hem rebut la teva petició perquè et tornem %{amount}. T'escriurem amb la resposta.
+      comes_back: Et tornem %{amount}. T'avisarem per correu quan la devolució estigui feta.
+    refund_by_hand:
+      subject: 'Com vols rebre els diners?: %{activity}'
+      intro: T'hem de tornar diners i no ho podem fer pel mitjà amb què es van pagar. Contesta aquest correu o escriu-nos a info@casal.tokyo, i digues-nos com els vols rebre, per transferència o en efectiu.
+    refund_refused:
+      subject: 'Resposta a la teva petició de devolució: %{activity}'
+      intro: Hem mirat la teva petició i no et podem tornar els diners.
+    payment_returned:
+      ways:
+        square: la mateixa targeta
+    refunded:
+      subject: 'Devolució feta: %{activity}'
+      intro: Ja hem fet la devolució, per %{way}. El temps que triga a sortir al compte depèn de la targeta o del servei de pagament.
+      amount: Import
+      by_hand: Ja t'hem enviat els diners que t'havíem de tornar.
+      words: 'Motiu:'
+  gestio:
+    activities:
+      ways_to_pay:
+        square: Targeta, amb Square
+      above_texts:
+        refunds: Torna els diners als qui havien pagat
+      cancellations:
+        destroy:
+          money_went_back: Ja s'han tornat diners als qui s'hi havien apuntat, i saben que no es fa. Crea una altra activitat.
+      refunds:
+        create:
+          changed: La llista ha canviat mentrestant i no s'ha tornat res. Torna-la a mirar.
+          done: Les devolucions estan en marxa. Cada persona rebrà un correu quan la seva estigui feta.
+          nothing_left: No queda res per tornar. Les devolucions ja estaven en marxa.
+        show:
+          title: 'Devolucions: %{activity}'
+          already: ja s'han tornat %{amount}
+          by_hand: En efectiu, per transferència o amb Square, a mà
+          confirm: Torna %{amount}
+          enough: Al compte de Stripe hi ha prou diners.
+          missing: Al compte de Stripe falten %{amount}. Afegeix-los-hi abans de confirmar. Si confirmes ara, les devolucions amb targeta esperaran que hi siguin.
+          nothing: No hi ha res per tornar.
+          online: A través de Stripe
+          stripe_silent: Ara mateix no se sap quants diners hi ha al compte de Stripe. Pots confirmar igualment. Si en falten, ho veuràs a les incidències.
+          sure: Vols tornar els diners a tothom d'aquesta llista?
+          total: Total
+    menu:
+      refunds: Devolucions
+    payments:
+      index:
+        give_back: Torna diners
+        given_back: "S'han tornat %{amount}."
+      ways:
+        square: Square
+      refunds:
+        create:
+          done: La devolució està en marxa. La persona rebrà un correu quan estigui feta.
+        new:
+          title: Torna diners
+          amount: Quant (¥)
+          by_hand: Aquests diners es van pagar en efectiu o per transferència. La devolució anirà als reemborsaments pendents, i la persona rebrà un correu que li pregunta com els vol.
+          note: Explicació
+          note_help: La persona la llegirà al correu.
+          reason: Per què
+          save: Torna els diners
+          square: Aquests diners es van cobrar amb Square. Es crearà una tasca per tornar-los a la web de Square.
+          the_same_way: Els diners tornen pel mateix mitjà amb què es van pagar. La plaça no canvia.
+    refund_requests:
+      update:
+        closed: Petició tancada. No quedava res per tornar, i no s'ha enviat cap correu.
+        done: Fet. La persona rebrà un correu.
+    refunds:
+      index:
+        title: Devolucions
+        cancelled: Activitats anul·lades
+        forgotten: Persona esborrada
+        give_all: Torna %{amount}
+        given_back_before: "D'aquest pagament ja s'han tornat %{amount}. Mira a sota si era pel mateix."
+        give_less: Torna'n una part, o res
+        give_nothing: No tornis res
+        give_part: Torna aquesta part
+        moved: El Casal va canviar el dia, l'hora o el lloc.
+        no_requests: No hi ha cap petició.
+        nothing_left: Tanca la petició. No queda res per tornar
+        other_way: Torna'ls per transferència o en efectiu
+        other_way_sure: Has mirat a Stripe que la persona no hagi rebut ja aquests diners?
+        part: Quina part (¥)
+        reason: Motiu, que la persona llegirà
+        refunds: Devolucions fetes i en marxa
+        requests: Peticions
+        square_sure: Has provat de tornar-los a la web de Square i no ho accepta?
+        see_list: Mira la llista (%{amount})
+      of_booking: Devolució d'una inscripció
+      other_ways:
+        create:
+          done: Ara és als reemborsaments pendents. La persona rebrà un correu que li pregunta com vol els diners.
+          not_now: Aquesta devolució ja no espera cap decisió.
+      reasons:
+        activity_cancelled: Activitat anul·lada
+        cancelled: Ha cancel·lat abans de la data límit
+        double: Ha pagat dues vegades
+        faulty: Un producte amb problemes
+        mistake: S'ha equivocat
+        not_expected: Ha pagat una inscripció que ja no hi era
+        other: Un altre motiu
+        places_full: Ha pagat quan ja no quedaven places
+        requested: Ho ha demanat
+      refusals:
+        answered_already: Aquesta petició ja està contestada.
+        changed_meanwhile: S'han tornat diners d'aquest pagament mentrestant. Mira quant en queda.
+        moved_gets_all: El Casal va canviar l'activitat, i cal tornar-ho tot.
+        no_answer: Escriu el motiu. La persona el llegirà.
+        nobody_to_pay: Aquesta persona ja no és als contactes, i no se sap a qui s'han de tornar els diners.
+        part: Escriu un import més petit que el total.
+      square_task: Retorna %{amount} ¥ a Square
+      states:
+        at_square: Pendent de fer a Square, a les tasques
+        by_hand: Pendent, als reemborsaments
+        done: 'Tornat el %{time} (%{way})'
+        done_by_hand: Tornat el %{time}, amb un reemborsament
+        failed: No s'ha pogut fer. Mira les incidències.
+        on_its_way: En marxa (%{way})
+  open:
+    bookings:
+      changes:
+        late: La data límit per recuperar els diners ja ha passat. Pots deixar la plaça igualment. Si vols que et tornem els diners, explica'n el motiu aquí. El Casal ho mirarà i et contestarà per correu.
+        moved: Hem canviat el dia, l'hora o el lloc de l'activitat. Si per això no pots venir, cancel·la i et tornarem tot el que has pagat.
+        reason: Motiu
+      money_back:
+        title: Devolucions
+        by_hand: T'hem de tornar %{amount}. Mira el correu que t'hem enviat.
+        delayed: La devolució de %{amount} no s'ha pogut fer encara. Ho estem mirant i t'escriurem.
+        done: Et vam tornar %{amount} el %{time}.
+        on_its_way: Et tornem %{amount}. T'avisarem per correu quan estigui fet.
+        refused: No et podem tornar %{amount}.
+        waiting: Has demanat que et tornem %{amount}. T'escriurem amb la resposta.

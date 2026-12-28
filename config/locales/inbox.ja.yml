@@ -11,8 +11,9 @@ ja:
       subject: お問い合わせへの返信（カザル・東京カタルーニャ会）
       wrote: "%{time} にいただいたメッセージ："
   open:
+    consents:
+      missing: 送信するには、個人情報についての文をお読みのうえ、チェックを入れてください。
     contact_messages:
-      consent_missing: 送信するには、個人情報についての文をお読みのうえ、チェックを入れてください。
       new:
         title: カザルに連絡する
         submit: 送信

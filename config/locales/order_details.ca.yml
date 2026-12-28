@@ -1,0 +1,78 @@
+ca:
+  booking_mailer:
+    attached: T'adjuntem un PDF amb la mateixa informació.
+    buttons:
+      money_received: Canvia o cancel·la la inscripció
+    money_received:
+      subject: 'Hem rebut el pagament: %{activity}'
+      intro: Hem rebut el teu pagament, i la inscripció ja és pagada.
+  bookings:
+    details:
+      paid_with:
+        cash: Efectiu
+        transfer: Transferència
+  gestio:
+    legal_texts:
+      purposes:
+        issuer: Nom, adreça i telèfon del Casal als documents de pagament
+    menu:
+      payments: Pagaments
+    payments:
+      create:
+        done: 'Apuntat: %{amount}.'
+        done_and_returned: 'Apuntat: %{amount}. Com que havia cancel·lat a temps, la devolució ja és a «Devolucions».'
+        done_and_told: 'Apuntat: %{amount}. La persona rebrà un correu amb la confirmació en PDF.'
+      destroy:
+        not_undone: "No s'ha desfet: aquest pagament ja no es pot canviar aquí."
+        undone: Desfet. La inscripció torna a constar com a no pagada.
+      index:
+        title: Pagaments
+        amount: Quant ha arribat (¥)
+        cancelled_at: '%{way}, cancel·lada el %{time}'
+        confirm_undoing: Vols desfer-ho? La inscripció tornarà a constar com a no pagada. Si la persona ja ha rebut el correu, explica-li-ho.
+        confirm_undoing_all: Vols desfer-ho? També s'esborrarà la devolució que esperava. Si la persona ja ha rebut algun correu, explica-li-ho.
+        forgotten: Persona esborrada
+        given_up: D'inscripcions cancel·lades
+        given_up_help: Aquestes persones van cancel·lar la inscripció abans que ens constés el pagament. Si els diners arriben igualment, apunta-ho aquí. A qui va cancel·lar abans de la data límit se li tornen, i la persona rebrà un correu. Als altres els els pots tornar des de «Rebuts».
+        mark: Apunta que s'ha rebut
+        mark_help: Si els diners han arribat abans del dia de l'activitat, la persona rep un correu amb la confirmació en PDF. Es fa una sola vegada. Si n'han arribat més dels que toca, escriu quants, i la diferència es pot tornar després des de «Rebuts».
+        marked_by: apuntat per %{name}
+        none: No hi ha res per cobrar.
+        of_cancelled: D'activitats anul·lades
+        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí. No s'envia cap correu.
+        order_details: Confirmació en PDF
+        pay_by: '%{way}, fins al %{time}'
+        received: Rebuts
+        received_at: Dia en què han arribat els diners
+        returned: Aquests diners es tornen, perquè no s'ha pogut acceptar la inscripció.
+        save: Apunta-ho
+        undo: Desfés
+        unpaid: Per cobrar
+        unpaid_help: Inscripcions confirmades que es paguen en efectiu o per transferència.
+        way: Com s'ha pagat
+      refusals:
+        too_little: Escriu tot el que havia de pagar, o més. Un pagament d'una part no es pot apuntar.
+      ways:
+        apple_pay: Apple Pay
+        card: Targeta
+        cash: Efectiu
+        google_pay: Google Pay
+        paypay: PayPay
+        transfer: Transferència
+    refusals:
+      issuer_missing: Falta publicar el text legal «Nom, adreça i telèfon del Casal als documents de pagament», i sense aquest text no es pot fer el PDF.
+  open:
+    bookings:
+      show:
+        order_details: Confirmació del pagament (PDF)
+  order_details:
+    accepted: Hem acceptat la inscripció i n'hem rebut el pagament.
+    amount: Import rebut
+    file: Confirmació del pagament
+    issuer: Emissor
+    not_accepted: No hem pogut acceptar la inscripció
+    not_expected: Hem rebut aquest pagament quan la inscripció ja s'havia cancel·lat, havia canviat o ja estava pagada. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
+    places_full: Quan s'ha acabat el pagament ja no quedaven places i no hem pogut acceptar la inscripció. Us tornem de seguida tot el que heu pagat, per %{way}. Us avisarem per correu quan la devolució estigui feta.
+    received: Data en què hem rebut el pagament
+    title: Confirmació de la inscripció i del pagament
+    way: Manera de pagar

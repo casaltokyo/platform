@@ -13,6 +13,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
 
   setup do
     LegalText.write_missing
+    only_paid_later
     @activity = activities(:chestnuts)
   end
 

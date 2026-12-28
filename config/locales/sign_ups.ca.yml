@@ -64,8 +64,8 @@ ca:
       person: "%{band} · %{number}"
       returns: Productes
       returns_rule: Un cop lliurats, no acceptem devolucions per canvi d'opinió. Si el producte té algun problema, escriu-nos i te'l canviem o et tornem els diners.
-      rule_after: 'La data límit per cancel·lar i recuperar tot l''import era el %{time}. Encara pots deixar la plaça: si vols que et tornem els diners, demana-ho a info@casal.tokyo explicant el motiu, i mirarem el teu cas.'
-      rule_before: 'Fins al %{time} pots cancel·lar tota la inscripció o només la d''algunes persones, i et tornem tot l''import pagat. Després també pots deixar la plaça: si vols que et tornem els diners, demana-ho a info@casal.tokyo explicant el motiu, i mirarem el teu cas.'
+      rule_after: 'La data límit per cancel·lar i recuperar tot l''import era el %{time}. Encara pots deixar la plaça: si vols que et tornem els diners, explica''n el motiu a la pàgina de la teva inscripció, i mirarem el teu cas.'
+      rule_before: 'Fins al %{time} pots cancel·lar tota la inscripció o només la d''algunes persones, i et tornem tot l''import pagat. Després també pots deixar la plaça: si vols que et tornem els diners, explica''n el motiu a la pàgina de la teva inscripció, i mirarem el teu cas.'
       rule_free: Si no pots venir, cancel·la la inscripció des de l'enllaç del correu de confirmació.
       rules: Cancel·lacions i devolucions
       total: Total, impostos inclosos
@@ -122,7 +122,7 @@ ca:
         contact_phone: Telèfon de contacte
     parts:
       explanations:
-        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat», «Formularis d''inscripció i de contacte» i «Telèfon de contacte». Si l''activitat té preu, també cal «Formulari d''inscripció, si es paga per avançat», i si es pot pagar per transferència, «Compte per a transferències». Mentre en falti algun, la pàgina dona l''adreça de correu, i la configuració de l''activitat diu què falta.'
+        sign_ups: 'La gent es pot apuntar des de la pàgina d''una activitat quan aquesta part està encesa i s''han publicat els textos legals «Política de privacitat», «Formularis d''inscripció i de contacte» i «Telèfon de contacte». Si l''activitat té preu, també calen «Formulari d''inscripció, si es paga per avançat» i «Nom, adreça i telèfon del Casal als documents de pagament», i si es pot pagar per transferència, «Compte per a transferències». Mentre en falti algun, la pàgina dona l''adreça de correu, i la configuració de l''activitat diu què falta.'
   open:
     booking_changes:
       update:

@@ -10,6 +10,8 @@
   "newsletter (LegalText)" => {ca: "Alta al butlletí", ja: "ニュースレター"},
   "contact_phone (LegalText)" => {ca: "Telèfon de contacte", ja: "連絡先の電話番号"},
   "bank_account (LegalText)" => {ca: "Compte per a transferències", ja: "振込先の口座"},
+  "issuer (LegalText)" => {ca: "Dades del Casal", ja: "発行者"},
+  "places_full (LegalText)" => {ca: "Ja no queden places", ja: "定員に達した後のお支払い"},
   "later (Post)" => {ca: "Encara no", ja: "これから"},
   **12.times.to_h { |number| ["meeting_#{number} (Post)", {ca: "Trobada #{number}", ja: "集まり #{number}"}] }
 } %>

@@ -47,6 +47,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
       assert_select "#inscripcio a[href='mailto:info@casal.tokyo']"
       assert_select "#inscripcio turbo-frame", 0
     end
+    Part.where(name: Part::PAID_ONLINE).find_each(&:switch_off)
     parts(:sign_ups).switch_off
     by_mail.call
     parts(:sign_ups).switch_on
@@ -63,13 +64,13 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
       get "/activitats/castanyada-2126"
       assert_select "#inscripcio turbo-frame"
     end
-    %i[privacy data_abroad confirmation_by_email contact_phone].each { withdrawn.call(it, &by_mail) }
+    %i[privacy data_abroad confirmation_by_email contact_phone issuer].each { withdrawn.call(it, &by_mail) }
     withdrawn.call(:bank_account, &here)
     @activity.update! pay_later: %w[cash transfer]
     withdrawn.call(:bank_account, &by_mail)
 
     @activity.rates.each { it.update! price: 0 }
-    %i[confirmation_by_email bank_account].each { withdrawn.call(it, &here) }
+    %i[confirmation_by_email bank_account issuer].each { withdrawn.call(it, &here) }
     withdrawn.call(:contact_phone, &by_mail)
     @activity.update! pay_later: []
     here.call

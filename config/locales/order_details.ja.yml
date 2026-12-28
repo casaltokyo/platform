@@ -1,0 +1,28 @@
+ja:
+  booking_mailer:
+    attached: 同じ内容のPDFファイルを添付します。
+    buttons:
+      money_received: お申し込みを変更・キャンセルする
+    money_received:
+      subject: お支払い確認のお知らせ：%{activity}
+      intro: お支払いを確認しました。このお申し込みのお支払いは完了しています。
+  bookings:
+    details:
+      paid_with:
+        cash: 現金
+        transfer: 銀行振込
+  open:
+    bookings:
+      show:
+        order_details: お支払いの確認（PDF）
+  order_details:
+    accepted: お申し込みをお受けし、お支払いを受け取りました。
+    amount: お支払いいただいた金額
+    file: お支払いの確認
+    issuer: 発行者
+    not_accepted: お申し込みをお受けできませんでした
+    not_expected: お支払いを受け取った時点で、お申し込みがキャンセルまたは変更されていたか、すでにお支払い済みでした。お支払いいただいた金額は、%{way}で、ただちに全額返金します。返金の手続きが終わったら、メールでお知らせします。
+    places_full: お支払いが終わった時点で定員に達していたため、お申し込みをお受けできませんでした。お支払いいただいた金額は、%{way}で、ただちに全額返金します。返金の手続きが終わったら、メールでお知らせします。
+    received: お支払いを受け取った日
+    title: お申し込みとお支払いの確認
+    way: お支払い方法

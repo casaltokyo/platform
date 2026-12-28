@@ -4,15 +4,23 @@ class Booking::Message < ApplicationRecord
   include Sensitive
 
   belongs_to :booking, inverse_of: :messages
+  belongs_to :payment, optional: true
+  belongs_to :refund, optional: true
+  belongs_to :refund_request, optional: true
 
-  enum :kind, %w[confirmation change waiting offer cancellation].index_by(&:itself), validate: true
+  enum :kind, %w[confirmation change waiting offer cancellation money_received payment_returned refunded refund_by_hand refund_refused].index_by(&:itself), validate: true
 
   # What it says can be over before it leaves: a place in the list that was offered at once, or an offer that ended.
   def current?
+    return true if payment_returned? || refund_refused?
+    return refund.refunded_at.present? if refunded?
+    return refund.by_hand? && refund.refunded_at.nil? if refund_by_hand?
     return cancellation? if booking.activity.cancelled?
 
     case kind
-    when "confirmation" then booking.confirmed? && !booking.activity.finished?
+    # The law asks for the details of what was paid, also once it is over.
+    when "confirmation" then booking.confirmed? && (payment || !booking.activity.finished?)
+    when "money_received" then booking.confirmed? && payment.money_succeeded?
     when "change" then !booking.over? && !booking.activity.finished?
     when "waiting" then booking.waiting? && booking.activity.sign_up_state == :open
     when "offer" then (booking.offered? || booking.held?) && booking.offer_open?
@@ -23,6 +31,6 @@ class Booking::Message < ApplicationRecord
   private
 
   def work
-    BookingMailer.with(booking:).public_send(kind).deliver_now if current?
+    BookingMailer.with(booking:, payment:, refund:, refund_request:).public_send(kind).deliver_now if current?
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_233000) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -107,6 +107,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
     t.string "availability", default: "places", null: false
     t.datetime "pay_until"
     t.datetime "refund_until"
+    t.datetime "moved_at"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -136,6 +137,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "announcements", id: :string, force: :cascade do |t|
+    t.string "organization", null: false
+    t.string "link"
+    t.date "ends_on"
+    t.datetime "approved_at"
+    t.string "approved_by_id"
+    t.string "conversation_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_announcements_on_approved_by_id"
+    t.index ["conversation_id"], name: "index_announcements_on_conversation_id", unique: true
   end
 
   create_table "archived_files", id: :string, force: :cascade do |t|
@@ -221,7 +236,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
     t.datetime "claimed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_id"
+    t.string "refund_id"
+    t.string "refund_request_id"
     t.index ["booking_id"], name: "index_booking_messages_on_booking_id"
+    t.index ["payment_id"], name: "index_booking_messages_on_payment_id"
+    t.index ["refund_id"], name: "index_booking_messages_on_refund_id"
+    t.index ["refund_request_id"], name: "index_booking_messages_on_refund_request_id"
     t.index ["state", "due_at"], name: "index_booking_messages_on_state_and_due_at"
   end
 
@@ -807,6 +828,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
     t.index ["webauthn_id"], name: "index_passkeys_on_webauthn_id", unique: true
   end
 
+  create_table "payment_fees", id: :string, force: :cascade do |t|
+    t.string "payment_id", null: false
+    t.integer "amount"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payment_id"], name: "index_payment_fees_on_payment_id", unique: true
+    t.index ["state", "due_at"], name: "index_payment_fees_on_state_and_due_at"
+  end
+
+  create_table "payments", id: :string, force: :cascade do |t|
+    t.string "payable_type", null: false
+    t.string "payable_id", null: false
+    t.integer "amount", null: false
+    t.json "accepts", null: false
+    t.string "way"
+    t.string "status", default: "starting", null: false
+    t.string "stripe_id"
+    t.integer "refused_cards", default: 0, null: false
+    t.datetime "received_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "received_by_id"
+    t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"
+    t.index ["received_by_id"], name: "index_payments_on_received_by_id"
+    t.index ["state", "due_at"], name: "index_payments_on_state_and_due_at"
+    t.index ["stripe_id"], name: "index_payments_on_stripe_id", unique: true
+  end
+
   create_table "personal_links", id: :string, force: :cascade do |t|
     t.string "task", null: false
     t.string "subject_type", null: false
@@ -944,6 +1003,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
     t.datetime "updated_at", null: false
     t.index ["activity_id"], name: "index_recaps_on_activity_id", unique: true
     t.index ["post_id"], name: "index_recaps_on_post_id"
+  end
+
+  create_table "refund_requests", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.string "payment_id", null: false
+    t.integer "amount", null: false
+    t.text "reason"
+    t.boolean "moved", default: false, null: false
+    t.string "state", default: "waiting", null: false
+    t.text "answer"
+    t.string "answered_by_id"
+    t.datetime "answered_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["answered_by_id"], name: "index_refund_requests_on_answered_by_id"
+    t.index ["booking_id"], name: "index_refund_requests_on_booking_id"
+    t.index ["payment_id"], name: "index_refund_requests_on_payment_id"
+    t.index ["state"], name: "index_refund_requests_on_state"
+  end
+
+  create_table "refunds", id: :string, force: :cascade do |t|
+    t.string "payment_id", null: false
+    t.integer "amount", null: false
+    t.string "reason", null: false
+    t.string "stripe_id"
+    t.datetime "refunded_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "reimbursement_id"
+    t.string "decided_by_id"
+    t.boolean "by_hand", default: false, null: false
+    t.text "note"
+    t.index ["decided_by_id"], name: "index_refunds_on_decided_by_id"
+    t.index ["payment_id"], name: "index_refunds_on_payment_id"
+    t.index ["reimbursement_id"], name: "index_refunds_on_reimbursement_id"
+    t.index ["state", "due_at"], name: "index_refunds_on_state_and_due_at"
+    t.index ["stripe_id"], name: "index_refunds_on_stripe_id", unique: true
   end
 
   create_table "registered_addresses", id: :string, force: :cascade do |t|
@@ -1209,10 +1311,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
   add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "venues"
+  add_foreign_key "announcements", "conversations"
+  add_foreign_key "announcements", "members", column: "approved_by_id"
   add_foreign_key "attendees", "bookings"
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"
   add_foreign_key "booking_messages", "bookings"
+  add_foreign_key "booking_messages", "payments"
+  add_foreign_key "booking_messages", "refund_requests"
+  add_foreign_key "booking_messages", "refunds"
   add_foreign_key "booking_products", "bookings"
   add_foreign_key "booking_products", "rates"
   add_foreign_key "bookings", "activities"
@@ -1264,6 +1371,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
   add_foreign_key "newsletter_issue_deliveries", "newsletter_issues"
   add_foreign_key "newsletter_issues", "members", column: "sent_by_id"
   add_foreign_key "passkeys", "identities"
+  add_foreign_key "payment_fees", "payments"
+  add_foreign_key "payments", "members", column: "received_by_id"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
   add_foreign_key "photo_checks", "activities"
@@ -1279,6 +1388,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_230100) do
   add_foreign_key "rates", "activities"
   add_foreign_key "recaps", "activities"
   add_foreign_key "recaps", "posts"
+  add_foreign_key "refund_requests", "bookings"
+  add_foreign_key "refund_requests", "members", column: "answered_by_id"
+  add_foreign_key "refund_requests", "payments"
+  add_foreign_key "refunds", "members", column: "decided_by_id"
+  add_foreign_key "refunds", "payments"
+  add_foreign_key "refunds", "reimbursements"
   add_foreign_key "reimbursements", "contacts"
   add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"

@@ -8,7 +8,7 @@ class Gestio::PhotoRefusalsController < Gestio::BaseController
     @refusal = PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(contact:, source: "message", added_by: Current.member))
     return show_list(status: :unprocessable_content) unless @refusal.save
 
-    redirect_back_or_to gestio_photo_refusals_path, status: :see_other, notice: t(".added")
+    redirect_to (@refusal.contact ? gestio_contact_path(@refusal.contact) : gestio_photo_refusals_path), status: :see_other, notice: t(".added")
   end
 
   private

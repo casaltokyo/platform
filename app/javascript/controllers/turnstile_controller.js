@@ -64,6 +64,14 @@ export default class extends Controller {
     this.#wait()
   }
 
+  // Cloudflare accepts each answer once, and a form that stays in the page can be sent again.
+  renew () {
+    if (!this.#widget) return
+
+    this.#answered = false
+    window.turnstile.reset(this.#widget)
+  }
+
   remove () {
     this.#stopWaiting()
     if (this.#widget) window.turnstile.remove(this.#widget)

@@ -10,12 +10,17 @@ module Booking::WaitingList
     scope :in_line, -> { waiting.order(:waiting_since, :id) }
   end
 
+  class_methods do
+    # What kept the free places from being offered, such as a text or a way to pay that was missing, is here now.
+    def offer_what_is_free = Activity.where(id: waiting.select(:activity_id)).find_each { it.lock!.follow_bookings }
+  end
+
   # Offered at once when there is place for it after all.
   def wait
     answered_change do
       next refuse(:waiting_already) if browser && Booking.waiting.or(Booking.offered_a_place).exists?(activity:, browser:, email_address:)
 
-      begun_before&.destroy!
+      begun_before&.make_way
       keep_contact
       update! state: "waiting", waiting_since: Time.current
       messages.create! kind: "waiting"
@@ -34,10 +39,12 @@ module Booking::WaitingList
   # twice is not refused.
   def accept
     change do
-      next true if confirmed? || (held? && offer_ends_at && !hold.over?)
+      next true if confirmed? || (holding? && offer_ends_at)
       next refuse(:offer_ended) unless state.in?(self.class::UNCONFIRMED) && offer_open?
       next refuse(:not_on_offer) unless on_offer?
       next refuse(obstacle) if obstacle
+      # The amount that is being paid cannot change.
+      next refuse(:payment_ending) if payments.under_way.any?
 
       charge
       update! state: "held"

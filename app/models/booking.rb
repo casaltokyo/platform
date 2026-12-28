@@ -14,6 +14,8 @@ class Booking < ApplicationRecord
   include Sensitive
   include WaitingList
   include Form
+  include Paid
+  include Refunds
 
   HELD_FOR = 30.minutes
   UNCONFIRMED = %w[held offered]
@@ -38,7 +40,7 @@ class Booking < ApplicationRecord
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it).presence }
 
   validates :language, inclusion: Edition::LANGUAGES
-  validates :way_to_pay, inclusion: Activity::Places::WAYS_TO_PAY_LATER, allow_nil: true
+  validates :way_to_pay, inclusion: [*Activity::Places::WAYS_TO_PAY_LATER, Activity::Places::ONLINE], allow_nil: true
   # What the person writes, asked only when it is written: the activity can ask for something else later.
   with_options on: :answers do
     validates :name, presence: true, length: {maximum: 100}
@@ -71,7 +73,7 @@ class Booking < ApplicationRecord
       begun = begun_before
       next refuse(:full) unless capacity(without: begun).fits?(self)
 
-      begun&.destroy!
+      begun&.make_way
       keep_contact
       charge
       update! state: "held"
@@ -84,51 +86,57 @@ class Booking < ApplicationRecord
   def confirm(way_to_pay: nil, seen: total, consent: nil)
     change do
       next true if confirmed?
-      next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:too_late) unless holding?
       next refuse(ended) if ended
       next refuse(:other_total) unless seen.to_i == total
-      next refuse(:way_to_pay) unless free? || activity.ways_on_offer.include?(way_to_pay)
+      next refuse(:way_to_pay) unless free? || activity.ways_to_pay_later.include?(way_to_pay)
       next refuse(obstacle) if obstacle
       next refuse(:mail_not_accepted) unless agree_to_mail(consent)
 
-      update! state: "confirmed", confirmed_at: Time.current, way_to_pay: (way_to_pay unless free?)
-      hold.destroy!
-      keep_photo_refusals
-      messages.create! kind: "confirmation"
+      # Whoever began to pay online can still finish it in another window.
+      end_payments
+      confirm_with (way_to_pay unless free?)
     end
   end
 
-  # seen is the state that the person read: whoever declines an offer in an old page can have confirmed it since.
-  def cancel(by: nil, seen: nil)
+  # seen is the state that the person read: whoever declines an offer in an old page can have confirmed it since. reason
+  # is why somebody who cancels after the date asks for the money.
+  def cancel(by: nil, seen: nil, reason: nil)
     change do
       next refuse(:changed_meanwhile) if given_up? || (seen && seen != state)
 
-      give_up_and_tell(pieces, by:)
+      give_up_and_tell(pieces, by:, reason:)
     end
   end
 
   # Some of the people or the products. Without any left, the booking is cancelled. Products do not stay when the
   # last person goes.
-  def take_out(*gone, by: nil)
+  def take_out(*gone, by: nil, reason: nil)
     change do
       now = pieces.select { it.in? gone }
       next refuse(:changed_meanwhile) if given_up? || now.size < gone.size
+      # The amount that is being paid cannot change.
+      next refuse(:changed_meanwhile) if held? && payments.under_way.any? && now.size < pieces.size
 
       left = pieces - now
       next refuse(:nobody_left) if left.any? && now.any?(Attendee) && left.none?(Attendee)
 
-      give_up_and_tell(now, by:)
+      give_up_and_tell(now, by:, reason:)
     end
   end
 
   def end_with_activity = give_up(pieces, by: activity.cancelled_by)
 
-  # What the hold calls when its time has passed.
+  # What the hold calls when its time has passed. While somebody may still be paying, the places stay taken until
+  # Stripe has ended that.
   def time_is_up
-    change { offer_open? ? offer_until_its_end : update!(state: "lapsed") }
+    change { end_payments || release }
   end
 
   def over? = state.in?(OVER)
+  def holding? = held? && !hold.over?
+  # Why it can no longer be confirmed or paid, or nil. Who accepted an offer can do so again while it is open.
+  def late = holding? ? ended : :too_late
 
   # The people and the products that were not taken out.
   def pieces = [*attendees, *products].reject(&:cancelled_at)
@@ -161,12 +169,28 @@ class Booking < ApplicationRecord
     give_up pieces, by: nil unless confirmed? || over?
     update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
     attendees.update_all name: nil, allergies: nil
+    refund_requests.update_all reason: nil, answer: nil
+    Refund.where(payment: payments).update_all note: nil
+    # Their name is in it. The amounts stay in the rows.
+    payments.each { it.order_details_attachment&.destroy! }
   end
 
   private
 
-  # One that was never saved holds nothing to give up.
-  def given_up? = new_record? || over?
+  def release
+    offer_open? ? offer_until_its_end : update!(state: "lapsed")
+  end
+
+  def confirm_with(way_to_pay, payment: nil)
+    update!(state: "confirmed", confirmed_at: Time.current, way_to_pay:)
+    hold&.destroy!
+    keep_photo_refusals
+    messages.create!(kind: "confirmation", payment:)
+  end
+
+  # One that was never saved holds nothing to give up. What was paid for an activity that is cancelled goes back to all
+  # of them together.
+  def given_up? = new_record? || over? || (confirmed? && activity.cancelled?)
 
   def change
     transaction do
@@ -183,6 +207,8 @@ class Booking < ApplicationRecord
 
   def answered_change
     change do
+      # The board can have put a price since the last try.
+      @_questions = nil
       next refuse(:changed_meanwhile) unless new_record?
       next refuse(:closed) unless Booking.open_for?(activity)
       next false unless valid?(:answers)
@@ -225,10 +251,14 @@ class Booking < ApplicationRecord
   end
 
   # Whoever leaves the form before the end never got a mail about it.
-  def give_up_and_tell(gone, by:)
+  def give_up_and_tell(gone, by:, reason:)
     in_the_form = in_the_form?
     give_up(gone, by:)
-    messages.create! kind: cancelled? ? "cancellation" : "change" unless in_the_form
+    returned = return_money_for(gone, reason:)
+    unless in_the_form
+      messages.create! kind: cancelled? ? "cancellation" : "change",
+        refund: (returned if returned.is_a?(Refund)), refund_request: (returned if returned.is_a?(RefundRequest))
+    end
     true
   end
 
@@ -236,6 +266,7 @@ class Booking < ApplicationRecord
     gone.each { it.update! cancelled_at: Time.current }
     return true if pieces.any?
 
+    end_payments
     hold&.destroy!
     update! state: "cancelled", cancelled_at: Time.current, cancelled_by: by
   end

@@ -105,16 +105,17 @@ class PhotoRefusalsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "li", /Pere Prova.*ho ha apuntat la junta/m
 
-    refusal = photo_refusals(:roger)
     get gestio_contact_path(contacts(:roger))
     assert_select "#photos p", "No vol sortir a les fotos."
-    post gestio_photo_refusal_lifting_path(refusal)
-    get gestio_contact_path(contacts(:roger))
+    post css_select("#photos form").sole["action"]
+    assert_redirected_to gestio_contact_path(contacts(:roger))
+    follow_redirect!
     assert_select "#photos li", /Ho va apuntar Anna Prova/
     assert_not contacts(:roger).refuses_photos?
 
     form = css_select("#photos form").sole
     post form["action"], params: Rack::Utils.parse_nested_query(form.css("input[type=hidden]").map { "#{it["name"]}=#{it["value"]}" }.join("&"))
+    assert_redirected_to gestio_contact_path(contacts(:roger))
     assert contacts(:roger).refuses_photos?
   end
 

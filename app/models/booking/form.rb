@@ -29,16 +29,20 @@ module Booking::Form
     # What the board has to do before the form can be shown, and before its mails can be complete: a way to pay, or
     # texts to publish.
     def missing_for(activity)
-      texts = [:privacy, *sentences(priced: activity.priced?), :contact_phone, *(:bank_account if activity.priced? && activity.pay_later.include?("transfer"))]
-      [*(:way_to_pay if activity.priced? && activity.pay_later.none?), *texts.reject { LegalText.published? it }]
+      texts = [:privacy, *sentences(priced: activity.priced?), :contact_phone, *(texts_to_pay(activity) if activity.priced?)]
+      [*(:way_to_pay if activity.priced? && activity.pay_later.none? && !activity.pays_online?), *texts.reject { LegalText.published? it }]
     end
+
+    def texts_to_pay(activity) = [:issuer, *(:bank_account if activity.pay_later.include?("transfer")), *(:places_full if activity.pays_online?)]
 
     # The law asks for a confirmation on paper of what is paid in advance, unless the person agrees to a mail.
     def sentences(priced:) = [:data_abroad, *(:confirmation_by_email if priced)]
 
     # The one that this browser holds and has not confirmed. A place that was offered is not given back by going
     # through the form again. When its time is over, its places go to those who wait and nobody reads its answers.
-    def begun_in(browser, activity:) = held.eager_load(:hold).where(activity:, browser:, offer_ends_at: nil).order(:created_at, :id).last&.then { it unless it.ended }
+    def begun_in(browser, activity:) = last_held_in(browser, activity:)&.then { it unless it.ended }
+
+    def last_held_in(browser, activity:) = held.eager_load(:hold).where(activity:, browser:, offer_ends_at: nil).order(:created_at, :id).last
   end
 
   # What the form asks, chosen before a contact is found by the address that somebody types.
@@ -60,7 +64,7 @@ module Booking::Form
   def obstacle
     return :not_on_offer unless price_now
 
-    can_pay = activity.ways_on_offer.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email))
+    can_pay = ways_on_offer.any? && (agreed_to_mail || Consent.published?(:confirmation_by_email))
     :closed if price_now.positive? && !can_pay
   end
 
@@ -92,5 +96,8 @@ module Booking::Form
   private
 
   # Whoever went back in the form and sends it again has one booking, not two.
-  def begun_before = (Booking.uncached { Booking.begun_in(browser, activity:) } if browser)
+  # One that is still being paid after its time counts too, or both could be paid.
+  def begun_before
+    Booking.uncached { Booking.last_held_in(browser, activity:)&.then { it unless it.ended && !it.paying? } } if browser
+  end
 end

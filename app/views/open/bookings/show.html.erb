@@ -2,19 +2,34 @@
   <% if @booking %>
     <%= render "open/shared/heading", title: t(@booking.state, scope: "open.bookings.show.titles") %>
     <% last_step = @booking.held? || @booking.offered? %>
+    <% paying = @booking.held? && @booking.paying? %>
+    <% last_step &&= !(paying && @booking.late) %>
     <% obstacle = @booking.ended || @booking.obstacle if last_step %>
     <% unless @booking.activity.cancelled? && !@booking.over? %>
       <p class="wrap-anywhere">
-        <% if obstacle %>
+        <% if paying && !last_step %>
+          <%= t ".paying" %>
+        <% elsif obstacle %>
           <%= @booking.errors.generate_message :base, obstacle %>
         <% elsif @booking.waiting? && @booking.activity.sign_up_state == :closed %>
           <%= t ".list_closed" %>
+        <% elsif @booking.held? && @booking.ways_on_offer == [Activity::Places::ONLINE] %>
+          <%= t ".held_to_pay", time: l(@booking.hold.ends_at, format: :long) %>
         <% else %>
           <%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(@booking.offer_ends_at ? @booking.offer_end : it.ends_at, format: :long) } %>
         <% end %>
       </p>
     <% end %>
     <p class="font-bold wrap-anywhere"><%= name_of_activity @booking.activity %></p>
+    <% if @booking.returned_payments.any? %>
+      <p><%= t @booking.confirmed? ? ".paid_twice" : ".paid_too_late" %></p>
+    <% elsif paying && last_step %>
+      <p role="status"><%= t ".paying" %></p>
+    <% end %>
+    <% @booking.payments.select { it.money_succeeded? && it.order_details.attached? }.each do |payment| %>
+      <p><%= link_to t(".order_details"), private_file_path(id: payment.order_details.attachment, secret: params[:secret]), target: "_blank", rel: "noopener", class: "underline" %></p>
+    <% end %>
+    <%= render "open/bookings/money_back", booking: @booking %>
     <% if @booking.activity.cancelled? %>
       <p><%= t "public.activities.status.cancelled" %></p>
     <% elsif @booking.over? %>

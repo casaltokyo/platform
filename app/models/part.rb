@@ -19,10 +19,17 @@ class Part < ApplicationRecord
     discord: %i[discord_application_id discord_bot_token discord_public_key],
     mail_to_everybody: []
   }
+  PAID_ONLINE = Payment::KINDS.values.map { it[:part].to_s }
+  # With both on, anybody can come.
+  OPEN_THE_SITE = %w[public_site mail_to_everybody]
 
   scope :switched_on, -> { where.not(switched_on_at: nil) }
 
   validate(if: :switched_on_at) { errors.add :base, I18n.t("gestio.parts.keys_missing", keys: missing_keys.join(", "), locale: :ca) if missing_keys.any? }
+  validate(if: :switched_on_at) { errors.add :base, I18n.t(wrong_keys, scope: "gestio.parts", locale: :ca) if wrong_keys }
+
+  # Until now nobody was offered a place that could not be paid.
+  after_save -> { Booking.offer_what_is_free }, if: -> { switched_on_at && name.in?(PAID_ONLINE) }
 
   class << self
     def [](name)
@@ -39,6 +46,8 @@ class Part < ApplicationRecord
 
     def check_keys!
       broken = switched_on.select { it.missing_keys.any? }
+      wrong = switched_on.filter_map(&:wrong_keys).uniq
+      raise "The keys of Stripe cannot be used here: #{wrong.join ", "}" if wrong.any?
       raise "Parts that are on without their keys: #{broken.map { "#{it.name} (#{it.missing_keys.join ", "})" }.join("; ")}" if broken.any?
     end
   end
@@ -48,6 +57,15 @@ class Part < ApplicationRecord
   def switch_on = on? || update(switched_on_at: Time.current)
   def switch_off = update!(switched_on_at: nil)
   def missing_keys = ServiceKeys.missing(KEYS.fetch(name.to_sym))
+
+  # Invented money where the site is open, or real money where it is tried.
+  def wrong_keys
+    others = Part.switched_on.where.not(name:).pluck(:name)
+    return unless [*others, name].intersect?(PAID_ONLINE) && name.in?(PAID_ONLINE + OPEN_THE_SITE)
+
+    StripeGateway.wrong_keys(open: (OPEN_THE_SITE - [*others, name]).none?)
+  end
+
   def label = I18n.t(name, scope: "gestio.parts.names", locale: :ca)
   def to_param = name
 

@@ -26,9 +26,15 @@ gem "rails-i18n"
 # The calendar that people subscribe to.
 gem "icalendar"
 
+# The confirmation of a payment, as a PDF.
+gem "prawn", require: false
+# prawn 2.4 asks for it without saying so, and Ruby does not bring it along.
+gem "matrix", require: false
+
 # Outside services. aws-sigv4 signs the requests to R2, which speaks the language of S3.
 gem "aws-sigv4"
 gem "postmark"
+gem "stripe"
 
 # Passkeys. Older versions let in addresses that only resemble ours.
 gem "webauthn", ">= 3.5.2"
@@ -56,6 +62,8 @@ end
 
 group :test do
   gem "capybara"
+  # Reads the text of the PDFs back.
+  gem "pdf-reader", require: false
   gem "selenium-webdriver"
   # No test reaches a real service: a call without a prepared answer fails.
   gem "webmock"

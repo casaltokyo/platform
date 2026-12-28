@@ -5,7 +5,7 @@
 class Reimbursement < ApplicationRecord
   include Sensitive
 
-  OWED = %i[expenses]
+  OWED = %i[expenses refunds]
 
   PAYMENT_METHODS = %w[transfer cash other]
 
@@ -68,6 +68,7 @@ class Reimbursement < ApplicationRecord
       next false unless update(**fields, state: "paid", amount: read.sum(&:owed), person: contact.label)
 
       later.each(&:wait_again)
+      read.each { it.money_sent on: paid_on }
       reload
       true
     end

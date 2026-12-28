@@ -10,7 +10,8 @@
 class Assistant::Task
   INSTRUCTIONS = Rails.root.join("config/assistant")
 
-  # What the texts are, :public or :private, which decides who gets them: see OpenRouterGateway.
+  # What the texts are, :public or :private, which decides who gets them: see OpenRouterGateway. The record
+  # they are of can say another one: see HasProposals#kind_for.
   class_attribute :kind
 
   # The part it works for, or nil for none.
@@ -27,11 +28,12 @@ class Assistant::Task
 
   def self.purpose = name.demodulize.underscore
 
-  def initialize(given)
+  def initialize(given, kind = self.class.kind)
     raise ArgumentError, "#{self.class.name} takes #{(fields + files).to_sentence}, not #{given.keys.to_sentence}" if given.keys.sort != (fields + files).sort
 
     # A task that does not say what its texts are must not get as far as a row.
     OpenRouterGateway::KINDS.fetch kind
+    self.kind = kind
     Assistant.check_nobody_was_read
     @fields = Assistant.check_plain(given.slice(*fields))
     @files = given.slice(*files)

@@ -2,6 +2,8 @@
 module SampleBookings
   private
 
+  def only_paid_later = Part.where(name: Part::PAID_ONLINE).find_each(&:switch_off)
+
   def booking(adults: 1, minors: 0, infants: 0, aprons: 0, activity: activities(:chestnuts), people: nil, **)
     people ||= {"adult" => adults, "minor" => minors, "infant" => infants}.flat_map { |category, number| Array.new(number) { {category:} } }
     @_bookings_made = @_bookings_made.to_i + 1

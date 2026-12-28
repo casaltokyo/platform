@@ -19,6 +19,13 @@ newsletter:
   body:
     ca: <p>Si us hi apunteu, accepteu la <a href="/privacitat">política de privacitat</a> i que la vostra adreça s'enviï a empreses de fora del Japó, com ara dels Estats Units.</p>
     ja: <p>登録すると、<a href="/privacitat">「プライバシーポリシー」</a>の内容と、メールアドレスがアメリカなど外国にある会社に送られることに同意したことになります。</p>
+issuer:
+  title:
+    ca: Nom, adreça i telèfon del Casal als documents de pagament
+    ja: お支払いの書類に記載する会の名称・所在地・電話番号
+  body:
+    ca: '<p>一般社団法人 カザル・東京カタルーニャ会 (Casal Català Tokyo), [adreça registrada], telèfon [telèfon]</p>'
+    ja: '<p>一般社団法人 カザル・東京カタルーニャ会、[adreça registrada]、電話 [telèfon]</p>'
 places_full:
   title:
     ca: Correu quan un pagament arriba i ja no queden places

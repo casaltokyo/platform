@@ -1,6 +1,9 @@
 module SpamGuardHelper
+  # What data asks of another controller when the form is sent comes after the check.
   def guarded_form_with(data: {}, **, &)
-    form_with(**, data: {**data, controller: "turnstile", turnstile_key_value: turnstile_key, action: "focusin->turnstile#ask submit->turnstile#hold turbo:before-cache@document->turnstile#remove"}) do |form|
+    controller = token_list("turnstile", data[:controller])
+    action = token_list("focusin->turnstile#ask submit->turnstile#hold turbo:before-cache@document->turnstile#remove", data[:action])
+    form_with(**, data: {**data, controller:, action:, turnstile_key_value: turnstile_key}) do |form|
       safe_join [capture(form, &), render("open/shared/spam_guard")]
     end
   end

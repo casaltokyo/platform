@@ -57,7 +57,7 @@
   <% refusals = @contact.all_photo_refusals.includes(:lifted_by).newest_first.to_a %>
   <p class="mb-4"><%= t(refusals.any?(&:standing?) ? ".refuses_photos" : ".no_refusal") %></p>
   <% if refusals.any? %>
-    <%= render "gestio/photo_refusals/list", refusals: %>
+    <%= render "gestio/photo_refusals/list", refusals:, contact: @contact %>
   <% end %>
   <% if refusals.none?(&:standing?) %>
     <%= gestio_button_to t(".refuse_photos"), gestio_photo_refusals_path,

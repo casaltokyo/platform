@@ -10,7 +10,8 @@ class Booking::Hold < ApplicationRecord
   private
 
   # The end comes first: an offer that goes on puts another hold in the place of this one. When the person
-  # confirmed meanwhile this row is gone, and nothing happens.
+  # confirmed meanwhile this row is gone, and nothing happens. A payment under way ends first, and releases the
+  # places then.
   def work_and_finish
     transaction do
       finish!

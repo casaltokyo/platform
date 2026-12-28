@@ -41,7 +41,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   test "the list says what is missing in each text" do
     get gestio_legal_texts_path
 
-    assert_equal 10, css_select("main li h3").size
+    assert_equal 11, css_select("main li h3").size
     assert_select "##{ActionView::RecordIdentifier.dom_id LegalText.legal_notice.sole}", /Hi falta: «persona responsable de les vendes», «adreça registrada», «telèfon» i «horari d'atenció»\./
     assert_select "##{ActionView::RecordIdentifier.dom_id LegalText.data_abroad.sole}", text: /Hi falta/, count: 0
   end
@@ -65,8 +65,8 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   end
 
   test "a sentence is published without a page" do
-    text = LegalText.places_full.sole
-    draft = text.newest_edition("ca")
+    text = legal_texts(:places_full)
+    draft = text.newest_edition("ca").tap { it.update_columns state: "draft", published_at: nil }
     get gestio_legal_text_text_path(text, "ca")
     assert_select "a[href*=esborrany]", 0
     assert_select "[data-holds=text]"

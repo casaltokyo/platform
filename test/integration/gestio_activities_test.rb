@@ -254,7 +254,7 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "legend", "Inscripció"
     assert_select "#missing", 0
 
-    parts(:sign_ups).switch_off
+    Part.where(name: ["sign_ups", *Part::PAID_ONLINE]).find_each(&:switch_off)
     @activity.update! pay_later: []
     editions(:contact_phone_ca, :contact_phone_ja).each { it.update_columns state: "archived" }
     settings.call

@@ -127,3 +127,8 @@ jobs:
           result=$(bundle exec kamal app exec --primary --reuse "bin/rails edge:verify") || { echo "$result"; exit 1; }
           echo "$result"
           echo "::notice::$(tail --lines 1 <<< "$result")"
+
+      # Apple Pay and Google Pay show only at the addresses that Stripe knows. Last, because Stripe can be down.
+      - name: Tell Stripe the addresses of the site
+        if: steps.main.outputs.deploy
+        run: bundle exec kamal app exec --primary --reuse "bin/rails payments:register_addresses"

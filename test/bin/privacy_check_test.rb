@@ -18,6 +18,8 @@ class PrivacyCheckTest < ActiveSupport::TestCase
     @names = File.join(@repo, ".git/names.txt")
     git! "init", "--initial-branch=topic"
     git! "config", "core.hooksPath", ".githooks"
+    # Git would go on in the background while the repository is being removed.
+    git! "config", "maintenance.auto", "false"
     git! "config", "casal.privateNames", @names
     File.write @names, "\u{FEFF}Quuxley\n# Invented\nZorblax\nBlue Heron\nNúria Zorb\n架空\nカザリー\n"
     git! "add", "."
@@ -327,6 +329,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   def remote
     git! "init", "--bare", ".git/remote.git"
+    git! "config", "--file", ".git/remote.git/config", "receive.autogc", "false"
     git! "remote", "add", "origin", File.join(@repo, ".git/remote.git")
   end
 

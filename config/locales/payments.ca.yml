@@ -1,0 +1,104 @@
+ca:
+  activerecord:
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              payment_ending: Encara s'està tancant l'intent de pagament d'abans. Torna-ho a provar d'aquí a un minut.
+              too_many_cards: S'han rebutjat massa targetes i aquesta inscripció ja no es pot pagar en línia. Escriu-nos a info@casal.tokyo.
+  booking_mailer:
+    payment_returned:
+      subject: 'No hem pogut acceptar la inscripció: %{activity}'
+      subject_not_expected: 'Et tornem un pagament: %{activity}'
+      intro: Hem rebut aquest pagament quan la inscripció ja s'havia cancel·lat, havia canviat o ja estava pagada. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
+      amount: Import pagat
+      received: Data en què hem rebut el pagament
+      what: Inscripció
+      ways:
+        apple_pay: la mateixa targeta d'Apple Pay
+        card: la mateixa targeta
+        google_pay: la mateixa targeta de Google Pay
+        paypay: PayPay
+  bookings:
+    details:
+      kinds:
+        card: targeta, Apple Pay, Google Pay
+        paypay: PayPay
+      paid: 'Pagat: %{amount}, el %{time}.'
+      paid_at_once: El pagament en línia es cobra en el moment de pagar.
+      paid_with:
+        apple_pay: Apple Pay
+        card: Targeta
+        google_pay: Google Pay
+        paypay: PayPay
+      ways:
+        online: 'En línia: %{ways}'
+  gestio:
+    incidents:
+      what:
+        payment: Un pagament en línia que no s'ha pogut tancar
+        payment_fee: La comissió d'un pagament en línia
+        refund: Una devolució que no s'ha pogut fer
+        stripe: Els pagaments en línia no es poden començar
+    parts:
+      explanations:
+        card_payments: Targeta, Apple Pay i Google Pay. Cal haver publicat el text legal «Correu quan un pagament arriba i ja no queden places». Mentre és apagada, es pot pagar de les altres maneres que digui cada activitat.
+        paypay: Cal que Stripe hagi acceptat PayPay per al Casal i haver publicat el text legal «Correu quan un pagament arriba i ja no queden places».
+      live_keys_on_test_address: les claus de Stripe són les de debò, i a l'adreça de prova només s'hi pot pagar amb les de prova
+      mixed_keys: una clau de Stripe és de prova i l'altra no
+      test_keys_when_open: les claus de Stripe són de prova, i la web és oberta a tothom
+    refusals:
+      fee_not_counted: Stripe encara no ha comptat la comissió.
+      payment_over: El temps per pagar s'ha acabat.
+      payment_under_way: Stripe diu que el pagament encara està en marxa.
+      refund_failed: 'Stripe no ha pogut fer la devolució (%{reason}).'
+      refund_waiting: 'Stripe encara no ha fet la devolució (%{reason}). Pot ser que no hi hagi prou diners al compte de Stripe.'
+  open:
+    bookings:
+      show:
+        go_to_pay: Continua cap al pagament
+        held_to_pay: Et guardem les places fins al %{time}. La inscripció encara no està feta. Es confirma quan hagis pagat, a la pàgina següent.
+        online_comes_after: Si tries pagar en línia, ara veuràs la pàgina per pagar. La inscripció no es confirma fins que hagis pagat.
+        paid_too_late: Hem rebut el teu pagament, però no hem pogut acceptar la inscripció. Te'l tornem tot, i t'ho hem explicat per correu.
+        paid_twice: La inscripció està confirmada. El pagament en línia que hem rebut no hi correspon, i te'l tornem tot. T'ho hem explicat per correu.
+        paying: Hi ha un pagament en marxa. Si ja has pagat, espera uns segons i torna a obrir aquesta pàgina.
+    payments:
+      create:
+        another_booking: En una altra finestra has obert el pagament d'una altra inscripció, i aquí no s'ha cobrat res. Per pagar aquesta, torna a la pàgina de l'activitat.
+        unavailable: Ara mateix no es pot pagar en línia. No s'ha cobrat res. Torna-ho a provar d'aquí a una estona.
+      new:
+        title: Pagament
+        back: Torna enrere
+        busy: S'està fent el pagament. No tanquis aquesta pàgina.
+        card: Targeta
+        cvc: Codi de seguretat
+        cvc_help: Són les 3 xifres del darrere de la targeta, o les 4 del davant en una American Express.
+        expiry: Caducitat
+        expiry_example: MM / AA
+        held: Et guardem les places fins al %{time}. Quan hagis pagat, la inscripció quedarà confirmada.
+        number: Número de la targeta
+        pay: Confirma la inscripció i paga %{total}
+        pay_with_paypay: Confirma la inscripció i paga %{total} amb PayPay
+        paypay_help: S'obrirà PayPay, i després tornaràs aquí.
+        wallet: Si pagues amb un d'aquests botons, confirmes la inscripció i pagues %{total}.
+        without_javascript: Per pagar en línia has d'activar JavaScript al navegador.
+      refusals:
+        again_later: El banc no ha contestat i no s'ha cobrat res. Torna-ho a provar d'aquí a una estona.
+        amount: Amb aquest mitjà no es pot pagar aquest import. Prova'n un altre.
+        authentication: El banc no ha pogut comprovar que ets tu, i no s'ha cobrat res. Torna-ho a provar o fes servir una altra targeta.
+        cvc: El codi de seguretat no és correcte.
+        expired: La targeta està caducada. Fes-ne servir una altra.
+        expiry: La data de caducitat no és correcta.
+        funds: La targeta no té prou saldo o ha arribat al límit. Fes-ne servir una altra.
+        general: No s'ha pogut fer el pagament. Prova una altra targeta o una altra manera de pagar, o parla amb el teu banc.
+        number: El número de la targeta no és correcte.
+        paypay: El pagament no s'ha acabat i no s'ha cobrat res. Torna-ho a provar.
+        repeated: Fa un moment s'ha fet un pagament igual. Mira el correu abans de tornar-ho a provar.
+        unsupported: Aquí no es pot pagar amb aquesta targeta. Fes-ne servir una altra.
+      show:
+        title: S'està comprovant el pagament
+        to_the_link: Per veure la inscripció o canviar-la, obre l'enllaç de l'últim correu que t'hem enviat.
+        mail: Quan estigui confirmat, també t'escriurem un correu. Pots tancar aquesta pàgina.
+        not_paid: No he acabat de pagar
+        wait: Normalment tarda uns segons. Aquesta pàgina canviarà sola.

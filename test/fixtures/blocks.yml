@@ -1,4 +1,4 @@
-<% %w[home_ca home_ja about_ca calcotada_ca calcotada_ja only_catalan_ca only_japanese_ja later_ca privacy_ca privacy_ja data_abroad_ca data_abroad_ja confirmation_by_email_ca confirmation_by_email_ja newsletter_ca newsletter_ja contact_phone_ca contact_phone_ja bank_account_ca bank_account_ja].each do |edition| %>
+<% %w[home_ca home_ja about_ca calcotada_ca calcotada_ja only_catalan_ca only_japanese_ja later_ca privacy_ca privacy_ja data_abroad_ca data_abroad_ja confirmation_by_email_ca confirmation_by_email_ja newsletter_ca newsletter_ja contact_phone_ca contact_phone_ja bank_account_ca bank_account_ja issuer_ca issuer_ja places_full_ca places_full_ja].each do |edition| %>
 <%= edition %>:
   edition: <%= edition %>
   type: Block::Text
