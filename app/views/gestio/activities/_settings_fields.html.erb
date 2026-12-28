@@ -23,6 +23,14 @@
     <%= fields.collection_select :series_id, Series.in_order, :id, :name, { include_blank: t("fields.no_series", scope:) }, class: "field", aria: { describedby: "series-errors" } %>
     <%= render "gestio/texts/errors", id: "series-errors", messages: @record.errors[:series] %>
   </div>
+  <% if @record.kind.in_terms? %>
+    <div>
+      <%= fields.label :term_id, t("fields.term", scope:), class: "mb-1 block font-bold" %>
+      <%= fields.collection_select :term_id, Term.newest_first, :id, :name, { include_blank: t("fields.no_term", scope:) }, class: "field", aria: { describedby: "term-errors term-help" } %>
+      <%= render "gestio/texts/errors", id: "term-errors", messages: @record.errors[:term] %>
+      <p id="term-help" class="mt-1 text-sm text-quiet"><%= t "help.term", scope: %></p>
+    </div>
+  <% end %>
   <div class="grid gap-4 sm:grid-cols-2">
     <% %i[responsible second_responsible].each do |name| %>
       <div>

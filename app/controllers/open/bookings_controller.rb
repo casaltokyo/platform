@@ -50,7 +50,7 @@ class Open::BookingsController < Open::BaseController
   def asked = @booking || begin_booking.tap { it.assign_attributes(answers.merge(consent: params[:consent])) }
 
   def begin_booking
-    @booking = Booking.asked_for(@activity, **numbers, language: I18n.locale, browser:, contact: Current.identity&.contact)
+    @booking = Booking.asked_for(@activity, **numbers, children: ticked_children, language: I18n.locale, browser:, contact: Current.identity&.contact, asked_by: Current.identity)
   end
 
   def answers
@@ -73,7 +73,8 @@ class Open::BookingsController < Open::BaseController
 
   # The board can take an age or a product away while somebody writes, and others can take the last ones.
   def taken_off_meanwhile?
-    numbers.any? { |kind, sent| sent.any? { |key, number| number.to_i > @booking.numbers[kind].fetch(key, 0) } }
+    sent_children.size > @booking.children_ids.size ||
+      numbers.any? { |kind, sent| sent.any? { |key, number| number.to_i > @booking.choices[kind].fetch(key, 0) } }
   end
 
   def closed = Booking.new.errors.generate_message(:base, :closed)

@@ -14,6 +14,7 @@ class Booking < ApplicationRecord
   include Sensitive
   include WaitingList
   include Form
+  include SavedChildren
   include Paid
   include Refunds
 
@@ -211,6 +212,7 @@ class Booking < ApplicationRecord
       next refuse(:closed) unless Booking.open_for?(activity)
       next false unless valid?(:answers)
       next refuse(:not_on_offer) unless on_offer?
+      next refuse(:child_signed_up) if child_signed_up?(without: begun_before)
       next refuse(:too_many) unless Activity::Capacity.whole(activity).fits?(self)
 
       # The board can stop asking something while the form is open, or ask something else before the person confirms.
@@ -267,7 +269,8 @@ class Booking < ApplicationRecord
   end
 
   def keep_photo_refusals
-    attendees.select { !it.cancelled_at && it.photos_allowed == false }.each do
+    # A saved child has its own answer, which the family can change.
+    attendees.select { !it.cancelled_at && !it.child_id && it.photos_allowed == false }.each do
       refusal = PhotoRefusal.new(contact:, email_address:, name: it.name, source: "sign_up", test_data:)
       refusal.save! unless refusal.repeated?
     end

@@ -13,9 +13,10 @@ module Booking::Form
 
   class_methods do
     # The numbers come as the form sends them, by age and by the id of the product.
-    def asked_for(activity, places:, products:, **)
+    def asked_for(activity, places:, products:, children: [], **)
       number = -> { it.to_i.clamp(0, MOST_OF_ONE) }
       new(activity:, **).tap do |booking|
+        booking.bring children
         activity.bands_on_offer.each { |category| number[places[category]].times { booking.attendees.build(category:) } }
         stock = booking.stock_on_offer
         activity.rates.select(&:product?).each do |rate|
@@ -80,7 +81,7 @@ module Booking::Form
 
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)
-    fill_in_people other.pieces.grep(Attendee).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
+    fill_in_people other.pieces.grep(Attendee).reject(&:child_id).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
   end
 
   # By age, because the numbers can be others than when they answered. False when they are.

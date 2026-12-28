@@ -9,6 +9,7 @@ class Child < ApplicationRecord
 
   belongs_to :family
   has_many :access_records, dependent: :delete_all
+  has_many :attendees, dependent: :nullify
 
   attribute :birth_date, :date
   sensitive :name, :birth_date, :allergies
@@ -22,7 +23,25 @@ class Child < ApplicationRecord
 
   before_save -> { self.photos_answered_at = (Time.current unless photos_allowed.nil?) }, if: :photos_allowed_changed?
 
+  # When the family writes it, and not the board.
+  validates :birth_date, presence: true, on: :family
+
   def self.oldest_first = all.sort_by { [it.birth_date || Date.current, it.name] }
+
+  # What a parent sends. False, with an error, when somebody else changed the child since the form was opened with read.
+  # The form then shows what there is now, in saved_meanwhile, and the next click saves.
+  def save_from_family(attributes, read:)
+    transaction do
+      lock!
+      @stored = self.class.find(id)
+      assign_attributes attributes
+      next save(context: :family) if settings_unlike(@stored).none? || !@stored.changed_since?(read)
+
+      @saved_meanwhile = @stored
+      errors.add :base, :changed_meanwhile
+      false
+    end
+  end
 
   def photos_allowed? = photos_allowed == true
 

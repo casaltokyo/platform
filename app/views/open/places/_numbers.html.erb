@@ -1,12 +1,14 @@
-<%# locals: (activity:, numbers:, stock:) -%>
+<%# locals: (activity:, bands:, numbers:, stock:) -%>
 <%# More people than there are places left can ask for the list. %>
 <% whole = Activity::Capacity.whole(activity) %>
 <%# The first age begins with one person, so whoever comes alone only has to go on. %>
 <% first = activity.bands_on_offer.first if numbers.values.all?(&:empty?) %>
+<% products = activity.rates.select(&:product?) %>
+<% if bands.any? || products.any? %>
 <fieldset>
   <legend class="mb-2 font-bold"><%= t "open.places.form.how_many" %></legend>
   <div class="divide-y divide-line border-y border-line bg-white">
-    <% activity.bands_on_offer.each do |band| %>
+    <% bands.each do |band| %>
       <div class="flex items-center gap-4 px-3 py-2">
         <%= label_tag "places-#{band}", class: "grow" do %>
           <%= t band, scope: "public.activities.rates" %>
@@ -15,7 +17,7 @@
         <%= select_tag "places[#{band}]", options_for_select(places_to_choose([whole.left_of(band), (whole.places_left unless band.in?(activity.bands_without_place))].compact.min), numbers[:places][band]&.to_i || (1 if band == first)), id: "places-#{band}", class: "field w-20" %>
       </div>
     <% end %>
-    <% activity.rates.select(&:product?).each do |rate| %>
+    <% products.each do |rate| %>
       <div class="flex items-center gap-4 px-3 py-2">
         <%= label_tag "products-#{rate.id}", class: "grow wrap-anywhere" do %>
           <%= rate.name %>
@@ -30,3 +32,4 @@
     <% end %>
   </div>
 </fieldset>
+<% end %>

@@ -349,7 +349,7 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
 
   test "the list has the next ones, then the past ones on their own page, and never the standing ones" do
     get gestio_activities_path
-    assert_equal ["Una sorpresa", "Reunió de la junta", "Castanyada", "Sopar de germanor"], css_select("main li h2").map(&:text)
+    assert_equal ["Una sorpresa", "Reunió de la junta", "Castanyada", "El cos i els castells", "Sopar de germanor"], css_select("main li h2").map(&:text)
     assert_select "main li", /Provisional/
     get gestio_activities_path(quan: "passades")
     assert_equal 13, css_select("main li h2").size

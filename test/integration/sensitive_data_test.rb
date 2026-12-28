@@ -34,7 +34,8 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
     assert_empty Fake::OpenRouterGateway.sent
   end
 
-  test "the log has no name, birth date or allergy, whatever the board does with a child" do
+  test "the log has no name, birth date or allergy, whatever the board or the family does with a child" do
+    LegalText.write_missing
     sign_in members(:anna)
     family = families(:patufet)
 
@@ -45,6 +46,11 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       post gestio_family_children_path(family), params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles", photos_allowed: ""}}
       patch gestio_family_child_path(family, children(:pau)), params: {child: {name: "", allergies: "Ametlles"}}
       assert_response :unprocessable_content
+      sign_in identities(:merce)
+      get family_path
+      post children_path, params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      patch child_path(id: children(:pau)), params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      sign_in members(:anna)
       post gestio_contact_search_path, params: {query: "Nil Inventat"}
       post photo_refusal_path, params: {:photo_refusal => {name: "Nil Inventat", email_address: "nil@example.com"}, "cf-turnstile-response" => Fake::TurnstileGateway::STAND_IN}, headers: {"Origin" => "http://www.example.com"}
     end

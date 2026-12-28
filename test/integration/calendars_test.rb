@@ -30,8 +30,8 @@ class CalendarsTest < ActionDispatch::IntegrationTest
 
   test "the feed has what the lists show in its language, and nothing of the board" do
     travel_to Time.zone.local(2026, 12, 28)
-    assert_equal ["Passejada d'hivern", "Castanyada", "Sopar de germanor"], feed("/calendari.ics").events.map { it.summary.to_s }
-    assert_equal %w[冬の散歩 焼き栗の会], feed("/ja/calendari.ics").events.map { it.summary.to_s }
+    assert_equal ["Passejada d'hivern", "Castanyada", "El cos i els castells", "Sopar de germanor"], feed("/calendari.ics").events.map { it.summary.to_s }
+    assert_equal %w[冬の散歩 焼き栗の会 体と人間の塔], feed("/ja/calendari.ics").events.map { it.summary.to_s }
 
     @activity.update! hidden_at: Time.current
     assert_not_includes feed("/calendari.ics").events.map { it.summary.to_s }, "Castanyada"
@@ -87,8 +87,8 @@ class CalendarsTest < ActionDispatch::IntegrationTest
   end
 
   test "the page lists the next activities by month, in each language" do
-    {"/calendari" => ["Calendari", ["novembre de 2126", "desembre de 2126"], ["Castanyada", "Sopar de germanor"], "dv., 1 de nov."],
-     "/ja/calendari" => ["イベント・カレンダー", ["2126年11月"], ["焼き栗の会"], "11月1日(金)"]}.each do |path, (title, months, titles, day)|
+    {"/calendari" => ["Calendari", ["novembre de 2126", "desembre de 2126"], ["Castanyada", "El cos i els castells", "Sopar de germanor"], "dv., 1 de nov."],
+     "/ja/calendari" => ["イベント・カレンダー", ["2126年11月"], ["焼き栗の会", "体と人間の塔"], "11月1日(金)"]}.each do |path, (title, months, titles, day)|
       get path
       assert_select "h1", title
       assert_equal months, css_select("main section[aria-labelledby^=m] h2").map(&:text)

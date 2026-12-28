@@ -18,6 +18,7 @@ class Activity < ApplicationRecord
   include Reported
   include Duplication
   include InGoogleCalendars
+  include OfATerm
 
   # The two of each grant year that have no date, for what belongs to no activity.
   PURPOSES = %w[running adult_classes]
@@ -25,7 +26,7 @@ class Activity < ApplicationRecord
   shown_as "ac"
   shown_by "public/activities#show", under: "/activitats"
   self.untitled_address = "activitat"
-  has_settings :path, :kind_name, :starts_at, :ends_at, :venue_id, :series_id, :responsible_id, :second_responsible_id,
+  has_settings :path, :kind_name, :starts_at, :ends_at, :venue_id, :series_id, :term_id, :responsible_id, :second_responsible_id,
     :needs_sign_up, :sign_up_opens_at, :sign_up_closes_at, :places, :most_adults, :most_minors, :most_infants, :bands_without_place, :asks,
     :rates, :pay_later, :pay_until, :refund_until, :poster_id
 

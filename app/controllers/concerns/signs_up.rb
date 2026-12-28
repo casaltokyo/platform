@@ -15,6 +15,14 @@ module SignsUp
     not_found unless @activity
   end
 
+  # The children of the family that is signed in, of those that were ticked. What is sent proves nothing.
+  def ticked_children
+    family = Current.identity&.contact&.family if @activity.for_families?
+    family ? family.children.where(id: sent_children).oldest_first : []
+  end
+
+  def sent_children = Array(params[:children]).uniq
+
   # How many of each age and of each product: places[adult]=2.
   def numbers = %i[places products].to_h { [it, params[it].respond_to?(:to_unsafe_h) ? params[it].to_unsafe_h : {}] }
 end

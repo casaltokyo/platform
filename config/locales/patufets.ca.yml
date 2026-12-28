@@ -1,0 +1,153 @@
+ca:
+  activerecord:
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              child_signed_up: Alguna de les criatures ja té una inscripció per a aquesta sessió, o l'altra persona de la família l'està fent ara mateix. Mira-ho a la pàgina de la teva família.
+        child:
+          attributes:
+            base:
+              changed_meanwhile: Algú ha canviat aquestes dades mentre tenies la pàgina oberta. A sota veus com són ara. Si tornes a desar, quedaran les que has escrit tu.
+              not_accepted: Marca la casella de la política de privacitat per continuar.
+  bookings:
+    details:
+      children: Qui ve
+  gestio:
+    menu:
+      terms: Patufets
+    activities:
+      fields:
+        no_term: Cap
+        term: Trimestre dels Patufets
+      help:
+        term: "Les sessions d'un trimestre surten a la programació dels Patufets, i les famílies hi apunten les criatures que tenen desades."
+      refusals:
+        term_taken: "Aquest trimestre ja existeix."
+    terms:
+      destroy:
+        deleted: "«%{name}» s'ha esborrat."
+        has_sessions: "No es pot esborrar: té sessions. Treu-les abans d'aquest trimestre."
+      fields:
+        poster: Cartell del trimestre
+        season: Estació
+        year: Any
+      index:
+        title: Patufets
+        create: Crea el trimestre
+        intro: "Un trimestre reuneix les sessions que surten juntes a la programació dels Patufets. Es veu a la web quan s'hi ha anunciat la primera sessió."
+        none: Encara no hi ha cap trimestre.
+        sessions:
+          one: 1 sessió
+          other: "%{count} sessions"
+      seasons:
+        autumn: Tardor
+        spring: Primavera
+        summer: Estiu
+        winter: Hivern
+      show:
+        title: "Patufets: %{name}"
+        add_session: Afegeix la sessió
+        back: Torna als trimestres
+        confirm_deletion: "Vols esborrar «%{name}»?"
+        delete: Esborra el trimestre
+        new_session: Una sessió nova
+        new_session_help: "El lloc, les places, les preguntes i les maneres de pagar són les de l'última sessió. Després pots escriure la carta a les famílies, triar la foto i canviar-ho tot."
+        no_sessions: Encara no hi ha cap sessió.
+        price: Preu per criatura (¥)
+        programme: Mira la programació
+        save: Desa
+        session_title: Títol, en català
+        sessions: Sessions
+        settings: El trimestre
+      update:
+        saved: Canvis desats.
+  open:
+    accounts:
+      show:
+        family: La meva família i els Patufets
+    bookings:
+      children:
+        title: Qui ve
+        change: Canvia
+        change_child: "Canvia les dades de %{name}"
+    children:
+      closed: Ara mateix no es poden desar criatures noves. Escriu-nos a info@casal.tokyo.
+      saved: Dades desades.
+      edit:
+        title: Canvia les dades
+      form:
+        allergies_help: Ho llegiran la junta i qui fa la sessió.
+        back: Torna a la meva família
+        back_to_sign_up: Torna a la inscripció
+        save: Desa
+      new:
+        title: Afegeix una criatura
+    families:
+      bookings:
+        see: Mira la inscripció
+      show:
+        title: La meva família
+        add: Afegeix una criatura
+        age:
+          one: 1 any
+          other: "%{count} anys"
+        change: Canvia
+        change_child: "Canvia les dades de %{name}"
+        children: Criatures
+        coming: Properes sessions
+        intro: Tots els adults de la família veieu el mateix en aquesta pàgina.
+        no_allergies: cap
+        no_birth_date: sense escriure
+        no_children: Encara no hi ha cap criatura desada.
+        none_coming: No hi ha ningú apuntat a cap sessió.
+        past: Sessions passades
+        photos:
+          allowed: Pot sortir a les fotos.
+          refused: No fem servir fotos seves.
+        programme: Mira la programació dels Patufets
+        to_delete: Si vols que esborrem les dades d'una criatura, escriu-nos a info@casal.tokyo.
+    places:
+      children:
+        add: Afegeix una criatura
+        already:
+          confirmed: Ja hi està apuntada.
+          held: Algú de la família està acabant la inscripció.
+          offered: Té una plaça guardada, que falta confirmar.
+          waiting: Ja és a la llista d'espera.
+        no_birth_date: Falta la data de naixement.
+        none: Encara no hi ha cap criatura desada. Afegeix-la una vegada i la podràs triar sempre.
+        other_age: Aquesta sessió no és per a la seva edat.
+        see: Mira la inscripció
+        who: Qui ve?
+        write_it: Escriu-la
+      show:
+        saved_children: Si ja heu desat les criatures, entreu i només cal triar-les.
+        sign_in: Entra
+  public:
+    programmes:
+      session:
+        cancelled: Aquesta sessió s'ha anul·lat
+        day: Dia
+        finished: Ja s'ha fet
+        hours: Hora
+        i_want_to_come: Hi vull venir!
+        i_want_to_come_to: "Hi vull venir: %{session}"
+        no_place: El lloc es dirà més endavant
+        no_price: El preu es dirà més endavant
+        per_child: "%{price} per criatura"
+        place: Lloc
+        price: Preu
+        sign_up: Inscripció
+      show:
+        title: Programació dels Patufets
+        none: Ara mateix no hi ha cap programació publicada.
+      term:
+        note_the_days: Anoteu-vos aquestes dates al calendari. Tenim un munt d'activitats programades per als més petits de casa.
+  terms:
+    names:
+      autumn: "Tardor %{year}"
+      spring: "Primavera %{year}"
+      summer: "Estiu %{year}"
+      winter: "Hivern %{year}"

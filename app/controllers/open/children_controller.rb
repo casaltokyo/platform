@@ -1,0 +1,65 @@
+# The children that a family saves once, to pick them each time that it signs up. Whoever comes from a sign-up goes back
+# there with the child ticked.
+class Open::ChildrenController < Open::BaseController
+  signed_in_only
+  rate_limit to: 30, within: 1.hour, only: %i[create update], by: -> { Current.identity.id }, with: -> { redirect_to family_path, status: :see_other, alert: t("open.too_many_tries") }
+
+  before_action :find_child, only: %i[edit update]
+  before_action -> { redirect_to family_path, status: :see_other, alert: t("open.children.closed") unless Consent.published?(:data_abroad) }, only: %i[new create]
+  helper_method :questions, :sign_up
+
+  def new
+    @child = Child.new
+  end
+
+  def create
+    @child = Child.new(family: Current.identity.contact&.family || Family.new, **child_params)
+    if @child.invalid?(:family) then render :new, status: :unprocessable_content
+    elsif save_new_child then go_back
+    else
+      @child.errors.add :base, :not_accepted
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def edit
+  end
+
+  def update
+    return go_back if @child.save_from_family(child_params, read: params[:settings_read])
+
+    render :edit, status: :unprocessable_content
+  end
+
+  private
+
+  def find_child
+    @child = Current.identity.contact&.family&.children&.find_by(id: params[:id]) or not_found
+  end
+
+  def child_params = params.expect(child: %i[allergies birth_date name photos_allowed])
+
+  def questions = @_questions ||= Consent.missing(:data_abroad, contact: Current.identity.contact)
+
+  def save_new_child
+    asked = questions
+    Child.transaction do
+      contact = Current.identity.contact || Contact.for(Current.identity.email_address, language: I18n.locale, test_data: Current.identity.test_data)
+      raise ActiveRecord::Rollback unless Consent.give(contact, asked, answer: params[:consent], form: "family")
+
+      family = contact.join_or_begin_family
+      @child.update! family:, test_data: family.test_data
+    end
+  end
+
+  # The session that is being signed up for, and the children that were ticked there.
+  def sign_up
+    {activity: params[:activity], children: Array(params[:children])}.compact_blank if params[:activity].present?
+  end
+
+  def go_back
+    return redirect_to(family_path, status: :see_other, notice: t("open.children.saved")) unless sign_up
+
+    redirect_to places_path(slug: params[:activity], children: Array(params[:children]) | [@child.id]), status: :see_other, notice: t("open.children.saved")
+  end
+end

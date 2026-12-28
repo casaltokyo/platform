@@ -1,0 +1,103 @@
+ja:
+  activerecord:
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              child_signed_up: 選択したお子さまの中に、この回にすでにお申し込み済みの方、またはご家族がお申し込みの手続き中の方がいます。ご家族のページでご確認ください。
+        child:
+          attributes:
+            base:
+              changed_meanwhile: このページを開いている間に、ほかの方が内容を変更しました。現在の内容は下のとおりです。もう一度保存すると、入力した内容に変わります。
+              not_accepted: 続けるには、プライバシーポリシーへの同意が必要です。チェックを入れてください。
+  bookings:
+    details:
+      children: 参加するお子さま
+  open:
+    accounts:
+      show:
+        family: ご家族とCasal Patufet（子ども向けの活動）
+    bookings:
+      children:
+        title: 参加するお子さま
+        change: 変更する
+        change_child: "%{name}さんの情報を変更する"
+    children:
+      closed: 現在、お子さまを新しく登録できません。info@casal.tokyo までご連絡ください。
+      saved: 保存しました。
+      edit:
+        title: お子さまの情報を変更する
+      form:
+        allergies_help: 理事会と、当日の担当者が確認します。
+        back: ご家族のページに戻る
+        back_to_sign_up: お申し込みに戻る
+        save: 保存する
+      new:
+        title: お子さまを登録する
+    families:
+      bookings:
+        see: お申し込み内容を見る
+      show:
+        title: ご家族のページ
+        add: お子さまを登録する
+        age:
+          other: "%{count}歳"
+        change: 変更する
+        change_child: "%{name}さんの情報を変更する"
+        children: お子さま
+        coming: これからの参加予定
+        intro: ご家族の保護者の方は、全員が同じ内容をご覧いただけます。
+        no_allergies: なし
+        no_birth_date: 未入力
+        no_children: 登録されているお子さまはいません。
+        none_coming: お申し込み済みの回はありません。
+        past: これまでの参加
+        photos:
+          allowed: 写真の掲載に同意しています。
+          refused: 写真は使いません。
+        programme: Casal Patufetのプログラムを見る
+        to_delete: お子さまの情報の削除をご希望の場合は、info@casal.tokyo までご連絡ください。
+    places:
+      children:
+        add: お子さまを登録する
+        already:
+          confirmed: お申し込み済みです。
+          held: ご家族がお申し込みの手続き中です。
+          offered: 参加枠を確保しています。確定の手続きが必要です。
+          waiting: キャンセル待ちにお申し込み済みです。
+        no_birth_date: 生年月日が入力されていません。
+        none: 登録されているお子さまはいません。一度登録すると、次回から選ぶだけでお申し込みいただけます。
+        other_age: この回の対象年齢ではありません。
+        see: お申し込み内容を見る
+        who: 参加するお子さまを選んでください
+        write_it: 入力する
+      show:
+        saved_children: お子さまを登録済みの場合は、ログインすると、選ぶだけでお申し込みいただけます。
+        sign_in: ログインする
+  public:
+    programmes:
+      session:
+        cancelled: この回は中止になりました
+        day: 日付
+        finished: 終了しました
+        hours: 時間
+        i_want_to_come: 参加する！
+        i_want_to_come_to: "参加する：%{session}"
+        no_place: 場所は後日お知らせします
+        no_price: 料金は後日お知らせします
+        per_child: "お子さま1名につき%{price}"
+        place: 場所
+        price: 料金
+        sign_up: お申し込み
+      show:
+        title: Casal Patufet（子ども向けの活動）のプログラム
+        none: 現在、公開しているプログラムはありません。
+      term:
+        note_the_days: 日程をカレンダーにご記入ください。小さなお子さまが楽しめる活動をたくさん用意しています。
+  terms:
+    names:
+      autumn: "%{year}年秋"
+      spring: "%{year}年春"
+      summer: "%{year}年夏"
+      winter: "%{year}年冬"
