@@ -171,6 +171,20 @@ class LessonPackTest < ActiveSupport::TestCase
     assert_match(/^Paquet de classes: Paquet de 10 classes particulars/, mails.last.text_part.decoded)
   end
 
+  test "a refund that we gave up asking for is done when Stripe says so later, and the pupil hears it" do
+    pack = bought
+    STRIPE.status_of_refunds = "pending"
+    refund = pack.last_payment.refund_by_member(by: members(:anna), seen: pack.last_payment.left, reason: "other", amount: "10000", note: "Has canviat de ciutat.")
+    STRIPE.fail_with ApplicationGateway::Refused.new("Stripe: AuthenticationError 401")
+    carry_out_all
+    assert_equal ["failed", nil], refund.reload.values_at(:state, :refunded_at)
+
+    STRIPE.fail_with nil
+    stripe_says_of refund, "refund.updated", status: "succeeded"
+    assert refund.reload.refunded_at
+    assert_equal ["Devolució feta: Paquet de 10 classes particulars", [pack.email_address]], mails.last.then { [it.subject, it.to] }
+  end
+
   test "a payment that begins on the last evening ends with the day" do
     pack = offered.tap { agree_to it }
     travel_to pack.expires_on.in_time_zone.change(hour: 23, min: 50)

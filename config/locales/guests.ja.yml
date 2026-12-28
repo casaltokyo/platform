@@ -3,6 +3,7 @@ ja:
     attributes:
       booking:
         code: 割引コード（お持ちの方のみ）
+        received_at: お支払い日
     errors:
       models:
         booking:

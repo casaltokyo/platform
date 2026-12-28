@@ -87,6 +87,7 @@ export default class extends Controller {
 
     const answer = await this.#ask(form)
     if (answer.problem) return answer.problem
+    if (answer.paid) return
 
     const { error } = await this.#confirm(way, answer)
     // Paid already, in another window or a moment ago.

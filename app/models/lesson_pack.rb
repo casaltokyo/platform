@@ -83,6 +83,7 @@ class LessonPack < ApplicationRecord
   def left = lesson_count - lessons.size
 
   def total = price
+  def paid_already? = paid_at.present?
   def open_to_pay? = offered? && !expired?
   def stage = (offered? && expired?) ? "over" : state
   def late = (:too_late unless open_to_pay?)

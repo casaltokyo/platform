@@ -103,6 +103,9 @@ class GuestNoticesTest < ActionDispatch::IntegrationTest
     delete button["action"], params: button.css("input[name]").to_h { [it["name"], it["value"]] }.except("_method")
     assert_redirected_to gestio_payments_path
     assert booking.reload.cancelled?
+    get gestio_payments_path
+    assert_select "#given-up li", /Nora Prova/
+    assert_select "#given-up form[action='#{gestio_booking_path(booking)}']", 0
   end
 
   private

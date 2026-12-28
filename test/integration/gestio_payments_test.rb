@@ -64,6 +64,25 @@ class GestioPaymentsTest < ActionDispatch::IntegrationTest
     assert_select "#received li", 1
   end
 
+  test "money of somebody who had cancelled is written down apart, and goes back" do
+    sign_in members(:anna)
+    booking = confirmed(name: "Nora Prova")
+    booking.cancel
+    get gestio_payments_path
+    assert_select "#unpaid", 0
+    assert_select "#given-up li", /Nora Prova.*cancel·lada el/m
+    assert_select "#given-up input[name=amount]:not([value])"
+
+    post gestio_payments_path, params: {booking_id: booking.id, way: "transfer", received_at: Date.current.to_s, seen: 0, amount: ""}
+    follow_redirect!
+    assert_select "[role=alert]", /Escriu tot el que havia de pagar/
+    post gestio_payments_path, params: {booking_id: booking.id, way: "transfer", received_at: Date.current.to_s, seen: 0, amount: 3000}
+    follow_redirect!
+    assert_select "[role=status]", /Apuntat: 3\.000 ¥\. Com que havia cancel·lat a temps/
+    assert_select "#given-up", 0
+    assert_select "#received form[action='#{gestio_payment_path(booking.reload.last_payment)}'][data-turbo-confirm*='devolució']"
+  end
+
   test "money that came online is in the list and cannot be undone there" do
     sign_in members(:anna)
     payment = paying

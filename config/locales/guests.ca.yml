@@ -71,6 +71,7 @@ ca:
           counts_in: Compten al curs de subvenció %{year}, que és el de l'activitat.
           delete: Esborra
           no_grant_year: L'activitat no és dins de cap curs de subvenció.
+          of_cancelled: Les inscripcions inclouen %{amount} de gent que va cancel·lar i a qui no s'ha tornat.
           of_others: Altres ingressos
           of_sign_ups: Inscripcions
           save: Apunta-ho
@@ -111,6 +112,7 @@ ca:
         one: 1 any
         other: "%{count} anys"
       allergies: 'Al·lèrgies:'
+      came: Han arribat %{amount}
       cancel: Cancel·la la inscripció
       columns:
         added_by: Apuntat per
