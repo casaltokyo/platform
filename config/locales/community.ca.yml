@@ -115,7 +115,7 @@ ca:
           ended: "L'últim dia de l'anunci ja ha passat."
           missing: Falta triar un anunci, o el que hi havia s'ha esborrat.
           not_approved: L'anunci no està aprovat.
-          part_off: La part «Pàgina de la comunitat» està apagada. Encén-la abans, o treu l'anunci d'aquí.
+          part_off: La pàgina de la comunitat encara no es veu. Encén abans les parts «Web pública» i «Pàgina de la comunitat», o treu l'anunci d'aquí.
       fields:
         announcement: Anunci
       kinds:

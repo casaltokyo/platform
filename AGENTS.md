@@ -263,7 +263,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - `Announcement::Request` is the form. It begins a `Conversation` and the announcement with a draft in the language of whoever wrote. The answer is one of the conversation, and approving or deleting sends nothing.
 - `announcement.approve(by:, seen: announcement.mark)` publishes both texts at once, and is false while `obstacles` names something or when it is not what the member had read. `take_off` undoes it. The texts of one that is not approved cannot be published in another way.
 - Members approve the address that they see whole. `Announcement::Details::LINK` refuses one that hides where it leads: do not make it wider, and show it with `link_of_group`.
-- One that nobody approved goes with its conversation. An approved one stays.
+- One that nobody ever approved goes with its conversation. One that was approved stays, also after `take_off`.
 - The form needs the part `inbox` and the published sentence `data_abroad`. Without them it gives an email address.
 - A form of a visitor with a name, an address and the box includes `SentByVisitor` and its controller `SentByVisitors`. It shows `open/shared/_writer_fields`, and comes into its page with `open/shared/_form_in_page`.
 - `Block::Card` is what the cards of an issue have in common: a record, a few sentences of its text, and `refusal`, which says why it cannot be in the mail now.

@@ -10,9 +10,6 @@
     <% if @record.approved? %>
       <%= gestio_button_to t(".take_off"), gestio_announcement_approval_path(@record, text_language: language), method: :delete,
             form: { data: { turbo_confirm: t(".confirm_taking_off", name: record_name(@record)) } } %>
-      <% if @record.current? && Announcement.parts_off.empty? %>
-        <%= link_to t(".open"), announcements_path(locale: nil), target: "_blank", rel: "noopener", class: "underline" %>
-      <% end %>
     <% else %>
       <%= button_to t(".approve"), gestio_announcement_approval_path(@record, text_language: language), class: "button", form: { id: "approve", data: { publishes: true } } %>
     <% end %>

@@ -81,6 +81,18 @@ class AnnouncementsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=seen-ca], turbo-stream[target=seen-ja]", 0
   end
 
+  test "a new last day shows or takes away the link to the page" do
+    announcement = approved
+    {Date.yesterday => 0, Date.tomorrow => 1}.each do |day, links|
+      open_editor announcement
+      frame = {"Turbo-Frame" => "settings"}
+      patch gestio_announcement_path(announcement), params: {settings_read: css_select("input[name=settings_read]").sole["value"], text_language: "ca", record: {organization: "Llibreters", link: "", ends_on: day}}, headers: frame
+      get response.location, headers: frame
+      assert_select "turbo-stream[target=approval-state] h2"
+      assert_select "turbo-stream[target=approval-state] a[href='/comunitat']", links
+    end
+  end
+
   test "settings that cannot be are said next to their field" do
     announcement = approved
     open_editor announcement

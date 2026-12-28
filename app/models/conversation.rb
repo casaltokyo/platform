@@ -31,7 +31,7 @@ class Conversation < ApplicationRecord
 
   encrypts :name, :subject
 
-  before_destroy -> { announcement.destroy! if announcement&.approved? == false }, prepend: true
+  before_destroy -> { announcement.destroy! if announcement&.editions&.published&.none? }, prepend: true
 
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }

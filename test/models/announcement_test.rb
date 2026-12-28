@@ -139,11 +139,12 @@ class AnnouncementTest < ActiveSupport::TestCase
   end
 
   test "a request goes with its conversation, and what was approved stays" do
-    waiting, on_the_page = requested, approved
-    [waiting, on_the_page].each { it.conversation.destroy! }
+    waiting, on_the_page, taken_off = requested, approved, approved.tap(&:take_off)
+    [waiting, on_the_page, taken_off].each { it.conversation.destroy! }
 
     assert_not Announcement.exists?(waiting.id)
     assert_nil on_the_page.reload.conversation_id
+    assert_nil taken_off.reload.conversation_id
     assert_includes Announcement.shown_in("ca"), on_the_page
   end
 

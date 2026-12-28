@@ -14,7 +14,7 @@ class Block::AnnouncementCard < Block
 
   def refusal
     announcement = self.announcement
-    if !Part.on?(:community_page)
+    if Announcement.parts_off.any?
       :part_off
     elsif announcement.nil?
       :missing
