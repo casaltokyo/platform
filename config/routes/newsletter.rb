@@ -12,6 +12,7 @@ scope "(:locale)", locale: /ja/, module: :open do
 end
 
 namespace :gestio do
+  resource :registered_address, path: "adreca-registrada", only: %i[show create update]
   resources :contacts, only: [] do
     resource :subscription, path: "butlleti", only: :destroy, module: :contacts
   end

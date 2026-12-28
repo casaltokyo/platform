@@ -36,8 +36,52 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
       get "/activitats/castanyada-2126"
       assert_select "header p", words
       assert_select "#inscripcio p", words
-      assert_select "#inscripcio a[href='mailto:info@casal.tokyo']", change ? 0 : 1
+      assert_select "#inscripcio turbo-frame[loading=lazy][src='/activitats/castanyada-2126/inscripcio'] a[data-turbo-frame=_top]", change ? 0 : 1
       assert_select "form", count: 0
+    end
+  end
+
+  test "whoever cannot finish the form is sent to the mail" do
+    by_mail = -> do
+      get "/activitats/castanyada-2126"
+      assert_select "#inscripcio a[href='mailto:info@casal.tokyo']"
+      assert_select "#inscripcio turbo-frame", 0
+    end
+    parts(:sign_ups).switch_off
+    by_mail.call
+    parts(:sign_ups).switch_on
+    @activity.update! pay_later: []
+    by_mail.call
+    @activity.update! pay_later: %w[cash]
+    withdrawn = ->(purpose, &check) do
+      both = editions(:"#{purpose}_ca", :"#{purpose}_ja")
+      both.each { it.update_columns state: "archived" }
+      check.call
+      both.each { it.update_columns state: "live" }
+    end
+    here = -> do
+      get "/activitats/castanyada-2126"
+      assert_select "#inscripcio turbo-frame"
+    end
+    %i[privacy data_abroad confirmation_by_email contact_phone].each { withdrawn.call(it, &by_mail) }
+    withdrawn.call(:bank_account, &here)
+    @activity.update! pay_later: %w[cash transfer]
+    withdrawn.call(:bank_account, &by_mail)
+
+    @activity.rates.each { it.update! price: 0 }
+    %i[confirmation_by_email bank_account].each { withdrawn.call(it, &here) }
+    withdrawn.call(:contact_phone, &by_mail)
+    @activity.update! pay_later: []
+    here.call
+  end
+
+  test "the page says whether there are places, and never how many" do
+    @activity.update_columns sign_up_closes_at: nil
+    {"places" => "Hi ha places.", "few" => "Queden poques places.", "none" => "No queden places. Et pots apuntar a la llista d'espera."}.each do |availability, words|
+      @activity.update_columns availability: availability
+      get "/activitats/castanyada-2126"
+      assert_select "#inscripcio p", words
+      assert_select "#inscripcio", text: /25/, count: 0
     end
   end
 

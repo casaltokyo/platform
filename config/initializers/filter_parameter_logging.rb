@@ -1,5 +1,6 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, /\Acode\z/,
   :allerg, :attendee, :birth, :child, :contact, :famil, :phone, :photo_refusal, /\Aname\z/, /\Aperson\z/, /\Aquery\z/,
-  /\Aexpense\z/, /\Areason\z/, /\Areceipt\z/
+  /\Aexpense\z/, /\Areason\z/, /\Areceipt\z/,
+  /\Abudget_line\z/, /\Amail_text\z/, /\Amanual\z/, /\Amanual_source\z/, /\Amanual_task\z/, /\Arecap\z/, /\Ashopping_item\z/, /\Asupplier\z/, /\Atask\z/
 ]

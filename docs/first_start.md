@@ -57,13 +57,13 @@ bin/deploy_settings ~/casal-deploy.txt -- bin/kamal console
 Member.create! name: "Anna Prova", email_address: "anna@example.com"
 ```
 
-Without Postmark's key the mail with the code cannot leave. Ask for a code at `/entra`, leave that page open, and read the code in the console within 15 minutes:
+Until Postmark's real key is in (see "The mail, before Postmark's real key"), the mail with the code reaches nobody. Ask for a code at `/entra`, leave that page open, and read the code in the console within 15 minutes:
 
 ```ruby
 AccessCode.order(:created_at).last.code
 ```
 
-Each code asked for this way leaves an incident in the workspace, because its mail failed. Close it there.
+With no key at all, each code asked for this way also leaves an incident in the workspace, because its mail failed. Close it there.
 
 ## 4. Try a restore
 
@@ -141,6 +141,27 @@ A key that is there already is replaced. Several names in one command are asked 
 
 Then commit `config/credentials.yml.enc` on a branch and open a pull request, one at a time: two that change this file cannot be merged. The server has the key when the deploy of that merge has ended. Then the board can switch the part on in the workspace.
 
+### The mail, before Postmark's real key
+
+Until the Casal has its account, `postmark_api_token` holds `POSTMARK_API_TEST`. This is the public test token of Postmark's documentation and no secret. Postmark says yes to every mail and delivers none, so the board can switch on the public site and the sign-ups and try them, but **nobody gets a mail, and nothing in the workspace says so**: not the code to sign in, not the confirmation of a sign-up. Replace it with the real key before the site opens:
+
+```sh
+bin/service_key postmark_api_token
+```
+
+### The newsletter, at Postmark
+
+1. Ask Postmark's support to allow "Custom" unsubscribe handling for the account: people leave the newsletter on our own page. Without it Postmark refuses the next step.
+2. Before the part "Butlletí" is switched on, with `postmark_api_token` and `postmark_webhook_password` on the server and the site answering at its address:
+
+```sh
+bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails newsletter:prepare_postmark"
+```
+
+It makes a stream for each subject and the webhook of each one, says what it did, and can be run again. Run it again whenever `postmark_webhook_password` changes, or what Postmark tells is refused. The webhook of the stream `outbound`, for the other mails, is made in Postmark's own pages: its address is `/hooks/postmark`, with "Bounce" and "Spam complaint" ticked and the same password.
+
+3. In the workspace, write the address of the association under "Adreça registrada". No issue leaves without it.
+
 ### The second copy of the files, in R2
 
 R2 keeps a second copy of every uploaded file, also of receipts and of the originals of photos. **Before its keys go in, see that the bucket has no public address:** no domain of its own, and no `r2.dev`. Nothing in the application can check that.
@@ -173,6 +194,15 @@ bin/rails calendars:try
 ```
 
 After the deploy, switch on "Calendaris de Google" in the workspace. Within a minute or two every activity from 2026 on is there, and "Calendaris de Google" under "Activitats" says so. On `/calendari`, see that the button of Google opens the public calendar.
+
+### Files of Drive for the manuals
+
+The board can begin a manual from a spreadsheet or a document of Google. It needs `google_service_account`, the same as the calendars, and `openrouter_api_key`.
+
+1. In the project of the service account, enable the Google Sheets API and the Google Docs API.
+2. Share each file with the address of the service account, only to read it. The page of the manual shows that address.
+
+To try it, open a manual in the workspace and give it the link of a file with invented data.
 
 ## Later: the key for Cloudflare's settings
 
