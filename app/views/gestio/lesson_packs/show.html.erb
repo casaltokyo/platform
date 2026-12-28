@@ -25,7 +25,7 @@
   <% if @pack.paid_before_platform? %>
     <section id="paid-before" class="mb-8">
       <p class="mb-4"><%= t ".paid_before", count: @pack.given_before %></p>
-      <% if @pack.paid? %>
+      <% if @pack.paid? && !@pack.link_over? %>
         <h2 class="mb-2 text-xl font-bold"><%= t ".pupil_link" %></h2>
         <p class="mb-3 text-sm text-quiet"><%= t ".pupil_link_help" %></p>
         <div class="flex flex-wrap items-center gap-2 sm:max-w-xl" data-controller="clipboard">
