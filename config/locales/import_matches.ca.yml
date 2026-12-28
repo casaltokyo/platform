@@ -3,6 +3,7 @@ ca:
     menu:
       import_matches: Activitats repetides
     import_matches:
+      look_at_texts: "Mira qui surt a les fotos i els vídeos publicats de «%{name}»"
       create:
         done:
           one: Ara són una sola activitat.

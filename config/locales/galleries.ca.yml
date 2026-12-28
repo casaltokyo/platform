@@ -21,6 +21,7 @@ ca:
           create:
             changed: "No s'ha publicat res: les fotos o la llista de persones han canviat mentre miraves aquesta pàgina. Torna-ho a mirar."
             done: Les fotos ja són a la web. Una que s'estigui preparant sortirà d'aquí a un moment.
+            looked: Mirat. Ja pots fer servir aquestes fotos.
           destroy:
             done: Les fotos ja no surten a la galeria.
         show:

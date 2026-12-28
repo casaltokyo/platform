@@ -38,7 +38,8 @@ class Gestio::Activities::GalleriesController < Gestio::BaseController
   def load_photos
     @photos = @album.photos.choosable.in_order.for_workspace
     @waiting = @album.to_publish.for_workspace.to_a
-    @checks = PhotoCheck.missing(@waiting)
+    # Also of those that visitors see already: somebody can have refused since, or want one of them as a poster.
+    @checks = PhotoCheck.missing(@album.photos.choosable.in_gallery.in_order.for_workspace.to_a)
     @published = @album.photos.published.count
   end
 end

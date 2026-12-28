@@ -27,18 +27,19 @@ class Fake::GoogleDriveGateway < GoogleDriveGateway
 
   def rename(id, name)
     record(:rename, id:, name:)
+    find_by_id id
     self.class.files = files.map { (it[:entry].id == id) ? it.merge(entry: it[:entry].with(name:)) : it }
   end
 
   def remove(id)
     record(:remove, id:)
+    find_by_id id
     self.class.files = files.reject { it[:entry].id == id }
   end
 
   def read(id, as: nil)
     record(:read, id:, as:)
-    file = files.find { it[:entry].id == id } or raise Refused, "www.googleapis.com: 404 File not found: #{id}."
-    file[:content]
+    find_by_id(id)[:content]
   end
 
   def upload(file, name:, content_type:, folder:, mark:)
@@ -47,6 +48,8 @@ class Fake::GoogleDriveGateway < GoogleDriveGateway
   end
 
   private
+
+  def find_by_id(id) = files.find { it[:entry].id == id } || raise(NotThere, "www.googleapis.com: 404 File not found: #{id}.")
 
   def keep(entry, folder, content = nil, mark:)
     self.class.files += [{entry:, folder:, content:, mark:}]

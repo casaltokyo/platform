@@ -118,7 +118,7 @@ class BoardNoticeTest < ActiveSupport::TestCase
   test "one that somebody has dealt with meanwhile is not sent" do
     {"expense_sent" => -> { it.approve by: members(:bernat), seen: it.version }, "guest_notice" => -> { it.dismiss by: members(:anna) }, "incident" => :close.to_proc,
      "message" => -> { it.settle "no_answer", by: members(:anna), seen: it.mark }, "refund_request" => -> { it.grant_all by: members(:anna) }, "task_due" => -> { it.update! due_on: Date.tomorrow },
-     "activity_cancelled" => :take_up_again.to_proc, "late_message" => -> { it.settle "no_answer", by: members(:anna), seen: it.mark }, "sold_out" => -> { it.update! places: it.places + 1 },
+     "photos_sent" => -> { it.album.photos.held.each(&:destroy!) }, "activity_cancelled" => :take_up_again.to_proc, "late_message" => -> { it.settle "no_answer", by: members(:anna), seen: it.mark }, "sold_out" => -> { it.update! places: it.places + 1 },
      "refund_list" => ->(activity) { Activity::RefundList.new(activity).then { it.confirm by: members(:anna), seen: it.mark } }}.each do |kind, deal_with|
       subject = subject_of(kind)
       assert BoardNotice::Kind[kind].waits?(subject), kind

@@ -1,7 +1,10 @@
 require "test_helper"
+require "support/sample_photos"
 require "support/query_count"
 
 class TasksTest < ActionDispatch::IntegrationTest
+  include SamplePhotos
+
   include QueryCount
 
   setup do
@@ -10,6 +13,26 @@ class TasksTest < ActionDispatch::IntegrationTest
     @bernat = members(:bernat)
     @activity = activities(:chestnuts)
     @task = tasks(:buy_chestnuts)
+  end
+
+  test "a task to look at public texts leads to the check of each one that needs it, and to none afterwards" do
+    walk = activities(:walk)
+    photos(:path).update! picture: upload(draw(60, 40))
+    walk.save_draft("ca", seen: walk.newest_edition("ca")&.mark, by: nil, title: "Passejada", blocks: [{kind: "picture", photo_id: photos(:path).id}]).publish(by: nil)
+    # The check is of what visitors see, not of a draft that comes after it.
+    walk.reload.save_draft "ca", seen: walk.newest_edition("ca").mark, by: nil, title: "Passejada", blocks: []
+    PhotoRefusal.create! name: "Dolors Prova", source: "message"
+    walk.reload.ask_to_look_at_texts
+    get gestio_tasks_path
+    link = css_select("a[href*='persones']").sole["href"]
+    get link
+    assert_select "#photo-check form" do |forms|
+      fields = forms.sole.css("input[type=hidden]").group_by { it["name"] }.transform_values { |inputs| inputs.map { it["value"] } }
+      post forms.sole["action"], params: {people: fields["people[]"], looked_at: fields["looked_at[]"], edition_id: fields["edition_id"].first}
+    end
+    get gestio_tasks_path
+    assert_select "h3", /Mira qui surt a les fotos/
+    assert_select "a[href*='persones']", 0
   end
 
   test "the tasks of an activity say what is late, what comes and who does it" do
