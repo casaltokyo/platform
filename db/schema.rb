@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010800) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -108,9 +108,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
     t.datetime "pay_until"
     t.datetime "refund_until"
     t.datetime "moved_at"
+    t.string "term_id"
+    t.datetime "told_full_at"
     t.integer "fewest"
     t.datetime "goes_ahead_at"
-    t.datetime "told_full_at"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -119,6 +120,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
     t.index ["second_responsible_id"], name: "index_activities_on_second_responsible_id"
     t.index ["series_id"], name: "index_activities_on_series_id"
     t.index ["starts_at"], name: "index_activities_on_starts_at"
+    t.index ["term_id"], name: "index_activities_on_term_id"
     t.index ["venue_id"], name: "index_activities_on_venue_id"
   end
 
@@ -178,8 +180,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "child_id"
     t.string "ticket_code_id"
     t.index ["booking_id"], name: "index_attendees_on_booking_id"
+    t.index ["child_id"], name: "index_attendees_on_child_id"
     t.index ["ticket_code_id"], name: "index_attendees_on_ticket_code_id"
   end
 
@@ -1449,6 +1453,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
     t.index ["subject_type", "subject_id"], name: "index_tasks_on_subject"
   end
 
+  create_table "terms", id: :string, force: :cascade do |t|
+    t.string "season", null: false
+    t.integer "year", null: false
+    t.string "poster_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["poster_id"], name: "index_terms_on_poster_id"
+    t.index ["year", "season"], name: "index_terms_on_year_and_season", unique: true
+  end
+
   create_table "text_readings", id: :string, force: :cascade do |t|
     t.string "owner_type", null: false
     t.string "owner_id", null: false
@@ -1529,8 +1544,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
   add_foreign_key "activities", "members", column: "second_responsible_id"
   add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "activities", "series"
+  add_foreign_key "activities", "terms"
   add_foreign_key "activities", "venues"
   add_foreign_key "attendees", "bookings"
+  add_foreign_key "attendees", "children"
   add_foreign_key "attendees", "ticket_codes"
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"
@@ -1658,6 +1675,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
   add_foreign_key "tasks", "members", column: "done_by_id"
   add_foreign_key "tasks", "members", column: "responsible_id"
   add_foreign_key "tasks", "members", column: "second_responsible_id"
+  add_foreign_key "terms", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "ticket_codes", "activities"
   add_foreign_key "ticket_codes", "members", column: "added_by_id"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"

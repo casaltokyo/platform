@@ -21,6 +21,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "edit_gestio_expense" => {id: ActiveRecord::FixtureSet.identify(:cups, :string)},
     "edit_gestio_glossary_entry" => {id: "none"},
     "edit_gestio_series" => {id: ActiveRecord::FixtureSet.identify(:chestnut_party, :string)},
+    "edit_child" => {id: ActiveRecord::FixtureSet.identify(:pau, :string)},
+    "gestio_term" => {id: ActiveRecord::FixtureSet.identify(:autumn_2126, :string)},
     "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
     "activities_page" => {page: 2},
     "activity" => {slug: "castanyada-2126"},
@@ -93,6 +95,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   end
 
   test "of all addresses, only public pages may be stored, whoever asks" do
+    LegalText.write_missing
     addresses = self.class.addresses
     assert_empty %w[/entra /ja/entra /compte /ja/compte/claus/nova /gestio /gestio/membres] - addresses.map(&:path)
     assert_empty %w[/ /ja /activitats /blog /ja/blog/pagina/2 /blog/calcotada /ja/qui-som] - addresses.select(&:public?).map(&:path)

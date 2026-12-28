@@ -6,6 +6,8 @@ class Attendee < ApplicationRecord
   AGES = {"adult" => 18..120, "minor" => 6..17, "infant" => 0..5}
 
   belongs_to :booking, inverse_of: :attendees
+  # One that the family has saved. What is written here is a copy of that day.
+  belongs_to :child, optional: true
   belongs_to :ticket_code, optional: true
 
   sensitive :name, :allergies
@@ -30,14 +32,29 @@ class Attendee < ApplicationRecord
 
   def self.forget_old = where.not(allergies: nil).joins(booking: :activity).merge(Activity.where(ends_at: ..ALLERGIES_KEPT.ago)).update_all(allergies: nil)
 
+  # Nil for an age that nobody has.
+  def self.category_at(age) = AGES.find { |_, ages| ages.cover? age }&.first
+
   def child? = category != "adult"
-  def asked_age? = child? && activity.asks?(:children)
-  def asked_name? = activity.asks?(:photos) || asked_age?
-  def asked? = asked_name? || activity.asks?(:allergies)
+  def asked_age? = child? && !child_id && activity.asks?(:children)
+  def asked_name? = !child_id && (activity.asks?(:photos) || asked_age?)
+  def asked? = !child_id && (asked_name? || activity.asks?(:allergies))
   def full_price = activity.price_of(category)
   def price = ticket_code ? ticket_code.price_instead_of(full_price) : full_price
 
+  def stand_for(child)
+    age = child.age(on: activity.day)
+    assign_attributes child:, age:, category: activity.category_of(child), **child.slice(:name, :allergies), photos_allowed: child.photos_allowed?
+  end
+
+  # What whoever looks after them has to know. Of a saved child it is what the family says now, and not the copy, for as
+  # long as the copy is kept.
+  def allergies_now = child ? (child.allergies unless activity.ends_at.before?(ALLERGIES_KEPT.ago)) : allergies
+  def photos_now = child ? child.photos_allowed? : photos_allowed
+
   def keep_what_is_asked
+    return if child_id
+
     self.name = nil unless asked_name?
     self.age = nil unless asked_age?
     self.allergies = nil unless activity.asks?(:allergies)

@@ -116,7 +116,7 @@ module Booking::Paid
   def expects_payment?(payment) = held? || offered? || (confirmed? && !activity.cancelled? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
 
   # Those who wait have been offered what was free already.
-  def takes_place_after_all? = missed_the_places? && contact.present? && code_left? && Activity::Capacity.of(activity).fits?(self)
+  def takes_place_after_all? = missed_the_places? && contact.present? && code_left? && !child_signed_up?(without: self) && Activity::Capacity.of(activity).fits?(self)
 
   def missed_the_places? = lapsed? && !activity.cancelled? && !activity.finished?
 
