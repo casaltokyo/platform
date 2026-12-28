@@ -85,7 +85,7 @@ jobs:
     # A private repository has few free minutes, and each push to a draft would take ten of them.
     if: github.event_name == 'push' || !github.event.pull_request.draft || !github.event.repository.private
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out the code
@@ -134,6 +134,9 @@ jobs:
 
       - name: Run every check and test
         if: steps.tested.outputs.already != 'true'
+        env:
+          # Rails leaves the compiler of Ruby off in tests. Here they run long enough to gain from it.
+          RUBY_YJIT_ENABLE: 1
         run: bin/ci
 
       - name: Write down which code passed

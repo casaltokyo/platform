@@ -11,4 +11,9 @@ module BlocksHelper
     @_activities_to_choose ||= Block::ActivityCard.to_choose.includes(:current_editions).to_a
     [*@_activities_to_choose, chosen].compact.uniq.map { ["#{l it.starts_at.to_date, format: :short} · #{record_name it}", it.id] }
   end
+
+  def announcements_for_card(chosen)
+    @_announcements_to_choose ||= Block::AnnouncementCard.to_choose.includes(:current_editions).to_a
+    [*@_announcements_to_choose, chosen].compact.uniq.map { ["#{record_name it} · #{it.organization}", it.id] }
+  end
 end
