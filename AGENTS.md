@@ -103,11 +103,11 @@ The private list of names is a file outside the repository, one name per line. I
 - After `update_all` or an import, call `MenuEntry.refresh(path)`: an entry remembers since when its page can be opened.
 
 **What the old site has about people.** `bin/rails "old_site:import_private[folder]"` runs after the texts. `Wix::Private::Importer` reads all the lists, compares each with the number that Wix gives, and writes everything in one transaction. Each step is a class in `lib/wix/private/`.
-- Its output and its errors hold only counts and numbers of rows. `each_numbered` turns any error into one without its message, because a message can quote a name.
+- Its output and its errors hold only counts and numbers of rows, and the numbers of the orders that somebody has to write in `orders_without_payment.txt`. `each_numbered` turns any error into one without its message, because a message can quote a name.
 - A permission only goes down. Who left, complained or has a dead address on either side has no current `Subscription`, and whoever has a row here, also one that they left, gets none from an import.
-- An address opens what its contact has, so an import takes only the main one of each person. Any other that somebody wrote is counted, and a member adds it.
+- An address opens what its contact has, so an import takes only the one that Wix calls the main one of each person, and none when it names none. Any other that somebody wrote is counted, and a member adds it.
 - Nothing leaves, with every part on: rows are written without the methods that tell somebody (`confirm`, `begin_with`, `Subscription.create!`). `assert_nothing_leaves` of `test/support/private_lists.rb` checks it, so give it your step too.
-- The money comes from the list of payments, and the orders only say what it was for. `Payment::OLD_SITE` is a card that was charged there through Square, so giving it back is a task, as with `SQUARE`.
+- The money comes from the list of payments, and the orders only say what it was for. `Payment::OLD_SITE` is a card that was charged there through Square, so giving it back is a task, as with `SQUARE`. What was paid there by hand is `cash`, without a `received_by`.
 - What was sold and is no booking is a `PastSale`. A `payable` has `name_for_board` and `label`, and only one that is `Payable` can give money back here: `payment.can_give_back?` asks for that.
 - `ImportedRecord` has the row `contact <id>`, `order <id>`, `payment <id>` and so on. Two contacts that are joined keep both rows.
 - `Wix::Table` reads a sheet that somebody saved as text with tabs, by the names of its columns.
@@ -231,7 +231,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - What Stripe moved for something else, such as money that a bank has claimed, is a difference too. Its transfers to the bank are not.
 - A test writes Stripe's list with `Fake::StripeGateway.movements=`. Without it the fake says what our rows say.
 
-**The changes since a moment.** `ChangesSince.new(moment).list("payments")`, `"sign_ups"` or `"departures"` is for going back to the old site. `ChangesExport#take` makes the file and writes down who took it. The file is never kept, and has no allergy. Whoever left the newsletter is there with `left_address`, the address that they had then, until the contact is deleted. Another file for a spreadsheet uses `SpreadsheetFile.write`, where every text is a text cell.
+**The changes since a moment.** `ChangesSince.new(moment).list("payments")`, `"sign_ups"` or `"departures"` is for going back to the old site. `ChangesExport#take` makes the file and writes down who took it. Payments, refunds and sign-ups are found by `updated_at`, so a change of one with `update_all` or `update_columns` is not in the list. The file is never kept, and has no allergy. Whoever left the newsletter is there with `left_address`, the address that they had then, until the contact is deleted. Another file for a spreadsheet uses `SpreadsheetFile.write`, where every text is a text cell.
 
 **The report of the grant.** `GrantReport.new(grant_year)` is worked out each time from the approved expenses of the year, also those of outside entities, and nothing of it is stored. An expense with `left_out_because` is in no row and no total, and is shown apart.
 - Each amount becomes euros by itself with `grant_year.euros`, rounded to the cent as the official sheet does it, and a total adds those. Never turn a sum of receipts into euros.

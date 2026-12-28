@@ -103,6 +103,16 @@ class ComparisonTest < ActionDispatch::IntegrationTest
     assert_select "#differences li", /Una devolució que només és aquí\s*Persona Prova · Castanyada/
   end
 
+  test "a receipt that was undone, and an offer that was lost, say so" do
+    booking = confirmed
+    assert booking.money_came(way: "cash", received_at: Time.current, seen: 3_000, by: members(:anna))
+    assert booking.payments.sole.undo_receipt
+    waiting.update_columns state: "lapsed"
+
+    assert_equal [["Pagament", "Anul·lat: els diners no havien arribat", 3_000]], take("payments").drop(1).map { it.values_at(1, 2, 3) }
+    assert_includes take("sign_ups").pluck(1), "Va perdre la plaça oferta"
+  end
+
   test "what was given up says so, without what was taken out" do
     booking = confirmed(adults: 2)
     booking.reload.take_out booking.attendees.first, by: nil

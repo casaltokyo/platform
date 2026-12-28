@@ -48,7 +48,11 @@ class Contact::Merge
 
   def move_what_belongs_to_it
     Contact.reflect_on_all_associations(:has_many).reject(&:through_reflection?).each do |association|
-      @other.public_send(association.name).to_a.each { it.update! association.foreign_key => @kept.id }
+      # Another owner is no change of the record itself: a list of what changed since a moment goes by updated_at.
+      @other.public_send(association.name).to_a.each do |record|
+        record.assign_attributes association.foreign_key => @kept.id
+        record.save! touch: false
+      end
     end
     [@kept, @other].each(&:reload)
   end

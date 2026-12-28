@@ -22,6 +22,17 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_empty there(:contact, "never").subscriptions
   end
 
+  test "another address does not become the main one when that is missing or cannot be read" do
+    nameless = old_contact("x", nil, email: nil, others: ["x@example.com"])
+    broken = old_contact("pau", email: "res", others: ["pau@example.com"])
+    said = old_contact("mar", email: nil).deep_merge("info" => {"emails" => {"items" => [{"email" => "altra@example.com"}, {"email" => "mar@example.com", "primary" => true}]}})
+    counts = import_private contacts: [old_contact("ona", email: nil, others: ["ona@example.com"]), broken, said, nameless], email_subscriptions: []
+
+    assert_equal [[], [], %w[mar@example.com]], %w[ona pau mar].map { there(:contact, it).identities.map(&:email_address) }
+    assert_not Identity.exists?(email_address: %w[ona@example.com pau@example.com x@example.com altra@example.com])
+    assert_equal [3, 1], counts.values_at(:contacts_with_more_addresses, :contacts_without_name_or_address)
+  end
+
   test "one address that left is enough for somebody who has two" do
     left = {"email" => "segona@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}
     contact = old_contact("ona", others: ["segona@example.com"])
