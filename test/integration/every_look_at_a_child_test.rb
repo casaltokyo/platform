@@ -57,6 +57,17 @@ class EveryLookAtAChildTest < ActionDispatch::IntegrationTest
     assert_select "#access li", /Anna Prova ha descarregat les dades de Aina Convidada/
   end
 
+  test "a visit to the list writes nothing down about a guest who is no longer on it" do
+    guest = @minors.last.record
+    AccessRecord.keep [guest], member: members(:anna), identity: nil, personal_link: nil, exported: false
+    assert @guests.reload.cancel
+    Current.reset
+    sign_in members(:anna)
+    assert_no_difference(-> { guest.access_records.count }) { get gestio_activity_guest_list_path(@chestnuts) }
+    assert_select "#access li", /Anna Prova ha obert les dades de/
+    assert_select "#access li", text: /Aina/, count: 0
+  end
+
   private
 
   def born(date) = [date.iso8601, *%i[ca ja].flat_map { |language| %i[default long].map { I18n.l(date, format: it, locale: language) } }]

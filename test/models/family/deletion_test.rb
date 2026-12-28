@@ -108,6 +108,16 @@ class Family::DeletionTest < ActiveSupport::TestCase
     assert_equal "Persona Prova", booking.reload.name
   end
 
+  test "a sign-up of an activity that was called off holds the name, also next to one that is cancelled now" do
+    session_confirmed(@pau)
+    called_off = booking(contact: @merce, email_address: "merce@example.com", people: [{category: "adult"}])
+    assert called_off.take_places, called_off.errors.full_messages.to_s
+    called_off.update_columns state: "confirmed", confirmed_at: Time.current
+    assert_not_includes deletion.unfinished, :booked
+    activities(:chestnuts).update_columns cancelled_at: Time.current
+    assert_includes deletion.unfinished, :booked
+  end
+
   test "whoever comes back before it is finished stays" do
     pay_in_cash session_confirmed(@pau)
     delete
