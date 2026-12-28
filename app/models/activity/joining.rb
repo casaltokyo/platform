@@ -26,11 +26,13 @@ class Activity::Joining
       tags = [@kept, @other].flat_map(&:purge_tags)
       paths = [@kept, @other].filter_map(&:path)
       was_public = !@kept.announced_at.nil?
+      expected = [@kept, @other].reject(&:cancelled?).any? { it.bookings.where(state: %w[confirmed waiting]).exists? }
       put_hidden_texts_away if was_public && @other.hidden_at
       join_texts
       join_addresses keep_ours: was_public
       move_what_belongs_to_it
       fill_in
+      @kept.prepare_cancellation if expected && @kept.cancelled? && !@kept.finished?
       @other.reload.destroy!
       @kept.reload.follow_bookings
       (paths - [@kept.path]).each { MenuEntry.repoint it, @kept.path } if @kept.path
