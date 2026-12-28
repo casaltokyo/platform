@@ -157,7 +157,7 @@ class Wix::Private::People < Wix::Private::Step
     subjects_of(contact).map { subscription(contact, it, left_at: nil, left_because: nil) }
   end
 
-  def subjects_of(contact) = contact.family_id ? Subscription::SUBJECTS : EVERYBODY_READS
+  def subjects_of(contact) = decisions(Child.where(family: contact.family_id)).exists? ? Subscription::SUBJECTS : EVERYBODY_READS
 
   def subscription(contact, subject, **left)
     {id: SecureRandom.uuid_v7(extra_timestamp_bits: 12), contact_id: contact.id, subject:, source: "old_site", test_data: @test_data, **left}
