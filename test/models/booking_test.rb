@@ -98,6 +98,7 @@ class BookingTest < ActiveSupport::TestCase
       legal_texts(purpose).editions.update_all state: "live"
     end
     @activity.update! pay_later: []
+    parts(:card_payments, :paypay).each(&:switch_off)
     assert_not left_open.take_places
     assert_equal %i[closed], reasons(left_open)
     @activity.update! pay_later: %w[cash]
