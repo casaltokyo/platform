@@ -11,7 +11,7 @@ class Gestio::Activities::GalleriesController < Gestio::BaseController
   # Its photos can be in an album already.
   def create
     album = Album.without_activity.find_by(id: params[:album_id]) || Album.new(name: "#{helpers.record_name(@activity).truncate(80)} (#{helpers.l @activity.starts_at.to_date})", test_data: @activity.test_data)
-    @activity.with_lock { album.update! activity: @activity } unless @activity.album
+    @activity.with_lock { album.update! activity: @activity unless @activity.album }
     redirect_to gestio_activity_gallery_path(@activity), status: :see_other
   end
 
