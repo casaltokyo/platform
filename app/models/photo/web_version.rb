@@ -40,17 +40,15 @@ class Photo::WebVersion < ApplicationRecord
       keep photo, :social, social, ".jpg", social.jpegsave_buffer(Q: 82, keep: :icc, interlace: true)
     end
 
-    # The address of the one for social networks is in mails and in links that people shared, and it goes on
-    # leading to the picture.
+    # Somebody can have copied the address of any of them, and asks with it for the photo to go.
     def replace_all(photo)
       made, before = where(photo:).partition(&:waiting)
-      former = before.find(&:social?)
+      former = before.index_by(&:name)
       before.each(&:destroy!)
-      made.each { it.update! waiting: false, former_keys: (it.social? && former) ? [*former.former_keys, former.key] : [] }
+      made.each { |version| version.update! waiting: false, former_keys: former[version.name].then { it ? [*it.former_keys, it.key] : [] } }
     end
 
-    # Anybody can ask for any address, and only those of social networks are kept.
-    def with_former_key(key) = (social.find_by("EXISTS (SELECT 1 FROM json_each(former_keys) WHERE value = ?)", key) if key.to_s.end_with?(".jpg"))
+    def with_former_key(key) = find_by("EXISTS (SELECT 1 FROM json_each(former_keys) WHERE value = ?)", key)
 
     private
 

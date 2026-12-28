@@ -21,7 +21,9 @@ module Photo::InGallery
   delegate :activity, to: :album
 
   # Whoever sent one is not the photographer of the others, and is named only when a member writes it.
-  def credit = photographer || (album.photographer unless photo_upload)
+  def album_photographer = (album.photographer unless photo_upload)
+
+  def credit = photographer || album_photographer
 
   # Makes the web versions again when they do not say what they should.
   def follow_mark

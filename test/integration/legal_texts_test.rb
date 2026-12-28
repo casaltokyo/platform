@@ -41,7 +41,7 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   test "the list says what is missing in each text" do
     get gestio_legal_texts_path
 
-    assert_equal 12, css_select("main li h3").size
+    assert_equal 13, css_select("main li h3").size
     assert_select "##{ActionView::RecordIdentifier.dom_id LegalText.legal_notice.sole}", /Hi falta: «persona responsable de les vendes», «adreça registrada», «telèfon» i «horari d'atenció»\./
     assert_select "##{ActionView::RecordIdentifier.dom_id LegalText.data_abroad.sole}", text: /Hi falta/, count: 0
   end
