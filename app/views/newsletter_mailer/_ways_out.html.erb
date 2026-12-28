@@ -4,7 +4,7 @@
     <%= render "newsletter_mailer/button", label: t(".choose"), address: preferences_url(secret: @secret), colour: "black" %>
     <%= render "newsletter_mailer/button", label: t(".leave_all"), address: departure_address, colour: "quiet" %>
   <% else %>
-    <p style="margin:0 0 8px"><%= t ".why", subject: @issue.subject_name %></p>
+    <p style="margin:0 0 8px"><%= t ".why", subject: Subscription.name_of(@subject) %></p>
     <p style="margin:0 0 16px">
       <%= link_to t(".choose"), preferences_url(secret: @secret), **mail_link %> ·
       <%= link_to t(".leave"), departure_address, **mail_link %>

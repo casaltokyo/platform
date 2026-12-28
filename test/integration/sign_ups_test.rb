@@ -175,6 +175,12 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal ["Llista d'espera: Castanyada"], mails.map(&:subject)
   end
 
+  test "whoever asks for the list when there is place gets the half hour of the form, and no offer of a day" do
+    send_answers wait: 1
+    assert_equal ["held", nil], [booked.state, booked.offer_ends_at]
+    assert_empty booked.messages
+  end
+
   test "a place that becomes free is offered by mail for a day, and one press takes it" do
     @activity.update! places: 1
     first = confirmed
@@ -247,6 +253,17 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     assert_not Booking.exists?(first.id)
     assert_equal [1, 3], [Booking.count, booked.pieces.size]
+  end
+
+  test "the same browser finds no answers once the time is over, also before the places are given back" do
+    send_answers
+    get FORM, params: {places: {adult: 1}}
+    assert_select "input[name='booking[name]'][value='Nora Prova']"
+    travel Booking::HELD_FOR + 1.second
+    get FORM, params: {places: {adult: 1}}
+    assert_select "input[name='booking[name]']"
+    assert_select "input[name='booking[name]'][value]", 0
+    assert_equal "held", booked.state
   end
 
   test "another browser does not find the answers" do
@@ -601,6 +618,17 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=wait]", 1
   end
 
+  test "a product that the board removes while the form is being sent is said, also when something else is missing" do
+    ["Nora Prova", ""].each do |name|
+      kit = @activity.rates.create!(category: "product", name_ca: "Guants", name_ja: "手袋", price: 500)
+      while_it_is_sent(-> { kit.destroy! }) { send_answers products: {kit.id => 1}, name: }
+      assert_response :unprocessable_content
+      assert_select "[role=alert]", /ja no es pot demanar/
+      assert_select "input[name='booking[email_address]'][value='nora@example.com']"
+    end
+    assert_nil booked
+  end
+
   test "a text that the board withdraws while the form is being sent closes it" do
     while_it_is_sent(-> { legal_texts(:data_abroad).editions.update_all state: "draft" }) { send_answers }
     assert_redirected_to "/activitats/castanyada-2126/inscripcio"
@@ -654,6 +682,23 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=wait]", 1
   end
 
+  test "a group that is larger than the whole activity is not offered the list, and can change its numbers" do
+    @activity.update! places: 3
+    get FORM, params: {places: {adult: 2, minor: 2}}
+    too_many = "En aquesta activitat no hi ha lloc per a tantes persones, o no hi ha tants productes."
+    assert_select "main p", too_many
+    assert_select "input[name=wait]", 0
+    assert_select "button[name=update_numbers]", 1
+    assert_select "main input[type=submit].button", 0
+
+    send_answers places: {adult: 2, minor: 2}
+    assert_equal [too_many], css_select("main li, main p").map { it.text.strip } & [too_many]
+    assert_select "[role=alert]", too_many
+    assert_select "main p", {text: too_many, count: 0}
+    get FORM, params: {places: {adult: 2, minor: 1}}
+    assert_select "main input[type=submit].button", 1
+  end
+
   test "when few places are left the number is said, also when a large group still fits" do
     @activity.update! places: 60
     49.times { held }
@@ -698,6 +743,18 @@ class SignUpsTest < ActionDispatch::IntegrationTest
         assert_no_match(/\[|buit/, body)
       end
     end
+  end
+
+  test "the mail about a change has no account when nothing is left to pay" do
+    @activity.update! pay_later: %w[transfer]
+    rates(:chestnuts_adult).update! price: 0
+    booking = held(aprons: 1)
+    booking.confirm way_to_pay: "transfer"
+    account = Nokogiri::HTML5.fragment(LegalText.words_of("bank_account")).text.lines.map(&:strip).find(&:present?)
+    texts = -> { BookingMailer.with(booking: booking.reload).change.then { [it.text_part, it.html_part] }.map { CGI.unescapeHTML it.body.decoded } }
+    assert_equal [true, true], texts.call.map { it.include? account }
+    booking.take_out booking.products.sole
+    assert_equal [false, false], texts.call.map { it.include? account }
   end
 
   test "whoever waits when the sign-up closes reads that no place will come" do
@@ -988,6 +1045,81 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_not_predicate offer.reload, :current?
     post booking_confirmation_path, params: {secret: booked.secret, seen: 3000, way_to_pay: "cash"}
     assert_equal "offered", booked.state
+  end
+
+  test "an offer that was accepted is not confirmed either when the opening moves to another day" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    get booking_path(secret: booked.secret)
+    rates(:chestnuts_adult).update! price: 4000
+    confirm
+    assert_equal "held", booked.state
+    @activity.reload.update! sign_up_opens_at: 2.days.from_now
+    confirm
+    assert_select "[role=alert]", "S'ha acabat el termini per acceptar les places."
+    assert_equal "held", booked.state
+    assert_select "main p", "S'ha acabat el termini per acceptar les places."
+    assert_equal ["No les vull"], css_select("main form button, main form input[type=submit]").map { it.text.presence || it["value"] }
+
+    @activity.reload.update! sign_up_opens_at: 1.day.ago
+    get booking_path(secret: booked.secret)
+    confirm
+    assert_equal "confirmed", booked.state
+  end
+
+  test "a page whose time is over has no button to confirm, before the places are given back" do
+    held_too_long = held
+    get booking_path(secret: held_too_long.secret)
+    assert_select "form[action$='/confirmacio']"
+    travel Booking::HELD_FOR + 1.second
+    get booking_path(secret: held_too_long.secret)
+    assert_equal "held", held_too_long.reload.state
+    assert_select "main p", "S'ha acabat el temps per confirmar la inscripció. Torna a començar."
+    assert_select "main a[href='/activitats/castanyada-2126']", "Torna a començar"
+    assert_select "main form", 0
+  end
+
+  test "whoever accepted an offer and needed more than the half hour confirms it while it is open" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    booked.accept
+    travel Booking::HELD_FOR + 1.second
+    get booking_path(secret: booked.secret)
+    assert_select "main p", /#{Regexp.escape I18n.l(booked.offer_end, format: :long, locale: :ca)}/
+    adult = rates(:chestnuts_adult).destroy!
+    confirm
+    assert_select "[role=alert]", /ja no es pot demanar/
+    @activity.rates.create! adult.slice(:category, :price)
+    confirm
+    assert_equal "confirmed", booked.state
+  end
+
+  test "a confirmation or a change that could not leave before the end of the activity stays" do
+    booking = sign_up places: {adult: 2}
+    booking.take_out booking.attendees.first
+    messages = booking.messages.to_a
+    assert_equal %w[change confirmation], messages.map(&:kind).sort
+    assert messages.all?(&:current?)
+    travel_to @activity.reload.ends_at + 1.second
+    assert messages.each(&:reload).none?(&:current?)
+  end
+
+  test "two products with one name are two lines, in the page and in the mail" do
+    big = @activity.rates.create!(category: "product", name_ca: "Davantal", name_ja: "エプロン 大", price: 2000)
+    booking = held(aprons: 1)
+    booking.products.create! rate: big, amount: 2000
+    get booking_path(secret: booking.secret)
+    lines = ["Davantal × 1: 1.200 ¥", "Davantal × 1: 2.000 ¥"]
+    assert_equal lines, css_select("dd").map { it.text.strip }.grep(/Davantal/).sort
+    assert_equal lines, BookingMailer.with(booking: booking.reload).waiting.text_part.body.decoded.lines.map(&:strip).grep(/Davantal/).sort
+
+    booking.products.each { it.update! cancelled_at: Time.current }
+    get booking_path(secret: booking.secret)
+    assert_equal ["Davantal × 1: Esgotat"] * 2, css_select("dd").map { it.text.strip }.grep(/Davantal/)
   end
 
   test "nobody signs up while the pages of the activities are off" do
