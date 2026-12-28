@@ -54,6 +54,16 @@ class CoursesTest < ActionDispatch::IntegrationTest
     assert_equal 3000, rates(:chestnuts_adult).reload.price
   end
 
+  test "a member who notes cash of a course that was called off reads that it goes back" do
+    pupil = confirmed
+    travel_to @course.course_decision.due_at
+    look_for_unfinished_work
+    sign_in members(:anna)
+    post gestio_payments_path, params: {booking_id: pupil.id, seen: pupil.total, amount: pupil.total, way: "cash", received_at: Date.current.to_s}
+    follow_redirect!
+    assert_select "[role=status]", /Com que el curs no es fa, la devolució ja és a «Devolucions»/
+  end
+
   test "another kind says nothing of a minimum" do
     @course.update! kind_name: "paid"
     get "/activitats/castanyada-2126"

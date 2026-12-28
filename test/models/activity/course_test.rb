@@ -124,6 +124,47 @@ class Activity::CourseTest < ActiveSupport::TestCase
     assert_predicate @course, :cancelled?
   end
 
+  test "it waits for nobody on the last day, and calls off nothing that has begun" do
+    @course.update! sign_up_closes_at: 10.days.from_now
+    confirmed
+    travel_to @course.starts_at - 1.day - 1.minute
+    held
+    assert_predicate @course.reload, :waits_for_a_pupil?
+    travel 1.minute
+    assert_not_predicate @course, :waits_for_a_pupil?
+
+    travel_to @course.starts_at
+    @course.decide_whether_it_goes_ahead
+    assert_not_predicate @course, :cancelled?
+    travel_to @course.starts_at - 1.minute
+    @course.decide_whether_it_goes_ahead
+    assert_predicate @course, :cancelled?
+  end
+
+  test "nobody is reminded of a course before it is decided" do
+    @course.update! starts_at: @course.starts_at.change(hour: 19), announced_at: Time.current
+    2.times { confirmed }
+    travel_to @course.decided_at.change(hour: 8)
+    GuestNotice.prepare_reminders
+    assert_empty @course.guest_notices
+
+    travel_to @course.decided_at
+    look_for_unfinished_work
+    travel_to @course.decided_at.next_day.change(hour: 8)
+    GuestNotice.prepare_reminders
+    assert_equal %w[reminder], @course.guest_notices.reload.map(&:kind)
+  end
+
+  test "cash that is noted after it was called off goes back at once, and not when a member had cancelled it" do
+    late = confirmed
+    decide_after 7.days
+    assert note_cash(late.reload), late.errors.full_messages.to_s
+    assert_equal [[3000, "activity_cancelled"]], Refund.all.map { [it.amount, it.reason] }
+
+    @course.update_columns cancelled_by_id: members(:anna).id
+    assert_not_predicate @course.reload, :called_off?
+  end
+
   test "whoever already got all back is not promised it again" do
     @course.update! fewest: 3
     online = paying
@@ -202,6 +243,8 @@ class Activity::CourseTest < ActiveSupport::TestCase
   end
 
   private
+
+  def note_cash(booking) = booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna))
 
   def decide_after(time)
     travel time

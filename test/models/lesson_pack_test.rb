@@ -131,6 +131,22 @@ class LessonPackTest < ActiveSupport::TestCase
     assert_empty Payment.all
   end
 
+  test "the box of a page that was open before it was accepted in another is no obstacle" do
+    pack = offered
+    consent = Consent.read_in(questions = pack.questions(nil))
+    2.times { assert pack.go_to_pay(seen: pack.total, consent:), pack.errors.full_messages.to_s }
+    assert_equal questions.size, pack.contact.consents.where(form: "lesson_pack").count
+  end
+
+  test "money that comes after the pack has expired returns by itself, and the pack stays unpaid" do
+    payment = paying_pack
+    travel_to payment.payable.expires_on.next_day.noon
+    stripe_says "payment_intent.succeeded", payment
+
+    assert_equal ["offered", nil], payment.payable.reload.values_at(:state, :activity_id)
+    assert_equal [[payment.amount, "not_expected"]], payment.refunds.map { [it.amount, it.reason] }
+  end
+
   test "money that comes after the offer was taken back returns by itself, with a mail and a notice" do
     payment = paying_pack
     payment.payable.cancel by: members(:anna)

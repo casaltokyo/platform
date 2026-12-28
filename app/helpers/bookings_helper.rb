@@ -48,7 +48,7 @@ module BookingsHelper
     rows = {what: what_is_booked(booking, price), code: [booking.ticket_code&.code].compact, when: when_and_where(booking.activity)}.compact_blank
     if price&.positive?
       rows[:total] = [yen(price)]
-      rows[:payment] = booking.confirmed? ? how_it_was_paid(booking) : booking_paid_in_words(booking, ways)
+      rows[:payment] = booking.confirmed? ? how_it_was_paid(booking) : booking_payment_in_words(booking, ways)
     end
     rows[:closing] = [l(booking.activity.sign_up_ends_at, format: :long)] unless booking.confirmed?
     rows[:minimum] = [course_minimum(booking.activity)] if booking.activity.goes_ahead_state
@@ -87,7 +87,7 @@ module BookingsHelper
   # For a mail without HTML: strip_tags would run the lines of a bank account together.
   def on_lines(html) = html && ActionText::Fragment.wrap(html).to_plain_text
 
-  def booking_paid_in_words(booking, ways)
+  def booking_payment_in_words(booking, ways)
     online, later = ways.partition { it == Activity::Places::ONLINE }
     [*online.flat_map { [way_to_pay_in_words(it, booking), t("bookings.details.paid_at_once")] },
       *([later.map { way_to_pay_in_words it, booking }.join(" / "), pay_by(booking)] if later.any?),

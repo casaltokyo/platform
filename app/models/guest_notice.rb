@@ -46,6 +46,9 @@ class GuestNotice < ApplicationRecord
     # Once for each activity that begins in the next days. One that was put off after its reminder gets another.
     def prepare_reminders
       Activity.where(starts_at: Time.current..REMIND_BEFORE.days.from_now.end_of_day).where.not(announced_at: nil).not_cancelled.where(id: Booking.confirmed.select(:activity_id)).find_each do |activity|
+        # A course that can still be called off gets it on the first morning after its decision.
+        next if activity.goes_ahead_state == :to_be_decided
+
         activity.with_lock { activity.prepare_notice "reminder" unless activity.guest_notices.reminder.exists?(created_at: activity.day_before(REMIND_BEFORE).beginning_of_day..) }
       end
     end

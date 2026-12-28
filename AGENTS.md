@@ -218,7 +218,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 
 **Courses.** An activity of the kind `course` is bought once for all its dates, and `Activity::Course` holds what is special about it.
 - `fewest` is the minimum of pupils, two unless the board changes it. A pupil is somebody confirmed who needs a place, so whoever is in `bands_without_place` does not count.
-- A `CourseDecision` is due three days before the course begins. It writes `goes_ahead_at`, or cancels the course and gives back all that was paid, without anybody confirming it, and each confirmed booking gets the mail. The `GuestNotice` of that cancellation is only for the others: those who wait, and whoever has no address. It waits while somebody who could complete the minimum still holds a place, or was offered one.
+- A `CourseDecision` is due three days before the course begins. It writes `goes_ahead_at`, or cancels the course and gives back all that was paid, without anybody confirming it, and each confirmed booking gets the mail. The `GuestNotice` of that cancellation is only for the others: those who wait, and whoever has no address. It waits while somebody who could complete the minimum still holds a place, or was offered one, until a day before the course. Its reminder is prepared after the decision, and money that is noted once the course was called off goes back at once.
 - A course that is moved or planned to begin sooner than that has no decision, and neither has one whose details are not published on that day: a member decides.
 - `goes_ahead_state` is what the page, the booking and the workspace say. `LongContract` refuses its price as it does that of a pack.
 

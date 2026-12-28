@@ -5,6 +5,7 @@ module Activity::Course
 
   FEWEST = 2
   DECIDED_BEFORE = 3.days
+  DECIDED_AT_THE_LATEST = 1.day
 
   included do
     has_one :course_decision, dependent: :destroy, inverse_of: :activity
@@ -31,7 +32,8 @@ module Activity::Course
   def pupils = pupils_in(Attendee.taking_places_in(self).merge(Booking.confirmed))
 
   # Somebody who holds a place, or was offered one, can be the one who is missing.
-  def waits_for_a_pupil? = to_decide? && pupils < fewest && pupils_in(Attendee.taking_places_in(self)) >= fewest
+  # A list can offer a place to one person after another, so there is an end to it.
+  def waits_for_a_pupil? = to_decide? && DECIDED_AT_THE_LATEST.from_now.before?(starts_at) && pupils < fewest && pupils_in(Attendee.taking_places_in(self)) >= fewest
 
   def decide_whether_it_goes_ahead
     return unless to_decide?
@@ -49,6 +51,9 @@ module Activity::Course
     end
   end
 
+  # By its decision, and not by a member.
+  def called_off? = cancelled? && cancelled_by_id.nil? && !!course_decision&.done?
+
   private
 
   def tell_about_course(outcome)
@@ -56,7 +61,7 @@ module Activity::Course
     board_notices.create! kind: "course_#{outcome}"
   end
 
-  def to_decide? = !!fewest && details? && !cancelled? && !goes_ahead_at && !finished?
+  def to_decide? = !!fewest && details? && !cancelled? && !goes_ahead_at && starts_at.future?
 
   def pupils_in(attendees) = attendees.where.not(category: bands_without_place).count
 

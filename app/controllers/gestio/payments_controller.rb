@@ -15,7 +15,7 @@ class Gestio::PaymentsController < Gestio::BaseController
 
     if booking.money_came(way:, received_at:, seen:, by: Current.member, amount: params.fetch(:amount, seen))
       payment = booking.last_payment
-      done = if payment.refunded.positive? then ".done_and_returned"
+      done = if payment.refunded.positive? then booking.activity.called_off? ? ".done_and_called_off" : ".done_and_returned"
       elsif booking.messages.money_received.exists?(payment:) then ".done_and_told"
       else ".done"
       end
