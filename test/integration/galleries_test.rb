@@ -35,6 +35,7 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     @photo.update! description_ca: nil
     refuse
     get "/activitats/passejada-2026/fotos"
+    assert_select "main li img", 1
     assert_no_match "Dolors", response.body
   end
 
@@ -106,11 +107,19 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["cache-control"]
   end
 
-  test "a request can begin with the address of a photo" do
+  test "a request can begin with the address of a photo, also with one of before" do
     photo = ready_photo(album: @album)
+    earlier = photo.address(:full)
     sign_in members(:anna)
     get gestio_photo_removals_path, params: {address: "https://www.example.com#{photo.address(:full)}?x=1"}
     assert_redirected_to edit_gestio_album_photo_path(@album, photo, anchor: "removal")
+
+    perform_enqueued_jobs { @album.pick([photo.id], offered: [photo.id], photographer: "Pau") }
+    assert_not_equal earlier, photo.reload.address(:full)
+    get gestio_photo_removals_path, params: {address: earlier}
+    assert_redirected_to edit_gestio_album_photo_path(@album, photo, anchor: "removal")
+    assert_equal 404, get(earlier)
+
     get gestio_photo_removals_path, params: {address: "https://www.example.com/fitxers-publics/res.webp"}
     follow_redirect!
     assert_select "[role=alert]", /no és de cap foto/
@@ -206,7 +215,8 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     photo = new_photo(album: @album)
     sign_in members(:anna)
     save @walk, picked: [@photo.id, photo.id], offered: [@photo.id, photo.id], album: {photographer: ""}, publish: "1"
-    assert_select "#photo-check", 0
+    assert_select "#photo-check input[value='#{@photo.id}']", 1
+    assert_select "#photo-check input[value='#{photo.id}']", 0
     assert_select "[role=status]", /encara no s'han publicat/
     assert photo.reload.in_gallery
   end
@@ -228,7 +238,114 @@ class GalleriesTest < ActionDispatch::IntegrationTest
     assert_equal "Passejada", @walk.reload.live_edition("ca").title
   end
 
+  test "a member takes the gallery off the site" do
+    sign_in members(:anna)
+    delete gestio_activity_gallery_publication_path(@walk)
+    follow_redirect!
+    assert_select "[role=status]"
+    assert_empty @album.reload.shown_photos
+    get "/activitats/passejada-2026/fotos"
+    assert_response :not_found
+  end
+
+  test "an issue that was approved is looked at again when somebody has refused since" do
+    issue = newsletter_issues(:autumn)
+    issue.save_draft("ca", seen: issue.newest_edition("ca").mark, by: members(:anna), title: "Tardor", blocks: [{kind: "picture", photo_id: @photo.id, size: "wide"}]).publish(by: members(:anna))
+    refuse
+    sign_in members(:anna)
+    check = gestio_newsletter_issue_text_photo_check_path(issue, "ca")
+    get gestio_newsletter_issue_text_path(issue, "ca")
+    assert_select "a[href=?]", check
+
+    pass_check check
+    assert_select "[role=status]", /Mirat/
+    assert_select "a[href=?]", check, 0
+  end
+
+  test "an earlier text that comes back is looked at too" do
+    @walk.save_draft("ca", seen: @walk.newest_edition("ca").mark, by: members(:anna), title: "Amb una foto", blocks: [{kind: "picture", photo_id: with_original(photos(:hill)).id, size: "wide"}]).publish(by: members(:anna))
+    earlier = Activity.find(@walk.id).live_edition("ca")
+    again = Activity.find(@walk.id)
+    again.save_draft("ca", seen: earlier.mark, by: members(:anna), title: "Sense foto", blocks: []).publish(by: members(:anna))
+    refuse
+    sign_in members(:anna)
+    bring_back = -> { post gestio_activity_text_edition_return_path(@walk, "ca", earlier) }
+
+    bring_back.call
+    check = gestio_activity_text_photo_check_path(@walk, "ca", edition_id: earlier)
+    assert_redirected_to check
+    pass_check check
+    bring_back.call
+    assert_equal "Amb una foto", Activity.find(@walk.id).live_edition("ca").title
+  end
+
+  test "a page that was hidden is looked at before visitors see it again" do
+    @walk.save_draft("ca", seen: @walk.newest_edition("ca").mark, by: members(:anna), title: "Amb una foto", blocks: [{kind: "picture", photo_id: with_original(photos(:hill)).id, size: "wide"}]).publish(by: members(:anna))
+    @album.withdraw
+    @walk.update! hidden_at: Time.current
+    refuse
+    sign_in members(:anna)
+
+    post gestio_activity_visibility_path(@walk)
+    check = gestio_activity_text_photo_check_path(@walk, "ca", edition_id: Activity.find(@walk.id).live_edition("ca"))
+    assert_redirected_to check
+    assert @walk.reload.hidden_at
+    pass_check check
+    post gestio_activity_visibility_path(@walk)
+    assert_nil @walk.reload.hidden_at
+  end
+
+  test "a phase whose text has a photo leads to the people to look for" do
+    dinner = activities(:dinner)
+    dinner.save_draft("ca", seen: dinner.newest_edition("ca").mark, by: members(:anna), title: "Sopar", blocks: [{kind: "picture", photo_id: photos(:hill).id, size: "wide"}])
+    refuse
+    sign_in members(:anna)
+    patch gestio_activity_phase_path(dinner), params: {phase: "details", text_language: "ca", seen: Activity.find(dinner.id).first_text_mark}
+    assert_redirected_to gestio_activity_text_photo_check_path(dinner, "ca")
+  end
+
+  test "a photo that is on the site can be looked at again, so that it can be a poster" do
+    refuse
+    post = posts(:calcotada)
+    assert_not post.update(poster_id: @photo.id)
+    sign_in members(:anna)
+    pass_check gestio_activity_gallery_path(@walk), to: gestio_activity_gallery_publication_path(@walk)
+    assert_select "[role=status]", /Mirat/
+    assert_select "#photo-check", 0
+    assert Post.find(post.id).update(poster_id: @photo.id)
+  end
+
+  test "the gallery of a page that was hidden is looked at before visitors see it again" do
+    @walk.update! hidden_at: Time.current
+    refuse
+    sign_in members(:anna)
+    post gestio_activity_visibility_path(@walk)
+    assert_redirected_to gestio_activity_gallery_path(@walk, anchor: "photo-check")
+    assert @walk.reload.hidden_at
+
+    pass_check gestio_activity_gallery_path(@walk), to: gestio_activity_gallery_publication_path(@walk)
+    post gestio_activity_visibility_path(@walk)
+    assert_nil @walk.reload.hidden_at
+  end
+
+  test "a term says why a photo cannot be its poster" do
+    refuse
+    sign_in members(:anna)
+    term = terms(:autumn_2126)
+    get gestio_term_path(term)
+    patch gestio_term_path(term), params: {settings_read: css_select("input[name=settings_read]").sole["value"], term: {season: term.season, year: term.year, poster_id: @photo.id}}
+    assert_response :unprocessable_content
+    assert_select "#poster-errors [role=alert]", /hi pot sortir algú/
+  end
+
   private
+
+  def pass_check(address, to: address)
+    get address
+    assert_select "#photo-check", /Dolors Prova/
+    post to, params: URI.encode_www_form(css_select("#photo-check form input[type=hidden]").map { [it["name"], it["value"]] })
+    follow_redirect!
+  end
 
   def publish = assert(@album.reload.publish(photo_ids: @album.to_publish.ids, by: members(:anna)))
 
