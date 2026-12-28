@@ -28,7 +28,10 @@ class Rehearsal
       [*tables.map { |table| "table #{table}: #{database.select_value "SELECT COUNT(*) FROM #{database.quote_table_name table}"}" }, "children whose name can be read: #{readable_children}"]
     end
 
-    def files = "files that are whole on this disk: #{ActiveStorage::Blob.find_each.count { StoredFile.on_disk? it }} of #{ActiveStorage::Blob.count}"
+    def files
+      ["files that are whole on this disk: #{ActiveStorage::Blob.find_each.count { StoredFile.on_disk? it }} of #{ActiveStorage::Blob.count}",
+        "files without their second copy: #{ActiveStorage::Blob.where.not(key: StoredFile.done.select(:key)).count}"]
+    end
 
     private
 

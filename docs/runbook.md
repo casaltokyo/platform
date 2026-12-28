@@ -61,6 +61,8 @@ The new server gets the database and the files from their copies, so the old one
    bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails rehearsal:count"
    ```
 
+   It has to say `files without their second copy: 0`: the new server gets the files from there. Wait some minutes for those of today. When it stays above 0, look at "Incidències" in the workspace first.
+
    Then stop it, so that nobody writes there any more and the last change is in the copies. **From here until step 4 has ended, merge nothing:** a deploy would start the old server again.
 
    ```sh
@@ -75,7 +77,7 @@ The new server gets the database and the files from their copies, so the old one
 5. Bring the files back: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails files:restore"`.
 6. Count again, with the same command, and compare it with step 2. It also says whether the key opens what is encrypted, and how many files are whole.
 7. Lead the tunnel to the new server, and look at the site: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails launch:check"`.
-8. Delete the volume of the old server only when the new one has made copies for a day.
+8. Delete the volume of the old server only when `files:restore` found every file, and the new one has made copies for a day.
 
 ### Rehearsals
 
@@ -99,7 +101,7 @@ When both have a day: `bin/deploy_settings FILE -- bin/kamal app exec --primary 
 
 ## Delete what was invented
 
-Everything that was invented to try the platform has a mark, and so does everything that somebody sends while the site is not open.
+Everything that was invented to try the platform has a mark, and so does everything that somebody sends with a form while the site is not open.
 
 ```sh
 bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails test_data:look"      # changes nothing

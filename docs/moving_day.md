@@ -49,11 +49,11 @@ Allow one or two days between the first step and the domain. Choose days without
 | | Who | Step | It is done when |
 |---|---|---|---|
 | 1 | The board | In the old site: close the sale of tickets, plans and products, the payment links and the forms. Stop writing there and send no more mailings | A visitor cannot pay or write to us there |
-| 2 | The technician | The last import: the texts, then people, sales and messages, then activities, expenses and lessons, in the order of [old_site.md](old_site.md) | Each one ended without an error |
+| 2 | The technician | The last import: the texts, then people, sales and messages, then activities, expenses and lessons, in the order of [old_site.md](old_site.md) | Each one ended without an error, and the import of the texts says that as many addresses wait as `bin/rails old_site:addresses` names. When it says more, a page of the folder's list is missing: publish it, and import the texts again |
 | 3 | The board and the treasurer | Compare the numbers that each import printed with those of the old site and of the sheets | `bin/rails "launch:confirm[import_counts]"` |
 | 4 | The board | In the workspace, look at what the last import brought: "Correccions", "La web antiga", "Fotos per mirar", "Activitats repetides" | The four pages have nothing left |
 | 5 | Everybody who prepared a file | Delete the files that were made for the imports, on every computer, and empty the bin | `bin/rails "launch:confirm[import_files]"` |
-| 6 | The technician | On the server: `bin/rails launch:open`. The import has written the addresses of the folder, so it follows those too | It says "The site can open" |
+| 6 | The technician | On the server: `bin/rails launch:open`. It also follows the addresses of the folder whose page exists | It says "The site can open" |
 | 7 | The board | In the old site: **disconnect the domain**. Do not close the site and do not cancel the plan | The old site says that it has no domain |
 | 8 | The technician | At Cloudflare: lead every address of the site to the tunnel. See "The domain" | `bin/rails "launch:check[www.example.com]"`, with the real address, finds nothing wrong |
 | 9 | Everybody | Look at the pages, as in "After the move" | |

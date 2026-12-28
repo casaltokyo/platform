@@ -22,6 +22,19 @@ class Activity::JoiningTest < ActiveSupport::TestCase
     assert_equal [@gallery, published_at, [@path]], @kept.album.then { [it, it.published_at, it.shown_photos.to_a] }
   end
 
+  test "one that was invented and is joined with a real one is real, with its gallery and its folder" do
+    [[@kept, false, true], [@kept, true, false]].each do |kept, ours, theirs|
+      Activity.transaction(requires_new: true) do
+        folder = Activity::Folder.of(@walk)
+        kept.update_columns test_data: ours
+        [@walk, @gallery, folder].each { it.update_columns test_data: theirs }
+        assert Activity::Joining.new(kept.reload, @walk.reload).call
+        assert_equal [false] * 3, [kept.reload, @gallery.reload, folder.reload].map(&:test_data)
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   test "a gallery that was hidden with its activity does not appear with the kept one" do
     @kept.newest_edition("ca").publish(by: nil)
     @kept.update! announced_at: 1.day.ago, phase: "save_the_date"

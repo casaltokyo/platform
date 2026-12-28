@@ -32,6 +32,7 @@ class Activity::Joining
       join_addresses keep_ours: was_public
       move_what_belongs_to_it
       fill_in
+      keep_what_is_real
       @kept.prepare_cancellation if expected && @kept.cancelled? && !@kept.finished?
       @other.reload.destroy!
       # It has its one of the old site now, and no other is offered to it.
@@ -129,6 +130,14 @@ class Activity::Joining
     if @kept.drive_folder.nil? then folder.update_columns activity_id: @kept.id
     elsif folder.drive_id.nil? then folder.photo_uploads.update_all folder_id: @kept.drive_folder.id, updated_at: Time.current
     end
+  end
+
+  # One that was invented and is joined with a real one is real, with the things that it has one of. What each of them
+  # holds keeps its own mark.
+  def keep_what_is_real
+    return if @kept.test_data && @other.test_data
+
+    [@kept, *Activity.find(@kept.id).then { [it.album, it.drive_folder, it.grant_sample] }].compact.each { it.update_columns test_data: false }
   end
 
   def fill_in

@@ -167,8 +167,31 @@ class TestDataTest < ActiveSupport::TestCase
     expense.update! activity_choice: activities(:walk).id
     assert_not expense.test_data
 
+    expense.update! issued_on: Date.current, activity_choice: invented.id
+    expense.update! activity_choice: "running"
+    assert_not expense.test_data
+
     TestData::Deletion.new.run
     assert Expense.exists?(expense.id)
+  end
+
+  test "what the assistant read of a receipt has the mark that the receipt has now" do
+    invented = Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)
+    expense = Expense.begin_with(upload(draw(300, 300)), by: members(:anna))
+    reading = expense.proposals.first || expense.propose(:receipt_reading)
+    assert_not reading.test_data
+    expense.update! activity_choice: invented.id
+    assert reading.reload.test_data
+    TestData::Deletion.new.run
+    assert_not Expense.exists?(expense.id)
+  end
+
+  test "what was owed only for something invented is owed no more" do
+    contact = members(:anna).contact
+    owed = Reimbursement.create!(contact:, state: "pending")
+    Expense.begin_with(upload(draw(300, 300)), by: members(:anna)).tap { it.update! test_data: true }.update_columns reimbursement_id: owed.id
+    TestData::Deletion.new.run
+    assert_not Reimbursement.exists?(owed.id)
   end
 
   test "an invented photo among those of a report stops it, by the identifier in the list" do

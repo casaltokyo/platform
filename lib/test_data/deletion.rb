@@ -92,6 +92,7 @@ class TestData::Deletion
         delete_rows
         Activity.where(id: lost_guests).find_each(&:follow_bookings)
         MenuEntry.find_each(&:save!)
+        Reimbursement.pending.find_each(&:leave_if_empty)
         GoogleCalendar.ask
         [counts, folders.sort, copies.sort]
       end

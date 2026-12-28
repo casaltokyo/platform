@@ -55,7 +55,7 @@ class Conversation < ApplicationRecord
         next if mail.automatic_reply? && (conversation.nil? || mail.member)
         next conversation.take_in(mail) if conversation
 
-        # No form sends a mail, so whoever writes one is real, also if they had tried the site.
+        # Whoever begins with a mail is real, also if they had tried a form.
         contact = Identity.find_by(email_address: mail.answer_to)&.contact&.kept_unless(false)
         begin_with mail.text, message: {files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name},
           email_address: mail.answer_to, name: mail.name, subject: mail.subject, contact:, language: mail.language || contact&.language

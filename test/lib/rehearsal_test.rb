@@ -17,9 +17,12 @@ class RehearsalTest < ActiveSupport::TestCase
 
   test "a name that the key cannot read stops the count, and a file that is gone shows" do
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("a"), filename: "a.txt")
-    whole = Rehearsal.files[/\d+/].to_i
+    whole = Rehearsal.files.first[/\d+/].to_i
+    waiting = Rehearsal.files.last[/\d+/].to_i
+    StoredFile.where(key: blob.key).update_all state: "done"
+    assert_equal waiting - 1, Rehearsal.files.last[/\d+/].to_i
     File.delete blob.service.path_for(blob.key)
-    assert_equal whole - 1, Rehearsal.files[/\d+/].to_i
+    assert_equal whole - 1, Rehearsal.files.first[/\d+/].to_i
 
     Child.connection.execute "UPDATE children SET name = '{\"p\":\"AAAA\",\"h\":{\"iv\":\"AAAAAAAAAAAAAAAA\",\"at\":\"AAAAAAAAAAAAAAAAAAAAAA==\"}}'"
     assert_raises(ActiveRecord::Encryption::Errors::Decryption) { Rehearsal.count }

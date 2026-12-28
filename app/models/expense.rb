@@ -62,7 +62,6 @@ class Expense < ApplicationRecord
   belongs_to :grant_year, optional: true
 
   invented_with :outside_entity
-  before_validation :follow_mark_of_activity, if: :activity_id_changed?
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   has_one_attached :receipt
@@ -79,7 +78,10 @@ class Expense < ApplicationRecord
   normalizes :tax_id, with: -> { it.unicode_normalize(:nfkc).upcase.gsub(/[\s-]/, "").presence }
 
   before_validation :settle_grant
+  # After the line above, which finds the activity of what has no date.
+  before_validation :follow_mark_of_activity, if: :activity_id_changed?
   before_update -> { self.version += 1 }
+  after_update -> { proposals.update_all test_data: }, if: :saved_change_to_test_data?
 
   validates :description, :issued_on, :supplier, :total, presence: true, unless: :draft?
   validates :submitted_by, presence: true, unless: :outside?
