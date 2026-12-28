@@ -3,14 +3,14 @@ class Gestio::Activities::Galleries::PublicationsController < Gestio::BaseContro
 
   before_action -> { @album = @activity.album or not_found }
 
-  # people are those whom the member has looked for in these photos. Some can be on the site already, and none goes
-  # there while the page of the activity is closed.
+  # people are those whom the member has looked for in the photos of photo_ids. publish_ids are those of them that the
+  # button said that it publishes: some can be on the site already, or have left it while the member was looking.
   def create
     photo_ids = Array(params[:photo_ids])
     photos = @album.photos.choosable.in_gallery.where(id: photo_ids)
     published = @album.transaction do
       PhotoCheck.pass @activity, photos, Array(params[:people]), by: Current.member
-      @album.publish(photo_ids:, by: Current.member)
+      @album.publish(photo_ids: Array(params[:publish_ids]), by: Current.member)
     end
     answer = if published
       {notice: t(".done")}
