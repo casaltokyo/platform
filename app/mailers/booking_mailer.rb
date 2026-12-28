@@ -23,7 +23,7 @@ class BookingMailer < ApplicationMailer
     @what = what_was_paid
     @received = l(@payment.received_at.to_date, format: :long)
     @gaps = [@way, @what, @payment.amount.to_fs(:delimited), @received]
-    write template_name: action_name
+    write template_name: action_name, subject: (t(".subject_not_expected", activity: name_of_activity(@booking.activity)) unless @refund.because_places_full?)
   end
 
   private
@@ -31,9 +31,9 @@ class BookingMailer < ApplicationMailer
   def what_was_paid = [name_of_activity(@booking.activity), *by_kind(@booking.pieces).map { |label, alike| "#{label} × #{alike.size}" }].join(", ")
 
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
-  def write(template_name: "booking")
+  def write(template_name: "booking", subject: nil)
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 
-    mail to: @booking.email_address, subject: default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:
+    mail to: @booking.email_address, subject: subject || default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:
   end
 end

@@ -279,6 +279,18 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_select "p", I18n.t("open.bookings.show.paid_too_late", locale: :ca)
   end
 
+  test "whoever paid twice reads that they are coming, and that one goes back" do
+    booking = paying.payable
+    @activity.reload.update! pay_later: %w[cash]
+    assert booking.reload.confirm(way_to_pay: "cash")
+    booking.attendees.first.update! amount: 2000
+    stripe_says "payment_intent.succeeded", booking.payments.sole
+    get booking_path(secret: booking.secret)
+
+    assert_select "p", I18n.t("open.bookings.show.paid_twice", locale: :ca)
+    assert_equal "Et tornem un pagament: Castanyada", mails.last.subject
+  end
+
   test "while the time is over and Stripe has not ended the payment, the page asks to wait and offers no button" do
     booking = paying.payable
     travel 31.minutes

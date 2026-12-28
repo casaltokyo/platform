@@ -266,6 +266,25 @@ class PaymentTest < ActiveSupport::TestCase
     assert_equal [payment.amount], payment.refunds.map(&:amount)
   end
 
+  test "whoever starts again after the half hour, while the first one is still being paid, pays once" do
+    first = paying(browser: "one")
+    travel 31.minutes
+    second = held(browser: "one")
+    assert_equal "cancelled", first.payable.reload.state
+    stripe_says "payment_intent.succeeded", first
+    stripe_says "payment_intent.succeeded", second.reload.tap { |booking| booking.go_to_pay(seen: booking.total) }.begin_payment("card").tap(&:start)
+
+    assert_equal ["confirmed", [first]], [second.reload.state, Refund.all.map(&:payment)]
+  end
+
+  test "a way that is switched off meanwhile is refused, and the other one still pays" do
+    booking = paying.payable
+    parts(:card_payments).switch_off
+    assert_not booking.reload.begin_payment("card")
+    assert_equal %i[way_to_pay], reasons(booking)
+    assert booking.begin_payment("paypay").start
+  end
+
   test "money for a booking that is worth something else by now goes back, and does not count as paid" do
     booking = paying(adults: 2).payable
     @activity.reload.update! pay_later: %w[cash]
