@@ -51,7 +51,7 @@ class Photo < ApplicationRecord
 
   # Which photos a member may choose, in every part of the platform. The picker offers these, and
   # chosen reads back these and no others. One whose sizes failed is among them: the picker says so, a
-  # page leaves it out, and it appears when a new try works. A rule about who may appear in a picture goes here.
+  # page leaves it out, and it appears when a new try works. Who may appear in one is asked by PhotoCheck.
   scope :choosable, -> { where(held_at: nil) }
 
   class << self
@@ -59,6 +59,8 @@ class Photo < ApplicationRecord
     def same_picture_as(photos)
       joins(:original_blob).where(active_storage_blobs: {checksum: photos.joins(:original_blob).pluck("active_storage_blobs.checksum")})
     end
+
+    def same_picture_as_file(blob) = joins(:original_blob).where(active_storage_blobs: {checksum: blob.checksum})
 
     # The photos behind the identifiers that the picker gives back, in the same order.
     def chosen(ids) = choosable.kept(ids)

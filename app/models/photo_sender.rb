@@ -2,7 +2,6 @@
 # send photos in this name while the link is open.
 class PhotoSender < ApplicationRecord
   LONGEST_NAME = 100
-  KEPT_FOR = 7.days
 
   include Sensitive
 
@@ -23,8 +22,8 @@ class PhotoSender < ApplicationRecord
       sender if sender && PersonalLink.usable.exists?(id: sender.personal_link_id)
     end
 
-    # Those who sent nothing, or whose photos are all gone.
-    def forget_old = where.missing(:photo_uploads).where(created_at: ...KEPT_FOR.ago).destroy_all
+    # Those who sent nothing, or whose photos are all gone, once their link has ended.
+    def forget_old = where.missing(:photo_uploads).and(where(personal_link: nil).or(where.not(personal_link: PersonalLink.usable))).destroy_all
   end
 
   def secret = generate_token_for(:sending)
