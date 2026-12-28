@@ -118,6 +118,16 @@ class Booking::ByHandTest < ActiveSupport::TestCase
     assert_equal [before.last_payment, nil], [before, door].map { it.messages.confirmation.sole.payment }
   end
 
+  test "the details of the order do not leave with the confirmation when the receipt was undone before it" do
+    booking = by_hand(way: "cash")
+    payment = booking.last_payment
+    assert payment.undo_receipt
+    carry_out_all
+    assert_equal 1, mails.size
+    assert_empty mails.sole.attachments.map(&:filename).grep(/pdf/)
+    assert_not_predicate payment.reload.order_details, :attached?
+  end
+
   test "somebody can be added while others wait only when the sign-up has closed" do
     @activity.update! places: 1, sign_up_closes_at: 1.hour.from_now
     taken = by_hand
