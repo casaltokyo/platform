@@ -142,6 +142,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "announcements", id: :string, force: :cascade do |t|
+    t.string "organization", null: false
+    t.string "link"
+    t.date "ends_on"
+    t.datetime "approved_at"
+    t.string "approved_by_id"
+    t.string "conversation_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_announcements_on_approved_by_id"
+    t.index ["conversation_id"], name: "index_announcements_on_conversation_id", unique: true
+  end
+
   create_table "archived_files", id: :string, force: :cascade do |t|
     t.string "outside_id", null: false
     t.string "name", null: false
@@ -1519,6 +1533,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
   add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "venues"
+  add_foreign_key "announcements", "conversations"
+  add_foreign_key "announcements", "members", column: "approved_by_id"
   add_foreign_key "attendees", "bookings"
   add_foreign_key "attendees", "ticket_codes"
   add_foreign_key "blocks", "editions"
