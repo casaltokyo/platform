@@ -57,6 +57,7 @@ module Activity::Places
   def follow_bookings
     offer_free_places if Booking.open_for?(self)
     note_availability
+    finish_unpaid_places
   end
 
   def note_availability

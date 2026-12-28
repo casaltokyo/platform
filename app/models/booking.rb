@@ -17,6 +17,8 @@ class Booking < ApplicationRecord
   include Payable
   include Paid
   include Refunds
+  include Coded
+  include ByHand
 
   HELD_FOR = 30.minutes
   UNCONFIRMED = %w[held offered]
@@ -29,6 +31,7 @@ class Booking < ApplicationRecord
   has_many :attendees, dependent: :destroy, inverse_of: :booking
   has_many :products, class_name: "Booking::Product", dependent: :destroy, inverse_of: :booking
   has_many :messages, class_name: "Booking::Message", dependent: :destroy, inverse_of: :booking
+  has_many :notice_deliveries, class_name: "GuestNotice::Delivery", dependent: :delete_all, inverse_of: :booking
   has_one :hold, class_name: "Booking::Hold", dependent: :destroy, inverse_of: :booking
 
   accepts_nested_attributes_for :attendees, :products
@@ -44,12 +47,15 @@ class Booking < ApplicationRecord
   validates :way_to_pay, inclusion: [*Activity::Places::WAYS_TO_PAY_LATER, Activity::Places::ONLINE], allow_nil: true
   # What the person writes, asked only when it is written: the activity can ask for something else later.
   with_options on: :answers do
-    validates :name, presence: true, length: {maximum: 100}
-    validates :email_address, presence: true, format: {with: URI::MailTo::EMAIL_REGEXP, allow_nil: true}, length: {maximum: Identity::LONGEST_ADDRESS}
+    validates :email_address, presence: true
     validates :phone, presence: true, if: -> { activity.asks? :phone }
+  end
+  with_options on: %i[answers by_hand] do
+    validates :name, presence: true, length: {maximum: 100}
+    validates :email_address, format: {with: URI::MailTo::EMAIL_REGEXP, allow_nil: true}, length: {maximum: Identity::LONGEST_ADDRESS}
     validates :phone, format: Contact::PHONE, allow_nil: true
   end
-  validate -> { errors.add :base, :nobody if attendees.none? && (products.none? || activity.bands_on_offer.any?) }, on: :answers
+  validate -> { errors.add :base, :nobody if attendees.none? && (products.none? || activity.bands_on_offer.any?) }, on: %i[answers by_hand]
 
   before_validation -> { self.test_data = activity.test_data }, on: :create
 
@@ -68,6 +74,7 @@ class Booking < ApplicationRecord
       # Asked once: its time can end between the count and here.
       begun = begun_before
       next refuse(:full) unless capacity(without: begun).fits?(self)
+      next false unless use_code(without: begun)
 
       begun&.make_way
       keep_contact
@@ -95,11 +102,14 @@ class Booking < ApplicationRecord
     end
   end
 
-  # seen is the state that the person read: whoever declines an offer in an old page can have confirmed it since. reason
-  # is why somebody who cancels after the date asks for the money.
+  # What a member has read of it. Money that has come since then is not given back by an old page.
+  def standing = "#{state} #{unpaid? ? "unpaid" : "settled"}"
+
+  # seen is the state or the standing that was read: whoever declines an offer in an old page can have confirmed it
+  # since. reason is why somebody who cancels after the date asks for the money.
   def cancel(by: nil, seen: nil, reason: nil)
     change do
-      next refuse(:changed_meanwhile) if given_up? || (seen && seen != state)
+      next refuse(:changed_meanwhile) if given_up? || (seen && !seen.in?([state, standing]))
 
       give_up_and_tell(pieces, by:, reason:)
     end
@@ -266,7 +276,8 @@ class Booking < ApplicationRecord
   end
 
   def keep_photo_refusals
-    attendees.select { !it.cancelled_at && it.photos_allowed == false }.each do
+    # A member can leave out the name of somebody.
+    attendees.select { !it.cancelled_at && it.photos_allowed == false && it.name }.each do
       refusal = PhotoRefusal.new(contact:, email_address:, name: it.name, source: "sign_up", test_data:)
       refusal.save! unless refusal.repeated?
     end
