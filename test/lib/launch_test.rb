@@ -80,10 +80,20 @@ class LaunchTest < ActiveSupport::TestCase
   test "what comes from another site does not count, and what a style sheet asks for does" do
     ready do
       answers["/"] = page(%(<link rel="stylesheet" href="/a.css"><img src="https://other.example.com/large.webp"><script src="data:,x"></script>))
+      answers["/large.webp"] = [200, {"content-type" => "image/webp"}, "x" * 2_100_000]
       answers["/a.css"] = [200, {"content-type" => "text/css"}, "a { background: url('/pattern.png') }"]
       answers["/pattern.png"] = [200, {"content-type" => "image/png"}, "x" * 2_100_000]
 
-      assert_match "/pattern.png (2.1 MB)", weight.sole
+      assert_equal ["/pattern.png (2.1 MB)"], weight.sole.scan(/\S+ \(2.1 MB\)/)
+    end
+  end
+
+  test "the weight is that of what travels, which is compressed" do
+    ready do
+      answers["/"] = page("Hola " * 500_000).then { |status, headers, body| [status, {**headers, "content-encoding" => "gzip"}, ActiveSupport::Gzip.compress(body)] }
+
+      assert_empty weight
+      assert_requested :get, "https://#{HOST}/", headers: {"Accept-Encoding" => "gzip"}
     end
   end
 
@@ -108,10 +118,35 @@ class LaunchTest < ActiveSupport::TestCase
     end
   end
 
-  test "mail that goes to another company than Google is wrong" do
-    domain.records[["casal.example", Domain::Records::MX]] = [Domain::Records::MX.new(1, Resolv::DNS::Name.create("mx.google.com.other.example."))]
+  test "mail that goes to another company than Google is wrong, also only a part of it" do
+    google = domain.records[["casal.example", Domain::Records::MX]]
+    other = Domain::Records::MX.new(1, Resolv::DNS::Name.create("mx.google.com.other.example."))
+    [[other], [*google, other]].each do |servers|
+      domain.records[["casal.example", Domain::Records::MX]] = servers
+      assert_includes mail_records.problems.sole, "does not go to Google"
+    end
+  end
 
-    assert_includes mail_records.problems.sole, "does not go to Google"
+  test "a list of senders without Google is wrong" do
+    domain.records[["casal.example", Domain::Records::TXT]] = [Domain::Records::TXT.new("v=spf1 -all")]
+
+    assert_includes mail_records.problems.sole, "SPF"
+  end
+
+  test "what is wrong with the mail is one of the problems of the site" do
+    ready do
+      domain.records.delete ["_dmarc.casal.example", Domain::Records::TXT]
+      assert_includes problems.sole, "_dmarc"
+    end
+  end
+
+  test "a part that is on without its keys is named with them" do
+    Part[:public_site].switch_off
+    on_the_server do
+      assert_includes problems, "The part \"#{Part[:newsletter].label}\" is on without its keys (#{Part[:newsletter].missing_keys.join ", "}). Put them in with bin/service_key, or switch it off."
+      Part[:newsletter].switch_off
+      assert_empty problems.grep(/#{Part[:newsletter].label}/)
+    end
   end
 
   test "one record that was invented is enough to be not ready" do
@@ -125,6 +160,9 @@ class LaunchTest < ActiveSupport::TestCase
     ready do
       Member.create! name: "Dolors Prova", email_address: "dolors@example.com"
       assert_equal "Dolors Prova is an invented member who can enter the workspace. Remove them under \"Membres\".", problems.sole
+
+      Member.last.update! test_data: true
+      assert_match(/\AThere is invented data left/, problems.sole)
     end
   end
 

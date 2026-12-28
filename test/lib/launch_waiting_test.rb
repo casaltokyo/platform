@@ -26,7 +26,7 @@ class LaunchWaitingTest < ActiveSupport::TestCase
   end
 
   test "each part that the opening needs is named while it is off" do
-    Launch::Waiting::NEEDED.each do |name|
+    %i[public_site activities sign_ups mail_to_everybody].each do |name|
       Part[name].switch_off
       assert_includes waiting, "The part \"#{Part[name].label}\" is off. Switch it on under \"Parts\" in the workspace."
       Part[name].switch_on
@@ -99,6 +99,12 @@ class LaunchWaitingTest < ActiveSupport::TestCase
 
     assert_includes lines, "1 text changed both here and in the old site. Choose which stays, under \"La web antiga\"."
     assert_includes lines, "1 old text has something that a person must look at. They are under \"La web antiga\"."
+  end
+
+  test "an activity of the board's sheet that can be here already waits" do
+    CalendarRow.create! outside_id: "a", name: "Castanyada", kind_name: "free", starts_at: activities(:chestnuts).starts_at, ends_at: activities(:chestnuts).ends_at, settings_digest: "x"
+
+    assert_equal ["1 activity can be there twice. Decide under \"Activitats repetides\"."], waiting
   end
 
   test "photos that nobody has looked at, and open incidents, wait" do
