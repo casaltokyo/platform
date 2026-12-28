@@ -33,7 +33,7 @@ class Wix::Folder
   def form_fields = table("form_fields.tsv", %w[field meaning]).to_h { [it["field"], it["meaning"]] }
   def calendars = all("calendar/*.tsv").to_h { [Integer(it.basename(".tsv").to_s, exception: false) || raise(Wix::Counted::Stopped, "A file of calendar/ has no year as its name"), Wix::Table.new(it, columns: %w[name dates kind]).rows] }
   def patufets = table("patufets.tsv", %w[date time])
-  def expense_lists = GrantLine::ALL.to_h { [it, table("expenses/#{it}.tsv", %w[issued_on supplier description activity total charged_to_grant])] }.reject { |_, rows| rows.empty? }
+  def expense_lists = @_expense_lists ||= GrantLine::ALL.to_h { [it, table("expenses/#{it}.tsv", %w[issued_on supplier description activity total charged_to_grant])] }.reject { |_, rows| rows.empty? }
   def expense_form = @_expense_form ||= table("expenses/form.tsv", %w[when name activity supplier description issued_on total payment_method reimbursed receipt])
   def expense_totals = table("expenses/totals.tsv", %w[list lines charged_to_grant])
   def expense_members = @_expense_members ||= table("expenses/members.tsv", %w[name email]).to_h { [Contact.fold(it["name"]), it["email"]] }

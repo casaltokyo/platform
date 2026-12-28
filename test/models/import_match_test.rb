@@ -48,6 +48,8 @@ class ImportMatchTest < ActiveSupport::TestCase
     import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
     import_activities calendar(2026, LINE, LINE.merge(name: "Botifarrada"))
     first, second = ImportMatch.waiting
+    # Which of the two it is, only a member knows.
+    assert_equal [false, false], [first, second].map(&:certain?)
 
     assert ImportMatch.join(first.key_of(first.candidates.sole))
     assert_not ImportMatch.join(second.key_of(second.candidates.sole))
@@ -118,6 +120,60 @@ class ImportMatchTest < ActiveSupport::TestCase
     own.destroy!
   end
 
+  test "a line that is another is not asked about again" do
+    event = old_event("botifarrada", "Botifarrada 2026", **EVENT)
+    import events: [event]
+    import_activities calendar(2026, LINE)
+    assert ImportMatch.keep_apart(ImportMatch.waiting.sole.key, by: members(:anna))
+
+    import events: [event]
+    assert_equal 0, import_activities(calendar(2026, LINE))[:waiting_for_a_member]
+    assert_equal [here("botifarrada").record, members(:anna)], ActivityPair.sole.then { [it.old, it.apart_by] }
+  end
+
+  test "of two old ones with one name and day none is marked" do
+    own_activity
+    import events: %w[a b].map { old_event(it, "Botifarrada #{it}", **EVENT) }
+    assert_equal [false, false], ImportMatch.waiting.map(&:certain?)
+  end
+
+  test "a whole day from the sheet takes the hours of the old site" do
+    travel_to Time.utc(2026, 3, 1)
+    import_activities calendar(2026, LINE)
+    own = in_calendar("2026-03-15 botifarrada i carnestoltes").record
+    import events: [old_event("botifarrada", "Botifarrada 2026", status: "UPCOMING", **EVENT)]
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    assert_equal [Time.utc(2026, 3, 15, 2), Time.utc(2026, 3, 15, 6), nil], own.reload.then { [it.starts_at, it.ends_at, it.moved_at] }
+    assert_nil in_calendar("2026-03-15 botifarrada i carnestoltes").notes
+  end
+
+  test "with another hour of the board, whoever signed up there finds that it was moved" do
+    own = own_activity(ends_at: Time.utc(2026, 3, 15, 7))
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    assert_equal [Time.utc(2026, 3, 15, 7), true], own.reload.then { [it.ends_at, it.moved_at.present?] }
+  end
+
+  test "one that was called off there is called off here, and an internal one gets the kind of the page" do
+    own = own_activity(kind_name: "internal")
+    import events: [old_event("botifarrada", "Botifarrada 2026", status: "CANCELED", **EVENT)]
+    old = here("botifarrada").record
+    assert_predicate old, :cancelled?
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    assert_equal [true, old.kind_name, old.phase], own.reload.then { [it.cancelled?, it.kind_name, it.phase] }
+  end
+
+  test "a line that was called off says so to whoever joins it" do
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    import_activities calendar(2026, LINE.merge(dates: nil, cancelled: "15/3"))
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    assert_equal [%w[calendar_changed], false], in_calendar("2026-03-15 botifarrada i carnestoltes").then { [it.notes.pluck("reason"), it.record.cancelled?] }
+  end
+
   test "what was decided meanwhile stays decided" do
     own_activity
     import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
@@ -151,6 +207,14 @@ class ImportMatchTest < ActiveSupport::TestCase
     [own, here("botifarrada").record].each { it.rates.create! category: "adult", price: 100 }
 
     assert_no_difference(-> { Activity.count + Rate.count }) { assert_not ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) }) }
+  end
+
+  test "when both have a report of how it went neither is lost" do
+    own = own_activity
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    [own, here("botifarrada").record].each { Recap.create!(activity: it, adults: 1, minors: 0, infants: 0, report: "a" * 400) }
+
+    assert_no_difference(-> { Activity.count + Recap.count }) { assert_not ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) }) }
   end
 
   test "what hangs on the old one moves, once where there can be only one" do

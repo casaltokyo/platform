@@ -38,7 +38,7 @@ class Sheets::Expenses
   def run
     @known = ImportedRecord.where(source: SOURCE).index_by(&:outside_id)
     compare_totals
-    entries = [*of_lists, *of_form].reject { seen? it }
+    entries = [*of_lists, *of_form]
     stop_if_wrong
     Dir.mktmpdir do |place|
       files = entries.to_h { [it.id, fetch(it, Pathname(place))] }
@@ -71,10 +71,12 @@ class Sheets::Expenses
         date = row.date("issued_on") || row.stop("issued_on")
         next out if date < FIRST_DAY
 
-        answer = answer_about(row, date)
+        answer = answers_of_lines[row]
         used << answer if answer
         files = files_in(row) || (answer && files_in(answer)) || []
         without_receipt << row.number if files.empty?
+        next if seen? "#{line} #{row.number}", row
+
         entry "#{line} #{row.number}", row, files, issued_on: date, grant_line: line, of_lists: true, state: "approved", decided_at: Time.current, decided_by: treasurer,
           submitted_by: (answer ? member_of(answer) : treasurer), submitted_at: date.in_time_zone, payment_method: owed_still?(answer) ? "own_pocket" : "casal", **in_list(row), **activity_of(row, date, near: FIRST_DAY...FORM_FROM)
       end
@@ -95,9 +97,8 @@ class Sheets::Expenses
       date = answer.date("issued_on")
       next (not_in_lists << answer.number) && nil if date < FORM_FROM
 
-      paid_by_person = own_pocket?(answer)
-      # A guess would pay somebody twice.
-      answer.stop "reimbursed" if paid_by_person && answer.answer("reimbursed").nil?
+      next if seen? "form #{answer["when"]}", answer
+
       entry "form #{answer["when"]}", answer, files_in(answer) || [], issued_on: date, state: "sent", submitted_by: member_of(answer), submitted_at: answer.date("when").in_time_zone, payment_method: owed_still?(answer) ? "own_pocket" : "casal",
         supplier: answer["supplier"] || answer.stop("supplier"), description: answer["description"] || answer.stop("description"), note: answer["note"], total: answer.yen("total") || answer.stop("total"),
         category: CATEGORIES.find { |_, words| answer["category"]&.match? words }&.first, **activity_of(answer, date, near: date.ago(FARTHEST).to_date..date.since(FARTHEST).to_date)
@@ -119,12 +120,30 @@ class Sheets::Expenses
 
   def out = (@counts[:lines_out_too_old] += 1) && nil
 
+  # Two receipts can have one date and amount, and one receipt can be in several lines. Of several lines, those that
+  # name the same shop are the ones.
+  def answers_of_lines
+    @_answers_of_lines ||= @folder.expense_lists.values.flatten.group_by { answer_about it }.except(nil).each_with_object({}) do |(answer, rows), all|
+      rows = rows.select { same_shop? it, answer }.presence || rows if rows.many?
+      stop_if_owed_more_than_paid answer, rows
+      rows.each { all[it] = answer }
+    end
+  end
+
   # The one with that date and amount. Of several, the one that names the same shop.
-  def answer_about(row, date)
-    total = row.yen("total")
-    same = answers.select { it.date("issued_on") == date && it.yen("total") == total }
-    same = same.select { words_of(it["supplier"]).intersect? words_of(row["supplier"]) } if same.many?
+  def answer_about(row)
+    same = answers.select { it.date("issued_on") == row.date("issued_on") && it.yen("total") == row.yen("total") }
+    same = same.select { same_shop? row, it } if same.many?
     same.first if same.one?
+  end
+
+  def same_shop?(row, answer) = words_of(answer["supplier"]).intersect?(words_of(row["supplier"]))
+
+  def stop_if_owed_more_than_paid(answer, rows)
+    return if rows.one? || !owed_still?(answer)
+    return if rows.sum { it.yen("charged_to_activity") || it.yen("total") } <= answer.yen("total")
+
+    raise Stopped, "form.tsv has in line #{answer.number} what somebody is still owed, and #{rows.map { "#{it.table.name} line #{it.number}" }.join(", ")} together would pay more. Write in charged_to_activity how much of it each one is"
   end
 
   def words_of(text) = Contact.fold(text).scan(/[\p{L}\d]{3,}/).to_set
@@ -137,7 +156,12 @@ class Sheets::Expenses
     end
   end
 
-  def owed_still?(answer) = !!answer && own_pocket?(answer) && answer.answer("reimbursed") == false
+  def owed_still?(answer)
+    return false unless answer && own_pocket?(answer)
+
+    # A guess would pay somebody twice, or never.
+    answer.answer("reimbursed").then { it.nil? ? answer.stop("reimbursed") : !it }
+  end
 
   def activity_of(row, date, near:)
     text = row["activity"].to_s.sub(LINE_BEFORE_NAME, "")
@@ -180,14 +204,17 @@ class Sheets::Expenses
     row["receipt"].split(/[,\s]+(?=https?:)|\s*,\s*/).map { it[/[-\w]{25,}/] || it } - ["-"]
   end
 
-  def entry(id, row, files, **fields) = Entry.new(id:, digest: Digest::SHA256.hexdigest(row.cells.to_json), table: row.table, number: row.number, files:, fields:)
+  def entry(id, row, files, **fields) = Entry.new(id:, digest: digest_of(row), table: row.table, number: row.number, files:, fields:)
 
-  def seen?(entry)
-    return false unless (known = @known[entry.id])
+  def digest_of(row) = Digest::SHA256.hexdigest(row.cells.to_json)
 
-    same = known.settings_digest == entry.digest
+  # Asked before its activity and member are looked for, because one that is here needs neither any more.
+  def seen?(id, row)
+    return false unless (known = @known[id])
+
+    same = known.settings_digest == digest_of(row)
     # The number of the line is all that tells one from another there.
-    raise Stopped, "#{entry.table.name} has another expense in line #{entry.number} than the last time" unless same || entry.id.start_with?("form ")
+    raise Stopped, "#{row.table.name} has another expense in line #{row.number} than the last time" unless same || id.start_with?("form ")
 
     @counts[if known.deleted? then :expenses_deleted_here
     elsif same then :expenses_same

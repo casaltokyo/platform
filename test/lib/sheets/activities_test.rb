@@ -57,6 +57,33 @@ class SheetActivitiesTest < ActiveSupport::TestCase
     assert_equal [%w[calendar_changed], 11], [row.notes.pluck("reason"), row.record.starts_at.hour]
   end
 
+  test "a line that still waits is read again, and goes when it has left the sheet" do
+    import events: [old_event("botifarrada", "Botifarrada 2027", status: "UPCOMING", starts: "2027-03-14T02:00:00Z", ends: "2027-03-14T06:00:00Z")]
+    import_activities calendar(2027, SHEET)
+    assert_no_difference(-> { [Activity, CalendarRow].sum(&:count) }) { import_activities calendar(2027, SHEET.merge(time: "12:00-16:00")) }
+    assert_equal 12, CalendarRow.sole.starts_at.hour
+
+    import_activities calendar(2026, SHEET)
+    assert_equal 1, CalendarRow.count { it.starts_at.year == 2027 }
+    import_activities calendar(2027, SHEET.merge(name: "Sopar", dates: "1/9"))
+    assert_equal 0, CalendarRow.count { it.starts_at.year == 2027 }
+  end
+
+  test "a line with another day waits as the activity that it was, and says so once it is joined" do
+    import_activities calendar(2027, SHEET, SHEET.merge(name: "Sopar", dates: "1/9"))
+    activity = in_calendar("2027-03-14 botifarrada").record
+    counts = assert_no_difference(-> { Activity.count }) { import_activities calendar(2027, SHEET.merge(dates: "21/3"), SHEET.merge(name: "Sopar", dates: "1/9")) }
+
+    assert_equal [1, 1], counts.values_at(:activities_gone_from_there, :waiting_for_a_member)
+    assert_equal [%w[calendar_gone]], activity.imported_records.map { it.notes.pluck("reason") }
+    match = ImportMatch.waiting.sole
+    assert_not_predicate match, :certain?
+    assert ImportMatch.join(match.key_of(match.candidates.sole))
+    assert_equal [activity, [{"reason" => "calendar_changed", "detail" => "21 de març de 2027"}]], in_calendar("2027-03-21 botifarrada").then { [it.record, it.notes] }
+    assert_equal 1, activity.imported_records.count
+    assert_not_includes import_activities(calendar(2027, SHEET.merge(dates: "21/3"), SHEET.merge(name: "Sopar", dates: "1/9"))), :activities_gone_from_there
+  end
+
   test "one that was deleted here does not come back" do
     import_activities calendar(2027, SHEET)
     in_calendar("2027-03-14 botifarrada").record.destroy!

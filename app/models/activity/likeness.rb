@@ -32,12 +32,12 @@ class Activity::Likeness
   def candidate(activity)
     same_day, alike = activity.starts_at.to_date == @date, alike?(activity)
     if same_day && alike then Candidate.new(activity:, certain: true)
-    elsif same_day ? both_public?(activity) : (alike && !session?(activity)) then Candidate.new(activity:, certain: false)
+    elsif same_day ? both_public?(activity) : (alike && !one_of_many?(activity)) then Candidate.new(activity:, certain: false)
     end
   end
 
   # The sessions of a series have one name, and each is another.
-  def session?(activity) = [@kind_name, activity.kind_name].include?("session")
+  def one_of_many?(activity) = [Activity::Kind.named(@kind_name), activity.kind].any?(&:one_of_many?)
   def both_public?(activity) = activity.has_page? && Activity::Kind.named(@kind_name).page?
 
   def words_of(name) = Contact.fold(name).scan(/\p{L}{3,}/).to_set - COMMON

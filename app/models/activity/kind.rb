@@ -29,4 +29,6 @@ class Activity::Kind < Data.define(:name, :page, :sign_up, :payment, :price_need
   def price_needed? = price_needed
   def recap? = recap
   def dated? = name != "standing"
+  # Several have the same name on different days.
+  def one_of_many? = name == "session"
 end

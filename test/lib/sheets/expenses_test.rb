@@ -52,6 +52,38 @@ class SheetExpensesTest < ActiveSupport::TestCase
     assert_nothing_kept(/\Aform.tsv has something in line 2, column reimbursed, that cannot be read\z/) { bring form: [LATER.merge(when: "23/11/2026 10:00:00", payment_method: "Altres")] }
   end
 
+  test "of a line of a list the form says whether somebody is still owed, and an empty column stops" do
+    assert_nothing_kept(/\Aform.tsv has something in line 2, column reimbursed, that cannot be read\z/) { bring lists: {"L2" => [LINE]}, form: [ANSWER.merge(reimbursed: nil)] }
+    counts = bring lists: {"L2" => [LINE]}, form: [ANSWER.merge(reimbursed: "No")]
+
+    assert_equal ["own_pocket", 1500, 1], [here_as("L2 2").payment_method, here_as("L2 2").owed, counts[:expenses_owed_to_somebody]]
+  end
+
+  test "one answer never pays somebody more than they paid" do
+    owed = ANSWER.merge(reimbursed: "No")
+    assert_nothing_kept(/\Aform.tsv has in line 2 what somebody is still owed, and L2.tsv line 2, L3.tsv line 2 together would pay more/) { bring lists: {"L2" => [LINE], "L3" => [LINE]}, form: [owed] }
+
+    parts = {"L2" => LINE.merge(charged_to_activity: "1000"), "L3" => LINE.merge(charged_to_activity: "500", charged_to_grant: "500")}
+    bring lists: {**parts.transform_values { [it] }, "L4" => [LINE.merge(supplier: "Sense nom")]}, form: [owed]
+    assert_equal [1000, 500, 0], ["L2 2", "L3 2", "L4 2"].map { here_as(it).owed }
+    assert_not here_as("L4 2").receipt.attached?
+  end
+
+  test "one that is here needs neither its activity nor its member any more" do
+    lists = {lists: {"L2" => [LINE]}, form: [ANSWER, LATER]}
+    bring(**lists)
+    @roast.save_draft "ca", seen: @roast.newest_edition("ca").mark, by: nil, title: "Un altre nom", blocks: []
+    members(:anna).update! name: "Un altre nom"
+    assert_equal 2, assert_no_difference(-> { Expense.count }) { bring(**lists) }[:expenses_same]
+  end
+
+  test "more than two files, another way to pay and a Drive that does not answer stop" do
+    assert_nothing_kept(/column receipt that leads nowhere/) { bring form: [LATER.merge(receipt: "rebut-1.png, rebut-1.png, rebut-1.png")] }
+    assert_nothing_kept(/column payment_method, that cannot be read/) { bring form: [LATER.merge(payment_method: "Bitcoin")] }
+    Fake::GoogleDriveGateway.fail_with ApplicationGateway::Unavailable.new
+    assert_nothing_kept(/\ADrive does not answer/) { bring form: [LATER.merge(receipt: "https://drive.google.com/open?id=invented-file-of-drive-0001")] }
+  end
+
   test "nothing leaves with every part on, not even a question to the assistant, and then a person asks for it" do
     assert OpenRouterGateway.ready?(part: :expenses)
     assert_nothing_leaves(files: true) { bring lists: {"L2" => [LINE]}, form: [ANSWER, LATER] }

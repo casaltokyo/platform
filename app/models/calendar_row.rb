@@ -2,6 +2,8 @@
 # which one it is, or that it is another.
 class CalendarRow < ApplicationRecord
   SOURCE = "calendar"
+  # The source of a row whose line has left the sheet.
+  NO_LONGER_THERE = "calendar_before"
   # What a later import reads again.
   READ = %w[kind_name series_name ends_at starts_at cancelled settings_digest notes]
 
@@ -39,9 +41,19 @@ class CalendarRow < ApplicationRecord
       activity.series ||= series
       take_kind activity
       activity.save!
-      keep activity, notes: notes&.select { it["reason"] == "date_unsure" }.presence
+      activity.imported_records.where(source: NO_LONGER_THERE).delete_all
+      keep activity, notes: notes_about(activity)
       destroy!
     end && true
+  end
+
+  # A later import does not ask again whether it is one of those of the old site.
+  def keep_apart(by:)
+    transaction do
+      others = candidates.map(&:activity).select { |activity| activity.imported_records.any? { it.source == "wix" } }
+      created = become_activity
+      others.each { ActivityPair.create! activity: created, old: it, apart_at: Time.current, apart_by: by }
+    end
   end
 
   def become_activity
@@ -58,6 +70,12 @@ class CalendarRow < ApplicationRecord
   private
 
   def series = series_name && Series.create_with(test_data:).find_or_create_by!(name: series_name)
+
+  # The activity keeps its hours. Another day, or that it was called off, is for a member to look at.
+  def notes_about(activity)
+    differs = activity.starts_at.to_date != starts_at.to_date || (cancelled && !activity.cancelled?)
+    [*notes&.select { it["reason"] == "date_unsure" }, ({reason: :calendar_changed, detail: when_in_words} if differs)].compact.presence
+  end
 
   # The old site only knew which ones had a price. A kind that what is public does not allow is left.
   def take_kind(activity)

@@ -96,7 +96,10 @@ class Activity::Joining
   end
 
   def fill_in
-    before = [@kept, @other].filter_map(&:moved_at).max
+    moved_at = [@kept, @other].filter_map(&:moved_at).max
+    take_hours if whole_day?(@kept) && !whole_day?(@other) && @kept.starts_at.to_date == @other.starts_at.to_date
+    # For whoever had signed up it has another hour now.
+    moved_at = Time.current if @other.announced_at && [@kept, @other].map { [it.starts_at, it.ends_at] }.uniq.many?
     @kept.assign_attributes @other.slice(*FILLED_IN).reject { |name, value| value.nil? || !@kept[name].nil? }
     @kept.kind_name = @other.kind_name if @other.has_page? && !@kept.has_page?
     @kept.hidden_at = @other.hidden_at if @kept.announced_at.nil?
@@ -104,8 +107,16 @@ class Activity::Joining
     @kept.assign_attributes cancelled_at: @other.cancelled_at, cancelled_by: @other.cancelled_by unless @kept.cancelled?
     @kept.phase = furthest_phase
     @kept.save!
-    # Nobody has moved it: the place was only missing here.
-    @kept.update_columns moved_at: before
+    # That a place was missing here is no move.
+    @kept.update_columns moved_at:
+  end
+
+  # As the sheet has those whose hours nobody has written.
+  def whole_day?(activity) = activity.starts_at == activity.starts_at.beginning_of_day && activity.ends_at == activity.starts_at.end_of_day.beginning_of_minute
+
+  def take_hours
+    @kept.assign_attributes @other.slice(:starts_at, :ends_at)
+    @kept.imported_records.where.not(notes: nil).find_each { |row| row.update! notes: row.notes.reject { it["reason"] == "hours_missing" }.presence }
   end
 
   def furthest_phase

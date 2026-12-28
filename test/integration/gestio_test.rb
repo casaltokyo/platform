@@ -10,7 +10,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
     ["header > div nav", "dialog nav"].each do |menu|
-      assert_equal [["Missatges", "Bústia", "Torns de guàrdia"], ["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google", "Tasques", "Manuals", "Xarxes socials"], ["Diners", "Despeses", "Pagaments", "Devolucions", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts", "Adreça registrada"]],
+      assert_equal [["Missatges", "Bústia", "Torns de guàrdia"], ["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google", "Activitats repetides", "Tasques", "Manuals", "Xarxes socials"], ["Diners", "Despeses", "Pagaments", "Devolucions", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts", "Adreça registrada"]],
         css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
       assert_select "#{menu} [aria-current]", 0
     end

@@ -107,6 +107,7 @@ tar --create --directory FOLDER . | bin/deploy_settings FILE -- bin/kamal app ex
 
 - It brings those from 1 October 2025 to 31 December 2027. **Nothing becomes public**: each activity is tentative until a member announces it.
 - A date with a `?`, or without its hours, is listed under "La web antiga" while it is still to come. A `?` without a day is only counted.
+- Put the sheets of every year and `patufets.tsv` in the folder each time. A line whose day or name was corrected is another line: the activity of the old one is then listed under "La web antiga", and the new one can wait as a repeated one of it.
 - What can be an activity that is here already waits under "Activitats repetides". There a member presses once for all those that are certain, and once for each of the others. The one of the old site then brings its text, addresses and guests to the one of the board, and one of the two is left.
 - The importer of the texts looks for such pairs too. Decide them before the last import.
 
@@ -128,7 +129,7 @@ Run it once the activities are decided, because each expense looks for its own.
 
 - **Of 2025-26 only what is in the lists comes.** The form says who paid, and which file is the receipt: the one with that date and amount. `Lines of form in no list` names the other answers of that year.
 - From 1 October 2026 each answer is an expense that waits for the treasurer.
-- **`reimbursed` decides whether the Casal still owes the money.** With "no" it enters among the reimbursements. The import stops when it is empty and somebody else paid, or the Casal would pay twice.
+- **`reimbursed` decides whether the Casal still owes the money.** With "no" it enters among the reimbursements. The import stops when it is empty and somebody else paid, or the Casal would pay twice. It stops too when several lines of the lists are one receipt that is still owed and `charged_to_activity` does not say how much of it each one is.
 - `activity` is a name, as in the form, and the nearest activity with it is taken. Where there is none, write the day of the activity instead: 15/3/2026.
 - `receipt` has the links of Drive, which the platform reads when that folder is shared with its service account. It can also be the name of a file in `receipts/`, or `-` when there is none. Of several files the first two are kept, and with more it stops.
 

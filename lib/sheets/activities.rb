@@ -35,6 +35,7 @@ class Sheets::Activities
   def bring(lines)
     @known = ImportedRecord.where(source: CalendarRow::SOURCE).includes(:record).index_by(&:outside_id)
     @waiting = CalendarRow.all.index_by(&:outside_id)
+    let_go_of_missing lines.map(&:outside_id)
     lines.each { bring_line it }
     ActivityPair.look_for
     @counts[:waiting_for_a_member] = CalendarRow.waiting.count + ActivityPair.waiting.count
@@ -47,6 +48,19 @@ class Sheets::Activities
     else
       line.become_activity
       @counts[:activities_new] += 1
+    end
+  end
+
+  # A line whose day or name was corrected in the sheet is another one. The activity of the old line is then no longer
+  # of any, so it is among those that the new one can be. A year without its sheet in the folder says nothing.
+  def let_go_of_missing(here)
+    years = @folder.calendars.keys.map(&:to_s)
+    known, waiting = [@known, @waiting].map { |all| all.except(*here).select { |id, _| id.first(4).in? years }.values }
+    waiting.each(&:destroy!)
+    known.reject(&:deleted?).each do |row|
+      day = I18n.l(row.record.starts_at.to_date, format: :long, locale: :ca)
+      row.update! source: CalendarRow::NO_LONGER_THERE, outside_id: "#{row.outside_id} #{row.record_id}", notes: [{reason: :calendar_gone, detail: day}]
+      @counts[:activities_gone_from_there] += 1
     end
   end
 
