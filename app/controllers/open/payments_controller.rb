@@ -1,14 +1,16 @@
-# The page where somebody pays a booking, and what its script asks before each try. Its address has no secret, so the
-# session says which booking it is.
+# The page where somebody pays a booking, a pack of lessons or a donation, and what its script asks before each try. Its address has
+# no secret, so the session says what is paid.
 class Open::PaymentsController < Open::BaseController
   include SpamGuarded
 
   STRIPE = %w[https://js.stripe.com https://*.js.stripe.com]
   TURNSTILE = "https://challenges.cloudflare.com"
 
-  before_action :find_booking
+  before_action :find_payable
   guarded_against_spam only: :create
-  rate_limit to: 15, within: 1.hour, only: :create, by: -> { @booking.id }, name: "paying", with: :too_many_tries
+  rate_limit to: 15, within: 1.hour, only: :create, by: -> { @payable.id }, name: "paying", with: :too_many_tries
+  # Whoever tries cards that are not theirs can begin as many donations as they like.
+  rate_limit to: 30, within: 1.hour, only: :create, name: "donating", with: :too_many_tries, if: -> { @payable.is_a? Donation }
 
   before_action(only: :new) do
     request.content_security_policy_nonce_generator = ->(_) { SecureRandom.base64(16) }
@@ -29,21 +31,21 @@ class Open::PaymentsController < Open::BaseController
   end
 
   def new
-    return redirect_to(payment_door_url(secret: @booking.generate_token_for(:paying), host: StripeGateway.host), status: :see_other, allow_other_host: true) unless right_host?
+    return redirect_to(door_url(host: StripeGateway.host), status: :see_other, allow_other_host: true) unless right_host?
 
-    show_booking unless @booking.ready_to_pay?
+    show_payable unless @payable.ready_to_pay?
   end
 
   def create
-    # Another window can have changed which booking the session pays.
-    return try_again(t(".another_booking")) unless params[:booking] == @booking.id
+    # Another window can have changed what the session pays.
+    return try_again(t(".another_payment")) unless params[:payable] == @payable.id
 
-    # Paid in another window. That it is late would send the person to sign up and pay again.
-    return render(json: {paid: true}) if @booking.confirmed?
+    # Paid in another window. That it is late would send the person to begin again and pay twice.
+    return render(json: {paid: true, done_url: payment_check_path}) if @payable.paid_already?
 
-    payment = @booking.begin_payment(params[:way], seen: params[:seen]) or return try_again(@booking.errors.full_messages.first)
+    payment = @payable.begin_payment(params[:way], seen: params[:seen]) or return try_again(@payable.errors.full_messages.first)
 
-    render json: {client_secret: payment.start, return_url: payment_door_url(secret: @booking.generate_token_for(:paying))}
+    render json: {client_secret: payment.start, return_url: door_url, done_url: door_url(redirect_status: "succeeded")}
     Incident.solve key: "stripe"
   rescue ApplicationGateway::Unavailable => error
     Rails.error.report error, handled: true
@@ -53,29 +55,33 @@ class Open::PaymentsController < Open::BaseController
     try_again t(".unavailable")
   end
 
-  # Only the message of Stripe to the server confirms a booking, some seconds after the person has paid.
+  # Only the message of Stripe to the server says that it was paid, some seconds after the person has paid.
   def show
-    @waiting = @booking.paying?
+    @waiting = @payable.paying?
     redirect_to_link if !@waiting && opened_by_link?
   end
 
   # The way back has an address of its own, because the script of Stripe can read what the page to pay links to.
-  def leave = show_booking
+  def leave = show_payable
 
   private
 
-  def find_booking
-    @booking = Booking.find_by(id: session[:paying])
-    redirect_to booking_path, status: :see_other if @booking.nil? || @booking.activity.finished?
+  def find_payable
+    @payable = Payable.named(session[:paying])
+    redirect_to booking_path, status: :see_other if @payable.nil? || @payable.link_over?
   end
 
   # The address of the door reaches Stripe, so whoever came in through it does not get the link of the booking, which
   # can cancel it: they see how it is, and no more.
-  def opened_by_link? = session[:paying_by_link] == @booking.id
+  def opened_by_link? = session[:paying_by_link] == @payable.key_to_pay
   helper_method :opened_by_link?
 
-  def show_booking = opened_by_link? ? redirect_to_link : redirect_to(payment_check_path, status: :see_other)
-  def redirect_to_link = redirect_to(booking_path(secret: @booking.secret), status: :see_other)
+  def show_payable = opened_by_link? ? redirect_to_link : redirect_to(payment_check_path, status: :see_other)
+  def redirect_to_link = redirect_to(public_send(:"#{@payable.model_name.singular}_path", secret: @payable.secret), status: :see_other)
+  # Another payment can have begun in another window before this one ends, so the door says which one it was.
+  def door_url(**) = payment_door_url(secret: @payable.generate_token_for(:paying), **)
+  helper_method :door_url
+
   def right_host? = [nil, request.host].include?(StripeGateway.host)
 
   def try_again(problem) = render(json: {problem:}, status: :unprocessable_content)

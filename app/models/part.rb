@@ -11,6 +11,7 @@ class Part < ApplicationRecord
     calendars: %i[google_board_calendar_id google_public_calendar_id google_service_account],
     public_site: %i[cloudflare_api_token cloudflare_zone_id postmark_api_token turnstile_secret_key turnstile_site_key],
     sign_ups: %i[postmark_api_token turnstile_secret_key turnstile_site_key],
+    classes: %i[postmark_api_token turnstile_secret_key turnstile_site_key],
     card_payments: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],
     paypay: %i[stripe_publishable_key stripe_secret_key stripe_webhook_secret],
     newsletter: %i[postmark_api_token postmark_webhook_password turnstile_secret_key turnstile_site_key],

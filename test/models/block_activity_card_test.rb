@@ -53,9 +53,9 @@ class BlockActivityCardTest < ActiveSupport::TestCase
 
   test "to choose there are those that can be in the mail" do
     @activity.update_columns cancelled_at: 1.day.ago
-    assert_equal [activities(:dinner)], Block::ActivityCard.to_choose.to_a
+    assert_equal activities(:castells, :dinner), Block::ActivityCard.to_choose.to_a
 
-    activities(:dinner).update_columns announced_at: nil
+    activities(:castells, :dinner).each { it.update_columns announced_at: nil }
     assert_empty Block::ActivityCard.to_choose
   end
 

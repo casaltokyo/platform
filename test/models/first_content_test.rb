@@ -66,7 +66,7 @@ class FirstContentTest < ActiveSupport::TestCase
     page.reload.move_to("/contacte")
     page.update! hidden_at: Time.current
 
-    assert_no_difference(-> { Page.count }) { FirstContent.create }
+    assert_difference(-> { Page.count }, 1) { FirstContent.create }
     assert_equal page, Page.contact.sole
     assert_nil page.reload.hidden_at
     assert_equal ["Escriu-nos"], page.live_editions.map(&:title)

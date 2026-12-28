@@ -6,7 +6,7 @@ module GuestsHelper
   def photos_in_words(list, attendee)
     return unless attendee.activity.asks?(:photos) || list.no_photos?(attendee)
 
-    t (list.no_photos?(attendee) ? "no" : {true => "yes", nil => "unknown"}[attendee.photos_allowed]), scope: "gestio.guests.photos"
+    t (list.no_photos?(attendee) ? "no" : {true => "yes", nil => "unknown"}[attendee.photos_now]), scope: "gestio.guests.photos"
   end
 
   def payment_of_guest(booking)

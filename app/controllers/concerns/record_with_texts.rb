@@ -1,7 +1,7 @@
 module RecordWithTexts
   extend ActiveSupport::Concern
 
-  KINDS = [Page, Post, Activity, LegalText, NewsletterIssue]
+  KINDS = [Page, Post, Activity, LegalText, NewsletterIssue, Announcement]
 
   included do
     before_action :find_record

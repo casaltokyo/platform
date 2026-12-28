@@ -1,0 +1,9 @@
+<% { private_5: ["Paquet de 5 classes particulars", "個人レッスン5回パック", 5, 20_000], private_10: ["Paquet de 10 classes particulars", "個人レッスン10回パック", 10, 40_000],
+     group_5: ["Paquet de 5 classes en grup", "グループレッスン5回パック", 5, 15_000], group_10: ["Paquet de 10 classes en grup", "グループレッスン10回パック", 10, 30_000] }.each do |name, (name_ca, name_ja, lessons, price)| %>
+<%= name %>:
+  name_ca: <%= name_ca %>
+  name_ja: <%= name_ja %>
+  lesson_count: <%= lessons %>
+  weeks: <%= lessons %>
+  price: <%= price %>
+<% end %>

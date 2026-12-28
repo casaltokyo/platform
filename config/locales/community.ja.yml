@@ -1,0 +1,46 @@
+ja:
+  activemodel:
+    attributes:
+      announcement/request:
+        body: お知らせの内容
+        email_address: メールアドレス
+        ends_on: 掲載の最終日
+        family_name: 姓
+        given_name: 名前
+        link: リンク
+        organization: 団体名
+        title: タイトル
+  activerecord:
+    attributes:
+      announcement:
+        ends_on: 掲載の最終日
+        link: リンク
+        organization: 団体名
+  errors:
+    messages:
+      not_a_web_address: は https://example.com のように、ウェブサイトのアドレスを入力してください
+      past: は今日以降の日付にしてください
+      too_far: は1年以内の日付にしてください
+  open:
+    announcement_requests:
+      message:
+        ends_on: "掲載の最終日：%{value}"
+        link: "リンク：%{value}"
+        organization: "団体名：%{value}"
+      new:
+        title: お知らせの掲載を依頼する
+        ends_on_help: イベントの開催日などを入力してください。翌日にはページに表示されなくなります。
+        explanation: イベントなど、紹介してほしいお知らせをお送りください。理事会で確認し、メールでお返事します。掲載が決まったお知らせは、カタルーニャ語と日本語で、このページまたはニュースレターに載せます。
+        from_contact: イベントなどのお知らせの掲載を希望する団体の方はこちら
+        link: リンク（任意）
+        submit: 送信
+      show:
+        title: ご依頼を受け取りました
+        explanation: お知らせをお送りいただき、ありがとうございます。理事会で確認し、入力いただいたメールアドレスに返信します。
+  public:
+    announcements:
+      until: "%{day}まで"
+      index:
+        title: コミュニティ
+        intro: ほかの団体やグループのイベントなどをご紹介します。
+        none: 現在、掲載中のお知らせはありません。イベントなどのご予定がありましたら、下のフォームからぜひお知らせください。

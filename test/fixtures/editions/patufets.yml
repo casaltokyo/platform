@@ -1,0 +1,13 @@
+<% {ca: "El cos i els castells", ja: "体と人間の塔"}.each do |language, title| %>
+castells_<%= language %>:
+  owner: castells (Activity)
+  language: <%= language %>
+  state: live
+  version: 1
+  title: <%= title %>
+  published_at: 2025-01-01 12:00
+<% if language == :ja %>
+  source: castells_ca
+  source_version: 1
+<% end %>
+<% end %>

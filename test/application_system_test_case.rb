@@ -34,11 +34,16 @@ Capybara::Selenium::Driver.prepend ChromeGoneElements
 Capybara.enable_aria_label = true
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  # Most of the time they wait for the page, so a processor has room for more than one.
+  parallelize workers: Etc.nprocessors + 1
+
   driven_by :selenium, using: :headless_chrome, screen_size: [1280, 900]
 
   private
 
   def within_language(name, &) = within("section[aria-label='#{name}']", &)
+
+  def assert_no_sideways_scroll = assert(evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
   # In the menu of the workspace.
   def open_from_menu(group, entry)

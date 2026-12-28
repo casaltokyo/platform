@@ -22,7 +22,7 @@
   <% end %>
 <% else %>
   <%= form_with url: new_gestio_activity_guest_path(@activity), method: :get, class: "max-w-md space-y-4" do |form| %>
-    <%= render "open/places/numbers", activity: @activity, stock: Booking.new(activity: @activity).stock_on_offer, numbers: %>
+    <%= render "open/places/numbers", activity: @activity, bands: @activity.bands_on_offer, stock: Booking.new(activity: @activity).stock_on_offer, numbers: %>
     <%= form.submit t(".next"), name: nil, class: "button" %>
   <% end %>
 <% end %>

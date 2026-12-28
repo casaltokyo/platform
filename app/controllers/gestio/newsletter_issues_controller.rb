@@ -7,9 +7,10 @@ class Gestio::NewsletterIssuesController < Gestio::RecordsController
   def first_fields = params.expect(record: fields)
   def first_blocks = @record.first_blocks(@edition.language)
 
+  def list_view = "gestio/newsletter_issues/index"
+
   def show_list(**)
     @record ||= NewsletterIssue.new
-    @records = one_page(for_list(in_order), total: NewsletterIssue.count)
-    render("gestio/newsletter_issues/index", **)
+    super
   end
 end

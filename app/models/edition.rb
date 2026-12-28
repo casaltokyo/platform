@@ -84,7 +84,7 @@ class Edition < ApplicationRecord
       gone.each(&:destroy!)
       written.each(&:save!)
       self.blocks.reset
-      @_activities = @_photos = @_site_files = nil
+      @_activities = @_announcements = @_photos = @_site_files = nil
     end
   end
 
@@ -109,6 +109,7 @@ class Edition < ApplicationRecord
   # Of all the blocks at once, by identifier. A page is purged when one of them changes.
   def photos = @_photos ||= blocks.flat_map(&:photo_ids).uniq.then { it.any? ? Photo.listed.with_web_versions.chosen(it).index_by(&:id) : {} }
   def activities = @_activities ||= Activity.includes(:current_address, :live_editions, :venue).where(id: blocks.filter_map(&:activity_id).uniq).index_by(&:id)
+  def announcements = @_announcements ||= Announcement.includes(:live_editions).where(id: blocks.filter_map(&:announcement_id).uniq).index_by(&:id)
   def site_files = @_site_files ||= SiteFile.where(id: blocks.filter_map(&:site_file_id).uniq).index_by(&:id)
 
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }

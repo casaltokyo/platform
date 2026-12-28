@@ -17,7 +17,7 @@ module Activity::Notices
   end
 
   def prepare_notice(kind, **)
-    return if guest_notices.undecided.exists?(kind:) || GuestNotice.recipients_of(self, kind).none?
+    return if guest_notices.undecided.exists?(kind:) || (GuestNotice.recipients_of(self, kind).none? && !GuestNotice.families_hear?(self, kind))
 
     guest_notices.create!(kind:, **).ask_for_approval
   end
@@ -45,7 +45,7 @@ module Activity::Notices
   end
 
   def prepare_cancellation
-    guest_notices.reminder.undecided.destroy_all
+    guest_notices.where(kind: %w[reminder details]).undecided.destroy_all
     guest_notices.change.undecided.each { it.tasks.undone.destroy_all }
     prepare_notice "cancellation"
   end
