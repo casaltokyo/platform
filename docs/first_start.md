@@ -217,7 +217,7 @@ The part does not go on, and the server does not start, with test keys once the 
 
 ### The old site
 
-`wix_api_key` and `wix_site_id` bring the texts, and later the people, sales and messages. `docs/old_site.md` has both commands, what the key has to read, and the files that somebody exports by hand because the key cannot read them.
+`wix_api_key` and `wix_site_id` bring the texts, and later the people, sales and messages. Other commands bring the activities and expenses of the board's sheets. `docs/old_site.md` has them all, what the key has to read, and the files that somebody exports by hand because the key cannot read them.
 
 ### Files of Drive for the manuals
 

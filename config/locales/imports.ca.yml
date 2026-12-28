@@ -15,6 +15,9 @@ ca:
         undecided: "Aquest text ha canviat aquí i també a la web antiga."
       reasons:
         address_taken: "L'adreça que li tocava ja la té una altra pàgina, i se n'ha posat una altra:"
+        calendar_changed: "Al full del calendari n'han canviat la data, l'hora o si s'ha anul·lat. Aquí no s'ha canviat res:"
+        date_unsure: "Al full del calendari la data tenia un interrogant:"
+        hours_missing: "Al full del calendari no hi havia l'hora, i aquí dura tot el dia:"
         alignment: "Aquestes paraules no eren a l'esquerra i ara ho són:"
         anchor: "Un enllaç portava a aquest lloc del mateix text:"
         button_without_link: "Aquest botó no portava enlloc i ara és text:"

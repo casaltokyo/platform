@@ -13,6 +13,7 @@
 # had read: another one by now raises Expense::Conflict.
 class Expense < ApplicationRecord
   include HasProposals
+  include Importable
   include Reimbursable
 
   class Conflict < StandardError

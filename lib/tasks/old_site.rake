@@ -24,6 +24,21 @@ namespace :old_site do
     bring.call(arguments[:folder], "No text was written.") { |**options| Wix::Importer.new(**options) }
   end
 
+  desc "Bring the activities of the calendar sheets and of the Patufets, also again, after the texts. The folder is as for old_site:import"
+  task :import_activities, [:folder] => :environment do |_, arguments|
+    bring.call(arguments[:folder], "No activity was written.") { |**options| Sheets::Activities.new(**options) }
+  end
+
+  desc "Bring the expenses since October 2025, also again, after the activities. The folder is as for old_site:import"
+  task :import_expenses, [:folder] => :environment do |_, arguments|
+    bring.call(arguments[:folder], "No expense was written.") { |**options| Sheets::Expenses.new(**options) }
+  end
+
+  desc "Ask the assistant to read the receipts that came with old_site:import_expenses and wait for the treasurer"
+  task read_receipts: :environment do
+    puts "Receipts to read: #{Sheets::Expenses.ask_for_readings}"
+  end
+
   desc "Bring the contacts, families, sales and messages of the old site, also again, after the texts. The folder is as for old_site:import"
   task :import_private, [:folder] => :environment do |_, arguments|
     bring.call(arguments[:folder], "Nothing was written.") { |**options| Wix::Private::Importer.new(**options) }

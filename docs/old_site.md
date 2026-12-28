@@ -88,6 +88,56 @@ Bring the census the first time already: who receives the newsletter and has a f
 
 At the end `Yen of 2025: …` says what each year adds up to, with what Wix gave back taken off. Delete the prepared files once everything is right: they have names of children.
 
+## The sheets of the board
+
+After the texts, two more commands bring what is only in the board's sheets. They read files that somebody prepares as the ones above, in the same folder, and each brings everything or nothing.
+
+### Activities
+
+```sh
+tar --create --directory FOLDER . | bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse --interactive "bin/rails old_site:import_activities[-]"
+```
+
+| File | Columns | What it is |
+|---|---|---|
+| `calendar/2026.tsv`, one for each year | `name`, `dates`, `kind`, and if there are any `time`, `series`, `cancelled` | A line of the calendar sheet. `dates` holds the day and month of each, with commas: `24/5, 15/11`. A `?` after a date says that it is not sure. `cancelled` holds in the same way those that were called off |
+| `patufets.tsv` | `date`, `time`, and if there are any `cancelled`, `name` | A session in each line |
+
+`kind` is `paid`, `free`, `session` (one of many, such as a book club), `course` or `internal` (a meeting, or a date to avoid). `time` is as `10:30-12:30`. `series` is the name that an activity of every year has each time.
+
+- It brings those from 1 October 2025 to 31 December 2027. **Nothing becomes public**: each activity is tentative until a member announces it.
+- A date with a `?`, or without its hours, is listed under "La web antiga" while it is still to come. A `?` without a day is only counted.
+- What can be an activity that is here already waits under "Activitats repetides". There a member presses once for all those that are certain, and once for each of the others. The one of the old site then brings its text, addresses and guests to the one of the board, and one of the two is left.
+- The importer of the texts looks for such pairs too. Decide them before the last import.
+
+### Expenses
+
+```sh
+tar --create --directory FOLDER . | bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse --interactive "bin/rails old_site:import_expenses[-]"
+```
+
+Run it once the activities are decided, because each expense looks for its own.
+
+| File | Columns | What it is |
+|---|---|---|
+| `expenses/L1.tsv` to `L4.tsv` | `issued_on`, `supplier`, `description`, `activity`, `total`, `charged_to_grant`, and if there are any `number`, `paid_on`, `tax_id`, `note`, `budget_line`, `tax`, `charged_to_activity`, `charged_to_other_grant`, `other_grant`, `official_type`, `receipt` | The lists of 2025-26 as they were sent, in yen. Leave the lines in their order |
+| `expenses/form.tsv` | `when`, `name`, `activity`, `supplier`, `description`, `issued_on`, `total`, `payment_method`, `reimbursed`, `receipt`, and if there are any `note`, `category` | The answers to the form. `reimbursed` is new: yes or no, for what somebody paid from their own pocket |
+| `expenses/totals.tsv` | `list`, `lines`, `charged_to_grant` | How many lines each of these files has, and what each list adds up to. `list` is `L1` or `form` |
+| `expenses/members.tsv` | `name`, `email` | Which member a name of the form is, when it is not clear. The name `*` is who sent the lists |
+| `receipts/*` | | Receipts that are not in Drive |
+
+- **Of 2025-26 only what is in the lists comes.** The form says who paid, and which file is the receipt: the one with that date and amount. `Lines of form in no list` names the other answers of that year.
+- From 1 October 2026 each answer is an expense that waits for the treasurer.
+- **`reimbursed` decides whether the Casal still owes the money.** With "no" it enters among the reimbursements. The import stops when it is empty and somebody else paid, or the Casal would pay twice.
+- `activity` is a name, as in the form, and the nearest activity with it is taken. Where there is none, write the day of the activity instead: 15/3/2026.
+- `receipt` has the links of Drive, which the platform reads when that folder is shared with its service account. It can also be the name of a file in `receipts/`, or `-` when there is none. Of several files the first two are kept, and with more it stops.
+
+Then ask the assistant to read the receipts that wait, which fills in what is missing for the treasurer to confirm:
+
+```sh
+bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails old_site:read_receipts"
+```
+
 ## Where the files are
 
 Every original stays in the private store, also those that no page shows. A photo of the site uses that same file, unless one of `FOLDER/files` took its place, so it is on the disk once, and deleting the photo leaves the original there. A video or a document that a text shows is a second copy, which visitors can open. `ArchivedFile` has its old identifier, name and folder:

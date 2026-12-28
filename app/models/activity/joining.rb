@@ -1,0 +1,108 @@
+# Makes one activity of two that are the same. The kept one was created here, and the other came from the old site with
+# its text, its addresses and who had signed up. What the kept one says stays, and the other fills in what it lacks.
+# The page keeps the address that visitors know.
+class Activity::Joining
+  FILLED_IN = %w[most_adults most_infants most_minors pay_until places poster_id refund_until responsible_id second_responsible_id
+    series_id sign_up_closes_at sign_up_opens_at venue_id]
+  # They have a rule of their own below.
+  BY_RULE = %i[activity_pairs addresses current_editions editions live_editions pairs_as_old]
+  # Those of which a record has one of each, by this column.
+  ONE_OF_EACH = {photo_checks: :photo_id, tasks: :kind, translation_requests: :language}
+
+  def self.moved = Activity.reflect_on_all_associations(:has_many).reject(&:through_reflection?).map(&:name) - BY_RULE
+
+  def initialize(kept, other)
+    raise ArgumentError, "An activity is not joined with itself" if kept == other
+
+    @kept, @other = kept, other
+  end
+
+  # False when somebody has worked on both, and one of the two would be lost.
+  def call
+    Activity.transaction do
+      [@kept, @other].sort_by(&:id).each(&:lock!)
+      next false if both_worked_on?
+
+      tags = [@kept, @other].flat_map(&:purge_tags)
+      paths = [@kept, @other].filter_map(&:path)
+      was_public = !@kept.announced_at.nil?
+      join_texts
+      join_addresses keep_ours: was_public
+      move_what_belongs_to_it
+      fill_in
+      @other.reload.destroy!
+      @kept.reload.follow_bookings
+      (paths - [@kept.path]).each { MenuEntry.repoint it, @kept.path } if @kept.path
+      @kept.follow_in_menu
+      EdgePurge.ask tags
+      true
+    end
+  end
+
+  private
+
+  def both_worked_on?
+    [@kept, @other].all?(&:recap) || [@kept, @other].all? { it.rates.any? } || @kept.social_posts.map(&:phase).intersect?(@other.social_posts.map(&:phase))
+  end
+
+  # A text of ours stays, also over one of the other in the same place, which a member can then choose.
+  def join_texts
+    ours = @kept.current_editions.to_a
+    @other.current_editions.to_a.each do |edition|
+      next unless ours.any? { [it.language, it.state] == [edition.language, edition.state] }
+
+      offer edition
+      edition.live? ? edition.update_columns(state: "archived") : edition.discard
+    end
+    Edition.where(owner: @other).update_all owner_id: @kept.id, updated_at: Time.current
+  end
+
+  def offer(edition)
+    edition.load_texts
+    @other.imported_records.wix.where(language: edition.language).order(:id).last&.update! theirs: edition.contents_with(edition.texts)
+  end
+
+  def join_addresses(keep_ours:)
+    current = @other.current_address
+    if current && keep_ours then current.update_columns(kind: "former")
+    elsif current then @kept.addresses.current.destroy_all
+    end
+    Address.where(owner: @other).update_all owner_id: @kept.id, updated_at: Time.current
+  end
+
+  # Without callbacks, because nothing has changed for whoever signed up or wrote an expense.
+  def move_what_belongs_to_it
+    self.class.moved.each do |name|
+      association = Activity.reflect_on_association(name)
+      ours, theirs = [@kept, @other].map { association.klass.where(association.foreign_key => it.id, **(association.type ? {association.type => "Activity"} : {})) }
+      if (column = ONE_OF_EACH[name])
+        theirs.where(column => ours.where.not(column => nil).select(column)).destroy_all
+      end
+      theirs.update_all association.foreign_key => @kept.id
+    end
+    Recap.where(activity: @other).update_all activity_id: @kept.id
+    Block::ActivityCard.where("settings ->> 'activity_id' = ?", @other.id).find_each { it.update_columns settings: it.settings.merge("activity_id" => @kept.id) }
+    @kept.reload
+  end
+
+  def fill_in
+    before = [@kept, @other].filter_map(&:moved_at).max
+    @kept.assign_attributes @other.slice(*FILLED_IN).reject { |name, value| value.nil? || !@kept[name].nil? }
+    @kept.kind_name = @other.kind_name if @other.has_page? && !@kept.has_page?
+    @kept.hidden_at = @other.hidden_at if @kept.announced_at.nil?
+    @kept.announced_at = [@kept, @other].filter_map(&:announced_at).min
+    @kept.assign_attributes cancelled_at: @other.cancelled_at, cancelled_by: @other.cancelled_by unless @kept.cancelled?
+    @kept.phase = furthest_phase
+    @kept.save!
+    # Nobody has moved it: the place was only missing here.
+    @kept.update_columns moved_at: before
+  end
+
+  def furthest_phase
+    phases = Activity::Phase::NEXT.keys
+    phase = [@kept, @other].map(&:phase).max_by { phases.index it }
+    phase = "save_the_date" if phase == "recap" && !@kept.finished?
+    phase = "save_the_date" if phase == "details" && @kept.kind.price_needed? && @kept.rates.none?
+    phase
+  end
+end

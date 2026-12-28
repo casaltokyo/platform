@@ -3,7 +3,7 @@
 class Wix::Table
   Stopped = Wix::Counted::Stopped
 
-  attr_reader :rows
+  attr_reader :name, :rows
 
   # columns are those that must be there. Any other one that is there can be read too.
   def initialize(file, columns:)

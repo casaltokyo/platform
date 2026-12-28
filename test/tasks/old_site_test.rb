@@ -113,6 +113,26 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     assert_equal 0, Payment.count
   end
 
+  test "the sheets of the board come with counts alone, and the readings are asked for apart" do
+    files = {"calendar/2027.tsv" => "name\tdates\tkind\nReunió de prova\t3/2\tinternal\n", "expenses/totals.tsv" => "list\tlines\tcharged_to_grant\nform\t1\t\n",
+             "expenses/form.tsv" => "when\tname\tactivity\tsupplier\tdescription\tissued_on\ttotal\tpayment_method\treimbursed\treceipt\n2/11/2026 9:00:00\tAnna\tFuncionament\tBotiga de prova\tGots\t1/11/2026\t500\tCasal\t\t-\n"}
+    output = capture_io do
+      Dir.mktmpdir do |folder|
+        files.each { |name, content| Pathname(folder).join(name).tap { it.dirname.mkpath }.write content }
+        %w[activities expenses].each { import folder, task: "old_site:import_#{it}" }
+        Pathname(folder).join("expenses/form.tsv").write "when\n"
+        assert_raises(SystemExit) { import folder, task: "old_site:import_expenses" }
+      end
+      Rake::Task["old_site:read_receipts"].execute
+    end
+
+    assert_includes output.first, "Activities new: 1\n"
+    assert_includes output.first, "Expenses sent: 1\n"
+    assert_includes output.first, "Receipts to read: 0\n"
+    assert_match(/\ANo expense was written. form.tsv has no column name, /, output.last)
+    assert_no_match(/Anna|Botiga|Reunió/, output.join)
+  end
+
   private
 
   def from(input)

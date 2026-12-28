@@ -1,0 +1,32 @@
+ca:
+  gestio:
+    menu:
+      import_matches: Activitats repetides
+    import_matches:
+      create:
+        done:
+          one: Ara són una sola activitat.
+          other: "S'han ajuntat %{count} activitats."
+        not_joined:
+          one: "N'hi ha una que no s'ha pogut ajuntar: o algú ja ho ha decidit, o totes dues tenen preus, resum o textos per a les xarxes. Treu-los d'una de les dues i torna-ho a provar."
+          other: "N'hi ha %{count} que no s'han pogut ajuntar: o algú ja ho ha decidit, o totes dues tenen preus, resum o textos per a les xarxes. Treu-los d'una de les dues i torna-ho a provar."
+      destroy:
+        done: D'acord, són dues activitats diferents.
+        gone: Algú ja ho ha decidit.
+      index:
+        certain: Segurament són la mateixa
+        certain_help: "Tenen el mateix nom i el mateix dia. Treu la marca de les que no ho siguin."
+        intro: "Al calendari de la junta, a la web antiga i aquí hi pot haver la mateixa activitat. Digues quines ho són, i en quedarà una de sola amb el text, les adreces i la gent apuntada."
+        join: Ajunta les marcades
+        none: No hi ha res per decidir.
+        others: "Podrien ser la mateixa?"
+      match:
+        apart: És una altra
+        apart_name: "«%{name}» és una altra activitat"
+        from_here: "Creada aquí:"
+        from_sheet: "Al full del calendari:"
+        same: És aquesta
+        same_name: "«%{name}» és «%{other}»"
+      candidate:
+        here: ja és aquí
+        old_site: de la web antiga

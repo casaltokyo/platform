@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010700) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -117,6 +117,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
     t.index ["series_id"], name: "index_activities_on_series_id"
     t.index ["starts_at"], name: "index_activities_on_starts_at"
     t.index ["venue_id"], name: "index_activities_on_venue_id"
+  end
+
+  create_table "activity_pairs", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "old_id", null: false
+    t.datetime "apart_at"
+    t.string "apart_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "old_id"], name: "index_activity_pairs_on_activity_id_and_old_id", unique: true
+    t.index ["apart_by_id"], name: "index_activity_pairs_on_apart_by_id"
+    t.index ["old_id"], name: "index_activity_pairs_on_old_id"
   end
 
   create_table "addresses", id: :string, force: :cascade do |t|
@@ -287,6 +299,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["google_calendar_id"], name: "index_calendar_repairs_on_google_calendar_id"
+  end
+
+  create_table "calendar_rows", id: :string, force: :cascade do |t|
+    t.string "outside_id", null: false
+    t.string "name", null: false
+    t.string "kind_name", null: false
+    t.string "series_name"
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.boolean "cancelled", default: false, null: false
+    t.string "settings_digest", null: false
+    t.json "notes"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["outside_id"], name: "index_calendar_rows_on_outside_id", unique: true
   end
 
   create_table "children", id: :string, force: :cascade do |t|
@@ -1274,6 +1302,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
   add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "venues"
+  add_foreign_key "activity_pairs", "activities"
+  add_foreign_key "activity_pairs", "activities", column: "old_id"
+  add_foreign_key "activity_pairs", "members", column: "apart_by_id"
   add_foreign_key "attendees", "bookings"
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"

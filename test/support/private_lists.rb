@@ -57,16 +57,16 @@ module PrivateLists
     assert_no_match(/@|Prova|Compra/, error.message)
   end
 
-  # Every part is on in the tests.
-  def assert_nothing_leaves(&)
+  # Every part is on in the tests. files is for an import with files, whose copies go to R2.
+  def assert_nothing_leaves(calendars: false, files: false, &)
     works = Rails.root.glob("app/models/**/*.rb").filter_map { it.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").delete_prefix("concerns/").camelize.constantize }
-      .select { it.is_a?(Class) && it < ApplicationRecord && it.include?(Claimable) }.excluding(Payment, Refund, GoogleCalendar)
+      .select { it.is_a?(Class) && it < ApplicationRecord && it.include?(Claimable) }.excluding(Payment, Refund, GoogleCalendar, *(StoredFile if files))
     assert_includes works, SuppressionUpdate
     told = [*works, Task, BoardNotice, Booking::Message, Message::Dispatch, Proposal, Reimbursement, Incident, AccessCode]
     clear_enqueued_jobs
     ActionMailer::Base.deliveries.clear
     assert_no_difference(told.uniq.map { |model| -> { model.count } }, &)
-    assert_empty enqueued_jobs.pluck("job_class") - %w[EdgePurgeJob]
+    assert_empty enqueued_jobs.pluck("job_class") - ["EdgePurgeJob", ("CarryOutJob" if calendars), *(%w[StoredFileJob CarryOutJob] if files)]
     assert_empty ActionMailer::Base.deliveries
     assert_empty Rails.root.glob("app/gateways/fake/*_gateway.rb").map { "Fake::#{it.basename(".rb").to_s.camelize}".constantize }.excluding(Fake::WixGateway).select { it.sent.any? }
     assert_empty [Payment, Refund].flat_map { it.where.not(state: "done").to_a }

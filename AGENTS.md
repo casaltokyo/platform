@@ -112,6 +112,12 @@ The private list of names is a file outside the repository, one name per line. I
 - `ImportedRecord` has the row `contact <id>`, `order <id>`, `payment <id>` and so on. Two contacts that are joined keep both rows.
 - `Wix::Table` reads a sheet that somebody saved as text with tabs, by the names of its columns.
 
+**The sheets of the board.** `old_site:import_activities` and `old_site:import_expenses` read files with tabs that somebody prepares (`Sheets::Activities`, `Sheets::Expenses`, `docs/old_site.md`). Their rows in `ImportedRecord` have the source `calendar` and `expenses`.
+- An activity from a sheet is always tentative. One that can be an activity that is here waits as a `CalendarRow`, and two that are both here are an `ActivityPair`. `Activity::Likeness` says which can be the same and which are certain, and `ImportMatch` is what the page shows.
+- `Activity::Joining` makes one of two. What an activity gets with `has_many` moves by itself, and a test asks for its name. What there can be only one of goes in `ONE_OF_EACH`, or in `both_worked_on?` when neither may be lost.
+- An activity that an import creates takes nothing from the manual of its series, which would write tasks.
+- An imported expense is written with its state, without `submit` or `approve`, which tell the board. `Sheets::Expenses.ask_for_readings` asks the assistant later.
+
 **Activities.** An `Activity` is a record with texts, a date and a kind. Its page, its place in the lists and its phases all come from it.
 - `activity.kind` answers what depends on the kind (`page?`, `payment?`, `sign_up`, `newsletter`, `social_drafts`, `calendar`, `grant_line`). No other code asks which kind it is: a new question is a new column of the table in `Activity::Kind`.
 - Only the phase is stored: `tentative`, `save_the_date`, `details`, `recap`. `activity.enter("details", by:)` moves it on and publishes its `first_text`, the one that is not a translation. `cancel(by:)` keeps the page, and `take_up_again` undoes it. `finished?` and `sign_up_state` come from the dates, each time they are asked.

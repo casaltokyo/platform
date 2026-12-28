@@ -1,0 +1,159 @@
+require "test_helper"
+require "support/sheets"
+
+class ImportMatchTest < ActiveSupport::TestCase
+  include InventedSheets
+
+  EVENT = {starts: "2026-03-15T02:00:00Z", ends: "2026-03-15T06:00:00Z"}
+  LINE = {name: "Botifarrada i Carnestoltes", dates: "15/3", kind: "paid", series: "Botifarrada"}
+
+  test "a line of the sheet with the name and day of an event is that one, once a member says so" do
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    counts = assert_no_difference(-> { Activity.count }) { import_activities calendar(2026, LINE) }
+    assert_equal [0, 1], counts.values_at(:activities_new, :waiting_for_a_member)
+
+    match = ImportMatch.waiting.sole
+    assert_predicate match, :certain?
+    assert ImportMatch.join(match.key_of(match.candidates.sole))
+
+    activity = here("botifarrada").record
+    assert_equal ["Botifarrada", "Botifarrada 2026", Time.utc(2026, 3, 15, 2)], [activity.series.name, activity.name, activity.starts_at]
+    assert_equal activity, in_calendar("2026-03-15 botifarrada i carnestoltes").record
+    assert_equal [1, 0], assert_no_difference(-> { Activity.count }) { import_activities calendar(2026, LINE) }.values_at(:activities_same, :waiting_for_a_member)
+  end
+
+  test "another name on that day, or that name on another, is only a proposal" do
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    import_activities calendar(2026, LINE.merge(name: "Taller de prova"), LINE.merge(dates: "22/3"), LINE.merge(dates: "22/5"), LINE.merge(name: "Reunió", kind: "internal"))
+
+    assert_equal ["Taller de prova", "Botifarrada i Carnestoltes"], ImportMatch.waiting.map(&:name)
+    assert ImportMatch.waiting.none?(&:certain?)
+    assert ImportMatch.keep_apart(ImportMatch.waiting.first.key, by: members(:anna))
+    assert_equal "Taller de prova", in_calendar("2026-03-15 taller de prova").record.name
+    assert_equal ["Botifarrada i Carnestoltes"], ImportMatch.waiting.map(&:name)
+  end
+
+  test "the sessions of a series are not each other" do
+    import events: [old_event("patufets", "Casal Patufet", starts: "2026-05-31T01:30:00Z", ends: "2026-05-31T03:30:00Z")]
+    import_activities sessions({date: "31/5/2026", time: "10:30-12:30"}, {date: "14/6/2026", time: "10:30-12:30", name: "Patufet"})
+
+    # The two names are not one word, so the day alone proposes it.
+    assert_equal ["Patufets"], ImportMatch.waiting.map(&:name)
+    match = ImportMatch.waiting.sole
+    assert ImportMatch.join(match.key_of(match.candidates.sole))
+    assert_equal %w[session Patufets], here("patufets").record.then { [it.kind_name, it.series.name] }
+  end
+
+  test "an activity that has a line already is offered to no other" do
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    import_activities calendar(2026, LINE, LINE.merge(name: "Botifarrada"))
+    first, second = ImportMatch.waiting
+
+    assert ImportMatch.join(first.key_of(first.candidates.sole))
+    assert_not ImportMatch.join(second.key_of(second.candidates.sole))
+    assert_not ImportMatch.join(first.key_of(first.candidates.sole))
+    assert_empty ImportMatch.waiting.sole.candidates
+  end
+
+  test "an event brings its page, guests and addresses to the activity of the board, and later imports find that one" do
+    own = own_activity(series: series(:chestnut_party), places: 30)
+    event = old_event("botifarrada", "Botifarrada 2026", **EVENT)
+    import events: [event]
+    import_private event_orders: [old_order("A1", "botifarrada")], payments: [old_payment("pay-A1")]
+    old = here("botifarrada").record
+    MenuEntry.create! area: "menu", name_ca: "Festa", name_ja: "Festa", link: old.path
+
+    match = ImportMatch.waiting.sole
+    assert_predicate match, :certain?
+    address = old.path
+    assert_difference(-> { Activity.count }, -1) { assert ImportMatch.join(match.key_of(match.candidates.sole)) }
+
+    own.reload
+    assert_equal [own], [here("botifarrada").record, there(:order, "A1").activity].uniq
+    assert_equal ["recap", true, series(:chestnut_party), 30], [own.phase, own.visible?, own.series, own.places]
+    assert_equal ["Botifarrada 2026", "Botifarrada de prova"], [own.live_edition("ca").name, own.draft_edition("ca").name]
+    assert_equal [address, own], [own.path, Address.find_by!(path: "/event-details/botifarrada").owner]
+    assert_predicate MenuEntry.find_by!(link: address), :leads_somewhere?
+
+    counts = assert_no_difference(-> { Activity.count }) { import events: [event.merge("title" => "Botifarrada, 2026")] }
+    assert_equal [1, 0], [counts[:changed_on_both_sides], counts[:new]]
+    assert_empty ImportMatch.waiting
+  end
+
+  test "without a text of ours, a later import updates the text that came along" do
+    own = own_activity
+    own.editions.destroy_all
+    own.save_draft "ja", seen: nil, by: nil, title: "Botifarrada", blocks: []
+    event = old_event("botifarrada", "Botifarrada 2026", **EVENT)
+    import events: [event]
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    assert_equal 1, import(events: [event.merge("title" => "Botifarrada, 2026")])[:changed]
+    assert_equal "Botifarrada, 2026", own.reload.draft_edition("ca").name
+  end
+
+  test "two public texts leave ours, and a member can take the other" do
+    own = own_activity
+    own.enter "save_the_date", by: members(:anna)
+    path = own.path
+    import events: [old_event("botifarrada", "Botifarrada 2026", paragraph("De la web antiga"), **EVENT)]
+    old_path = here("botifarrada").record.path
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    row = here("botifarrada")
+    assert_equal ["Botifarrada de prova", path], own.reload.then { [it.live_edition("ca").name, it.path] }
+    assert_equal ["former", own], Address.find_by!(path: old_path).then { [it.kind, it.owner] }
+    assert row.take_theirs(by: members(:anna), seen: row.edition.mark, digest: row.text_digest)
+    assert_equal "De la web antiga", own.reload.draft_edition("ca").blocks.sole.words
+  end
+
+  test "two that are not the same are not asked about again" do
+    own = own_activity
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    assert ImportMatch.keep_apart(ImportMatch.waiting.sole.key, by: members(:anna))
+
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    assert_empty ImportMatch.waiting
+    assert_equal members(:anna), own.activity_pairs.sole.apart_by
+    own.destroy!
+  end
+
+  test "when both have prices neither is lost" do
+    own = own_activity
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    [own, here("botifarrada").record].each { it.rates.create! category: "adult", price: 100 }
+
+    assert_no_difference(-> { Activity.count + Rate.count }) { assert_not ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) }) }
+  end
+
+  test "what hangs on the old one moves, once where there can be only one" do
+    own = own_activity
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    old = here("botifarrada").record
+    [own, old].each { Task.ask "Prova", kind: "recap", about: it }
+    old.budget_lines.create! name: "Carn", price: 100
+    issue = NewsletterIssue.create!
+    issue.save_draft "ca", seen: nil, by: nil, title: "Butlletí", blocks: [{kind: "activity_card", activity_id: old.id}]
+    old.expenses << expenses(:cups)
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    own.reload
+    assert_equal [1, ["Carn"], [expenses(:cups)]], [own.tasks.count, own.budget_lines.map(&:name), own.expenses.to_a]
+    assert_equal own.id, issue.reload.draft_edition("ca").blocks.sole.activity_id
+    assert_nil own.moved_at
+  end
+
+  test "everything that an activity has knows how to move" do
+    assert_equal %i[bookings budget_lines expenses imported_records personal_links photo_checks rates shopping_items social_posts suppliers tasks translation_requests], Activity::Joining.moved.sort
+    assert_equal %i[last_save recap], (Activity.reflect_on_all_associations(:has_one).map(&:name) - %i[current_address]).sort
+  end
+
+  private
+
+  def own_activity(**)
+    Activity.create!(kind_name: "paid", starts_at: Time.utc(2026, 3, 15, 2), ends_at: Time.utc(2026, 3, 15, 6), **).tap do
+      it.save_draft "ca", seen: nil, by: nil, title: "Botifarrada de prova", blocks: [{kind: "text", body: "<p>Nostre</p>"}]
+      it.give_address
+    end
+  end
+end

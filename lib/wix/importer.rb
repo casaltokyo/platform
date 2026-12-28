@@ -18,6 +18,7 @@ class Wix::Importer
     EdgeTags.set(importing: true) { prepare texts }
     ApplicationRecord.transaction do
       EdgePurge.once_for_everything { bring texts }
+      ActivityPair.look_for
       GoogleCalendar.ask
     end
     @counts
