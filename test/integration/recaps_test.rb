@@ -1,7 +1,9 @@
 require "test_helper"
+require "support/sample_bookings"
 require "support/sample_plans"
 
 class RecapsTest < ActionDispatch::IntegrationTest
+  include SampleBookings
   include SamplePlans
 
   REPORT = "Vam sopar plegats i vam cantar. " * 13
@@ -24,6 +26,8 @@ class RecapsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "#report-errors", /entre 400 i 3\.000 caràcters, i en té 10/
     assert_select "textarea", /Massa curt/
+    assert_select "fieldset", /Quanta gent hi va haver/
+    assert_select "fieldset", {text: /tenien plaça/, count: 0}
 
     save_recap next_time: "Comprar més torró"
     assert_redirected_to gestio_activity_recap_path(@dinner)
@@ -81,6 +85,24 @@ class RecapsTest < ActionDispatch::IntegrationTest
     coming.cancel by: @anna
     get gestio_activity_recap_path(coming)
     assert_select "main p", /es va anul·lar/
+  end
+
+  test "the numbers of those who had a place are there, and the page says where they come from" do
+    chestnuts = activities(:chestnuts)
+    travel_to chestnuts.sign_up_opens_at + 1.hour
+    held adults: 2, minors: 1
+    travel_to chestnuts.ends_at + 1.hour
+    sign_in @anna
+    get gestio_activity_recap_path(chestnuts)
+    assert_select "input[name='recap[adults]'][value='2']"
+    assert_select "fieldset", /tenien plaça/
+  end
+
+  test "what was written is still found when the activity is put off afterwards" do
+    save_recap
+    @dinner.update! starts_at: 1.month.from_now, ends_at: 1.month.from_now + 3.hours
+    get gestio_activity_tasks_path(@dinner)
+    assert_select "main nav a", "Com ha anat"
   end
 
   test "the log does not have what was written" do
