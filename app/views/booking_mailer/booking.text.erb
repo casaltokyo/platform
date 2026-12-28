@@ -14,7 +14,7 @@
 Apple Maps: <%= venue.apple_maps_url %>
 
 <% end %>
-<% if @booking.way_to_pay == "transfer" %><%= on_lines LegalText.words_of("bank_account") %>
+<% if @booking.way_to_pay == "transfer" && !@booking.free? %><%= on_lines LegalText.words_of("bank_account") %>
 <% end %><%= on_lines LegalText.words_of("contact_phone") %>
 <% end %>
 <%= t action_name, scope: "booking_mailer.buttons" %>:
