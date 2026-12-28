@@ -24,6 +24,9 @@ class Venue < ApplicationRecord
   validates :meeting_point_ja, presence: true, if: :meeting_point_ca
   validates :meeting_point_ca, presence: true, if: :meeting_point_ja
 
+  # The guests of what is still to come have to know it.
+  after_update :tell_activities, if: -> { saved_changes.keys.intersect?(%w[address meeting_point_ca meeting_point_ja]) }
+
   scope :in_order, -> { order(:name_ca, :id) }
 
   def name(locale = I18n.locale) = in_language(name_ca, name_ja, locale)
@@ -36,6 +39,13 @@ class Venue < ApplicationRecord
   def apple_maps_url = "https://maps.apple.com/?#{{q: address}.to_query}"
 
   private
+
+  def tell_activities
+    before = self.class.new(attributes.merge(changed_attributes_before_save))
+    activities.upcoming.not_cancelled.where.not(announced_at: nil).find_each { it.place_changed GuestNotice::Facts.of(it, venue: before) }
+  end
+
+  def changed_attributes_before_save = saved_changes.transform_values(&:first)
 
   def in_language(catalan, japanese, locale) = {ca: catalan, ja: japanese}.fetch(locale.to_sym)
 end

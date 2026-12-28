@@ -1,5 +1,15 @@
 <% content_for :title, t(".title") %>
 
+<% if @overdue.any? %>
+  <section class="mb-10">
+    <h2 class="mb-3 text-xl font-bold"><%= t ".overdue" %></h2>
+    <p class="mb-4 text-sm text-quiet"><%= t ".overdue_help" %></p>
+    <ul id="overdue" class="divide-y divide-line border border-l-4 border-line border-l-red">
+      <%= render partial: "gestio/payments/booking", collection: @overdue %>
+    </ul>
+  </section>
+<% end %>
+
 <h2 class="mb-3 text-xl font-bold"><%= t ".unpaid" %></h2>
 <p class="mb-4 text-sm text-quiet"><%= t ".unpaid_help" %></p>
 <% if @unpaid.any? %>

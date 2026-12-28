@@ -1,0 +1,13 @@
+<%# locals: (booking:) -%>
+<% booking_rows(booking).each do |label, lines| %>
+  <p style="margin:0 0 12px"><span style="font-size:14px;color:#595959"><%= label %></span><% lines.each do |line| %><br><%= line %><% end %></p>
+<% end %>
+<% if booking.confirmed? %>
+  <% if (venue = booking.activity.venue) %>
+    <%= render "booking_mailer/venue", venue: %>
+  <% end %>
+  <% if booking.way_to_pay == "transfer" && booking.unpaid? %>
+    <%= LegalText.words_of("bank_account") %>
+  <% end %>
+  <%= LegalText.words_of("contact_phone") %>
+<% end %>

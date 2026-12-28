@@ -30,6 +30,7 @@ class Booking < ApplicationRecord
   has_many :attendees, dependent: :destroy, inverse_of: :booking
   has_many :products, class_name: "Booking::Product", dependent: :destroy, inverse_of: :booking
   has_many :messages, class_name: "Booking::Message", dependent: :destroy, inverse_of: :booking
+  has_many :notice_deliveries, class_name: "GuestNotice::Delivery", dependent: :delete_all, inverse_of: :booking
   has_one :hold, class_name: "Booking::Hold", dependent: :destroy, inverse_of: :booking
 
   accepts_nested_attributes_for :attendees, :products

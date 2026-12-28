@@ -3,6 +3,8 @@
 module Booking::Paid
   extend ActiveSupport::Concern
 
+  REMIND_BEFORE = 3.days
+
   included do
     has_many :payments, as: :payable, dependent: :restrict_with_exception
 
@@ -11,6 +13,13 @@ module Booking::Paid
     # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
     # lasts less than the link of the booking.
     generates_token_for :paying, expires_in: 1.hour
+  end
+
+  class_methods do
+    def remind_to_pay
+      unpaid.where(activity: Activity.upcoming.not_cancelled).where.not(id: Booking::Message.payment_reminder.select(:booking_id)).includes(:activity)
+        .select { it.activity.pay_ends_at.between?(Time.current, REMIND_BEFORE.from_now) }.each(&:remind_to_pay)
+    end
   end
 
   def ways_on_offer = activity.ways_on_offer - [*(Activity::Places::ONLINE if Payment.kinds_for(price_now.to_i).none?)]
@@ -86,6 +95,19 @@ module Booking::Paid
   def make_way = payments.any? ? give_up(pieces, by: nil) : destroy!
 
   def unpaid? = confirmed? && !free? && way_to_pay != Activity::Places::ONLINE && last_payment.nil?
+
+  # The date to pay has passed. Whoever signed up after it is late from the first moment.
+  def late_to_pay? = activity.pay_ends_at.to_date.past? || !activity.pay_ends_at.after?(confirmed_at)
+  def overdue? = unpaid? && late_to_pay?
+
+  # Once for each booking.
+  def remind_to_pay
+    with_lock do
+      next unless unpaid? && !late_to_pay? && email_address && messages.payment_reminder.none?
+
+      messages.create! kind: "payment_reminder"
+    end
+  end
 
   # Also those that were taken out after it was paid.
   def pieces_of(payment) = [*attendees, *products].select { it.cancelled_at.nil? || it.cancelled_at.after?(payment.created_at) }

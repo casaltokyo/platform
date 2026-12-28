@@ -4,23 +4,10 @@
 <% if @coming_back %><%= t(@coming_back.is_a?(Refund) ? "comes_back" : "asked_for", scope: "booking_mailer.money", amount: yen(@coming_back.amount)) %>
 
 <% end %><% unless @booking.over? %>
-<% booking_rows(@booking).each do |label, lines| %>
-<%= label %>
-<% lines.each do |line| %>  <%= line %>
-<% end %><% end %>
-<% if @booking.confirmed? %>
-<% if (venue = @booking.activity.venue) %>
-<% if venue.station %><%= t "public.activities.venue.station", station: venue.station %>
-<% end %><% if venue.meeting_point %><%= t "public.activities.venue.meeting_point" %>: <%= venue.meeting_point %>
-<% end %>Google Maps: <%= venue.google_maps_url %>
-Apple Maps: <%= venue.apple_maps_url %>
-
-<% end %>
-<% if @booking.way_to_pay == "transfer" && @booking.unpaid? %><%= on_lines LegalText.words_of("bank_account") %>
-<% end %><%= on_lines LegalText.words_of("contact_phone") %>
-<% if @payment %><%= on_lines @issuer %>
+<%= render "booking_mailer/details", booking: @booking %>
+<% if @booking.confirmed? && @payment %><%= on_lines @issuer %>
 <%= t "booking_mailer.attached" %>
-<% end %><% end %>
+<% end %>
 <%= t action_name, scope: "booking_mailer.buttons" %>:
 <%= booking_url(secret: @booking.secret) %>
 <% end %>

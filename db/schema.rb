@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_010120) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010200) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -531,6 +531,52 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010120) do
     t.datetime "updated_at", null: false
     t.index ["activity_id"], name: "index_guest_exports_on_activity_id"
     t.index ["member_id"], name: "index_guest_exports_on_member_id"
+  end
+
+  create_table "guest_notice_batches", id: :string, force: :cascade do |t|
+    t.string "guest_notice_id", null: false
+    t.datetime "left_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["guest_notice_id"], name: "index_guest_notice_batches_on_guest_notice_id"
+    t.index ["state", "due_at"], name: "index_guest_notice_batches_on_state_and_due_at"
+  end
+
+  create_table "guest_notice_deliveries", id: :string, force: :cascade do |t|
+    t.string "guest_notice_id", null: false
+    t.string "batch_id", null: false
+    t.string "booking_id", null: false
+    t.string "state", default: "waiting", null: false
+    t.string "message_id"
+    t.integer "refusal"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_id"], name: "index_guest_notice_deliveries_on_batch_id"
+    t.index ["booking_id"], name: "index_guest_notice_deliveries_on_booking_id"
+    t.index ["guest_notice_id", "booking_id"], name: "idx_on_guest_notice_id_booking_id_4a8dfa3e03", unique: true
+  end
+
+  create_table "guest_notices", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "kind", null: false
+    t.text "body_ca"
+    t.text "body_ja"
+    t.json "facts_before"
+    t.json "facts_sent"
+    t.datetime "sent_at"
+    t.string "sent_by_id"
+    t.boolean "for_everybody", default: false, null: false
+    t.datetime "dismissed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "kind"], name: "index_guest_notices_on_what_waits", unique: true, where: "sent_at IS NULL AND dismissed_at IS NULL AND kind != 'message'"
+    t.index ["activity_id"], name: "index_guest_notices_on_activity_id"
+    t.index ["sent_by_id"], name: "index_guest_notices_on_sent_by_id"
   end
 
   create_table "holiday_lists", id: :string, force: :cascade do |t|
@@ -1346,6 +1392,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010120) do
   add_foreign_key "expenses", "reimbursements"
   add_foreign_key "guest_exports", "activities"
   add_foreign_key "guest_exports", "members"
+  add_foreign_key "guest_notice_batches", "guest_notices"
+  add_foreign_key "guest_notice_deliveries", "bookings"
+  add_foreign_key "guest_notice_deliveries", "guest_notice_batches", column: "batch_id"
+  add_foreign_key "guest_notice_deliveries", "guest_notices"
+  add_foreign_key "guest_notices", "activities"
+  add_foreign_key "guest_notices", "members", column: "sent_by_id"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
   add_foreign_key "mail_texts", "manuals"
   add_foreign_key "manual_sources", "manuals"

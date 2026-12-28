@@ -1,7 +1,8 @@
 class Gestio::PaymentsController < Gestio::BaseController
   def index
     unpaid = Booking.unpaid.includes(:attendees, :products, activity: :current_editions).reject(&:free?).sort_by { [it.pay_by, it.id] }
-    @of_cancelled, @unpaid = unpaid.partition { it.activity.cancelled? }
+    @of_cancelled, unpaid = unpaid.partition { it.activity.cancelled? }
+    @overdue, @unpaid = unpaid.partition(&:late_to_pay?)
     received = Payment.money_succeeded
     @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment, payable: {activity: :current_editions}).order(received_at: :desc, id: :desc), total: received.count)
   end

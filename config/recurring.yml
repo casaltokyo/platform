@@ -8,6 +8,9 @@ production:
   duty_rota:
     class: DutyRotaJob
     schedule: every day at 1am Asia/Tokyo
+  guest_reminders:
+    class: GuestRemindersJob
+    schedule: every day at 8am Asia/Tokyo
   holiday_renewal:
     class: HolidayRenewalJob
     schedule: every monday at 5am Asia/Tokyo
@@ -27,6 +30,9 @@ production:
   unfinished_work:
     class: UnfinishedWorkJob
     schedule: every minute
+  unpaid_places:
+    class: UnpaidPlacesJob
+    schedule: "30 8 * * * Asia/Tokyo"
   year_of_the_footer:
     command: "EdgePurge.ask([EdgeTags::SITE])"
     schedule: "0 0 1 1 * Asia/Tokyo"

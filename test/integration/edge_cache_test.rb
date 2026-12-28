@@ -55,7 +55,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["gestio_#{kind}_text_editions"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
-    **%w[budget guest_list manual other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    **%w[budget guest_list guest_notices manual other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
     "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
@@ -63,6 +63,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_manual_source" => {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
     "gestio_manual_source_stage" => {manual_id: MANUAL, source_id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
     **{budget_line: :hall, mail_text: :reminder, manual_task: :cook, shopping_item: :pasta, supplier: :kitchen}.to_h { |kind, name| ["edit_gestio_manual_#{kind}", {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(name, :string)}] },
+    "gestio_guest_notice" => {id: ActiveRecord::FixtureSet.identify(:thanks, :string)},
     "new_gestio_activity_guest" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "gestio_activity_refunds" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "new_gestio_payment_refund" => {payment_id: "none"},

@@ -9,4 +9,7 @@
     <p class="shrink-0 font-bold"><%= yens booking.total %></p>
   </div>
   <%= render "gestio/payments/receipt", booking: %>
+  <% if booking.late_to_pay? && !booking.activity.cancelled? && !booking.activity.finished? %>
+    <%= gestio_button_to t("gestio.payments.index.release"), gestio_booking_path(booking), method: :delete, params: { seen: booking.state, back: request.fullpath }, form: { class: "mt-2", data: { turbo_confirm: t("gestio.payments.index.confirm_release", name: booking_name(booking)) } } %>
+  <% end %>
 </li>
