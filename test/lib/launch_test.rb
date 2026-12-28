@@ -51,11 +51,26 @@ class LaunchTest < ActiveSupport::TestCase
     wrong = [301, {"location" => "https://#{HOST}/"}, ""]
     ready do
       answers["/so/something"] = answers["/from-a-list"] = wrong
-      answers["/ja/from-a-list"] = [301, {"location" => "https://#{HOST}/ja/blog"}, ""]
+      answers["/ja/from-a-list"] = [301, {"location" => "https://#{HOST}/ja"}, ""]
       assert_equal [
+        "https://#{HOST}/ja/from-a-list leads to /ja, and it should lead to /blog. Correct where it leads in config/legacy_addresses.tsv.",
         "https://#{HOST}/so/something leads to /, and it should lead to /blog. Correct where it leads in config/legacy_addresses.tsv.",
         "https://#{HOST}/from-a-list leads to /, and it should lead to /blog. Correct where it leads in config/legacy_addresses.tsv."
       ].sort, Launch::OldAddresses.new(HOST, others: ["/from-a-list\t/blog"]).problems.sort
+    end
+  end
+
+  test "an old address that answers by itself, and should lead to another page, is named" do
+    ready do
+      answers["/so/something"] = answers["/from-a-list"] = page("Welcome")
+      assert_equal %w[/from-a-list /so/something].map { "https://#{HOST}#{it} leads to #{it}, and it should lead to /blog. Correct where it leads in config/legacy_addresses.tsv." },
+        Launch::OldAddresses.new(HOST, others: ["/from-a-list\t/blog", "/ja/from-a-list\t/"]).problems.grep_v(%r{/ja/}).sort
+    end
+  end
+
+  test "an address where we have published another page since is right" do
+    ready do
+      assert_empty Launch::OldAddresses.new(HOST, others: ["/qui-som\t/blog"]).problems
     end
   end
 

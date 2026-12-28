@@ -21,7 +21,7 @@ class Launch::OldAddresses
 
   def problem(visitor, path)
     first = visitor.get(path)
-    return if first.is_a? Net::HTTPOK
+    return wrong_page(path, path) if first.is_a? Net::HTTPOK
     return not_there(path, first) unless first.is_a? Net::HTTPRedirection
 
     target = URI.join("https://#{@host}", first["location"])
@@ -32,9 +32,13 @@ class Launch::OldAddresses
     if last.is_a? Net::HTTPRedirection then "#{link path} needs more than one step to arrive. Make it lead to the last page, in config/legacy_addresses.tsv."
     elsif !last.is_a?(Net::HTTPOK) then not_there(path, last, target.path)
     elsif !first.is_a?(Net::HTTPMovedPermanently) then "#{link path} leads to its new page only for now (#{first.code}), so search engines keep the old one. This is a fault of the platform: tell whoever maintains it."
-    elsif (expected = page_of(path)) && Address.ways_to_find(target.path).exclude?(expected)
-      "#{link path} leads to #{target.path}, and it should lead to #{expected}. Correct where it leads in config/legacy_addresses.tsv."
+    else wrong_page(path, target.path)
     end
+  end
+
+  def wrong_page(path, arrived)
+    expected = page_of(path)
+    "#{link path} leads to #{arrived}, and it should lead to #{expected}. Correct where it leads in config/legacy_addresses.tsv." if expected && Address.ways_to_find(arrived).exclude?(expected)
   end
 
   # Nil when nobody has written it down. What somebody has published at an old address since goes before the lists, and a
@@ -43,7 +47,7 @@ class Launch::OldAddresses
     here = Address.leading_from(path)
     return here.destination if here && !here.wix?
 
-    new_path = @others[path] || legacy.new_path(path) or return
+    new_path = @others[path] || @others[Address.catalan(path)] || legacy.new_path(path) or return
     Address.leading_from(new_path)&.destination || Address.normalize_value_for(:path, new_path)
   end
 
