@@ -30,7 +30,7 @@ ca:
         no_address: Es va treure l'adreça
       index:
         title: Canvis des d'un moment
-        deleted: A les baixes del butlletí no hi ha les persones que s'han esborrat dels contactes. Quan n'esborris una, esborra-la també de la web antiga.
+        deleted: Qui s'ha esborrat dels contactes surt a les baixes del butlletí només si el rebia o l'havia rebut, amb l'adreça i sense el nom. Quan n'esborris una, esborra-la també de la web antiga.
         download: "Baixa la llista: %{list}"
         exported:
           one: "%{name}, %{time}: %{list} des del %{since}, 1 fila"

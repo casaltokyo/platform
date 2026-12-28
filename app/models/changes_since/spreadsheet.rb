@@ -44,15 +44,15 @@ class ChangesSince::Spreadsheet
      total: booking.total, payment: (payment_of_guest(booking) if booking.confirmed? || booking.last_payment)}
   end
 
-  # Whoever came back must not be taken off the list of the old site, but an address that was changed must.
+  # A contact that was deleted has left its address. Whoever came back must not be taken off the list of the old site, but an address that was changed must.
   def of_departures(subscription)
     contact = subscription.contact
-    again = contact.subscriptions.any? { it.current? && it.subject == subscription.subject }
+    again = contact&.subscriptions&.any? { it.current? && it.subject == subscription.subject }
     now = if !again then word("now", "gone")
     elsif contact.email_address == subscription.left_address then word("now", "back")
     else t("gestio.changes_exports.now.elsewhere", address: contact.email_address)
     end
-    {email_address: subscription.left_address, name: contact.name, subject: Subscription.name_of(subscription.subject, locale: :ca), why: word("departures", subscription.left_because), now:}
+    {email_address: subscription.left_address, name: contact&.name, subject: Subscription.name_of(subscription.subject, locale: :ca), why: word("departures", subscription.left_because), now:}
   end
 
   def word(kind, name) = t(name, scope: "gestio.changes_exports.#{kind}")

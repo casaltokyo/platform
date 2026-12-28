@@ -1,5 +1,12 @@
 ca:
   gestio:
+    held_albums:
+      show:
+        somebody: algú (el nom ja s'ha esborrat)
+    activities:
+      guest_lists:
+        show:
+          access_help: Dels menors que no són de cap família desada. Dels altres, es veu a la pàgina de la família.
     changes_exports:
       departures:
         deleted: Es va esborrar dels contactes
@@ -13,13 +20,18 @@ ca:
       index:
         a_family: una família, en donar-se de baixa
     refunds:
+      of_past_sale: Devolució d'una compra a la web antiga
       of_past_year: Devolució d'un pagament d'un any anterior
+    subscriptions:
+      left:
+        deleted: "Es va esborrar dels contactes el %{time}."
   open:
     family_deletions:
       create:
         all_gone: Ja està. Hem esborrat les teves dades.
         gone: Esborrat.
         nothing_chosen: Tria què vols esborrar.
+        too_many_photos: "Pots marcar fins a %{count} fotos. Si n'hi ha més que vols que traguem, escriu-nos a info@casal.tokyo."
         soon_gone: Ja està. El teu nom i el teu correu s'esborraran quan s'acabi el que tens pendent. No cal que facis res més.
       show:
         title: Esborra les nostres dades
@@ -42,7 +54,7 @@ ca:
         other_photos: Si surts en una altra foto que vols que traguem, escriu-nos a info@casal.tokyo.
         photo: "Foto %{number}"
         photos: Fotos on sortiu
-        photos_help: Són les galeries de les activitats on vau venir. Marca les fotos que vols que traguem de la web.
+        photos_help: "Són les galeries de les activitats on vau venir. Marca les fotos on sortiu i que vols que traguem, fins a %{count}. S'esborraran per sempre i per a tothom."
         reasons:
           booked: Tens una inscripció en una activitat que encara no s'ha fet.
           cancelling: "Primer t'enviarem el correu de la cancel·lació i, si cal, et tornarem els diners."

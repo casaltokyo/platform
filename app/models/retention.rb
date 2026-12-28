@@ -12,6 +12,7 @@ module Retention
     changes_exports: -> { ChangesExport.forget_old },
     contact_messages: -> { ContactMessage.forget_old },
     conversations: -> { Conversation.forget_old },
+    discord_link_codes: -> { DiscordLinkCode.forget_old },
     discord_receipts: -> { DiscordReceipt.forget_old },
     donations_unpaid: -> { Donation.forget_old },
     guest_exports: -> { GuestExport.forget_old },

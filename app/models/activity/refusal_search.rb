@@ -66,12 +66,12 @@ class Activity::RefusalSearch
 
   # Somebody who came with the booking of another person. An activity that does not ask for the names keeps none, and
   # then it can be anybody.
-  def could_be_among?(refusal, attendees) = attendees.any? { it.name.blank? || refusal.names?(it.name) }
+  def could_be_among?(refusal, attendees) = attendees.any? { it[:name].blank? || refusal.names?(it[:name]) }
 
-  # A booking can have the first name alone. child.name would write down that a member opened the child, or downloaded
+  # A booking can have the first name alone. Read with name, it would write down that a member opened the child, or downloaded
   # its data when the answer is a picture, and nobody gets to see the name here.
   def named_as?(attendee, child)
-    words, all = [attendee.name, child[:name]].map { Contact.fold(it).split }
+    words, all = [attendee[:name], child[:name]].map { Contact.fold(it).split }
     words.any? && all.first(words.size) == words
   end
 

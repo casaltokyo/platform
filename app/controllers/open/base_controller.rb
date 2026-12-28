@@ -16,6 +16,9 @@ class Open::BaseController < ApplicationController
 
   private
 
+  # The link of a booking signs nobody in, and shows only its own people.
+  def own_booking?(booking) = booking == @booking
+
   # Where a request comes from. One home has 2^64 addresses of IPv6, which share their first half.
   def place
     address = IPAddr.new(request.remote_ip).native

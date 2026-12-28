@@ -10,6 +10,9 @@ class Family::Deletion
   # does not, because the date has passed.
   Coming = Data.define(:booking, :gone, :returned, :kept)
 
+  # They go for everybody, and for good, so whoever wants more of them away writes to the board.
+  MOST_PHOTOS = 10
+
   Refused = Class.new(StandardError)
 
   attr_reader :contact, :refusal
@@ -32,7 +35,10 @@ class Family::Deletion
   # Without any adult nobody would be left to look after them.
   def children = (@chosen.nil? || (account? && contact&.last_of_family?)) ? saved_children : saved_children.select { it.id.in? @chosen }
 
-  def nothing_chosen? = !account? && children.empty? && @photo_ids.empty?
+  # Photos go along with the rest, and alone it is the board who removes them.
+  def nothing_chosen? = !account? && children.empty?
+
+  def too_many_photos? = @photo_ids.uniq.size > MOST_PHOTOS
 
   def other_adults? = contact&.family.present? && !contact.last_of_family?
 

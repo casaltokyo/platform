@@ -61,7 +61,7 @@
       <% if galleries.any? %>
         <section id="photos" aria-labelledby="photos-title">
           <h2 id="photos-title" class="mb-3 text-xl font-bold"><%= t ".photos" %></h2>
-          <p class="mb-3"><%= t ".photos_help" %></p>
+          <p class="mb-3"><%= t ".photos_help", count: Family::Deletion::MOST_PHOTOS %></p>
           <% galleries.each do |activity, photos| %>
             <details class="border-t border-line py-3 last:border-b">
               <summary class="cursor-pointer font-bold wrap-anywhere"><%= name_of_activity activity %> (<%= photos.size %>)</summary>

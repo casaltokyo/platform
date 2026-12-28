@@ -48,6 +48,9 @@ class Open::BookingsController < Open::BaseController
 
   private
 
+  # Also the one that this browser had begun, whose answers the form repeats.
+  def own_booking?(booking) = super || (booking.browser.present? && booking.browser == session[:signing_up_as])
+
   def asked = @booking || begin_booking.tap { it.assign_attributes(answers.merge(consent: params[:consent])) }
 
   def begin_booking

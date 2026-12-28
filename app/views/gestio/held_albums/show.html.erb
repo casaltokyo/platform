@@ -20,7 +20,7 @@
             <%= t ".refuse" %>
           </label>
           <% if photo.photo_upload %>
-            <p class="text-sm text-quiet wrap-anywhere"><%= t ".sent_by", name: photo.photo_upload.photo_sender.name %></p>
+            <p class="text-sm text-quiet wrap-anywhere"><%= t ".sent_by", name: photo.photo_upload.photo_sender.name || t(".somebody") %></p>
           <% end %>
         </li>
       <% end %>
