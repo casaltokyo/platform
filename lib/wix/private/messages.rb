@@ -7,8 +7,6 @@ class Wix::Private::Messages < Wix::Private::Step
   MEANINGS = {"email" => /e-?mail|correu|メール/i, "family_name" => /last.?name|cognom|surname|姓/i, "name" => /first.?name|\Anom|\Aname|名前/i, "message" => /missatge|message|long.?answer|メッセージ/i}
   # A form with these is not the one to write to the Casal, and what it holds stays there.
   NOT_WANTED = /birth|naixement|address|adre[cç]a|生年月日|住所/i
-  # Conversations older than this are deleted here each night.
-  KEPT_FOR = Conversation::KEPT_FOR
 
   def bring(submissions, fields:, people:)
     @fields, @people = fields, people
@@ -24,7 +22,8 @@ class Wix::Private::Messages < Wix::Private::Step
     said = answers.each_with_object(Hash.new { |all, meaning| all[meaning] = [] }) { |(field, value), all| all[meaning_of(field)] << value.to_s if value.present? }
     # The one of the newsletter asks only for the address, and the list of the readers has it.
     return @counts[:forms_out_without_message] += 1 if said["message"].empty?
-    return @counts[:messages_out_too_old] += 1 if Time.zone.parse(submission.fetch("createdDate")).before?(KEPT_FOR.ago)
+    # Conversations older than this are deleted here each night.
+    return @counts[:messages_out_too_old] += 1 if Time.zone.parse(submission.fetch("createdDate")).before?(Conversation::KEPT_FOR.ago)
 
     known = row(:message, submission.fetch("id"))
     return @counts[known.deleted? ? :messages_deleted_here : :messages_same] += 1 if known

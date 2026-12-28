@@ -7,7 +7,7 @@ class PrivateSalesTest < ActiveSupport::TestCase
   include SampleBookings
 
   setup do
-    # Of the fixtures, which another activity to come would change.
+    # In the past, because one to come would also have places to count.
     @event = old_event("sopar", "Sopar", starts: "2025-12-06T09:00:00Z", ends: "2025-12-06T12:00:00Z")
     import events: [@event]
   end
@@ -105,7 +105,7 @@ class PrivateSalesTest < ActiveSupport::TestCase
     sell event_orders: [old_order("A1", "anul")], payments: [old_payment("pay-A1")]
 
     assert_equal "cancelled", there(:order, "A1").state
-    assert_empty Activity::RefundList.waiting
+    assert_equal [5000, 0], [there(:order, "A1").payments.sole.left, Refund.count]
   end
 
   test "places that were sold there for an activity to come are taken here" do

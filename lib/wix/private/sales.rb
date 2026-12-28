@@ -20,7 +20,7 @@ class Wix::Private::Sales < Wix::Private::Step
 
     @orders = [*all(event_orders, "Order of an activity", :event_order), *all(plan_orders, "Order of a plan", :plan_order), *all(shop_orders, "Order of the shop", :shop_order)]
     by_key = @orders.each_with_object({}) { |order, all| order.keys.each { all[it] = order } }
-    @paid, @received, @soon = Hash.new { |all, order| all[order] = [] }, Hash.new(0), Set.new
+    @paid, @received, @to_come = Hash.new { |all, order| all[order] = [] }, Hash.new(0), Set.new
 
     alone = []
     each_numbered(payments, "Payment") do |payment, _|
@@ -37,7 +37,7 @@ class Wix::Private::Sales < Wix::Private::Step
     compare folder.totals
     @received.sort.each { |day, amount| @counts[:"yen_of_#{day.year}"] += amount }
     # Not follow_bookings, which offers a free place by mail.
-    @soon.each(&:note_availability)
+    @to_come.each(&:note_availability)
   end
 
   private
@@ -148,7 +148,7 @@ class Wix::Private::Sales < Wix::Private::Step
     pieces.each { it.cancelled_at ||= ended }
     booking = Booking.create!(activity:, contact:, state: ended ? "cancelled" : "confirmed", name: (order.name || contact&.name unless gone), email_address: (order.email || contact&.email_address unless gone),
       language: contact&.language || "ca", way_to_pay: (Activity::Places::ONLINE if order.total.positive?), confirmed_at: order.at, cancelled_at: ended, created_at: order.at, attendees: pieces)
-    @soon << activity unless activity.finished?
+    @to_come << activity unless activity.finished?
     booking
   end
 
@@ -163,7 +163,7 @@ class Wix::Private::Sales < Wix::Private::Step
   def cancel(booking, at)
     booking.attendees.where(cancelled_at: nil).update_all cancelled_at: at, updated_at: at
     booking.update! state: "cancelled", cancelled_at: at
-    @soon << booking.activity unless booking.activity.finished?
+    @to_come << booking.activity unless booking.activity.finished?
   end
 
   def pay(order, record, payments)
@@ -176,12 +176,12 @@ class Wix::Private::Sales < Wix::Private::Step
 
   def bring_payment(payment, record)
     id = payment.fetch("transactionId")
-    row = row(:payment, id) || keep(:payment, id, payment_for(record, amount: yen(payment.fetch("amount")), at: Time.zone.parse(payment.fetch("createdAt"))))
+    known = row(:payment, id) || keep(:payment, id, payment_for(record, amount: yen(payment.fetch("amount")), at: Time.zone.parse(payment.fetch("createdAt"))))
     refunds_of(payment).each do |key, amount, at|
       next if row(:refund, key)
 
       # The money is on its way already, so there is neither a task nor a mail.
-      keep :refund, key, row.record.refunds.create!(amount:, reason: "old_site", refunded_at: at, created_at: at, test_data: @test_data)
+      keep :refund, key, known.record.refunds.create!(amount:, reason: "old_site", refunded_at: at, created_at: at, test_data: @test_data)
       @counts[:refunds] += 1
     end
   end

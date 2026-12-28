@@ -20,8 +20,6 @@ class Fake::WixGateway < WixGateway
   FOLDERS = [{"id" => "invented-folder", "displayName" => "Festes", "parentFolderId" => ROOT_FOLDER}, {"id" => "invented-inner", "displayName" => "2022", "parentFolderId" => "invented-folder"}]
   GALLERIES = {"invented-gallery" => PICTURES.last(1)}
 
-  # A message without a date came two days ago. The first came to the dinner with a child and reads the newsletter, the second left it and refuses photos, and the
-  # third wrote a message that nobody has read.
   LABELS = [{"key" => "custom.no-photos", "displayName" => "No dono permís per publicar fotografies. 写真撮影の不許"}]
   CONTACTS = [
     {"id" => "invented-contact-1", "info" => {"name" => {"first" => "Carla", "last" => "Inventada"}, "emails" => {"items" => [{"email" => "carla.inventada@example.com", "primary" => true}]}, "locale" => "ca-ES"},

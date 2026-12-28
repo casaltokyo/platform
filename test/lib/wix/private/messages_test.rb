@@ -14,10 +14,11 @@ class PrivateMessagesTest < ActiveSupport::TestCase
   end
 
   test "the others are closed, with their own date" do
-    counts = import_private contacts: [old_contact("ona")], submissions: [old_message("m1", email: "ona@example.com", at: "2025-05-04T01:00:00Z")]
+    freeze_time
+    counts = import_private contacts: [old_contact("ona")], submissions: [old_message("m1", email: "ona@example.com", at: 8.months.ago.iso8601)]
 
     conversation = there(:message, "m1")
-    assert_equal ["no_answer", there(:contact, "ona"), Time.utc(2025, 5, 4, 1), nil], [conversation.state, conversation.contact, conversation.last_message_at, conversation.settled_by]
+    assert_equal ["no_answer", there(:contact, "ona"), 8.months.ago.change(usec: 0), nil], [conversation.state, conversation.contact, conversation.last_message_at, conversation.settled_by]
     assert_equal 1, counts[:messages_closed]
   end
 

@@ -50,6 +50,8 @@ class PastSalesTest < ActionDispatch::IntegrationTest
   test "a deleted contact leaves what was bought without a name" do
     there(:contact, "ona").destroy!
     get gestio_payments_path
-    assert_select "##{dom_id there(:order, "plan").payments.sole}", /5 classes/
+    sold = "##{dom_id there(:order, "plan").payments.sole}"
+    assert_select sold, /5 classes/
+    assert_select "#{sold} h3", I18n.t("gestio.payments.index.forgotten", locale: :ca)
   end
 end
