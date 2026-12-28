@@ -63,7 +63,7 @@
   <% end %>
 <% end %>
 
-<% if activity.priced? && (booking.code || activity.ticket_codes.usable.any?) %>
+<% if booking.code.present? || (activity.priced? && activity.ticket_codes.usable.any?) %>
   <div>
     <%= form.label :code, class: "mb-1 block font-bold" %>
     <%= form.text_field :code, maxlength: 40, autocomplete: "off", autocapitalize: "characters", spellcheck: false, class: "field", aria: { describedby: "code-help" } %>

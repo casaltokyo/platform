@@ -148,6 +148,26 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=way][value=cash][checked]"
   end
 
+  test "a day of payment that is missing does not turn a child into one who refuses photos" do
+    get new_gestio_activity_guest_path(@activity), params: {places: {adult: 1, infant: 1}}
+    form = css_select("form[action='#{gestio_activity_guests_path(@activity)}']").sole
+    people = answers_in_the_form([{name: "Nora Prova", photos_allowed: ""}, {name: "Pau Inventat", photos_allowed: ""}])
+    sent = {**hidden_in(form).reject { |name, _| name.include?("attendees_attributes") }, "booking[name]" => "Nora Prova", "booking[language]" => "ca", :way => "cash", :received_at => ""}
+    post form["action"], params: URI.encode_www_form(sent) + "&" + {booking: {attendees_attributes: people}}.to_query
+    assert_response :unprocessable_content
+    assert_select "input[type=checkbox][name*=photos_allowed]", 2
+    assert_select "input[type=checkbox][name*=photos_allowed][checked]", 0
+  end
+
+  test "a code stays in the form when there is nothing to pay any more" do
+    @activity.ticket_codes.create! price: 0, uses: 1, code: "voluntaris", added_by: members(:anna)
+    get FORM, params: {places: {adult: 1}}
+    @activity.rates.each { it.update_columns price: 0 }
+    send_answers people: [{name: "Nora Prova"}], code: "voluntaris"
+    assert_response :unprocessable_content
+    assert_select "input[name='booking[code]'][value=voluntaris]"
+  end
+
   test "a member leaves somebody without having to pay, and cancels somebody" do
     first, second = %w[Nora Zoè].map { confirmed name: "#{it} Prova", people: [{category: "adult", name: "#{it} Prova"}] }
     get @list
