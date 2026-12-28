@@ -39,6 +39,7 @@ class TermTest < ActiveSupport::TestCase
 
     session = added.activity.reload
     assert_equal [12, 6, venues(:hall), %w[allergies children photos], %w[cash], "tentative"], [session.places, session.most_infants, session.venue, session.asks, session.pay_later, session.phase]
+    assert_equal [Time.zone.local(2126, 12, 15, 10), Time.zone.local(2126, 12, 15, 12)], [session.starts_at, session.ends_at]
     assert_equal({"minor" => 1800, "infant" => 1800}, session.rates.to_h { [it.category, it.price] })
     assert_equal ["L'escola", "draft", "/activitats/l-escola-2126"], [session.newest_edition("ca").title, session.newest_edition("ca").state, session.path]
     assert_equal 1800, Term::NewSession.for(terms(:autumn_2126)).price
