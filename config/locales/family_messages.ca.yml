@@ -60,7 +60,7 @@ ca:
         copy: 'Copia el text: %{language}'
         families: Per a les famílies
         families_help: Això diu el correu, a cadascú en el seu idioma. També ho pots enganxar al grup de les famílies, perquè no hi surt cap criatura.
-        families_help_change: Les famílies que no hi tenen inscripció reben aquest text. També el pots enganxar al grup, perquè no hi surt cap criatura.
+        families_help_change: Les famílies que no reben el correu de la seva inscripció reben aquest text. També el pots enganxar al grup, perquè no hi surt cap criatura.
         to_paste: 'Text per a les famílies: %{language}'
       tasks:
         details: 'Aprova els detalls per a les famílies: %{name}'

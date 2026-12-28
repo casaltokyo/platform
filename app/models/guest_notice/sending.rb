@@ -60,7 +60,7 @@ module GuestNotice::Sending
     case kind
     when "message" then true
     when "cancellation" then activity.cancelled?
-    when "calendar" then facts_of_sessions == facts_sent.select { |_, facts| facts["ends_at"].in_time_zone.future? }
+    when "calendar" then sessions.any? && facts_of_sessions == facts_sent.select { |_, facts| facts["ends_at"].in_time_zone.future? }
     else !activity.cancelled? && !late? && GuestNotice::Facts.from(facts_sent).same?(GuestNotice::Facts.of(activity))
     end
   end

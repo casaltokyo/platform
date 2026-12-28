@@ -130,6 +130,9 @@ class GuestNoticeFamiliesTest < ActiveSupport::TestCase
     assert_predicate again(notice).sole, :still_true?
     @term.sessions.order(:starts_at).last.update! starts_at: Time.zone.local(2027, 2, 14, 11)
     assert_not_predicate again(notice).sole, :still_true?
+
+    travel_to Time.zone.local(2027, 3, 1)
+    assert_not_predicate again(notice).sole, :still_true?, "none of its sessions is still to come"
   end
 
   test "a change of a session that visitors cannot open has no link to it" do
