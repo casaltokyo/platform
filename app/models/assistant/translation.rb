@@ -63,7 +63,7 @@ class Assistant::Translation < Assistant::Task
   def read(name, text)
     return Reading.new(words: text.to_s, links: []) unless name.end_with?("body")
 
-    html = Nokogiri::HTML5.fragment(Block::Text.as_written(text).gsub(Block::Text::BLOCK_TAGS) { " #{it}" })
+    html = Block::Text.spaced(Block::Text.as_written(text))
     # With whether a visitor sees them: one without words must not appear, nor take the place of another.
     # In any order, because the order of the words changes with the language.
     Reading.new(words: html.text, links: html.css("a[href]").map { [it["href"].strip, it.text.present?.to_s] }.sort)

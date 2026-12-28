@@ -1,8 +1,10 @@
 require "application_system_test_case"
+require "support/held_uploads"
 require "support/photo_picker_page"
 require "support/sample_photos"
 
 class PhotosSystemTest < ApplicationSystemTestCase
+  include HeldUploads
   include PhotoPickerPage
   include SamplePhotos
 
@@ -36,65 +38,66 @@ class PhotosSystemTest < ApplicationSystemTestCase
 
   test "the pictures that were not sent yet still arrive when the page is left" do
     visit gestio_album_path(albums(:castanyada))
-    slow_down
+    hold_uploads after: 1
     attach_file "Puja fotos", Array.new(4) { named("foto-#{it}.jpg") }
     click_on "Puja-les"
     assert_selector "#photos > li", count: 1
     assert closing_warns?
     open_from_menu "La web", "Fotos"
     assert_selector "h1", text: "Fotos", exact_text: true
+    let_all_through
 
-    page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 4 || raise(Capybara::ElementNotFound) }
+    wait_until_all_are_sent
+    assert_equal 4, Photo.where.not(id: photos.map(&:id)).count
     page.go_back
     assert_field "Puja fotos", disabled: false
     assert_not closing_warns?
-  ensure
-    page.driver.browser.delete_network_conditions
   end
 
-  test "what goes wrong after the page is left is said on the next one, and nothing else is added to it" do
+  test "what goes wrong after the page is left is said on the next ones, and nothing else is added to them" do
     other = Album.create!(name: "Calçotada")
     new_photo album: other
     visit gestio_album_path(albums(:castanyada))
-    slow_down
-    attach_file "Puja fotos", [named("primera.jpg"), named("segona.jpg"), named("tercera.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("cinquena.jpg")]
+    hold_uploads after: 1
+    attach_file "Puja fotos", [named("primera.jpg"), with_ending(".NEF", "MM\x00*NIKON".b), named("tercera.jpg"), named("quarta.jpg")]
     click_on "Puja-les"
     assert_selector "#photos > li", count: 1
     open_from_menu "La web", "Fotos"
+    assert_selector "h1", text: "Fotos", exact_text: true
+    let_through 1
+    assert_selector "main > [role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
     click_on "Calçotada"
     assert_selector "h1", text: "Calçotada"
+    let_all_through
 
+    wait_until_all_are_sent
     assert_selector "main > [role=alert] li", text: "és un fitxer RAW de la càmera", count: 1
-    page.document.synchronize(10) { Photo.where.not(id: photos.map(&:id)).count == 5 && !closing_warns? || raise(Capybara::ElementNotFound) }
     assert_selector "#photos > li", count: 1
-    assert_equal 4, albums(:castanyada).photos.count
-  ensure
-    page.driver.browser.delete_network_conditions
+    assert_equal 3, albums(:castanyada).photos.count
   end
 
   test "a refusal is not said again on the next page, and a picture that does not arrive after leaving is named" do
     visit gestio_album_path(albums(:castanyada))
-    slow_down
+    hold_uploads after: 1
     attach_file "Puja fotos", [with_ending(".NEF", "MM\x00*NIKON".b), *Array.new(8) { named("foto-#{it}.jpg") }]
     click_on "Puja-les"
     assert_selector "[role=alert] li", text: "és un fitxer RAW de la càmera"
     open_from_menu "La web", "Fotos"
     assert_selector "h1", text: "Fotos", exact_text: true
     Session.destroy_all
+    let_all_through
 
+    wait_until_all_are_sent
     assert_selector "main > [role=alert] li", text: "no ha arribat", minimum: 1
     assert_no_text "és un fitxer RAW de la càmera"
-    page.document.synchronize(10) { !closing_warns? || raise(Capybara::ElementNotFound) }
     assert_text "foto-7.jpg no ha arribat", count: 1
-  ensure
-    page.driver.browser.delete_network_conditions
   end
 
   test "a form is not saved while its photos are on their way" do
     visit "/gestio/peces"
     within_picker "Fotos" do
       open_album
-      slow_down
+      hold_uploads after: 0
       attach_file "Puja fotos", Array.new(3) { named("foto-#{it}.jpg") }
       click_on "Puja-les"
       assert_text "S'està pujant la foto"
@@ -103,6 +106,8 @@ class PhotosSystemTest < ApplicationSystemTestCase
       assert_no_selector "dialog"
     end
     click_on "Desa la peça"
+    assert_selector "dialog"
+    let_all_through
 
     within_picker "Fotos" do
       assert_text "Fotos triades: 3"
@@ -113,8 +118,6 @@ class PhotosSystemTest < ApplicationSystemTestCase
     click_on "Desa la peça"
     assert_selector "#sent"
     assert_selector "ol > li", count: 3
-  ensure
-    page.driver.browser.delete_network_conditions
   end
 
   test "photos that are never ready do not hold up the others" do
@@ -275,7 +278,7 @@ class PhotosSystemTest < ApplicationSystemTestCase
     click_on "Castanyada de prova"
   end
 
-  def slow_down = page.driver.browser.network_conditions = {offline: false, latency: 400, throughput: 10_000_000}
+  def wait_until_all_are_sent = page.document.synchronize(10) { !closing_warns? || raise(Capybara::ElementNotFound) }
 
   def closing_warns? = evaluate_script("(event => { window.dispatchEvent(event); return event.defaultPrevented })(new Event('beforeunload', { cancelable: true }))")
   def chosen = all("ol > li img", minimum: 1).pluck(:alt)

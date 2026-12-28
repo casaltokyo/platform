@@ -28,6 +28,8 @@ gem "icalendar"
 
 # The confirmation of a payment, as a PDF.
 gem "prawn", require: false
+# prawn 2.4 asks for it without saying so, and Ruby does not bring it along.
+gem "matrix", require: false
 
 # The guest list, for Excel and Google Sheets.
 gem "caxlsx", require: false
