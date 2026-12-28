@@ -22,7 +22,7 @@ ca:
         message: Hi ha un missatge nou a la bústia.
         payment_returned: "Un pagament de %{amount} ha arribat tard i s'ha tornat sol."
         recap: "S'ha publicat el resum de «%{activity}»."
-        refund_list: "S'ha anul·lat «%{activity}». La llista de devolucions espera que algú la confirmi."
+        refund_list: "La llista de devolucions de «%{activity}» espera que algú la confirmi."
         refund_request: "Algú demana que li tornem %{amount}, i espera resposta."
         save_the_date: "S'ha anunciat la data de «%{activity}»."
         sold_out: "«%{activity}» és plena."

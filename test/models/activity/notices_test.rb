@@ -76,7 +76,7 @@ class Activity::NoticesTest < ActiveSupport::TestCase
     booking = confirmed
     assert booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: @anna)
     assert @activity.reload.cancel(by: @anna)
-    assert_equal %w[activity_cancelled refund_list], told
+    assert_equal %w[activity_cancelled activity_cancelled refund_list], told
   end
 
   private

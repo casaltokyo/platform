@@ -53,7 +53,8 @@ module Activity::Phase
       next false unless can_be_cancelled?
 
       update! cancelled_at: Time.current, cancelled_by: by
-      board_notices.create! kind: Activity::RefundList.new(self).any? ? "refund_list" : "activity_cancelled"
+      board_notices.create! kind: "activity_cancelled"
+      board_notices.create! kind: "refund_list" if Activity::RefundList.new(self).any?
       true
     end
   end
