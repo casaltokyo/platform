@@ -281,9 +281,14 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_equal contact, booking.contact
     assert_empty refusals
 
-    booking.attendees.first.update! name: "Pau Convidat"
-    assert_equal [["Pau Convidat", :child]], refusals
+    ["Pau Convidat", "Inventat"].each do |guest|
+      booking.attendees.first.update! name: guest
+      assert_equal [[guest, :child]], refusals
+    end
     booking.attendees.first.update! name: "Pau"
+    second = booking.attendees.first.dup.tap(&:save!)
+    assert_equal [["Pau", :child]], refusals
+    second.destroy!
     child = children(:pau)
     child.update! photos_allowed: nil
     assert_includes refusals, [child.name, :child]
