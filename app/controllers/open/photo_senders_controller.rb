@@ -18,7 +18,7 @@ class Open::PhotoSendersController < Open::BaseController
 
   private
 
-  def asked = @photo_sender ||= @personal_link.photo_senders.new(params.expect(photo_sender: [:name]).merge(test_data: @personal_link.test_data))
+  def asked = @photo_sender ||= @personal_link.photo_senders.new(params.expect(photo_sender: [:name]).merge(test_data: @personal_link.test_data || Part.trying?))
 
   def too_many_tries = redirect_to(photo_sender_path(secret: params[:secret]), status: :see_other, alert: t("open.too_many_tries"))
 end

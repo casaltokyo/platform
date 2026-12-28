@@ -85,9 +85,10 @@ class Wix::Private::People < Wix::Private::Step
 
   def new_contact(person)
     if gone?(addresses: person.addresses)
-      # Their orders can have another address, which is also theirs unless somebody here has it.
+      # Their orders can have another address, which is also theirs unless somebody here has it, or comes later with it.
       @gone_ids << person.id
-      @gone_addresses.merge person.addresses.reject { known_by([it]) }
+      of_others = @people.excluding(person).filter_map { it.addresses.first }
+      @gone_addresses.merge person.addresses.reject { known_by([it]) || of_others.include?(it) }
       left_out person, :contacts_deleted_here
     elsif person.addresses.empty? && person.name.nil? then left_out person, :contacts_without_name_or_address
     else
@@ -109,7 +110,7 @@ class Wix::Private::People < Wix::Private::Step
 
   # One that was lifted here stays lifted, and each address is looked at by itself.
   def refuse_photos(contact, person)
-    unless contact.all_photo_refusals.exists?
+    unless decisions(contact.all_photo_refusals).exists?
       PhotoRefusal.create!(contact:, name: contact.label, email_address: contact.email_address, source: "old_site", test_data: @test_data)
       @counts[:photo_refusals] += 1
     end
@@ -126,7 +127,7 @@ class Wix::Private::People < Wix::Private::Step
   # A refusal that belongs to a contact says nothing about whoever else has that address by now.
   def refused_already?(address)
     owner = known_by([address])
-    (owner ? owner.all_photo_refusals : PhotoRefusal.where(contact: nil, email_address: address)).exists?
+    decisions(owner ? owner.all_photo_refusals : PhotoRefusal.where(contact: nil, email_address: address)).exists?
   end
 
   def state_of(entry)
@@ -145,12 +146,12 @@ class Wix::Private::People < Wix::Private::Step
     contact.stop_family_messages
     left = {left_at: Time.current, left_because: reason}
     contact.subscriptions.current.update_all(updated_at: Time.current, **left)
-    contact.subscriptions.none? ? subjects_of(contact).map { subscription(contact, it, **left) } : []
+    decisions(contact.subscriptions).none? ? subjects_of(contact).map { subscription(contact, it, **left) } : []
   end
 
   # Whoever has one here, also one that they left, has decided already.
   def read_from_now(contact, states)
-    return [] unless states.include?("reads") && contact.identity && contact.subscriptions.none?
+    return [] unless states.include?("reads") && contact.identity && decisions(contact.subscriptions).none?
 
     @counts[:readers_new] += 1
     subjects_of(contact).map { subscription(contact, it, left_at: nil, left_because: nil) }

@@ -64,7 +64,7 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     delete_family photos: [gallery.id, other.id]
     assert Child.exists?(@pau.id), "the other parent keeps those that were not ticked"
     assert_equal [false, true], [gallery, other].map { Photo.exists?(it.id) }
-    assert_nil PhotoRemoval.order(:created_at).last.removed_by
+    assert_nil PhotoRemoval.where.not(id: photo_removals(:path)).sole.removed_by
     sign_in members(:anna)
     get gestio_photo_removals_path
     assert_select "main", /una família, en donar-se de baixa/

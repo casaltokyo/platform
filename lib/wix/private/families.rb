@@ -55,7 +55,7 @@ class Wix::Private::Families < Wix::Private::Step
   def agree_about_photos(answers, fresh)
     answers.reject(&:photos_allowed).each do |without|
       linked = answers.select { it != without && [without, it].intersect?(fresh) && [it.address, it.other_address].compact.intersect?([without.address, without.other_address]) }
-      linked.filter_map { row(:census, it.id)&.record }.uniq.flat_map { it.children.to_a }.each do |child|
+      linked.filter_map { row(:census, it.id)&.record }.uniq.flat_map { decisions(it.children).to_a }.each do |child|
         child.update! photos_allowed: without.photos_allowed if child.photos_allowed && without.children.any? { it.could_be? child }
       end
     end
@@ -91,7 +91,7 @@ class Wix::Private::Families < Wix::Private::Step
 
   def bring_child(kid, answer, family)
     withdraw_yes kid, family, answer.photos_allowed unless answer.photos_allowed
-    child = family.children.to_a.find { kid.same? it }
+    child = decisions(family.children).to_a.find { kid.same? it }
     unless child
       family.children.create! name: kid.name, birth_date: kid.birth_date, allergies: kid.allergies, photos_allowed: answer.photos_allowed, test_data: @test_data
       return @counts[:children_new] += 1
@@ -103,6 +103,6 @@ class Wix::Private::Families < Wix::Private::Step
 
   # A later answer without a yes takes the yes away, and one with a yes gives nothing back.
   def withdraw_yes(kid, family, answer)
-    family.children.to_a.select { it.photos_allowed && kid.could_be?(it) }.each { it.update! photos_allowed: answer }
+    decisions(family.children).to_a.select { it.photos_allowed && kid.could_be?(it) }.each { it.update! photos_allowed: answer }
   end
 end

@@ -16,8 +16,8 @@ class Subscription < ApplicationRecord
   enum :source, %w[site preferences old_site].index_by(&:itself), validate: true, prefix: true
   enum :left_because, [*DECISIONS, "dead_address", "deleted", "no_address"].index_by(&:itself), validate: {allow_nil: true}, prefix: true
 
-  after_create -> { SuppressionUpdate.ask contact.identity, subject }
-  after_update -> { SuppressionUpdate.ask contact.identity, subject }, if: :saved_change_to_left_at?
+  after_create :tell_postmark
+  after_update :tell_postmark, if: :saved_change_to_left_at?
 
   validates :contact, presence: true, on: :create
 
@@ -46,6 +46,9 @@ class Subscription < ApplicationRecord
   end
 
   private
+
+  # It would remember that somebody left in a trial, and an import that brings them back tells it nothing.
+  def tell_postmark = (SuppressionUpdate.ask contact.identity, subject unless test_data)
 
   def last_issue_at = NewsletterIssue::Batch.where(subject:).joins(:deliveries).merge(contact.newsletter_deliveries.sent).maximum(:left_at)
 end

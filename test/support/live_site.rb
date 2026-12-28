@@ -12,6 +12,7 @@ module LiveSite
   class Domain
     Records = Resolv::DNS::Resource::IN
     GOOD = {
+      ["casal.example", Records::NS] => [Records::NS.new(Resolv::DNS::Name.create("ns.example.com."))],
       ["casal.example", Records::MX] => [Records::MX.new(1, Resolv::DNS::Name.create("aspmx.l.google.com."))],
       ["casal.example", Records::TXT] => [Records::TXT.new("v=spf1 include:_spf.google.com ~all")],
       ["google._domainkey.casal.example", Records::TXT] => [Records::TXT.new("v=DKIM1; k=rsa; ", "p=abc")],

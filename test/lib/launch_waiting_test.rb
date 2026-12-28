@@ -65,6 +65,15 @@ class LaunchWaitingTest < ActiveSupport::TestCase
     assert_match "keys of Stripe are those for trying", waiting(stripe_publishable_key: "pk_test_x", stripe_secret_key: "sk_test_x").sole
   end
 
+  test "one real key of Stripe beside one for trying is refused, and so are real ones without the address of visitors" do
+    assert_match "One key of Stripe is real and another is for trying", waiting(stripe_publishable_key: "pk_test_x").sole
+
+    before, Rails.configuration.x.site_hosts = Rails.configuration.x.site_hosts, %w[new.example.com]
+    assert_match "the site has only the address for trying", waiting.sole
+  ensure
+    Rails.configuration.x.site_hosts = before
+  end
+
   test "a legal text that is not published in one of the languages is named with it" do
     LegalText.of("refunds").editions.where(language: "ja").live.update_all state: "archived"
 

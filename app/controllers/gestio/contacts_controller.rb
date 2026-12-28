@@ -21,7 +21,9 @@ class Gestio::ContactsController < Gestio::BaseController
   end
 
   def update
-    save_or_show :edit, @contact.save_settings(contact_params, read: params[:settings_read], by: Current.member), t(".saved")
+    saved = @contact.save_settings(contact_params, read: params[:settings_read], by: Current.member)
+    @contact.keep_for_good if saved
+    save_or_show :edit, saved, t(".saved")
   end
 
   def destroy

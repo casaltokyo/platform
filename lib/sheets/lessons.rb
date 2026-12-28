@@ -20,7 +20,10 @@ class Sheets::Lessons
     raise Stopped, "lessons.tsv has something that cannot be used: #{@wrong.map { |column, lines| "#{column} in line #{lines.join(", ")}" }.join("; ")}" if @wrong.any?
 
     compare packs.keys
-    ApplicationRecord.transaction { packs.each { |row, pack| bring row, pack } }
+    ApplicationRecord.transaction do
+      packs.each_key { |row| %w[email teacher].each { contact(row, it)&.kept_unless @test_data } }
+      packs.each { |row, pack| bring row, pack }
+    end
     @counts
   end
 
@@ -64,7 +67,7 @@ class Sheets::Lessons
   end
 
   # Only somebody who is here already: whoever deleted their data does not come back with this list.
-  def contact(row, column) = row[column] && Identity.find_by(email_address: row[column])&.contact&.tap { it.keep_for_good if it.test_data && !@test_data }
+  def contact(row, column) = row[column] && Identity.find_by(email_address: row[column])&.contact
 
   def number(row, column) = row[column]&.then { it.match?(/\A\d+\z/) ? it.to_i : row.stop(column) }
 

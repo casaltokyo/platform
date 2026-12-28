@@ -26,7 +26,11 @@ class Fake::PostmarkGateway < PostmarkGateway
     self.class.sent.select { it[:mail]&.metadata.to_h["batch"] == id && it[:mail].message_stream == stream }.to_h { [it[:mail].metadata["delivery"], it[:message_id]] }
   end
 
-  def delivered_outside?(domain) = self.class.sent.any? { |sent| sent[:call] == :deliver && sent[:mail].destinations.any? { !it.end_with? "@#{domain}" } }
+  def delivered_outside?(domain)
+    raise self.class.failure if self.class.failure
+
+    self.class.sent.any? { |sent| sent[:call] == :deliver && sent[:mail].destinations.any? { !it.end_with? "@#{domain}" } }
+  end
 
   def suppress(address, stream:) = tell(:suppress, address:, stream:)
   def allow(address, stream:) = tell(:allow, address:, stream:)

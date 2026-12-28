@@ -44,7 +44,7 @@ class SubscriptionRequest < ApplicationRecord
     contact = Contact.of_visitor(email_address, language:, test_data:)
     # The page promises mail at this address, and the main one can be dead.
     contact.update! email_address:, language: contact.language || language
-    contact.subscribe(%w[general], source: :site, sentence: edition.owner, edition:, policy_edition:)
+    contact.subscribe(%w[general], source: :site, test_data: test_data || contact.test_data, sentence: edition.owner, edition:, policy_edition:)
     update! confirmed_at: Time.current
   end
 end

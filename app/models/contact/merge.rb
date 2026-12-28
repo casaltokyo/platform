@@ -28,6 +28,7 @@ class Contact::Merge
       @kept.update! identity_id: reader if reader && @kept.subjects.any?
       # The kept one can have left a subject that the other one brings.
       @kept.allow_at_postmark
+      @kept.keep_for_good unless @kept.test_data && @other.test_data
     end
     @kept
   end

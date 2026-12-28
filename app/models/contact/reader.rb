@@ -12,14 +12,13 @@ module Contact::Reader
 
   def subjects = subscriptions.current.pluck(:subject).uniq
 
-  def subscribe(subjects, source:, **consented)
+  def subscribe(subjects, source:, test_data: trying?, **consented)
     with_lock do
       added = subjects - self.subjects
       next if added.empty?
 
       consent = consents.create!(form: "newsletter", **consented)
-      mark = trying?
-      added.each { subscriptions.create! subject: it, source:, consent:, test_data: mark }
+      added.each { subscriptions.create! subject: it, source:, consent:, test_data: }
     end
   end
 

@@ -23,6 +23,14 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_not_includes Booking.unpaid, booking
   end
 
+  test "whoever is only in the sales, and tried the site, stays" do
+    buyer = Contact.for("A1@example.com", name: "Prova", test_data: true)
+    sell event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1")]
+
+    assert_equal buyer, there(:order, "A1").contact
+    assert_equal [false, false], [buyer, buyer.identity].map { it.reload.test_data }
+  end
+
   test "with the sign-ups off, a paid order is history and nothing leaves" do
     parts(:sign_ups).switch_off
     assert_nothing_leaves { sell(**everything) }
@@ -213,6 +221,14 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_equal [nil, nil, there(:contact, "pau")], %w[A1 A2 A3].map { there(:order, it).contact }
     assert_equal [nil, nil], there(:order, "A1").then { [it.name, it.email_address] }
     assert_not Identity.exists?(email_address: %w[segona@example.com tercera@example.com])
+  end
+
+  test "whoever comes later is not taken for somebody who was deleted here, because of an address in the list of another" do
+    import_private contacts: [old_contact("ona")]
+    there(:contact, "ona").destroy!
+    again = old_contact("nova", email: "ona@example.com", others: ["pau@example.com"])
+    import_private contacts: [old_contact("ona"), again, old_contact("pau")]
+    assert_equal ["pau@example.com"], there(:contact, "pau").identities.map(&:email_address)
   end
 
   test "it stops at another currency, at a part of a yen and before the texts" do

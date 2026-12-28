@@ -46,10 +46,12 @@ class Part < ApplicationRecord
 
     def on?(name) = self[name].on?
 
-    # Before that, whoever writes in a form of the site is trying it. What they send gets the test mark, and is
-    # deleted before the site opens.
     def open_to_everybody? = switched_on.where(name: OPEN_THE_SITE).count == OPEN_THE_SITE.size
-    def trying? = !open_to_everybody?
+
+    # Whoever writes in a form is trying the site while it has only the address for that. What they send gets the
+    # test mark, and is deleted before the site opens. Once it has the address of visitors a part can be switched off
+    # for some hours, and what people send then is real.
+    def trying? = !open_to_everybody? && !Rails.configuration.x.site_hosts.many?
 
     def without_keys = switched_on.select { it.missing_keys.any? }
 

@@ -69,7 +69,9 @@ class LessonPack < ApplicationRecord
     end
 
     def of(pack_offer, **attributes)
-      new(**pack_offer.slice(:name_ca, :name_ja, :lesson_count, :price), expires_on: pack_offer.expires_on, **attributes).tap { it.test_data = pack_offer.test_data || it.contact&.test_data || false }
+      new(**pack_offer.slice(:name_ca, :name_ja, :lesson_count, :price), expires_on: pack_offer.expires_on, **attributes).tap do |pack|
+        pack.test_data = pack_offer.test_data || pack.contact&.test_data || false unless attributes.key?(:test_data)
+      end
     end
 
     def teacher_links_end_at = 6.months.from_now.end_of_day

@@ -25,6 +25,20 @@ class SheetLessonsTest < ActiveSupport::TestCase
     assert_not contacts(:elna).destroy
   end
 
+  test "a pupil who tried the site before is for good" do
+    contacts(:elna).update! test_data: true
+    bring LINE
+
+    assert_not contacts(:elna).reload.test_data
+  end
+
+  test "a list that is refused changes nobody" do
+    contacts(:elna).update! test_data: true
+    assert_stops(/email in line 3/) { bring LINE, {**LINE, email: "nobody@example.com"} }
+
+    assert contacts(:elna).reload.test_data
+  end
+
   test "it comes also while no pack can be offered" do
     Part.where(name: Part::PAID_ONLINE).find_each(&:switch_off)
     assert_predicate LessonPack.missing, :any?

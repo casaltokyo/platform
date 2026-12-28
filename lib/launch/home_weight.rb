@@ -13,33 +13,39 @@ class Launch::HomeWeight
 
   def problems
     Launch::Visitor.new(@host).visit do |visitor|
-      ["/", "/ja"].filter_map do |path|
-        parts = parts_of(visitor, path)
-        total = parts.values.sum
-        next if total <= MOST
-
-        heaviest = parts.max_by(2, &:last).map { |part, bytes| "#{part} (#{Launch.megabytes bytes})" }.join(" and ")
-        "The home page https://#{@host}#{path} weighs #{Launch.megabytes total} on a phone, and at most it can weigh #{Launch.megabytes MOST}. Take away pictures or choose smaller ones. The heaviest are #{heaviest}."
+      ["/", "/ja"].flat_map do |path|
+        parts, broken = parts_of(visitor, path)
+        [too_heavy(path, parts), *broken.map { |part, code| "A part of the home page https://#{@host}#{path} does not load, so its weight is not known: #{part} (#{code}). Look at the incidents of the workspace, and try again." }].compact
       end
     end
   end
 
   private
 
-  # Each address once, as a browser does it, with its bytes on the way.
+  def too_heavy(path, parts)
+    total = parts.values.sum
+    return if total <= MOST
+
+    heaviest = parts.max_by(2, &:last).map { |part, bytes| "#{part} (#{Launch.megabytes bytes})" }.join(" and ")
+    "The home page https://#{@host}#{path} weighs #{Launch.megabytes total} on a phone, and at most it can weigh #{Launch.megabytes MOST}. Take away pictures or choose smaller ones. The heaviest are #{heaviest}."
+  end
+
+  # Each address once, as a browser does it, with its bytes on the way, and those that did not arrive.
   def parts_of(visitor, path)
-    parts = {}
+    parts, broken = {}, {}
     waiting = [[path, 0]]
     while (address, depth = waiting.shift)
       next if parts.key?(address)
 
       response = visitor.get(address, "Accept-Encoding" => "gzip")
       parts[address] = response.body.to_s.bytesize
-      next unless response.is_a?(Net::HTTPOK) && depth < DEEPEST
-
-      waiting.concat needed_by(response).map { [it, depth + 1] }
+      case response
+      when Net::HTTPOK then waiting.concat needed_by(response).map { [it, depth + 1] } if depth < DEEPEST
+      when Net::HTTPRedirection then own_path(response["location"])&.then { waiting << [it, depth] }
+      else broken[address] = response.code
+      end
     end
-    parts
+    [parts, broken]
   end
 
   def needed_by(response)
@@ -60,7 +66,6 @@ class Launch::HomeWeight
       *page.css("link[rel=stylesheet], link[rel=modulepreload], link[rel=icon]").pluck("href"),
       *page.css("script[src], turbo-frame[src], video[poster]").map { it["src"] || it["poster"] },
       *page.css("img").map { picture it },
-      # The browser takes the first kind that it can show, and only that one.
       *page.css("[style*='url(']").flat_map { it["style"].scan(ADDRESS_IN_STYLE).flatten }
     ].compact
   end
