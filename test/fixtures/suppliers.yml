@@ -1,0 +1,7 @@
+kitchen:
+  owner: winter_dinner (Manual)
+  name: Cuines de prova
+  supplies: Forns de lloguer
+  phone: 03-0000-0000
+  email_address: cuines@example.com
+  link: https://example.com/forns

@@ -203,7 +203,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     first.cancel
     get booking_path(secret: booked.secret)
     assert_select "form[action='/la-meva-inscripcio/canvis'] button", "No les vull"
-    delete booking_change_path, params: {secret: booked.secret}
+    delete booking_change_path, params: {secret: booked.secret, state: "offered"}
     assert_equal ["cancelled", "offered"], [booked.state, Booking.order(:created_at).last.state]
 
     late = Booking.offered.sole
@@ -363,7 +363,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     deliver_mail
     assert_equal "Canvi a la inscripció: Castanyada", mails.last.subject
 
-    delete booking_change_path, params: {secret:}
+    delete booking_change_path, params: {secret:, state: "confirmed"}
     follow_redirect!
     assert_select "h1", "Inscripció cancel·lada"
     assert_select "main form", 0
@@ -387,7 +387,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     travel_to @activity.ends_at
     get booking_path(secret:)
     assert_select "h1", "Aquest enllaç ja no serveix"
-    delete booking_change_path, params: {secret:}
+    delete booking_change_path, params: {secret:, state: "confirmed"}
     assert_equal "confirmed", booking.reload.state
   end
 
@@ -399,7 +399,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
       assert_response :not_found
     end
     first_in_line = waiting(adults: 25)
-    delete booking_change_path, params: {secret: booking.secret}
+    delete booking_change_path, params: {secret: booking.secret, state: "confirmed"}
     assert_equal "cancelled", booking.reload.state
 
     deliver_mail
@@ -584,6 +584,48 @@ class SignUpsTest < ActionDispatch::IntegrationTest
 
     sign_up
     assert_equal 3000, booked.total
+  end
+
+  test "somebody else can take the last product while the form is being sent, and the person is not sent to the list" do
+    apron = rates(:chestnuts_apron)
+    apron.update! stock: 1
+    while_it_is_sent(-> { held aprons: 1 }) { send_answers products: {apron.id => 1} }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /ja no es pot demanar/
+    assert_select "input[name=wait]", 0
+    assert_select "input[name='booking[name]'][value='Nora Prova']"
+    assert_nil booked
+
+    @activity.update! places: 2
+    while_it_is_sent(-> { held }) { send_answers }
+    assert_select "[role=alert]", {text: /ja no es pot demanar/, count: 0}
+    assert_select "input[name=wait]", 1
+  end
+
+  test "a text that the board withdraws while the form is being sent closes it" do
+    while_it_is_sent(-> { legal_texts(:data_abroad).editions.update_all state: "draft" }) { send_answers }
+    assert_redirected_to "/activitats/castanyada-2126/inscripcio"
+    assert_equal ["Ara mateix la inscripció no està oberta.", nil], [flash[:alert], booked]
+  end
+
+  test "an old page of an offer does not cancel what was confirmed since" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    secret = booked.secret
+    get booking_path(secret:)
+    decline = css_select("form[action='/la-meva-inscripcio/canvis']").sole
+    confirm
+    delete decline["action"], params: decline.css("input[type=hidden]").to_h { [it["name"], it["value"]] }.except("_method")
+    follow_redirect!
+    assert_select "[role=alert]", /ha canviat mentrestant/
+    assert_equal "confirmed", booked.state
+
+    get booking_path(secret:)
+    cancel = css_select("form[action='/la-meva-inscripcio/canvis']").last
+    delete cancel["action"], params: cancel.css("input[type=hidden]").to_h { [it["name"], it["value"]] }.except("_method")
+    assert_equal "cancelled", booked.state
   end
 
   test "whoever goes back in the form keeps the last product" do
@@ -801,6 +843,55 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal "confirmed", booked.state
   end
 
+  test "an old page does not take out the rest of what somebody marked there" do
+    booking = confirmed(adults: 3)
+    first, second, = booking.attendees.map(&:id)
+    patch booking_change_path, params: {secret: booking.secret, pieces: [first]}
+    patch booking_change_path, params: {secret: booking.secret, pieces: [first, second]}
+    follow_redirect!
+    assert_select "[role=alert]", /ha canviat mentrestant/
+    assert_equal 2, booking.reload.pieces.size
+  end
+
+  test "a product alone can be taken out" do
+    booking = confirmed(aprons: 1)
+    patch booking_change_path, params: {secret: booking.secret, pieces: [booking.products.sole.id]}
+    follow_redirect!
+    assert_select "[role=status]", "Canvis desats."
+    assert_equal booking.attendees.to_a, booking.reload.pieces
+  end
+
+  test "whoever reads another price in the last step can still say no to the offer" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    get booking_path(secret: booked.secret)
+    rates(:chestnuts_adult).update! price: 3500
+    confirm
+    assert_equal "held", booked.state
+    decline = css_select("form[action='/la-meva-inscripcio/canvis']").sole
+    assert_equal "No les vull", decline.text.strip
+    delete decline["action"], params: decline.css("input[type=hidden]").to_h { [it["name"], it["value"]] }.except("_method")
+    assert_equal "cancelled", booked.state
+
+    send_answers
+    follow_redirect!
+    assert_select "form[action$='/confirmacio']", 1
+    assert_select "form[action='/la-meva-inscripcio/canvis']", 0
+  end
+
+  test "a place in the list is not confirmed by mail after the sign-up has closed" do
+    @activity.update! places: 1
+    held
+    send_answers wait: 1
+    message = booked.messages.waiting.sole
+    assert_predicate message, :current?
+    travel_to @activity.sign_up_ends_at + 1.second
+    assert_equal "waiting", booked.state
+    assert_not_predicate message.reload, :current?
+  end
+
   test "a change that cannot be made says why" do
     booking = confirmed(minors: 1, aprons: 1)
     patch booking_change_path, params: {secret: booking.secret, pieces: booking.attendees.map(&:id)}
@@ -808,7 +899,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /No es poden deixar només els productes/
 
     booking.reload.cancel
-    delete booking_change_path, params: {secret: booking.secret}
+    delete booking_change_path, params: {secret: booking.secret, state: "confirmed"}
     follow_redirect!
     assert_select "[role=alert]", /ha canviat mentrestant/
   end
@@ -873,15 +964,69 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     @activity.update! places: 1
     first = held
     send_answers wait: 1
+    @activity.reload.update! sign_up_closes_at: 2.hours.from_now
     first.cancel
     offer = booked.messages.offer.sole
     assert_predicate offer, :current?
     travel_to(booked.offer_end + 1.second) { assert_not_predicate offer.reload, :current? }
     booked.accept
     assert_predicate offer.reload, :current?
+    # The half hour of the last step is not the end of the offer.
+    mail = BookingMailer.with(booking: booked).offer
+    [mail.text_part, mail.html_part].each { assert_includes CGI.unescapeHTML(it.body.decoded), "guardem fins al #{I18n.l(booked.offer_end, format: :long, locale: :ca)}." }
     travel_to booked.offer_end + 1.second
     assert_equal "held", booked.state
     assert_not_predicate offer.reload, :current?
+  end
+
+  test "an offer ends when the board moves the opening of the sign-up to another day" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    offer = booked.messages.offer.sole
+    @activity.reload.update! sign_up_opens_at: 2.days.from_now
+    assert_not_predicate offer.reload, :current?
+    post booking_confirmation_path, params: {secret: booked.secret, seen: 3000, way_to_pay: "cash"}
+    assert_equal "offered", booked.state
+  end
+
+  test "nobody signs up while the pages of the activities are off" do
+    parts(:activities).switch_off
+    [FORM, "/activitats/castanyada-2126/inscripcio"].each do |path|
+      get path, params: {places: {adult: 1}}
+      assert_response :not_found
+    end
+  end
+
+  test "an offer that was confirmed or declined is not sent any more" do
+    @activity.update! places: 2
+    first = held(adults: 2)
+    2.times { |number| send_answers wait: 1, email_address: "nora#{number}@example.com" }
+    first.cancel
+    confirmed, declined = Booking.offered.to_a
+    offers = [confirmed, declined].map { it.messages.offer.sole }
+    assert offers.all?(&:current?)
+    confirmed.accept && confirmed.confirm(way_to_pay: "cash")
+    declined.cancel
+    assert_equal %w[confirmed cancelled], [confirmed.state, declined.state]
+    assert offers.each(&:reload).none?(&:current?)
+  end
+
+  test "the page of whoever waits for a cancelled activity promises nothing" do
+    @activity.update! places: 1
+    held
+    send_answers wait: 1
+    get booking_path(secret: booked.secret)
+    assert_select "main p", /Si s'allibera lloc/
+    @activity.reload.cancel(by: members(:anna))
+    get booking_path(secret: booked.secret)
+    assert_select "main p", I18n.t("public.activities.status.cancelled", locale: :ca)
+    assert_select "main p", {text: /Si s'allibera lloc/, count: 0}
+
+    booked.cancel
+    get booking_path(secret: booked.secret)
+    assert_select "main p", "No cal que facis res més."
   end
 
   test "neither the names nor what they are allergic to reach the log" do
@@ -897,6 +1042,19 @@ class SignUpsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # After the numbers of the form are read, and before the places are taken: where that address is counted.
+  def while_it_is_sent(happening)
+    store = ActionController::Base.cache_store
+    store.define_singleton_method(:increment) do |key, *|
+      happening = happening.call && nil if happening && key.include?("signing up")
+      nil
+    end
+    yield
+    assert_nil happening
+  ensure
+    store.singleton_class.remove_method :increment
+  end
 
   def sign_up_and_pay_with(way_to_pay, **)
     send_answers(**)

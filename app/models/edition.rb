@@ -48,6 +48,10 @@ class Edition < ApplicationRecord
   # The page also carries the tag of the owner. A draft is on no page, and is saved every few seconds.
   def edge_tags = (draft? || !(owner_type.constantize < PubliclyShown)) ? [] : [owner_type.constantize.edge_tag_of(owner_id)]
 
+  def self.unsaved(blocks:, **) = new(**).showing(blocks)
+
+  def showing(contents) = tap { association(:blocks).target = arrange(contents) }
+
   # What the editor sends back to say which text it was opened with.
   def mark = [id, state, version].join("-")
 
@@ -81,8 +85,8 @@ class Edition < ApplicationRecord
 
   def says?(title:, blocks:)
     load_texts
-    other = Edition.new(owner:, language:, title:)
-    other.title == self.title && outline(other.arrange(blocks)) == outline(self.blocks)
+    other = Edition.unsaved(owner:, language:, title:, blocks:)
+    other.title == self.title && outline(other.blocks) == outline(self.blocks)
   end
 
   # The words that a translation changes, each by a name that says where it is.
@@ -108,9 +112,11 @@ class Edition < ApplicationRecord
   def html = shown_blocks.map(&:html).join.html_safe
 
   # The first words of the page, for search engines and social networks.
-  def summary
+  def summary = first_words&.truncate(160, separator: " ")
+
+  def first_words
     load_texts
-    shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
+    shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first
   end
 
   def first_sentences(count)

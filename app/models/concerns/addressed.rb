@@ -11,6 +11,9 @@ module Addressed
   # The route that takes every address that is left.
   GENERAL = "public/pages#show"
 
+  # That of the links in mails.
+  def self.site = Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options)
+
   included do
     has_many :addresses, as: :owner, dependent: :destroy
     has_one :current_address, -> { current }, as: :owner, class_name: "Address"
@@ -38,6 +41,9 @@ module Addressed
   # The Catalan path. LanguageHelper#address_in gives it in another language.
   def path = current_address&.path
 
+  # For what leaves the site, such as a mail or a calendar.
+  def page_url(language) = URI.join(Addressed.site, Address.in_language(language.to_sym, path)).to_s
+
   # Nil while it is hidden or nothing is published.
   def visible_from = (shown_since if hidden_at.nil? && live_editions.any?)
 
@@ -51,11 +57,12 @@ module Addressed
 
   def visible? = visible_from.present? && !visible_from.future?
 
-  def suggested_path
-    Address.numbered("#{folder}/#{address_word}").find(-> { raise "No free address like #{address_word}" }) { Address.new(path: it, kind: "current", owner: self).valid? }
+  # except holds addresses that wait for another record.
+  def suggested_path(except: [])
+    Address.numbered("#{folder}/#{address_word}").reject { it.in? except }.find(-> { raise "No free address like #{address_word}" }) { Address.new(path: it, kind: "current", owner: self).valid? }
   end
 
-  def give_address = has_page? && move_to(suggested_path)
+  def give_address(except: []) = has_page? && move_to(suggested_path(except:))
 
   # The old address leads here from now on. False, with an error, when the new one is not free. One
   # that only leads to another record is free with take: true, and then no longer leads there.

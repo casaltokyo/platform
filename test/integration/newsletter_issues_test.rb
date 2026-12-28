@@ -117,6 +117,15 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a text with a link that a mail cannot follow says so under its block" do
+    block = Block.new_id
+    patch gestio_newsletter_issue_text_publication_path(@issue, text_language: "ca"),
+      params: {title: "Nou", seen: @issue.newest_edition("ca").mark, block_order: block, blocks: {block => {kind: "text", body: "<p><a href='#inscripcio'>Vine</a></p>"}}}
+
+    assert_response :unprocessable_content
+    assert_select "turbo-stream[target=errors-#{block}] [role=alert]", /comença amb #/
+  end
+
   test "to approve says that nothing was sent" do
     draft = @issue.save_draft("ca", seen: @issue.newest_edition("ca").mark, by: members(:anna), title: "Nou", blocks: [])
     assert_no_enqueued_emails do
@@ -125,7 +134,7 @@ class NewsletterIssuesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to gestio_newsletter_issue_text_path(@issue, "ca")
     follow_redirect!
-    assert_select "[role=status]", "Aprovat. Encara no s'ha enviat a ningú."
+    assert_select "[role=status]", "Aprovat. S'envia a part, des de dalt de la pàgina."
     assert_empty Fake::PostmarkGateway.sent
   end
 

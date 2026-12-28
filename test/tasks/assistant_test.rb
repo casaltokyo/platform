@@ -14,11 +14,11 @@ class AssistantTaskTest < ActiveSupport::TestCase
     end
     output = with_keys(openrouter_api_key: "key") { capture_io { Rake::Task["assistant:try"].execute } }.first
 
-    assert_equal %w[anthropic/claude-opus-5.6 anthropic/claude-sonnet-5.6 anthropic/claude-sonnet-5.6], asked.pluck(:model)
-    assert_equal [%w[text], %w[image_url text], %w[file text]], asked.map { it[:messages].last[:content].pluck(:type) }
+    assert_equal ["anthropic/claude-opus-5.6", *["anthropic/claude-sonnet-5.6"] * 4], asked.pluck(:model)
+    assert_equal [%w[text], %w[image_url text], %w[file text], %w[text], %w[text]], asked.map { it[:messages].last[:content].pluck(:type) }
     assert_includes asked.first.to_s, "カスタニャーダ"
     assert_not_includes asked.first.to_s, "Nota de la junta"
-    assert_equal 3, output.scan("$0.01").size
+    assert_equal 5, output.scan("$0.01").size
     assert_includes output, "anthropic/claude-sonnet-5.6, by Prova"
     assert_includes output, "\"registration_number\": \"T1234567890123\""
     assert_not Rails.configuration.x.live_services
@@ -28,7 +28,7 @@ class AssistantTaskTest < ActiveSupport::TestCase
     stub_request(:post, OpenRouterGateway::ADDRESS).to_return(status: 404, body: "{}")
     output = with_keys(openrouter_api_key: "key") { capture_io { assert_raises(SystemExit) { Rake::Task["assistant:try"].execute } } }
 
-    assert_equal 3, output.first.scan("FAILED").size
+    assert_equal 5, output.first.scan("FAILED").size
     assert_equal "Not everything worked.\n", output.last
   end
 

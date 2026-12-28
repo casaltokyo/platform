@@ -6,7 +6,7 @@ class Open::BookingsController < Open::BaseController
 
   skip_before_action :find_activity, only: :show
   # A form that stayed open is refused here, and the first step says how the sign-up is now.
-  before_action(only: %i[new create]) { back_to_places(alert: (Booking.new.errors.generate_message(:base, :closed) if request.post?)) unless Booking.open_for?(@activity) }
+  before_action(only: %i[new create]) { back_to_places(alert: (closed if request.post?)) unless Booking.open_for?(@activity) }
   guarded_against_spam only: :create
   # So that nobody fills somebody's mail. Without an address everybody would share one count.
   rate_limit to: 10, within: 1.hour, only: :create, if: -> { asked.email_address && !params[:update_numbers] }, name: "signing up", by: -> { Digest::SHA256.hexdigest(asked.email_address.to_s) }, with: :too_many_tries
@@ -35,6 +35,10 @@ class Open::BookingsController < Open::BaseController
 
     if params[:wait] ? asked.wait : asked.take_places
       redirect_to booking_path(secret: @booking.secret), status: :see_other
+    elsif @booking.errors.added?(:base, :closed)
+      back_to_places alert: closed
+    elsif @booking.errors.added?(:base, :full)
+      try_again_with_what_is_left
     else
       try_again
     end
@@ -55,11 +59,23 @@ class Open::BookingsController < Open::BaseController
     sent
   end
 
+  # Others can have taken the last product since the numbers were read, and nobody waits for one of those.
+  def try_again_with_what_is_left
+    refused = @booking
+    @booking = nil
+    asked
+    return try_again(not_on_offer) if taken_off_meanwhile?
+
+    @booking = refused
+    try_again
+  end
+
   # The board can take an age or a product away while somebody writes, and others can take the last ones.
   def taken_off_meanwhile?
     numbers.any? { |kind, sent| sent.any? { |key, number| number.to_i > @booking.numbers[kind].fetch(key, 0) } }
   end
 
+  def closed = Booking.new.errors.generate_message(:base, :closed)
   def not_on_offer = @booking.errors.generate_message(:base, :not_on_offer)
 
   # Whoever goes back in the form finds what was written, for as long as the places are held.

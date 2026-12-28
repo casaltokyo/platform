@@ -71,7 +71,7 @@ ca:
       duplicate:
         title: La mateixa activitat un altre dia
         duplicate: Duplica
-        help: "La còpia té els mateixos textos, preus i lloc, i les dates d'inscripció es mouen amb el dia. Els textos són esborranys, també el japonès, i el cartell no es copia."
+        help: "La còpia té els mateixos textos, preus, lloc, tasques, pressupost, compres i proveïdors, i les dates d'inscripció i de les tasques es mouen amb el dia. Els textos són esborranys, també el japonès, i el cartell no es copia."
         starts_at: Quan comença la nova
       fields:
         ends_at: Acaba

@@ -40,7 +40,10 @@ module ExpensesHelper
 
   def options_of(names, scope) = names.map { [t(it, scope: "gestio.expenses.#{scope}"), it] }
 
-  def budget_lines_in_use = Expense.where.not(budget_line: nil).distinct.order(:budget_line).pluck(:budget_line)
+  # Those of the budget of its activity come first.
+  def budget_lines_for(expense)
+    expense.activity&.budget_lines.to_a.map(&:name) | Expense.where.not(budget_line: nil).distinct.order(:budget_line).pluck(:budget_line)
+  end
 
   # What another person saved where this one has typed something else.
   def differences(typed, saved)

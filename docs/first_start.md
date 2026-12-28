@@ -149,6 +149,19 @@ Until the Casal has its account, `postmark_api_token` holds `POSTMARK_API_TEST`.
 bin/service_key postmark_api_token
 ```
 
+### The newsletter, at Postmark
+
+1. Ask Postmark's support to allow "Custom" unsubscribe handling for the account: people leave the newsletter on our own page. Without it Postmark refuses the next step.
+2. Before the part "Butlletí" is switched on, with `postmark_api_token` and `postmark_webhook_password` on the server and the site answering at its address:
+
+```sh
+bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails newsletter:prepare_postmark"
+```
+
+It makes a stream for each subject and the webhook of each one, says what it did, and can be run again. Run it again whenever `postmark_webhook_password` changes, or what Postmark tells is refused. The webhook of the stream `outbound`, for the other mails, is made in Postmark's own pages: its address is `/hooks/postmark`, with "Bounce" and "Spam complaint" ticked and the same password.
+
+3. In the workspace, write the address of the association under "Adreça registrada". No issue leaves without it.
+
 ### The second copy of the files, in R2
 
 R2 keeps a second copy of every uploaded file, also of receipts and of the originals of photos. **Before its keys go in, see that the bucket has no public address:** no domain of its own, and no `r2.dev`. Nothing in the application can check that.
@@ -199,6 +212,15 @@ bin/rails payments:try    # with these keys, takes, ends and gives back invented
 5. After the deploy, switch on "card_payments" in the workspace. Each deploy tells Stripe the addresses of the site, without which Apple Pay and Google Pay do not show.
 
 The part does not go on, and the server does not start, with test keys once the public site and the mail to everybody are on, nor with the real keys while `APP_HOSTS` has only one address. To open: switch the parts of paying online off, put the real keys in with a webhook made in the live mode, deploy with both addresses, and switch them on again.
+
+### Files of Drive for the manuals
+
+The board can begin a manual from a spreadsheet or a document of Google. It needs `google_service_account`, the same as the calendars, and `openrouter_api_key`.
+
+1. In the project of the service account, enable the Google Sheets API and the Google Docs API.
+2. Share each file with the address of the service account, only to read it. The page of the manual shows that address.
+
+To try it, open a manual in the workspace and give it the link of a file with invented data.
 
 ## Later: the key for Cloudflare's settings
 

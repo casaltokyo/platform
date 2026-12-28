@@ -15,7 +15,7 @@ class PhotosTest < ActionDispatch::IntegrationTest
   test "the workspace of photos is for members" do
     sign_in identities(:carla)
 
-    [gestio_albums_path, gestio_album_path(@album), gestio_photo_choices_path, gestio_photo_choice_path(@album), gestio_photo_thumbnails_path].each do |path|
+    [gestio_albums_path, gestio_album_path(@album), gestio_photo_choices_path, gestio_photo_choice_path(@album), gestio_photo_thumbnails_path, gestio_held_albums_path, gestio_held_album_path(@album)].each do |path|
       get path
       assert_response :not_found
     end

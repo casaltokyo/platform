@@ -1,0 +1,4 @@
+ja:
+  social_drafts:
+    between_prices: "、"
+    price: "料金：%{prices}"

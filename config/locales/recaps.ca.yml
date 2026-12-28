@@ -1,0 +1,38 @@
+ca:
+  gestio:
+    activities:
+      plan_nav:
+        recap: Com ha anat
+      recaps:
+        show:
+          title: Com ha anat
+          help: "Això és per a la junta i per a la memòria de la subvenció. A la web no surt."
+          begin_post: Comença una notícia amb aquest text
+          cancelled: "L'activitat es va anul·lar, i no cal explicar com ha anat."
+          from_sign_ups: "Són els que tenien plaça. Corregeix-ho si en van venir més o menys."
+          next_time_help: "No cal. Sortirà al manual, perquè l'any que ve no torni a passar."
+          next_time_help_alone: "No cal. Si l'activitat es fa cada any, digues-ho a «Text i dates» i sortirà al manual."
+          not_finished: "L'activitat encara no s'ha acabat. Quan s'acabi, aquí podràs explicar com ha anat."
+          open_post: "Obre la notícia: %{name}"
+          post: Una notícia per a la web
+          post_help: "Fa un esborrany amb el que has escrit, que pots canviar abans de publicar-lo."
+          report_help: "Què es va fer, qui hi va participar i com va anar. Entre 400 i 3.000 caràcters. No hi posis noms de persones."
+          who_came: Quanta gent hi va haver
+        update:
+          saved: "S'ha desat. Gràcies!"
+    incidents:
+      what:
+        recap_requests_job: Demanar com han anat les activitats
+    recaps:
+      fields:
+        adults: Adults
+        infants: "0 a 5 anys"
+        minors: "6 a 17 anys"
+        next_time: Què cal canviar la propera vegada
+        report: Resum
+      lessons: Què calia canviar, segons els altres anys
+      refusals:
+        not_finished: "Encara no es pot explicar com ha anat: l'activitat no s'ha acabat o està anul·lada."
+        report_length: "ha de tenir entre 400 i 3.000 caràcters, i en té %{count}"
+      task: "Explica com ha anat: %{name}"
+      write: Escriu-ho

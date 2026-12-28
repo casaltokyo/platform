@@ -10,6 +10,6 @@ module HasPoster
   def picture = poster
 
   def poster_id=(id)
-    super(Photo.chosen(id.presence).first&.id)
+    super(Photo.kept(id.presence).first&.id)
   end
 end

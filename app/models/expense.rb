@@ -50,6 +50,9 @@ class Expense < ApplicationRecord
   # What somebody from outside can read is in both languages, and the rest only in that of the workspace.
   def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "expenses.refusals", default: nil) || I18n.t(reason, scope: "gestio.expenses.refusals", locale: :ca) }
 
+  # With the version, so that a form that is open does not bring the old name back.
+  def self.rename_budget_line(ids, to:) = where(id: ids).update_all(["budget_line = ?, version = version + 1", to])
+
   belongs_to :submitted_by, class_name: "Member", optional: true
   belongs_to :outside_entity, optional: true
   belongs_to :personal_link, optional: true
