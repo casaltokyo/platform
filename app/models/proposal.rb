@@ -21,7 +21,7 @@ class Proposal < ApplicationRecord
   # Answered, and nobody has said yes or no.
   scope :to_decide, -> { done.where(decision: nil) }
 
-  before_validation -> { self.test_data = record.has_attribute?(:test_data) && record.test_data }, on: :create
+  before_validation -> { self.test_data = record.try(:test_data) || false }, on: :create
 
   def carry_out_later = ProposalJob.perform_later(self)
 

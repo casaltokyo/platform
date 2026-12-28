@@ -46,6 +46,11 @@ class Part < ApplicationRecord
 
     def on?(name) = self[name].on?
 
+    # Before that, whoever writes in a form of the site is trying it. What they send gets the test mark, and is
+    # deleted before the site opens.
+    def open_to_everybody? = switched_on.where(name: OPEN_THE_SITE).count == OPEN_THE_SITE.size
+    def trying? = !open_to_everybody?
+
     def check_keys!
       broken = switched_on.select { it.missing_keys.any? }
       wrong = switched_on.filter_map(&:wrong_keys).uniq

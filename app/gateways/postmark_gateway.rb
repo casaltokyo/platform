@@ -26,7 +26,7 @@ class PostmarkGateway < ApplicationGateway
 
   # Two switches: the board looks at the public site on the server, with invented people, for weeks
   # before it opens.
-  def self.reaches_everybody? = Rails.configuration.x.live_services && Part.on?(:public_site) && Part.on?(:mail_to_everybody)
+  def self.reaches_everybody? = Rails.configuration.x.live_services && Part.open_to_everybody?
 
   def self.reaches?(address)
     return true if reaches_everybody?
@@ -55,6 +55,15 @@ class PostmarkGateway < ApplicationGateway
   def find_batch(id, stream:)
     ask { it.get_messages(count: 500, offset: 0, messagestream: stream, metadata_batch: id) }
       .to_h { [it.dig(:metadata, "delivery"), it[:message_id]] }
+  end
+
+  # Whether one of the last mails arrived at an address of another domain. Before its approval, Postmark accepts
+  # none for them.
+  def delivered_outside?(domain)
+    recent = ask { it.get_messages(count: 50, offset: 0, status: "sent") }
+    recent.reject { |mail| mail[:recipients].all? { it.downcase.end_with? "@#{domain}" } }.first(5).any? do |mail|
+      ask { it.get_message(mail[:message_id]) }[:message_events].any? { it["Type"] == "Delivered" && !it["Recipient"].downcase.end_with?("@#{domain}") }
+    end
   end
 
   # So that Postmark itself sends nothing more of this stream to an address, and begins again.

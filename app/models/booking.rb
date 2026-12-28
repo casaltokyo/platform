@@ -59,7 +59,7 @@ class Booking < ApplicationRecord
   end
   validate -> { errors.add :base, :nobody if attendees.none? && (products.none? || activity.bands_on_offer.any?) }, on: %i[answers by_hand]
 
-  before_validation -> { self.test_data = activity.test_data }, on: :create
+  before_validation -> { self.test_data ||= activity.test_data }, on: :create
 
   scope :taking_places, -> { where(state: TAKES_PLACES) }
   scope :unconfirmed, -> { where(state: UNCONFIRMED) }
@@ -224,6 +224,8 @@ class Booking < ApplicationRecord
       @_questions = nil
       next refuse(:changed_meanwhile) unless new_record?
       next refuse(:closed) unless Booking.open_for?(activity)
+
+      self.test_data ||= Part.trying?
       next false unless valid?(:answers)
       next refuse(:not_on_offer) unless on_offer?
       next refuse(:child_signed_up) if child_signed_up?(without: begun_before)
@@ -240,7 +242,7 @@ class Booking < ApplicationRecord
   def keep_contact
     self.agreed_to_mail = price_now.positive?
     signed_in = contact.present?
-    self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
+    self.contact ||= Contact.of_visitor(email_address, name:, phone:, language:, test_data: activity.test_data)
     Consent.give contact, questions, answer: consent, form: "sign_up", proven: signed_in
   end
 

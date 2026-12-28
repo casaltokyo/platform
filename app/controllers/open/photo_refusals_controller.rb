@@ -21,5 +21,5 @@ class Open::PhotoRefusalsController < Open::BaseController
 
   private
 
-  def asked = @refusal ||= PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(source: "photo_page"))
+  def asked = @refusal ||= PhotoRefusal.new(params.expect(photo_refusal: %i[email_address name]).merge(source: "photo_page", test_data: Part.trying?))
 end

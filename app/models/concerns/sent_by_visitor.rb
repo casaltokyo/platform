@@ -25,7 +25,7 @@ module SentByVisitor
     return false if invalid?
 
     ApplicationRecord.transaction do
-      contact = known || Contact.for(email_address, name: full_name, language:, **more_about_contact)
+      contact = known || Contact.of_visitor(email_address, name: full_name, language:, **more_about_contact)
       next true if Consent.give(contact, questions, answer:, form: self.class::FORM, proven: known.present?) && keep_for(contact)
 
       errors.add :base, :consent, message: I18n.t("open.consents.missing")
@@ -41,6 +41,9 @@ module SentByVisitor
   end
 
   private
+
+  # The contact can be one that was here before.
+  def trial_by?(contact) = contact.test_data || Part.trying?
 
   # What else the form tells about somebody new.
   def more_about_contact = {}

@@ -51,6 +51,7 @@ class Contact < ApplicationRecord
   validate -> { errors.add :roles, :inclusion if (roles - ROLES).any? }
   validate -> { errors.add :email_address, :taken if identity&.contact_id && identity.contact_id != id }
 
+  after_create -> { identity&.update! test_data: true unless Member.exists?(identity:) }, if: :test_data
   after_save :keep_address
 
   class << self
@@ -58,6 +59,12 @@ class Contact < ApplicationRecord
     # changes: the other attributes are for a new one.
     def for(email_address, **attributes)
       transaction { Identity.for(email_address).contact || create!(email_address:, **attributes) }
+    end
+
+    # Somebody who writes in a form of the site. The contact of a member is for good, also when it begins like this.
+    def of_visitor(email_address, test_data: false, **)
+      member = Member.current.joins(:identity).find_by(identities: {email_address: Identity.normalize_value_for(:email_address, email_address)})
+      self.for(email_address, test_data: member ? member.test_data : test_data || Part.trying?, **)
     end
 
     # The names are encrypted, so the database can neither search them nor sort by them.

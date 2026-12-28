@@ -9,6 +9,7 @@ class Message < ApplicationRecord
   TIDY = -> { it.gsub(/\r\n?/, "\n").strip }
 
   belongs_to :conversation, inverse_of: :messages
+  delegate :test_data, to: :conversation
   belongs_to :member, optional: true
   has_one :dispatch, dependent: :destroy
   # Of anybody, so they are only downloaded: PrivateFilesController.
