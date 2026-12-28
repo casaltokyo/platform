@@ -13,6 +13,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   # What a route with a parameter is visited with, by the name of the route.
   ALBUM = ActiveRecord::FixtureSet.identify(:castanyada, :string)
   CONTACT, FAMILY = %i[merce patufet].map { ActiveRecord::FixtureSet.identify(it, :string) }
+  MANUAL = ActiveRecord::FixtureSet.identify(:winter_dinner, :string)
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
     "edit_gestio_expense" => {id: ActiveRecord::FixtureSet.identify(:cups, :string)},
@@ -51,6 +52,13 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["gestio_#{kind}_text_editions"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
+    **%w[budget manual supplies tasks].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
+    "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
+    "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
+    "gestio_manual" => {id: MANUAL},
+    **{budget_line: :hall, mail_text: :reminder, manual_task: :cook, shopping_item: :pasta, supplier: :kitchen}.to_h { |kind, name| ["edit_gestio_manual_#{kind}", {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(name, :string)}] },
+    "edit_gestio_task" => {id: ActiveRecord::FixtureSet.identify(:buy_chestnuts, :string)},
     "edit_gestio_menu_entry" => {id: ActiveRecord::FixtureSet.identify(:inici, :string)}
   }
   RICH_TEXT = ActionText::RichText
