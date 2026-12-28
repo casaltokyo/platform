@@ -128,9 +128,11 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     booking = confirmed.tap { |booking| booking.money_came(way: "transfer", received_at: Date.current, seen: booking.total, by: @anna) }.reload
     request = asked_for(booking)
     payment = booking.payments.sole
+    assert_not payment.undo_receipt
+    assert_equal 3000, request.reload.to_give
+
+    assert request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
     assert payment.undo_receipt
-    assert_equal 0, request.reload.to_give
-    assert request.grant_all(by: @anna)
     assert_not_predicate given_back(payment, seen: 3000), :persisted?
     assert_empty Refund.all
   end
