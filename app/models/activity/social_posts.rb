@@ -4,7 +4,6 @@ module Activity::SocialPosts
 
   included do
     has_many :social_posts, -> { in_order }, dependent: :destroy, inverse_of: :activity
-    has_many :photo_checks, dependent: :delete_all
 
     before_destroy :stay_while_photos_are_out, prepend: true
 

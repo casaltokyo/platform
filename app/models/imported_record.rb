@@ -3,6 +3,7 @@ class ImportedRecord < ApplicationRecord
 
   scope :wix, -> { where(source: "wix") }
   scope :of_texts, -> { where.not(language: nil) }
+  scope :activity_ids, -> { where(record_type: "Activity").where.not(record_id: nil).select(:record_id) }
   scope :undecided, -> { where.not(theirs: nil) }
   scope :to_look_at, -> { undecided.or(where.not(notes: nil)).order(:id) }
 

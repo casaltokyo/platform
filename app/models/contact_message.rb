@@ -19,7 +19,7 @@ class ContactMessage < ApplicationRecord
 
   before_validation -> { self.name = full_name }, on: :create
 
-  def self.forget_old = where(created_at: ...Conversation::KEPT_FOR.ago).find_each(&:destroy!)
+  def self.forget_old = where(created_at: ...Conversation::KEPT_FOR.ago).find_each.count(&:destroy!)
 
   def finish!(**)
     transaction do
@@ -30,13 +30,13 @@ class ContactMessage < ApplicationRecord
 
   private
 
-  def keep_for(contact) = update(contact:, test_data: contact.test_data)
+  def keep_for(contact) = update(contact:, test_data: contact.trying?)
 
   def work_and_finish
     return super unless Part.on?(:inbox)
 
     transaction do
-      Conversation.begin_with body, subject:, contact:, email_address:, name:, language:, test_data:
+      Conversation.begin_with(body, subject:, contact:, email_address:, name:, language:, test_data:)
       finish!
     end
   end

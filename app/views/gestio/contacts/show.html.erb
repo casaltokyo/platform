@@ -2,6 +2,9 @@
 
 <p class="mb-6"><%= link_to t("gestio.contacts.back"), gestio_contacts_path, class: "underline" %></p>
 
+<% if @contact.asked_to_leave_at %>
+  <p id="asked-to-leave" class="mb-6 border-l-4 border-yellow bg-line px-4 py-3"><%= t ".asked_to_leave", day: l(@contact.asked_to_leave_at.to_date, format: :long) %></p>
+<% end %>
 <dl class="mb-4 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
   <% { email_address: @contact.email_address, phone: @contact.phone, language: @contact.language&.then { language_name it }, roles: @contact.kinds.to_sentence(locale: :ca).presence }.each do |name, value| %>
     <dt class="font-bold"><%= Contact.human_attribute_name name %></dt>
@@ -52,6 +55,29 @@
     <%= render "gestio/conversations/list", conversations:, show_member: true %>
   <% else %>
     <p><%= t ".no_conversations" %></p>
+  <% end %>
+</section>
+
+<section id="purchases" class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".purchases" %></h2>
+  <% purchases = Contact::Purchase.of(@contact) %>
+  <% if purchases.empty? %>
+    <p><%= t ".no_purchases" %></p>
+  <% else %>
+    <ul class="divide-y divide-line border border-line">
+      <% purchases.each do |purchase| %>
+        <li id="<%= dom_id purchase.record %>" class="flex justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <h3 class="font-bold wrap-anywhere"><%= purchase.activity ? link_to(purchase.name_for_board, gestio_activity_text_path(purchase.activity, purchase.activity.language_written), class: "underline") : purchase.name_for_board %></h3>
+            <p class="text-sm text-quiet"><%= [l(purchase.at.to_date, format: :long), (t(".purchase_cancelled") if purchase.cancelled?)].compact.join(" · ") %></p>
+            <% if purchase.returned.positive? %>
+              <p class="text-sm"><%= t ".purchase_returned", amount: yens(purchase.returned) %></p>
+            <% end %>
+          </div>
+          <p class="shrink-0 font-bold"><%= if purchase.paid.positive? then yens(purchase.paid) elsif purchase.unpaid? then t(".purchase_waiting") elsif !purchase.cancelled? then t(".without_cost") end %></p>
+        </li>
+      <% end %>
+    </ul>
   <% end %>
 </section>
 

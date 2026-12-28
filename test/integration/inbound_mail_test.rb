@@ -357,6 +357,12 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_empty WebhookEvent.all
   end
 
+  test "a mail from somebody who had only tried the site is real, and so are they" do
+    tried = Contact.for("marta@example.com", name: "Marta Prova", test_data: true)
+    arrive
+    assert_equal [tried, false, false], Conversation.order(:id).last.then { [it.contact, it.test_data, it.contact.test_data] }
+  end
+
   private
 
   def came_back(report)

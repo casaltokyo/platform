@@ -16,6 +16,7 @@ class Open::AccessCodesController < Open::BaseController
   # The answer says nothing about the address, neither in the page nor in the time it takes.
   def create
     session[:return_to] = new_passkey_path if params[:to_add_passkey]
+    session[:return_to] = family_deletion_path if params[:to_delete_family]
     session[:access] = {id: AccessCode.ask(typed_address).id, email_address: typed_address}
     redirect_to access_code_path, status: :see_other
   end

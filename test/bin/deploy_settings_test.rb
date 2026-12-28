@@ -31,6 +31,13 @@ class DeploySettingsTest < ActiveSupport::TestCase
     assert_nothing_shown output
   end
 
+  test "every value can go to an environment instead" do
+    output, status = run_script "--env", "production", settings
+
+    assert_predicate status, :success?, output
+    assert_equal NAMES.map { "secret set #{it} --env production" }.sort, @folder.join("arguments").readlines(chomp: true).sort
+  end
+
   test "a check sends nothing" do
     output, status = run_script "--check", settings
 

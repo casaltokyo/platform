@@ -66,6 +66,20 @@
   </section>
 <% end %>
 
+<% if @access_records.any? %>
+  <section id="access" class="mt-10 border-t border-line pt-6">
+    <h2 class="mb-1 text-xl font-bold"><%= t "gestio.families.show.access" %></h2>
+    <p class="mb-3 text-sm text-quiet"><%= t ".access_help" %></p>
+    <%# Whoever is not on the list goes without a name, or this visit would open them too. %>
+    <% listed = @list.people.map(&:id) %>
+    <ul class="text-sm">
+      <% @access_records.each do |record| %>
+        <li class="wrap-anywhere"><%= access_in_words record, child: (record.attendee.name if record.attendee_id.in?(listed)) || name_of_piece(record.attendee) %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
 <section id="export" class="mt-10 border-t border-line pt-6">
   <h2 class="mb-1 text-xl font-bold"><%= t ".export" %></h2>
   <p class="mb-3 text-sm text-quiet"><%= t ".export_help" %></p>

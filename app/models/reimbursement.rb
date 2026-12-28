@@ -35,6 +35,11 @@ class Reimbursement < ApplicationRecord
   scope :for_list, -> { includes(*OWED, contact: :identity) }
   scope :last_paid_first, -> { paid.order(paid_on: :desc, id: :desc) }
 
+  # Once what it paid is gone.
+  def self.forget_old
+    paid.where(paid_on: ...CasalYear.kept_from).where.missing(*OWED).find_each.count(&:destroy!)
+  end
+
   class << self
     def pending_of(contact, test_data:)
       find_or_create_by!(contact:, state: "pending") { it.test_data = test_data }.tap { it.now_holds test_data: }
@@ -76,10 +81,13 @@ class Reimbursement < ApplicationRecord
     paid_now
   end
 
+  # A refund whose payment is gone cannot wait again.
+  def can_be_undone? = paid? && refunds.all?(&:payment)
+
   # For one that was marked by mistake. What is still owed waits again, with what came meanwhile.
   def undo_payment
     with_lock do
-      next false unless paid?
+      next false unless can_be_undone?
 
       # In memory they would still see this one.
       items.each(&:wait_again)

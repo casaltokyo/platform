@@ -9,7 +9,8 @@ class PublicFilesController < ApplicationController
 
   def show
     blob = ActiveStorage::Blob.find_by(key: params[:key], service_name: StoredFile::PUBLIC)
-    raise ActionController::RoutingError, "Not Found" unless blob && complete?(blob)
+    return lead_to_present_file unless blob
+    not_found unless complete?(blob)
 
     EdgeTags.show StoredFile.edge_tag_of(blob.key)
     # Rails makes a download of what could run in the browser.
@@ -19,6 +20,13 @@ class PublicFilesController < ApplicationController
   end
 
   private
+
+  # Mails that were sent and links that people shared, which have the picture for social networks, go on showing a
+  # photo whose files were made again. Anybody can ask for any address, so the others are not looked for.
+  def lead_to_present_file
+    version = (Photo::WebVersion.with_former_key(params[:key]) if params[:key].end_with?(".jpg")) or not_found
+    redirect_to version.address, status: :found
+  end
 
   # One that is still being written would be stored as it is at that moment.
   def complete?(blob)

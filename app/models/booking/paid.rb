@@ -9,7 +9,7 @@ module Booking::Paid
     scope :unpaid, -> { without_money.confirmed }
     # A transfer that was on its way can still come.
     scope :given_up_unpaid, -> { without_money.cancelled.where(cancelled_at: 90.days.ago..).where.not(confirmed_at: nil).where.not(contact_id: nil) }
-    scope :without_money, -> { where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
+    scope :without_money, -> { where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.with_payment.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
   end
 
   class_methods do
@@ -111,7 +111,8 @@ module Booking::Paid
 
   def new_money(way:, received_at:, by:, amount: total) = payments.new(amount:, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data: test_data || activity.test_data)
 
-  def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
+  # Without validating, which would read the names of children for whoever pays, who can be somebody unknown.
+  def mark_as_test = [self, *attendees, *products].each { it.update_columns test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.
   def expects_payment?(payment) = held? || offered? || (confirmed? && !activity.cancelled? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)

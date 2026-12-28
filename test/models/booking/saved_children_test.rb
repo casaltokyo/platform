@@ -135,10 +135,14 @@ class Booking::SavedChildrenTest < ActiveSupport::TestCase
     assert_equal ["Pau Inventat", "Cacauets"], booking.attendees.sole.reload.values_at(:name, :allergies)
   end
 
-  test "deleting a child leaves how many came" do
+  test "a child who still has to come stays, and afterwards deleting it leaves only how many came" do
     booking = session_confirmed(@pau)
+    assert_not @pau.destroy
+    assert_match(/apuntada a una sessió/, @pau.errors[:base].sole)
+
+    travel_to @session.ends_at + 1.minute
     @pau.destroy!
-    assert_equal [nil, 1], [booking.attendees.sole.reload.child, booking.reload.attendees.count]
+    assert_equal [nil, nil, nil, nil], booking.attendees.sole.reload.values_at(:child_id, :name, :allergies, :age)
   end
 
   # Until 17 January at 10:00 the money goes back by itself.

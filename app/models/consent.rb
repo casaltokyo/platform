@@ -17,11 +17,13 @@ class Consent < ApplicationRecord
   # The board has not published the sentence or the policy, so nobody can accept it.
   NotPublished = Class.new(StandardError)
 
-  belongs_to :contact
+  # Without one when it is the proof of a subscription and the person was deleted.
+  belongs_to :contact, optional: true
   belongs_to :sentence, class_name: "LegalText"
   belongs_to :edition
   belongs_to :policy_edition, class_name: "Edition", optional: true
 
+  validates :contact, presence: true, on: :create
   validates :form, presence: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }

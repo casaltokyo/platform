@@ -57,12 +57,12 @@ class Open::ChildrenController < Open::BaseController
     asked = questions
     accepted = false
     Child.transaction do
-      contact = Current.identity.contact || Contact.for(Current.identity.email_address, language: I18n.locale, test_data: Current.identity.test_data)
+      contact = Current.identity.contact || Contact.of_visitor(Current.identity.email_address, language: I18n.locale, test_data: Current.identity.test_data)
       accepted = Consent.give(contact, asked, answer: params[:consent], form: "family")
       raise ActiveRecord::Rollback unless accepted
 
-      family = contact.join_or_begin_family.reload
-      @child.assign_attributes family:, test_data: family.test_data
+      family = contact.join_or_begin_family(test_data: contact.trying?).reload
+      @child.assign_attributes family:, test_data: family.test_data || Part.trying?
       @child.save(context: :family) || raise(ActiveRecord::Rollback)
     end.tap { @child.errors.add :base, :not_accepted unless accepted }
   end

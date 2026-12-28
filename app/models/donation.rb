@@ -11,6 +11,8 @@ class Donation < ApplicationRecord
   LONGEST_NAME = 100
 
   belongs_to :contact, optional: true
+  # The running of the Casal in the grant year in which it was paid.
+  belongs_to :activity, optional: true
   has_many :messages, class_name: "Donation::Message", dependent: :destroy, inverse_of: :donation
 
   # One of AMOUNTS or OTHER, and then what was typed.
@@ -21,8 +23,8 @@ class Donation < ApplicationRecord
 
   normalizes :name, with: Contact::TIDY
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it) }
-  # A yen has no decimals: a point or a comma stands before three digits, or the amount is refused.
-  normalizes :other_amount, with: -> { it.unicode_normalize(:nfkc).gsub(/[\s¥円]|(?<=\d)[.,](?=\d{3}(?!\d))/, "") }
+  # A yen has no decimals: a point or a comma stands before three digits, or the amount is refused. So are two amounts.
+  normalizes :other_amount, with: -> { it.unicode_normalize(:nfkc).gsub(/\A[\s¥]+|[\s¥円]+\z|(?<=\d)[.,\s](?=\d{3}(?!\d))/, "") }
 
   before_validation -> { self.amount = (chosen == OTHER) ? other_amount : chosen }, on: :create, if: :chosen
 
@@ -36,7 +38,7 @@ class Donation < ApplicationRecord
   # Nobody pays for these any more. The contact stays, as the one of a booking that nobody finished does.
   def self.forget_old
     came_or_can_come = Payment.where(payable_type: name, status: [*Payment::UNDER_WAY, "succeeded"])
-    where(created_at: ..30.days.ago).where.not(id: came_or_can_come.select(:payable_id)).find_each do |donation|
+    where(created_at: ..30.days.ago).where.not(id: came_or_can_come.select(:payable_id)).find_each.count do |donation|
       donation.transaction do
         # One can have begun since the list was read.
         next if donation.payments.any? { it.under_way? || it.money_succeeded? }
@@ -52,8 +54,8 @@ class Donation < ApplicationRecord
     return false if invalid?
 
     transaction do
-      self.contact = known || Contact.for(email_address, name:, language:)
-      self.test_data = contact.test_data
+      self.contact = known || Contact.of_visitor(email_address, name:, language:)
+      self.test_data = contact.trying?
       next true if Consent.give(contact, questions, answer:, form: "donation", proven: known.present?) && save
 
       errors.add :base, :consent
@@ -79,6 +81,7 @@ class Donation < ApplicationRecord
   def link_over? = false
 
   def paid(payment)
+    update! activity: GrantYear.standing_at(payment.received_at, "running") unless activity
     messages.create! kind: "thanks"
     payment.board_notices.create! kind: "donation"
   end
@@ -86,10 +89,13 @@ class Donation < ApplicationRecord
   # It holds nothing for anybody.
   def payment_cancelled(_payment) = true
 
-  # The money stays in the accounts, without the person.
+  # The person was deleted. The money stays in the accounts, and says who gave it.
   def forget_person
-    update_columns contact_id: nil, name: nil, email_address: nil
-    forget_words_of_payments
+    transaction do
+      remember_payer
+      update_columns contact_id: nil, name: nil, email_address: nil
+      forget_words_of_payments
+    end
   end
 
   private

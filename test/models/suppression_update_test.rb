@@ -17,6 +17,11 @@ class SuppressionUpdateTest < ActiveSupport::TestCase
     assert_equal [[:suppress, "merce@example.com", "newsletter-patufets"]], told
   end
 
+  test "what is left in a trial is not told, because an import could not take it back there" do
+    @merce.subscriptions.update_all test_data: true
+    assert_no_difference(-> { SuppressionUpdate.count }) { @merce.reload.leave_newsletter because: :asked }
+  end
+
   test "a complaint stops the four of them at Postmark" do
     read @merce, "general", "classes"
     SuppressionUpdate.destroy_all

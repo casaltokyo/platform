@@ -182,7 +182,8 @@ class GuestNoticeFamiliesTest < ActiveSupport::TestCase
     send_to_families @session.guest_notices.change.sole
     assert_equal %w[jordi@example.com merce@example.com], mails.flat_map(&:to).sort
 
-    @family.children.destroy_all
+    @session.bookings.each { assert it.cancel }
+    @family.children.each(&:destroy!)
     assert_empty Contact.hearing_of_patufets
   end
 

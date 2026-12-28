@@ -162,12 +162,11 @@ class InventedContent
         ["Mercat de prova", "Castanyes", 4_500, today - 1.day, castanyada.id, "own_pocket", nil],
         ["Impremta de prova", "Cartells", 6_050, today - 5.days, "running", "casal", nil]
       ].each do |supplier, description, total, issued_on, activity_choice, payment_method, completed|
-        expense = Expense.begin_with(receipt(supplier, description, total, issued_on), by: member)
-        expense.update! test_data: true
+        expense = Expense.begin_with(receipt(supplier, description, total, issued_on), by: member) { it.update! test_data: true }
         expense.submit(seen: expense.version, supplier:, description:, total:, issued_on:, activity_choice:, payment_method:) || raise(expense.errors.full_messages.to_sentence)
         expense.approve(by: member, seen: expense.version, **completed) || raise(expense.errors.full_messages.to_sentence) if completed
       end
-      Expense.begin_with(receipt("Botiga de prova", "Tovallons", 660, today), by: member).update! test_data: true
+      Expense.begin_with(receipt("Botiga de prova", "Tovallons", 660, today), by: member) { it.update! test_data: true }
     end
 
     def budget_of_a_past_activity
@@ -186,7 +185,6 @@ class InventedContent
       [["Llibreria de prova", "Contes en català", 5_400, 12], ["Sala de prova", "Lloguer d'una sala", 7_000, 6], ["Forn de prova", "Coca", 2_150, 3]].each_with_index do |(supplier, description, total, days), number|
         issued_on = days.days.ago.to_date
         expense = Expense.begin_with(receipt(supplier, description, total, issued_on), personal_link: link)
-        expense.update! test_data: true
         expense.submit(seen: expense.version, supplier:, description:, total:, issued_on:, note: "Per a la trobada dels nens") || raise(expense.errors.full_messages.to_sentence)
         expense.approve(by: member, seen: expense.version, activity_choice: "running", number: "K-1") || raise(expense.errors.full_messages.to_sentence) if number == 0
         expense.refuse(by: member, seen: expense.version, reason: "No es llegeix el total. Pots fer una altra foto?") if number == 1

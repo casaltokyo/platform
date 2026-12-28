@@ -6,7 +6,8 @@ class Gestio::Families::AdultsController < Gestio::BaseController
     adult = Identity.find_by(email_address:)&.contact || Contact.new(name:, email_address:)
     return back(alert: t(".in_another")) if adult.family && adult.family != @family
 
-    adult.update(family: @family) ? back(notice: t(".added")) : back(alert: adult.errors.full_messages.to_sentence)
+    # A trial leaves a contact with the mark, and then what a member writes down would go with it.
+    (adult.update(family: @family) && adult.kept_unless(@family.test_data)) ? back(notice: t(".added")) : back(alert: adult.errors.full_messages.to_sentence)
   end
 
   def destroy

@@ -111,6 +111,10 @@ class Block < ApplicationRecord
   def photos = photo_ids.filter_map { edition.photos[it] }
   def ready_photos = photos.select(&:ready?)
 
+  # What somebody can appear in, as PhotoCheck takes it. Also a photo that is held back, which the text shows as soon
+  # as it is released.
+  def photographed = Photo.with_web_versions.kept(photo_ids).to_a
+
   def activity_id = nil
   def announcement_id = nil
   def site_file_id = nil

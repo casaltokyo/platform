@@ -9,6 +9,7 @@ class Photo < ApplicationRecord
   include Claimable
   include PubliclyShown
   include Importable
+  include InGallery
 
   self.one_at_a_time = true
 
@@ -22,7 +23,12 @@ class Photo < ApplicationRecord
   # Before it is taken out of them.
   before_destroy -> { SocialDraft.posted.where(photo: self).find_each(&:ask_to_take_down) }
 
+  before_destroy -> { PhotoUpload.find_by(photo: self)&.photo_gone }
+
   belongs_to :album
+
+  invented_with :album
+  has_one :photo_upload
   has_many :web_versions, dependent: :destroy
   has_many :social_posts, dependent: :nullify
   has_many :social_drafts, dependent: :nullify
@@ -47,7 +53,7 @@ class Photo < ApplicationRecord
 
   # Which photos a member may choose, in every part of the platform. The picker offers these, and
   # chosen reads back these and no others. One whose sizes failed is among them: the picker says so, a
-  # page leaves it out, and it appears when a new try works. A rule about who may appear in a picture goes here.
+  # page leaves it out, and it appears when a new try works. Who may appear in one is asked by PhotoCheck.
   scope :choosable, -> { where(held_at: nil) }
 
   class << self
@@ -55,6 +61,8 @@ class Photo < ApplicationRecord
     def same_picture_as(photos)
       joins(:original_blob).where(active_storage_blobs: {checksum: photos.joins(:original_blob).pluck("active_storage_blobs.checksum")})
     end
+
+    def same_picture_as_file(blob) = joins(:original_blob).where(active_storage_blobs: {checksum: blob.checksum})
 
     # The photos behind the identifiers that the picker gives back, in the same order.
     def chosen(ids) = choosable.kept(ids)
@@ -87,17 +95,20 @@ class Photo < ApplicationRecord
     update! held_at: nil
     preview.purge_later
     carry_out_later
+    photo_upload&.carry_out_later
   end
 
-  # Every web version is on the disk, where visitors get it.
-  def ready? = done?
+  # Every web version is on the disk, where visitors get it. Those of before stay until the new ones are made.
+  def ready? = done? || versions_to_show.any?
 
   def waiting? = !ready? && !failed?
 
   # Claimable writes the state without callbacks, and a page may be stored without the photo.
   def finish!(**)
     transaction do
-      super
+      super(**, mark: @mark&.words)
+      WebVersion.replace_all self
+      web_versions.reset
       EdgePurge.ask purge_tags
     end
   end
@@ -125,11 +136,11 @@ class Photo < ApplicationRecord
     self.original = yield
   end
 
-  def versions_to_show = ready? ? web_versions : []
+  def versions_to_show = web_versions.reject(&:waiting)
 
   # Anew each time: an earlier try may have stopped halfway.
   def work
-    web_versions.destroy_all
-    original.open { WebVersion.make_all self, it.path }
+    @mark = mark_to_make
+    original.open { WebVersion.make_all self, it.path, mark: @mark }
   end
 end

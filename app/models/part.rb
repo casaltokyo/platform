@@ -17,6 +17,7 @@ class Part < ApplicationRecord
     newsletter: %i[postmark_api_token postmark_webhook_password turnstile_secret_key turnstile_site_key],
     inbox: %i[postmark_api_token postmark_webhook_password],
     community_page: [],
+    photo_uploads: %i[turnstile_secret_key turnstile_site_key],
     discord: %i[discord_application_id discord_bot_token discord_channel_id discord_public_key],
     mail_to_everybody: []
   }
@@ -45,8 +46,17 @@ class Part < ApplicationRecord
 
     def on?(name) = self[name].on?
 
+    def open_to_everybody? = switched_on.where(name: OPEN_THE_SITE).count == OPEN_THE_SITE.size
+
+    # Whoever writes in a form is trying the site while it has only the address for that. What they send gets the
+    # test mark, and is deleted before the site opens. Once it has the address of visitors a part can be switched off
+    # for some hours, and what people send then is real.
+    def trying? = !open_to_everybody? && !Rails.configuration.x.site_hosts.many?
+
+    def without_keys = switched_on.select { it.missing_keys.any? }
+
     def check_keys!
-      broken = switched_on.select { it.missing_keys.any? }
+      broken = without_keys
       wrong = switched_on.filter_map(&:wrong_keys).uniq
       raise "The keys of Stripe cannot be used here: #{wrong.join ", "}" if wrong.any?
       raise "Parts that are on without their keys: #{broken.map { "#{it.name} (#{it.missing_keys.join ", "})" }.join("; ")}" if broken.any?

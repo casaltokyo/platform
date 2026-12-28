@@ -20,9 +20,13 @@ module OldSite
   def import(posts: [], events: [], files: {}, originals: {}, galleries: {}, **)
     Fake::WixGateway.old_posts, Fake::WixGateway.old_events = posts, events
     Fake::WixGateway.originals, Fake::WixGateway.old_galleries = originals, galleries
+    in_folder(files) { |folder| Wix::Importer.new(gateway: WixGateway.current(part: nil), folder:, **).run }
+  end
+
+  def in_folder(files)
     Dir.mktmpdir do |folder|
       files.each { |name, content| Pathname(folder).join(name).tap { it.dirname.mkpath }.binwrite content }
-      Wix::Importer.new(gateway: WixGateway.current(part: nil), folder: Wix::Folder.new(folder), **).run
+      yield Wix::Folder.new(folder)
     end
   end
 

@@ -266,11 +266,6 @@ class ActivitySystemTest < ApplicationSystemTestCase
 
   private
 
-  # The field of a browser takes its parts in the order of its own language.
-  def moment(field, time)
-    execute_script "document.querySelector('[id$=#{field}]').value = arguments[0]", time.strftime("%Y-%m-%dT%H:%M")
-  end
-
   def write(words)
     find("#text-ca lexxy-editor [contenteditable]").send_keys %i[control end], words
   end

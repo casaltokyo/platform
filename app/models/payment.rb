@@ -13,6 +13,7 @@
 # cancelled when that was a mistake.
 class Payment < ApplicationRecord
   include Claimable
+  include Importable
   include Sensitive
 
   WALLETS = %w[apple_pay google_pay]
@@ -24,6 +25,9 @@ class Payment < ApplicationRecord
   LEAST_ONLINE = KINDS.values.map { it[:amounts].min }.min
   # A card at an event is charged with Square, and a member types it in.
   SQUARE = "square"
+  # The site before this one charged cards through the same account of Square.
+  OLD_SITE = "old_site"
+  AT_SQUARE = [SQUARE, OLD_SITE]
   BY_HAND = [*Activity::Places::WAYS_TO_PAY_LATER, SQUARE]
   UNDER_WAY = %w[starting open]
   WAYS = KINDS.values.flat_map { it[:ways] }
@@ -34,17 +38,23 @@ class Payment < ApplicationRecord
   belongs_to :received_by, class_name: "Member", optional: true
   has_one :fee, class_name: "Payment::Fee", dependent: :destroy, inverse_of: :payment
   has_many :refunds, dependent: :restrict_with_exception
+  has_many :refund_requests, dependent: :destroy
+  has_many :booking_messages, class_name: "Booking::Message", dependent: :destroy
+  has_many :lesson_pack_messages, class_name: "LessonPack::Message", dependent: :destroy
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   # What the person got when it was paid. It is never made again: the activity can change later.
   has_one_attached :order_details
 
+  encrypts :person, :email_address
+
   enum :status, %w[starting open succeeded cancelled].index_by(&:itself), default: "starting", prefix: :money
 
   validates :amount, numericality: {only_integer: true, greater_than: 0}
-  validates :way, inclusion: [*WAYS, *BY_HAND], allow_nil: true
+  validates :way, inclusion: [*WAYS, *BY_HAND, OLD_SITE], allow_nil: true
   with_options if: :by_hand? do
-    validates :received_by, presence: true
+    # The old site does not say which member took it.
+    validates :received_by, presence: true, on: :create, unless: -> { EdgeTags.importing }
     validates :received_at, presence: true, comparison: {less_than: -> { Time.current.end_of_day }, message: Expense.refusal(:in_the_future), allow_nil: true}
   end
 
@@ -53,11 +63,42 @@ class Payment < ApplicationRecord
   after_update_commit :carry_out_later, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
 
   class << self
+    # Those of a year that nobody has to account for any more.
+    def forget_old
+      where.not(status: UNDER_WAY).where.not(id: Refund.unsettled.with_payment.select(:payment_id))
+        .where("COALESCE(payments.received_at, payments.created_at) < ?", CasalYear.kept_from.beginning_of_day).find_each.count(&:forget)
+    end
+
     def kinds_for(amount) = kinds_on.select { KINDS[it][:amounts].cover? amount }
     def kinds_on = KINDS.keys.select { Part.on? KINDS[it][:part] }
   end
 
+  # Who paid, for the board, also when that person is not here any more.
+  def payer = payable.label || [person, email_address].compact.join(" · ").presence
+
+  # Kept from when nothing else says it, so that the accounts still do.
+  def remember_payer(name:, email_address:)
+    update_columns person: name, email_address:
+  end
+
+  # A refund of a later year stays for its own time. What was paid would look unpaid without its last payment.
+  def forget
+    with_lock do
+      # One can have begun since the list was read.
+      next if refunds.unsettled.any? || refund_requests.waiting.any? || payable.owed_after_cancelling?
+
+      refunds.each(&:outlive_payment)
+      refunds.reset
+      destroy!
+      payable.destroy! if payable.reload.payments.none?
+      true
+    end
+  end
+
   def by_hand? = way.in?(BY_HAND)
+  def at_square? = way.in?(AT_SQUARE)
+  # The person hears of it, so it has to be about something that writes to them.
+  def can_give_back? = left.positive? && payable.is_a?(Payable)
   def under_way? = status.in?(UNDER_WAY)
   # Stripe is being asked to end it, or was asked and did not answer.
   def ending? = !pending? || !due_at.future?
@@ -67,7 +108,7 @@ class Payment < ApplicationRecord
   def refunded = refunds.select(&:persisted?).sum(&:amount)
   # Nothing of a receipt that was undone.
   def left = money_succeeded? ? amount - refunded : 0
-  def goes_back_by_hand? = by_hand? && way != SQUARE
+  def goes_back_by_hand? = by_hand? && !at_square?
   # Nobody knows who to give cash back to once that person was deleted.
   def can_go_back = (goes_back_by_hand? && payable.contact.nil?) ? 0 : left
   def not_accepted? = refunds.any? { it.reason.in? Refund::NOT_ACCEPTED }
@@ -131,7 +172,8 @@ class Payment < ApplicationRecord
 
   def return_money(reason, amount: left, note: nil, by: nil) = refunds.create!(amount:, reason:, note:, decided_by: by, test_data:)
 
-  def returned_by_member? = refunds.any? { it.reason.in? Refund::BY_MEMBER }
+  # Nor did the old site write down what it was for.
+  def returned_by_member? = refunds.any? { it.reason.in? [*Refund::BY_MEMBER, "old_site"] }
 
   # What a member decides by themselves. seen is what was left when they opened the form. The answer is a refund with
   # errors when it could not be done.

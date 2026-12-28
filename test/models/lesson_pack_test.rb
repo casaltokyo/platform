@@ -7,6 +7,16 @@ class LessonPackTest < ActiveSupport::TestCase
 
   setup { LegalText.write_missing }
 
+  test "a pack for somebody who only tries the site has the mark, unless it is said" do
+    PackOffer.update_all test_data: false
+    contacts(:elna).update! test_data: true
+    of = ->(**more) { LessonPack.of(pack_offers(:private_5), contact_id: contacts(:elna).id, **more).test_data }
+
+    assert_equal [true, false], [of.call, of.call(test_data: false)]
+    contacts(:elna).update! test_data: false
+    assert_equal [false, true], [of.call, of.call(test_data: true)]
+  end
+
   test "a pack of ten with three lessons given has seven left" do
     assert_equal 7, with_given(3).left
   end
@@ -143,7 +153,7 @@ class LessonPackTest < ActiveSupport::TestCase
     travel_to payment.payable.expires_on.next_day.noon
     stripe_says "payment_intent.succeeded", payment
 
-    assert_equal ["offered", nil], payment.payable.reload.values_at(:state, :activity_id)
+    assert_equal ["offered", nil], payment.payable.reload.values_at(:state, :paid_at)
     assert_equal [[payment.amount, "not_expected"]], payment.refunds.map { [it.amount, it.reason] }
   end
 
@@ -152,9 +162,12 @@ class LessonPackTest < ActiveSupport::TestCase
     payment.payable.cancel by: members(:anna)
     stripe_says "payment_intent.succeeded", payment
 
-    assert_equal ["cancelled", nil], payment.payable.reload.values_at(:state, :activity_id)
+    assert_equal ["cancelled", nil], payment.payable.reload.values_at(:state, :paid_at)
     assert_equal [payment.amount], payment.refunds.map(&:amount)
     carry_out_all
+    classes = payment.payable.activity
+    assert_equal [0, STRIPE.fee], Activity::Income.new(classes).then { [it.total, it.fees] }
+    assert_nil classes.memorandum.classes
     assert_equal ["Devolució feta: Paquet de 10 classes particulars", "No hem pogut acceptar el pagament del paquet de classes"], mails.map(&:subject).sort
     assert_equal [payment], BoardNotice.where(kind: "payment_returned").map(&:subject)
   end
@@ -228,7 +241,9 @@ class LessonPackTest < ActiveSupport::TestCase
     travel_to pack.expires_on.next_day.noon
     assert contacts(:elna).reload.destroy
     assert_equal [nil, "paid"], pack.reload.values_at(:contact_id, :state)
-    assert_not pack.payments.sole.order_details.attached?
+    payment = pack.payments.sole
+    assert_predicate payment.order_details, :attached?
+    assert_equal "Elna Prova · elna@example.com", payment.payer
   end
 
   test "whoever is deleted before paying leaves no offer behind" do

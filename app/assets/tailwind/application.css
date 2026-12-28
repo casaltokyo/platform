@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* GitHub installs the gems there, and the examples in their instructions would become styles. */
+@source not "../../../vendor/bundle";
+
 @font-face {
   font-display: swap;
   font-family: Raleway;

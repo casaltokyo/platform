@@ -4,3 +4,14 @@ castanyada:
 dibuixos:
   name: Dibuixos de prova
   test_data: true
+castanyes:
+  name: Fotos sense publicar
+  activity: chestnuts
+  test_data: true
+passejada:
+  name: Passejada de prova
+  activity: walk
+  photographer: Dolors Prova
+  published_at: 2026-02-12T12:00:00+09:00
+  published_by: anna
+  test_data: true

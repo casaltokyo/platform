@@ -1,0 +1,73 @@
+ca:
+  gestio:
+    held_albums:
+      show:
+        somebody: algú (el nom ja s'ha esborrat)
+    activities:
+      guest_lists:
+        show:
+          access_help: Dels menors que no són de cap família desada. Dels altres, es veu a la pàgina de la família.
+    changes_exports:
+      departures:
+        deleted: Es va esborrar dels contactes
+    children:
+      booked: Aquesta criatura està apuntada a una sessió que encara no s'ha fet. Cancel·la primer la inscripció.
+    contacts:
+      children_booked: Una criatura de la seva família està apuntada a una sessió que encara no s'ha fet. Cancel·la primer la inscripció.
+      show:
+        asked_to_leave: "El %{day} va demanar d'esborrar-se des de la web. S'esborrarà sola quan no quedi res pendent: diners per tornar o per pagar, classes o una activitat. No cal fer res."
+    photo_removals:
+      index:
+        a_family: una família, en donar-se de baixa
+    refunds:
+      of_past_sale: Devolució d'una compra a la web antiga
+      of_past_year: Devolució d'un pagament d'un any anterior
+      states:
+        done_in_past_year: Tornat el %{time}
+    subscriptions:
+      left:
+        deleted: "Es va esborrar dels contactes el %{time}."
+  open:
+    family_deletions:
+      create:
+        all_gone: Ja està. Hem esborrat les teves dades.
+        gone: Esborrat.
+        nothing_chosen: Tria què vols esborrar.
+        too_many_photos: "Pots marcar fins a %{count} fotos. Si n'hi ha més que vols que traguem, escriu-nos a info@casal.tokyo."
+        soon_gone: Ja està. El teu nom i el teu correu s'esborraran quan s'acabi el que tens pendent. No cal que facis res més.
+      show:
+        title: Esborra les nostres dades
+        account: "El meu compte (%{email}), els missatges que he escrit al Casal, les claus d'accés i la subscripció al butlletí"
+        asked: "Una persona del Casal mirarà si et tornem els %{amount}, i t'escriurem."
+        ask_first: Demana-ho abans d'esborrar
+        back: Torna a la meva família
+        child: "Les dades de %{name}"
+        coming: Inscripcions que es cancel·laran
+        coming_help: Si només esborres una criatura, només es treu aquella criatura de les inscripcions.
+        delete: Esborra
+        first_a_code: "Per esborrar dades necessitem saber que ets tu. T'enviarem un codi a %{email}."
+        intro: Tria què vols esborrar. No es podrà recuperar.
+        kept:
+          newsletter: Si rebies el butlletí, quan t'hi vas apuntar i quan te'n vas donar de baixa, amb el teu correu, durant tres anys.
+          payments: "Els pagaments, amb el nom i el correu de qui va pagar, durant deu anys: la llei ens hi obliga. No hi surt el nom de cap criatura."
+          refusal: Si has dit que no vols sortir a les fotos, el teu nom i el teu correu, per poder-ho respectar.
+        not_returned: "La data per recuperar els diners ja ha passat, i no et tornarem els %{amount}."
+        only_adult: "Ets l'únic adult de la família: si esborres el teu compte, també s'esborren totes les criatures."
+        other_adults: Els altres adults de la família conserven el seu compte. Les criatures que esborris tampoc no les veuran.
+        other_photos: Si surts en una altra foto que vols que traguem, escriu-nos a info@casal.tokyo.
+        photo: "Foto %{number}"
+        photos: Fotos on sortiu
+        photos_help: "Són les galeries de les activitats on vau venir. Si esborres el teu compte, marca les fotos on sortiu i que vols que traguem, fins a %{count}. S'esborraran per sempre i per a tothom."
+        reasons:
+          booked: Tens una inscripció en una activitat que encara no s'ha fet.
+          cancelling: "Primer t'enviarem el correu de la cancel·lació i, si cal, et tornarem els diners."
+          lessons_left: Tens un paquet amb classes per fer. El conserves fins que s'acabi, i les pots continuar fent.
+          mail_to_send: T'hem d'enviar un correu que encara no ha sortit.
+          money_owed: El Casal et deu diners. Te'ls pagarem igualment.
+          money_to_return: Hi ha un pagament o una devolució en marxa.
+          transfer_to_come: Encara no hem vist cap transferència teva d'una inscripció. Per si ja l'has enviada, esperarem 90 dies.
+        returned: "Et tornarem %{amount}."
+        stays: Què conservem
+        sure: Segur que ho vols esborrar? No es podrà recuperar.
+        unfinished: El teu nom i el teu correu s'esborraran una mica més tard
+        what: Què vols esborrar?

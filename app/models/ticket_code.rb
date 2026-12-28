@@ -34,6 +34,9 @@ class TicketCode < ApplicationRecord
   # How many uses of each one, for a list.
   def self.uses_of(codes) = Attendee.using_a_code.where(ticket_code: codes).group(:ticket_code_id).count.tap { it.default = 0 }
 
+  # A note says who it was for. The code stays, because the tickets that used it do.
+  def self.forget_old = where.not(note: nil).joins(:activity).merge(Activity.where(ends_at: ..Retention::PARTICIPATION.ago)).update_all(note: nil)
+
   def withdrawn? = withdrawn_at.present?
 
   # Whoever has used it already keeps what it saves.

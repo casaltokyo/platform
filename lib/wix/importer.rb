@@ -1,5 +1,6 @@
 class Wix::Importer
-  Stopped = Class.new(StandardError)
+  include Wix::Counted
+
   # They are about the record, and stay when the words change. The others are made again with each text.
   NOTES_OF_RECORD = %w[address_taken cover_not_a_picture settings_changed unknown_writer]
 
@@ -17,6 +18,7 @@ class Wix::Importer
     EdgeTags.set(importing: true) { prepare texts }
     ApplicationRecord.transaction do
       EdgePurge.once_for_everything { bring texts }
+      ActivityPair.look_for
       GoogleCalendar.ask
     end
     @counts
@@ -26,15 +28,7 @@ class Wix::Importer
 
   private
 
-  def read(name, kind)
-    list = @gateway.public_send(name)
-    there = list.items.pluck("id").uniq.size
-    again = list.items.size - there
-    raise Stopped, "The old site has #{list.total} #{name} and gave #{there}#{", #{again} of them twice" if again > 0}" unless there == list.total && again.zero?
-
-    @counts[name] = there
-    list.items.map { kind.new(it, old_addresses:) }
-  end
+  def read(name, kind) = whole(name).map { kind.new(it, old_addresses:) }
 
   def pages = @folder.pages(pictures_of: method(:pictures_of)).tap { @counts[:pages] = it.map(&:new_path).uniq.size }
 

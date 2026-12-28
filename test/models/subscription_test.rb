@@ -62,6 +62,23 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal %w[no_address], @merce.subscriptions.map(&:left_because)
   end
 
+  test "that somebody received it is known for three years from the last issue that they got" do
+    subscribe %w[general]
+    sent = Time.current
+    issue = newsletter_issues(:autumn)
+    batch = issue.batches.create!(subject: "general", state: "done", left_at: sent, due_at: sent)
+    issue.deliveries.create! batch:, contact: @merce, edition: issue.editions.first, state: "sent"
+    travel_to 2.years.from_now
+    @merce.leave_newsletter because: :asked
+    row = @merce.subscriptions.sole
+    assert_equal sent.to_i, row.last_sent_at.to_i
+
+    travel_to sent + 3.years - 1.day
+    assert_equal [0, true], [Subscription.forget_old, Subscription.exists?(row.id)]
+    travel 2.days
+    assert_equal [1, false], [Subscription.forget_old, Subscription.exists?(row.id)]
+  end
+
   test "leaving needs no published text" do
     subscribe %w[general activities]
     editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }
@@ -110,12 +127,21 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal %w[general], @merce.reload.subjects
   end
 
-  test "a contact that is deleted takes its subscriptions and what it read" do
+  test "a contact that is deleted leaves that it asked for the newsletter, with the text and the address, for three years" do
     subscribe %w[general]
+    other = @merce.consents.create!(form: "sign_up", **Consent.question(:data_abroad).to_consent)
+    @merce.reload.destroy!
 
-    assert_difference -> { Subscription.count } => -1, -> { Consent.count } => -1 do
-      @merce.destroy!
-    end
+    kept = Subscription.sole
+    assert_equal [nil, "deleted", "merce@example.com"], kept.values_at(:contact_id, :left_because, :left_address)
+    assert_equal [kept.consent, nil], Consent.sole.then { [it, it.contact_id] }
+    assert_not Consent.exists?(other.id)
+
+    travel_to 3.years.from_now - 1.day
+    assert_equal 0, Subscription.forget_old
+    travel 2.days
+    assert_equal 1, Subscription.forget_old
+    assert_equal [0, 0], [Subscription.count, Consent.count]
   end
 
   test "requests are forgotten after their link has ended" do

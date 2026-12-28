@@ -7,7 +7,7 @@ module Activity::Plan
   include HasTasks
 
   included do
-    after_create -> { take lacking(manual) }, if: :takes_manual?
+    after_create -> { take lacking(manual) }, if: :takes_manual?, unless: -> { EdgeTags.importing }
     after_update -> { tasks.undone.where(kind: nil).find_each(&:follow_activity) }, if: :saved_change_to_starts_at?
     after_update :forget_manual, if: :saved_change_to_series_id?
   end

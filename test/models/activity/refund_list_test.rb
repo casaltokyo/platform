@@ -13,6 +13,14 @@ class Activity::RefundListTest < ActiveSupport::TestCase
     @anna = members(:anna)
   end
 
+  test "a card that the old site charged at Square asks nothing of Stripe" do
+    paid.payments.sole.update_columns way: Payment::OLD_SITE, stripe_id: nil
+    @activity.reload.cancel by: @anna
+    STRIPE.available = 0
+
+    assert_equal [3_000, 0, 3_000, 0], [list.total, list.online, list.by_hand, list.missing_at_stripe]
+  end
+
   test "one paid by card, one in cash and one that got a part back already: what Stripe has to give, and what is missing there" do
     by_card, partly = paid(adults: 2), paid
     in_cash = confirmed
@@ -39,6 +47,16 @@ class Activity::RefundListTest < ActiveSupport::TestCase
     assert_equal [2_000, 3_000, 6_000], Refund.where(reason: "activity_cancelled").pluck(:amount).sort
     assert_equal 3_000, in_cash.contact.pending_reimbursement.owed
     assert_empty Activity::RefundList.waiting
+  end
+
+  test "a receipt that comes instead of another of the same amount has to be read before it goes back" do
+    booking = confirmed
+    assert booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: @anna)
+    @activity.reload.cancel by: @anna
+    seen = list.mark
+    booking.payments.sole.tap { |cash| cash.dup.tap { it.way = "square" }.save! }.update! status: "cancelled"
+    assert_equal 3_000, list.total
+    assert_not list.confirm(by: @anna, seen:)
   end
 
   test "somebody who had given up a place after the date gets back only what they were coming for" do

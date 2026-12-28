@@ -5,6 +5,15 @@ class WixGateway < ApplicationGateway
   POSTS_AT_ONCE = 20
   EVENTS_AT_ONCE = 100
   FILES_AT_ONCE = 100
+  CONTACTS_AT_ONCE = 1000
+  LABELS_AT_ONCE = 100
+  SUBSCRIPTIONS_AT_ONCE = 100
+  EVENT_ORDERS_AT_ONCE = 200
+  PLAN_ORDERS_AT_ONCE = 50
+  SHOP_ORDERS_AT_ONCE = 100
+  PAYMENTS_AT_ONCE = 500
+  SUBMISSIONS_AT_ONCE = 100
+  FORMS = "wix.form_app.form"
   ROOT_FOLDER = "media-root"
 
   self.keys = %i[wix_api_key wix_site_id]
@@ -37,6 +46,21 @@ class WixGateway < ApplicationGateway
 
   def gallery(id) = whole_list(FILES_AT_ONCE) { |limit, offset| page_of_gallery(id, limit, offset) }
 
+  # What only the private import reads. A list without a total has nothing that it can be compared with.
+  def contacts = whole_list(CONTACTS_AT_ONCE) { |limit, offset| page_by_address("contacts/v4/contacts", "contacts", {"paging.limit" => limit, "paging.offset" => offset, "fieldsets" => "FULL"}) }
+  def labels = whole_list(LABELS_AT_ONCE) { |limit, offset| page_by_address("contacts/v4/labels", "labels", {"paging.limit" => limit, "paging.offset" => offset}) }
+  def plan_orders = whole_list(PLAN_ORDERS_AT_ONCE) { |limit, offset| page_by_address("pricing-plans/v2/orders", "orders", {limit:, offset:}) }
+  def payments = whole_list(PAYMENTS_AT_ONCE) { |limit, offset| page_by_address("payments/v2/transactions", "transactions", {limit:, offset:, includeRefunds: true, order: "date:asc"}, paging: "pagination") }
+  def event_orders = whole_list(EVENT_ORDERS_AT_ONCE) { |limit, offset| page_of_event_orders(limit, offset) }
+  def email_subscriptions = whole_list(SUBSCRIPTIONS_AT_ONCE) { |limit, offset| page_of_subscriptions(limit, offset) }
+  def shop_orders = by_cursor { |cursor| page_of_shop_orders(cursor) }.then { List.new(items: it.flat_map(&:items), total: nil) }
+
+  def submissions
+    items = by_cursor { |cursor| page_of_submissions(cursor) }.flat_map(&:items)
+    forms = items.pluck("formId").uniq
+    List.new(items:, total: forms.empty? ? 0 : number_of_submissions(forms))
+  end
+
   # Everybody can read the originals, so the key stays out of the request.
   def original(kind, id, file)
     exchange(Net::HTTP::Get.new(URI(address_of(kind, id)))) { |answer| answer.read_body { file.write it } }
@@ -62,9 +86,7 @@ class WixGateway < ApplicationGateway
   end
 
   def page_of_files(cursor)
-    request = Net::HTTP::Post.new(URI("#{ADDRESS}/site-media/v1/files/query"), "Content-Type" => "application/json")
-    request.body = {query: {cursorPaging: {limit: FILES_AT_ONCE, cursor:}.compact}}.to_json
-    answer = ask(request)
+    answer = post("site-media/v1/files/query", {query: {cursorPaging: {limit: FILES_AT_ONCE, cursor:}.compact}})
     paging = answer.fetch("pagingMetadata")
     [List.new(items: answer.fetch("files"), total: paging["total"]), paging.dig("cursors", "next")]
   end
@@ -97,10 +119,44 @@ class WixGateway < ApplicationGateway
   end
 
   def page_of_events(limit, offset)
-    request = Net::HTTP::Post.new(URI("#{ADDRESS}/events/v3/events/query"), "Content-Type" => "application/json")
-    request.body = {query: {paging: {limit:, offset:}, sort: [{fieldName: "createdDate", order: "ASC"}]}, fields: EVENT_FIELDS, includeDrafts: false}.to_json
-    answer = ask(request)
+    answer = post("events/v3/events/query", {query: {paging: {limit:, offset:}, sort: [{fieldName: "createdDate", order: "ASC"}]}, fields: EVENT_FIELDS, includeDrafts: false})
     List.new(items: answer.fetch("events"), total: answer.fetch("pagingMetadata").fetch("total"))
+  end
+
+  def page_by_address(path, name, query, paging: "pagingMetadata")
+    answer = ask(Net::HTTP::Get.new(URI("#{ADDRESS}/#{path}?#{query.to_query}")))
+    List.new(items: answer.fetch(name), total: answer.fetch(paging).fetch("total"))
+  end
+
+  def page_of_event_orders(limit, offset)
+    fields = %w[TICKETS DETAILS].map { ["fieldset", it] }
+    answer = ask(Net::HTTP::Get.new(URI("#{ADDRESS}/events/v1/orders?#{URI.encode_www_form [*fields, ["limit", limit], ["offset", offset]]}")))
+    List.new(items: answer.fetch("orders"), total: answer.fetch("total"))
+  end
+
+  def page_of_subscriptions(limit, offset)
+    answer = post("email-marketing/v1/email-subscriptions/query", {filter: {}, paging: {limit:, offset:}})
+    List.new(items: answer.fetch("subscriptions"), total: answer.fetch("metadata").fetch("total"))
+  end
+
+  def page_of_shop_orders(cursor)
+    answer = post("ecom/v1/orders/search", {search: {cursorPaging: {limit: SHOP_ORDERS_AT_ONCE, cursor:}.compact}})
+    [List.new(items: answer.fetch("orders"), total: nil), answer.dig("metadata", "cursors", "next")]
+  end
+
+  def page_of_submissions(cursor)
+    # A cursor brings its filter along.
+    query = cursor ? {cursorPaging: {limit: SUBMISSIONS_AT_ONCE, cursor:}} : {filter: {namespace: FORMS}, cursorPaging: {limit: SUBMISSIONS_AT_ONCE}}
+    answer = post("form-submission-service/v4/submissions/namespace/query", {query:})
+    [List.new(items: answer.fetch("submissions"), total: nil), answer.dig("metadata", "cursors", "next")]
+  end
+
+  def number_of_submissions(forms)
+    post("form-submission-service/v4/submissions/count", {formIds: forms, namespace: FORMS}).fetch("formsSubmissionsCount").sum { it.fetch("totalCount") }
+  end
+
+  def post(path, body)
+    ask(Net::HTTP::Post.new(URI("#{ADDRESS}/#{path}"), "Content-Type" => "application/json").tap { it.body = body.to_json })
   end
 
   def ask(request)

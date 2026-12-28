@@ -19,7 +19,7 @@ class Booking::Message < ApplicationRecord
 
     case kind
     # The law asks for the details of what was paid, also once it is over.
-    when "confirmation" then booking.confirmed? && (payment || !booking.activity.finished?)
+    when "confirmation" then booking.confirmed? && (paid || !booking.activity.finished?)
     when "goes_ahead" then booking.confirmed? && !booking.activity.finished?
     when "money_received" then booking.confirmed? && payment.money_succeeded?
     when "payment_reminder" then booking.unpaid? && !booking.late_to_pay?
@@ -33,6 +33,9 @@ class Booking::Message < ApplicationRecord
   private
 
   def work
-    BookingMailer.with(booking:, payment:, refund:, refund_request:).public_send(kind).deliver_now if current?
+    BookingMailer.with(booking:, payment: paid, refund:, refund_request:).public_send(kind).deliver_now if current?
   end
+
+  # Nothing of a receipt that was undone meanwhile.
+  def paid = (payment if payment&.money_succeeded?)
 end

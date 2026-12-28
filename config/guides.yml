@@ -1,0 +1,312 @@
+# The guides of the workspace, for members who know Wix: one for each part, in the order of the page. What is between
+# double square brackets is a text of the screen, by its key under "gestio": it is shown as it is there today.
+
+- name: noticies
+  title: "Pàgines i notícies"
+  at_wix: "A Wix hi havia l'editor de la web i el blog. Aquí cada text es fa amb blocs, l'un sota l'altre, i el disseny surt sol."
+  tasks:
+    - title: "Escriu una notícia"
+      steps:
+        - "Obre [[menu.posts]], escriu el títol i prem [[records.posts.create]]."
+        - "Escriu el text. Per posar-hi fotos, vídeos o un botó, fes servir els botons de [[blocks.add]]"
+        - "Prem [[texts.show.save]]. Encara no la veu ningú de fora."
+        - "Mira-la amb [[texts.actions.preview]]."
+        - "Prem [[texts.show.publish]]. En menys d'un minut és a la web."
+    - title: "Tradueix-la"
+      steps:
+        - "A la mateixa pàgina, tria l'altre idioma i demana la traducció a l'assistent."
+        - "Quan arribi, llegeix-la i corregeix-la. L'assistent mai publica res."
+        - "Prem [[texts.show.publish]] també en aquest idioma."
+    - title: "Canvia una pàgina que ja és a la web"
+      steps:
+        - "Obre [[menu.pages]] i tria-la."
+        - "Fes el canvi i prem [[texts.show.save]]. Els visitants encara veuen el text d'abans."
+        - "Prem [[texts.show.publish]]."
+        - "Si te'n penedeixes, obre [[texts.actions.editions]], tria la d'abans i prem [[texts.editions.show.return]]."
+    - title: "Canvia el menú o el peu"
+      steps:
+        - "Obre [[menu.menu_entries]] i prem [[menu_entries.index.add]], o tria un enllaç que ja hi sigui."
+  good_to_know:
+    - "Per ensenyar un esborrany a algú de fora, fes-li un enllaç a [[texts.preview_links.title]]."
+    - "Els PDF i els vídeos es veuen tots junts a [[menu.site_files]]."
+    - "Els [[menu.legal_texts]] són a part, perquè la gent els accepta quan s'apunta."
+    - "A [[menu.corrections]] hi ha els errors trobats als textos vells, i a [[menu.imported_records]] el que va venir de Wix i algú ha de mirar."
+
+- name: fotos
+  title: "Fotos i galeries"
+  at_wix: "A Wix les fotos eren al gestor de fitxers, i les galeries es feien a cada pàgina. Aquí cada foto és en un àlbum, i cada activitat té la seva galeria."
+  tasks:
+    - title: "Publica la galeria d'una activitat"
+      steps:
+        - "Obre l'activitat i tria [[activities.plan_nav.gallery]]."
+        - "Puja les fotos i escriu qui les ha fet."
+        - "Marca les que han de sortir. Si algú no vol sortir a les fotos, la pàgina et diu a qui has de buscar."
+        - "Prem [[activities.galleries.show.publish]]."
+    - title: "Demana fotos a la gent que hi va anar"
+      steps:
+        - "A la mateixa pàgina, a [[photo_links.title]], prem [[photo_links.make]] i envia'ls l'enllaç."
+        - "Quan arribin, obre [[menu.held_albums]] i marca les que no han de sortir."
+        - "Prem [[held_albums.show.done]]."
+    - title: "Treu una foto perquè algú ho demana"
+      steps:
+        - "Obre [[menu.photo_removals]] i enganxa-hi l'adreça de la foto."
+        - "Obre la foto i prem [[photos.edit.remove]]. S'esborra de tota la web."
+        - "Si també era a les xarxes, la pàgina et diu a quines l'has d'esborrar."
+  good_to_know:
+    - "Les fotos que no són de cap activitat van a [[menu.photos]]."
+    - "Apunta a [[menu.photo_refusals]] qui et digui que no vol sortir. La pàgina de cada galeria ho tindrà en compte."
+
+- name: activitats
+  title: "Activitats"
+  at_wix: "A Wix eren els esdeveniments. Aquí una activitat ja existeix abans d'anunciar-la, i la mateixa pàgina serveix fins al resum de després."
+  tasks:
+    - title: "Prepara i anuncia una activitat"
+      steps:
+        - "Obre [[menu.activities]], escriu el títol i el dia, i prem [[activities.index.create]]. Només la veu la junta."
+        - "Més avall, omple el lloc, els preus i les dates d'inscripció, i prem [[texts.settings.save]]."
+        - "Prem [[activities.phases.enter.save_the_date]] quan el dia sigui segur."
+        - "Escriu el text i prem [[activities.phases.enter.details]] quan ho tinguis tot."
+        - "Llegeix la traducció i publica-la: això es fa a part."
+    - title: "Torna a fer una activitat d'un altre any"
+      steps:
+        - "Obre la de l'any passat i busca [[activities.duplicate.title]]."
+        - "Escriu el dia nou i prem [[activities.duplicate.duplicate]]."
+    - title: "Explica com ha anat"
+      steps:
+        - "Obre l'activitat, tria [[activities.plan_nav.recap]] i escriu quanta gent hi va haver i què cal canviar. Serveix per a la subvenció, i no surt a la web."
+        - "Prem [[activities.recaps.show.begin_post]] si vols fer-ne una notícia."
+    - title: "Anul·la una activitat"
+      steps:
+        - "Prem [[activities.above_texts.cancel]]."
+        - "Obre [[activities.plan_nav.notices]], llegeix l'avís que s'ha preparat i envia'l."
+        - "Si algú havia pagat, prem [[activities.above_texts.refunds]]."
+  good_to_know:
+    - "Si canvies el dia, l'hora o el lloc, es prepara un avís per a qui ja s'hi ha apuntat. No surt fins que algú de la junta l'aprova."
+    - "Els [[menu.venues]] es guarden un cop, i després només s'han de triar."
+    - "Els [[menu.calendars]] s'omplen sols. No hi escriguis res a mà."
+    - "Si una activitat hi és dues vegades, decideix-ho a [[menu.import_matches]]."
+
+- name: inscripcions
+  title: "Inscripcions i assistents"
+  at_wix: "A Wix eren les entrades i la llista de convidats. Aquí les places es guarden mitja hora mentre algú paga, i la llista d'espera va sola."
+  tasks:
+    - title: "Mira qui ve"
+      steps:
+        - "Obre l'activitat i tria [[activities.plan_nav.guests]]."
+        - "Prem [[activities.guest_lists.show.download]] si la vols en un full de càlcul. Esborra'l quan ja no et faci falta."
+    - title: "Apunta algú que ho ha demanat d'una altra manera"
+      steps:
+        - "A la mateixa pàgina, prem [[activities.guest_lists.show.add]] i digues quants són."
+        - "Tria com ha pagat, o si pagarà més tard, i prem [[activities.guests.new.save]]."
+    - title: "Convida algú o fes-li un preu especial"
+      steps:
+        - "Obre [[activities.guest_lists.show.codes]] i prem [[activities.ticket_codes.index.add]]."
+        - "Envia el codi. La persona l'escriu quan s'apunta."
+    - title: "Escriu a tothom qui ve"
+      steps:
+        - "Tria [[activities.plan_nav.notices]] i, a [[activities.guest_notices.index.write]], prem [[activities.guest_notices.index.next]]."
+        - "Escriu-ho, mira com queda i envia-ho. Cadascú ho rep en el seu idioma."
+  good_to_know:
+    - "Tres dies abans de l'activitat es prepara sol un recordatori. Només l'has de llegir i enviar."
+    - "Quan s'allibera una plaça, s'ofereix sola a la primera persona de la llista d'espera."
+
+- name: patufets
+  title: "Patufets i famílies"
+  at_wix: "A Wix la programació era una pàgina que es refeia cada trimestre. Aquí surt sola de les sessions."
+  tasks:
+    - title: "Prepara un trimestre"
+      steps:
+        - "Obre [[menu.terms]] i prem [[terms.index.create]]."
+        - "Escriu el dia i el títol de cada sessió, i prem [[terms.show.add_session]]. Agafa el lloc, les places i el preu de l'última."
+        - "Anuncia cada sessió des de la seva pàgina. La programació de la web s'omple sola."
+        - "Prem [[terms.show.prepare_calendar]], llegeix l'avís per a les famílies i envia'l."
+    - title: "Dona la llista a qui fa la sessió"
+      steps:
+        - "Obre la sessió i tria [[activities.plan_nav.guests]]."
+        - "A [[activities.guest_lists.show.sheet]], escriu per a qui és i prem [[activities.guest_lists.show.make_sheet]]. L'enllaç deixa de funcionar quan passa el dia."
+    - title: "Mira les dades d'una criatura"
+      steps:
+        - "Obre [[menu.contacts]], busca'n el pare o la mare i prem [[contacts.show.open_family]]."
+  good_to_know:
+    - "Queda apuntat qui obre les dades d'una criatura, i la família ho pot veure. Obre-les només si et fan falta."
+    - "Sense resposta de la família, una criatura no pot sortir a les fotos."
+
+- name: tasques
+  title: "Tasques i manuals"
+  at_wix: "A Wix no hi era. Substitueix els fulls de càlcul amb el que s'ha de fer per a cada activitat."
+  tasks:
+    - title: "Agafa una tasca"
+      steps:
+        - "Obre [[menu.tasks]] i prem [[tasks.take]]."
+        - "Quan estigui feta, marca-la."
+    - title: "Fes el manual d'una activitat de cada any"
+      steps:
+        - "A [[menu.series]], afegeix l'activitat si encara no hi és."
+        - "Obre [[menu.manuals]] i prem [[manuals.index.begin]]."
+        - "Escriu què s'ha de fer i quants dies abans, el pressupost, les compres i els proveïdors. També pots començar-lo amb un fitxer de Drive."
+    - title: "Fes l'activitat d'enguany"
+      steps:
+        - "Obre el manual, escriu el dia a [[manuals.show.new_activity]] i prem [[manuals.show.create]]."
+        - "Les tasques surten soles, cadascuna amb la seva data."
+  good_to_know:
+    - "Si canvies el dia de l'activitat, les tasques que no estan fetes també canvien de dia."
+    - "El que vas aprendre un any s'escriu a [[activities.plan_nav.recap]], i surt al manual."
+
+- name: pagaments
+  title: "Pagaments i devolucions"
+  at_wix: "A Wix eren les comandes i els pagaments. Aquí els pagaments en línia s'apunten sols, i només has d'apuntar els que es fan a mà."
+  tasks:
+    - title: "Apunta uns diners que han arribat a mà"
+      steps:
+        - "Obre [[menu.payments]] i busca la persona a [[payments.index.unpaid]]."
+        - "Prem [[payments.index.mark]], digues com i quin dia, i prem [[payments.index.save]]. La persona rep la confirmació."
+    - title: "Torna diners"
+      steps:
+        - "A [[menu.payments]], busca el pagament i prem [[payments.index.give_back]]."
+        - "Escriu quant i per què, i prem [[payments.refunds.new.save]]. La persona rep l'explicació per correu."
+    - title: "Contesta algú que demana els diners fora de termini"
+      steps:
+        - "Obre [[menu.refunds]] i decideix si es torna tot, una part o res."
+    - title: "Comprova que tot quadra"
+      steps:
+        - "Obre [[menu.stripe_comparison]], tria els dies i prem [[stripe_comparisons.show.compare]]."
+  good_to_know:
+    - "Qui cancel·la dins del termini recupera els diners sense que hagis de fer res."
+    - "El que s'havia pagat amb Square s'ha de tornar des de Square. Et sortirà com una tasca."
+
+- name: despeses
+  title: "Despeses, comptes i subvenció"
+  at_wix: "A Wix no hi era. Substitueix el formulari i el full de càlcul de les despeses."
+  tasks:
+    - title: "Envia un rebut"
+      steps:
+        - "Obre [[menu.expenses]] amb el telèfon i prem [[expenses.index.take_photo]]."
+        - "Comprova el que s'ha llegit del rebut, i digues per a quina activitat era i qui ho ha pagat."
+        - "Prem [[expenses.form.send]]. Un rebut cada vegada."
+    - title: "Aprova una despesa (tresoreria)"
+      steps:
+        - "Obre-la des de [[expenses.index.to_approve]] i llegeix els avisos."
+        - "Prem [[expenses.form.approve]], o bé [[expenses.form.refuse]] i explica què hi falta."
+    - title: "Paga el que es deu a algú"
+      steps:
+        - "Obre [[menu.reimbursements]] i tria la persona. Hi ha tot el que se li deu, sumat."
+        - "Fes la transferència des del banc, i apunta aquí quin dia i qui l'ha feta."
+    - title: "Prepara la justificació de la subvenció"
+      steps:
+        - "A [[menu.grant_years]], mira que hi hagi l'any."
+        - "Obre [[menu.grant_report]] i escriu el tipus de canvi."
+        - "A cada línia, copia les files i enganxa-les al full oficial."
+  good_to_know:
+    - "[[menu.accounts]] ensenya què ha costat i què ha ingressat cada activitat."
+    - "A [[menu.outside_entities]] pots fer un enllaç perquè un altre grup enviï els seus rebuts."
+    - "No escriguis mai el número de compte de ningú."
+
+- name: bustia
+  title: "Bústia i anuncis d'altres grups"
+  at_wix: "A Wix era la safata d'entrada. Aquí també hi arriba el correu de l'adreça pública del Casal."
+  tasks:
+    - title: "Respon un missatge"
+      steps:
+        - "Obre [[menu.conversations]] i tria un missatge que esperi resposta."
+        - "Si és en japonès, prem [[conversations.show.in_catalan]]."
+        - "Corregeix l'esborrany de l'assistent, o prem [[conversations.show.blank]]."
+        - "Prem [[conversations.show.send]]. La persona ho rep per correu."
+    - title: "Tanca un missatge sense respondre'l"
+      steps:
+        - "Prem [[conversations.show.settle.no_answer]] si és publicitat, o [[conversations.show.settle.answered]] si algú ja ho ha fet d'una altra manera."
+    - title: "Publica l'anunci d'un altre grup"
+      steps:
+        - "Obre [[menu.announcements]] i tria'l."
+        - "Comprova l'enllaç i els dos idiomes, i prem [[announcements.above_texts.approve]]. Desapareix sol quan passa la data."
+  good_to_know:
+    - "Cada missatge nou és de qui està de guàrdia. L'ordre es canvia a [[menu.duty_rota]]."
+    - "Si no el pots portar tu, fes servir [[conversations.show.give]]."
+
+- name: butlleti
+  title: "Butlletí"
+  at_wix: "A Wix eren les campanyes de correu. Aquí cadascú tria els temes que vol rebre i l'idioma, i l'enviament ho segueix sol."
+  tasks:
+    - title: "Envia un butlletí"
+      steps:
+        - "Obre [[menu.newsletter_issues]], escriu l'assumpte i prem [[newsletter_issues.index.create]]."
+        - "Escriu el text. Per anunciar una activitat, prem [[blocks.add_kind.activity_card]]: la data i els preus surten sols."
+        - "Prem [[newsletter_issues.texts.show.publish]] en cada idioma."
+        - "Prem [[newsletter_issues.above_texts.trial]] i mira-te'l al telèfon."
+        - "Envia'l. El botó diu a quanta gent arribarà."
+  good_to_know:
+    - "Un cop enviat, no es pot aturar ni corregir."
+    - "Ningú pot apuntar una altra persona al butlletí. Ho ha de fer ella mateixa a la web."
+    - "Per llei, cada butlletí porta l'[[menu.registered_address]] al peu."
+
+- name: classes
+  title: "Classes de català"
+  at_wix: "A Wix eren els plans de preus. Aquí cada alumne té el seu paquet, amb les classes que li queden."
+  tasks:
+    - title: "Ven un paquet a un alumne"
+      steps:
+        - "Si ha escrit amb el formulari, obre el missatge a [[menu.conversations]] i prem [[conversations.show.lesson_pack]]. Si no, obre [[menu.lesson_packs]] i prem [[lesson_packs.index.add]]."
+        - "Tria el paquet i qui farà les classes, i prem [[lesson_packs.new.save]]. L'alumne rep l'enllaç per pagar."
+    - title: "Dona l'enllaç al professor o la professora"
+      steps:
+        - "Obre el paquet i prem [[lesson_packs.show.make_link]]. Amb l'enllaç, apunta les classes fetes sense entrar aquí."
+    - title: "Acaba un paquet abans d'hora"
+      steps:
+        - "Obre'l i prem [[lesson_packs.show.stop]]. La pàgina calcula quant es torna."
+  good_to_know:
+    - "Els preus es canvien a [[menu.pack_offers]]. Els paquets que ja s'han venut no canvien."
+
+- name: contactes
+  title: "Contactes"
+  at_wix: "A Wix també es deien contactes. Aquí cada persona hi és una sola vegada, amb tot el que ha fet al Casal."
+  tasks:
+    - title: "Troba algú"
+      steps:
+        - "Obre [[menu.contacts]], escriu el nom o el correu i prem [[contacts.search.submit]]."
+    - title: "Ajunta dues fitxes de la mateixa persona"
+      steps:
+        - "Obre'n una i prem [[contacts.show.join]]."
+        - "Tria l'altra, mira quina es queda i prem [[contacts.merges.new.join]]. No es pot desfer."
+    - title: "Dona de baixa algú que ho demana"
+      steps:
+        - "Del butlletí: prem [[contacts.show.leave_newsletter]]."
+        - "De tot: prem [[contacts.show.delete]]. Si té alguna cosa pendent, la pàgina ho diu."
+  good_to_know:
+    - "Les dades de la gent no surten d'aquí. Si et baixes un fitxer, esborra'l quan acabis."
+
+- name: xarxes
+  title: "Xarxes socials i Discord"
+  at_wix: "La web no publica res a les xarxes. Prepara els textos i les imatges, i tu els penges."
+  tasks:
+    - title: "Publica una activitat a les xarxes"
+      steps:
+        - "Obre [[menu.social_posts]]. Hi ha les activitats que s'acaben d'anunciar."
+        - "Per a cada xarxa, prem [[social_drafts.copy]] i [[social_posts.post.download]]."
+        - "Penja-ho a la xarxa, torna aquí i prem [[social_drafts.mark_posted]]."
+    - title: "Enllaça el teu compte de Discord"
+      steps:
+        - "Obre [[menu.discord]] i prem [[discord_accounts.show.link]]."
+        - "Escriu el codi al bot. Després podràs enviar-hi rebuts i aprovar despeses."
+  good_to_know:
+    - "Discord avisa la junta del que espera algú, sense dir mai el nom de ningú."
+
+- name: configuracio
+  title: "Membres, parts i incidències"
+  at_wix: "A Wix eren els rols i la configuració de la web."
+  tasks:
+    - title: "Afegeix un membre de la junta"
+      steps:
+        - "Obre [[menu.members]], escriu el nom i el correu i prem [[members.index.add]]."
+        - "La persona entra amb un codi que li arriba per correu. No hi ha contrasenyes."
+    - title: "Entra més de pressa"
+      steps:
+        - "Obre [[menu.your_account]] i afegeix-hi una clau d'accés. Després entraràs amb l'empremta o la cara."
+    - title: "Encén o apaga una part"
+      steps:
+        - "Obre [[menu.parts]] i prem [[parts.index.switch_on]] o [[parts.index.switch_off]]. No s'esborra res."
+    - title: "Mira què ha fallat"
+      steps:
+        - "Obre [[menu.incidents]] i prem [[incidents.index.retry]]."
+        - "Si torna a fallar, avisa qui porta la part tècnica."
+  good_to_know:
+    - "El [[menu.glossary]] diu a l'assistent com es tradueixen les paraules del Casal."
+    - "[[menu.changes_exports]] només serveix si mai s'ha de tornar a la web antiga."

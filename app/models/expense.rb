@@ -13,6 +13,7 @@
 # had read: another one by now raises Expense::Conflict.
 class Expense < ApplicationRecord
   include HasProposals
+  include Importable
   include Reimbursable
 
   class Conflict < StandardError
@@ -59,6 +60,8 @@ class Expense < ApplicationRecord
   belongs_to :decided_by, class_name: "Member", optional: true
   belongs_to :activity, optional: true
   belongs_to :grant_year, optional: true
+
+  invented_with :outside_entity
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   has_one_attached :receipt
@@ -75,7 +78,10 @@ class Expense < ApplicationRecord
   normalizes :tax_id, with: -> { it.unicode_normalize(:nfkc).upcase.gsub(/[\s-]/, "").presence }
 
   before_validation :settle_grant
+  # After the line above, which finds the activity of what has no date.
+  before_validation :follow_mark_of_activity, if: :activity_id_changed?, unless: :outside?
   before_update -> { self.version += 1 }
+  after_update :pass_mark_on, if: :saved_change_to_test_data?
 
   validates :description, :issued_on, :supplier, :total, presence: true, unless: :draft?
   validates :submitted_by, presence: true, unless: :outside?
@@ -108,7 +114,7 @@ class Expense < ApplicationRecord
   validate { @refusals&.each { |file, refusal| errors.add file, refusal } }
 
   # Also when a correction takes back the approval.
-  after_save -> { board_notices.create! kind: "expense_sent" }, if: -> { saved_change_to_state? to: "sent" }
+  after_save -> { board_notices.create! kind: "expense_sent" }, if: -> { saved_change_to_state?(to: "sent") && !EdgeTags.importing }
 
   scope :latest_first, -> { order(issued_on: :desc, id: :desc) }
   scope :for_list, -> { includes(:outside_entity, :personal_link, :submitted_by, activity: :current_editions) }
@@ -116,10 +122,17 @@ class Expense < ApplicationRecord
   scope :of_the_casal, -> { where(outside_entity_id: nil) }
 
   class << self
+    # Those of a year that nobody has to account for any more, without what is still owed.
+    def forget_old
+      from = CasalYear.kept_from
+      where(issued_on: ...from).or(where(issued_on: nil, created_at: ...from.beginning_of_day))
+        .and(where(reimbursement: nil).or(where(reimbursement: Reimbursement.paid))).find_each.count(&:destroy!)
+    end
+
     # A photo or a PDF that somebody uploads, or nil when there is no receipt. By a member, or with the link of
     # an outside entity. The block runs in the transaction that saves it.
     def begin_with(upload, by: nil, personal_link: nil)
-      new(submitted_by: by, personal_link:, outside_entity: personal_link&.subject).tap do |expense|
+      new(submitted_by: by, personal_link:, outside_entity: personal_link&.subject, test_data: personal_link.present? && (personal_link.test_data || Part.trying?)).tap do |expense|
         expense.receipt_arrival = Arrival.new(upload) if upload
         saved = transaction { expense.save.tap { yield expense if it && block_given? } }
         expense.read_receipt if saved
@@ -248,6 +261,8 @@ class Expense < ApplicationRecord
   def unsent? = state.in?(UNSENT)
   def can_be_deleted? = unsent? && !reimbursed?
 
+  def eligible? = left_out_because.nil?
+
   # What the form of the Generalitat says in its column for notes.
   def note_with_activity = [activity&.name, note].compact_blank.join(": ")
 
@@ -257,7 +272,26 @@ class Expense < ApplicationRecord
 
   def warnings = Warnings.of([self]).fetch(self)
 
+  # Its activity turned out to be real. One from outside has its mark from the trial in which it was sent.
+  def keep_for_good
+    self.test_data = false unless outside?
+    save! validate: false
+  end
+
   private
+
+  # One that was corrected from an invented activity to a real one is real. One from outside never takes the mark of its
+  # activity, because nobody could tell it afterwards from that of a trial.
+  def follow_mark_of_activity
+    if activity&.test_data then self.test_data = true
+    elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = false
+    end
+  end
+
+  def pass_mark_on
+    proposals.update_all(test_data:)
+    reimbursement&.now_holds(test_data:)
+  end
 
   def change(seen:, from:)
     done = with_lock do

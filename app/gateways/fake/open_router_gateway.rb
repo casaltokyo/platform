@@ -29,6 +29,12 @@ class Fake::OpenRouterGateway < OpenRouterGateway
 
   private
 
+  def kept_nowhere
+    raise self.class.failure if self.class.failure
+
+    [{model_id: KINDS[:private][:model], tag: "google-vertex/global", safety_retention: false}]
+  end
+
   def post(question)
     record(:ask, question:)
     answer = answers.fetch(question.dig(:response_format, :json_schema, :name))

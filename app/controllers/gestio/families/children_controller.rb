@@ -7,8 +7,13 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
   end
 
   def create
-    @child = @family.children.new(child_params)
-    save_or_show :new, @child.save, t(".added")
+    saved = Family.transaction do
+      # Before the child, which would be invented as its family is.
+      @family.keep_for_good
+      @child = @family.children.new(child_params)
+      @child.save || raise(ActiveRecord::Rollback)
+    end
+    save_or_show :new, saved, t(".added")
   end
 
   def edit
@@ -19,8 +24,8 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
   end
 
   def destroy
-    @child.destroy!
-    redirect_to gestio_family_path(@family), status: :see_other, notice: t(".deleted")
+    said = @child.destroy ? {notice: t(".deleted")} : {alert: @child.errors.full_messages.to_sentence}
+    redirect_to gestio_family_path(@family), status: :see_other, **said
   end
 
   private

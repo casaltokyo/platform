@@ -22,6 +22,14 @@ class Term::NewSession
   validates :price, numericality: {greater_than_or_equal_to: 0}, allow_nil: true
   validates :ends_at, comparison: {greater_than: :starts_at, message: Activity.refusal(:before_start)}, if: -> { starts_at && ends_at }
 
+  def starts_at=(value)
+    super(time_in(value))
+  end
+
+  def ends_at=(value)
+    super(time_in(value))
+  end
+
   def self.last = Activity.of_terms.order(:starts_at, :id).last
 
   # With the price of the last one, to be read before it is sent.
@@ -38,4 +46,9 @@ class Term::NewSession
       @activity.give_address
     end
   end
+
+  private
+
+  # A form sends the time of Tokyo and does not say so. The attributes of this class would take it for that of the server.
+  def time_in(value) = Activity.type_for_attribute(:starts_at).cast(value)
 end

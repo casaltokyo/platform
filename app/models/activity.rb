@@ -14,10 +14,12 @@ class Activity < ApplicationRecord
   include Places
   include Notices
   include UnpaidPlaces
-  include PhotoRefusals
+  include Photographed
+  include PhotoSending
   include SocialPosts
   include Plan
   include Reported
+  include Justified
   include Duplication
   include Course
   include InGoogleCalendars
@@ -39,11 +41,14 @@ class Activity < ApplicationRecord
   belongs_to :second_responsible, class_name: "Member", optional: true
   belongs_to :grant_year, optional: true
   has_many :expenses, dependent: :restrict_with_error
+  has_many :activity_pairs, dependent: :delete_all
+  has_many :pairs_as_old, class_name: "ActivityPair", foreign_key: :old_id, dependent: :delete_all, inverse_of: :old
   has_many :other_incomes, dependent: :restrict_with_error, inverse_of: :activity
   has_many :guest_exports, dependent: :delete_all
   has_many :ticket_codes, dependent: :destroy, inverse_of: :activity
   has_many :board_notices, as: :subject, dependent: :delete_all
   has_many :lesson_packs, dependent: :restrict_with_error
+  has_many :donations, dependent: :restrict_with_error
   has_many :rates, -> { in_order }, dependent: :destroy, inverse_of: :activity
 
   accepts_nested_attributes_for :rates, allow_destroy: true
@@ -99,6 +104,8 @@ class Activity < ApplicationRecord
   def source_to_translate(language) = (super if has_page?)
 
   def name = purpose ? I18n.t(purpose, scope: "gestio.activities.purposes", locale: :ca) : super
+
+  def likeness = Activity::Likeness.new(current_editions.map(&:name), starts_at, kind_name:)
 
   # Those that the form left empty go away. One that somebody else deleted after the form was read is written
   # again, and an age or a product that is there already keeps one row: whoever saves has seen what is

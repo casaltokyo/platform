@@ -1,0 +1,30 @@
+ca:
+  bookings:
+    details:
+      paid_with:
+        old_site: Targeta
+  booking_mailer:
+    payment_returned:
+      ways:
+        old_site: la mateixa targeta
+  gestio:
+    contacts:
+      show:
+        purchases: Compres
+        no_purchases: No consta cap compra.
+        purchase_cancelled: Cancel·lada
+        purchase_returned: "S'han tornat %{amount}."
+        purchase_waiting: Pendent de pagar
+        without_cost: Gratuït
+    conversations:
+      settled:
+        old_site: Ja l'havien llegit a la web antiga.
+    payments:
+      ways:
+        old_site: Targeta, a la web antiga
+    refunds:
+      reasons:
+        old_site: Tornat abans de la plataforma
+    subscriptions:
+      sources:
+        old_site: "Ve de la llista de la web antiga (%{time})"

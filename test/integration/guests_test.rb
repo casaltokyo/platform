@@ -69,7 +69,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_equal ["1", nil], form.at_css("input[type=checkbox][name=allergies]").then { [it["value"], it["checked"]] }
 
     post form["action"]
-    assert_equal GuestList::Spreadsheet::TYPE, response.media_type
+    assert_equal SpreadsheetFile::TYPE, response.media_type
     assert_match(/filename="llista-castanyada-#{Date.current}\.xlsx"/, response.headers["Content-Disposition"])
     assert_equal [[members(:anna), 1, false]], GuestExport.all.map { [it.member, it.people, it.with_allergies] }
     assert_no_match(/Cacauets/, texts_of(response.body))

@@ -42,7 +42,7 @@ class InboundMail
 
   # The member who wrote it, when that is sure.
   def member
-    Member.current.joins(:identity).find_by(identities: {email_address: from}) if signed_by_author? && one_author?
+    Member.with_address(from) if signed_by_author? && one_author?
   end
 
   def to?(address) = @data.values_at("ToFull", "CcFull").flatten.compact.any? { tidy(it["Email"]) == address }

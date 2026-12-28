@@ -6,6 +6,6 @@ class Gestio::ReimbursementsController < Gestio::BaseController
 
   def show
     @reimbursement = Reimbursement.includes(expenses: {activity: :current_editions}, refunds: :payment).find(params[:id])
-    Payable.load_for @reimbursement.refunds.map(&:payment)
+    Payable.load_for @reimbursement.refunds.filter_map(&:payment)
   end
 end

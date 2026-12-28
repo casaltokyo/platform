@@ -26,7 +26,8 @@ class LessonPackMailer < ApplicationMailer
   def stopped
     pack, refund = params.values_at(:lesson_pack, :refund)
     @intro = t(".because.#{pack.stopped_because}")
-    @money = refund ? t(".goes_back", amount: yen(refund.amount)) : t(".nothing")
+    # What was paid before this platform goes back by hand, if at all: only the note can say it.
+    @money = refund ? t(".goes_back", amount: yen(refund.amount)) : (t(".nothing") unless pack.paid_before_platform?)
     write template_name: "stopped"
   end
 

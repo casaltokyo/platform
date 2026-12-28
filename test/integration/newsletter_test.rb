@@ -216,8 +216,8 @@ class NewsletterTest < ActionDispatch::IntegrationTest
     press_confirmation
     Identity.find_by!(email_address: "nova@example.com").contact.destroy!
 
-    get last_link
-    assert_no_difference(-> { Contact.count }) { press_confirmation }
+    assert_no_difference(-> { Contact.count }) { post last_link }
+    follow_redirect!
     assert_select "h1", "Aquest enllaç ja no serveix"
   end
 

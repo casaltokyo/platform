@@ -73,6 +73,17 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "whoever is not signed in can pay for a child whose name they wrote" do
+    @activity.update! asks: %w[photos children allergies]
+    booking = ready_to_pay(people: [{category: "adult", name: "Quim Prova"}, {category: "minor", name: "Nil Prova", age: 9, allergies: "Nous"}])
+    get payment_door_path(secret: booking.generate_token_for(:paying))
+    assert_no_difference -> { AccessRecord.count } do
+      start_payment booking:
+    end
+    assert_response :success
+    assert_equal [true] * 3, [booking, *booking.attendees].map { it.reload.test_data }
+  end
+
   test "each start of a payment is guarded, and answers what the browser needs to pay it" do
     send_answers
     choose_online

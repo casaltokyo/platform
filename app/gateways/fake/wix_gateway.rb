@@ -20,6 +20,33 @@ class Fake::WixGateway < WixGateway
   FOLDERS = [{"id" => "invented-folder", "displayName" => "Festes", "parentFolderId" => ROOT_FOLDER}, {"id" => "invented-inner", "displayName" => "2022", "parentFolderId" => "invented-folder"}]
   GALLERIES = {"invented-gallery" => PICTURES.last(1)}
 
+  LABELS = [{"key" => "custom.no-photos", "displayName" => "No dono permís per publicar fotografies. 写真撮影の不許"}]
+  CONTACTS = [
+    {"id" => "invented-contact-1", "info" => {"name" => {"first" => "Carla", "last" => "Inventada"}, "emails" => {"items" => [{"email" => "carla.inventada@example.com", "primary" => true}]}, "locale" => "ca-ES"},
+     "primaryEmail" => {"email" => "carla.inventada@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "VALID"}},
+    {"id" => "invented-contact-2", "info" => {"name" => {"first" => "Oriol", "last" => "Inventat"}, "emails" => {"items" => [{"email" => "oriol.inventat@example.com", "primary" => true}]}, "labelKeys" => {"items" => ["custom.no-photos"]}},
+     "primaryEmail" => {"email" => "oriol.inventat@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}},
+    {"id" => "invented-contact-3", "info" => {"name" => {"first" => "Núria", "last" => "Inventada"}, "emails" => {"items" => [{"email" => "nuria.inventada@example.com", "primary" => true}]}},
+     "primaryEmail" => {"email" => "nuria.inventada@example.com", "subscriptionStatus" => "NOT_SET", "deliverabilityStatus" => "NOT_SET"}}
+  ]
+  EMAIL_SUBSCRIPTIONS = CONTACTS.pluck("primaryEmail")
+  EVENT_ORDERS = [
+    {"orderNumber" => "invented-order-1", "eventId" => "invented-event-1", "contactId" => "invented-contact-1", "created" => "2021-11-20T01:00:00Z", "firstName" => "Carla", "lastName" => "Inventada", "email" => "carla.inventada@example.com",
+     "status" => "PAID", "method" => "creditCard", "totalPrice" => {"amount" => "7000", "currency" => "JPY"}, "paymentDetails" => {"transaction" => {"transactionId" => "invented-payment-1"}},
+     "tickets" => [{"name" => "Adult 大人", "price" => {"amount" => "5000", "currency" => "JPY"}, "guestFullName" => "Carla Inventada"}, {"name" => "Menor 子供 6-17", "price" => {"amount" => "2000", "currency" => "JPY"}, "guestFullName" => "Pol Inventat"}]}
+  ]
+  PLAN_ORDERS = [
+    {"id" => "invented-plan-1", "planName" => "5 classes", "wixPayOrderId" => "invented-pay-order-2", "buyer" => {"contactId" => "invented-contact-2"}, "status" => "ACTIVE", "lastPaymentStatus" => "PAID", "planPrice" => "9000", "createdDate" => "2022-01-10T01:00:00Z"}
+  ]
+  PAYMENTS = [
+    {"transactionId" => "invented-payment-1", "status" => "APPROVED", "createdAt" => "2021-11-20T01:01:00Z", "amount" => {"amount" => "7000", "currency" => "JPY"}, "order" => {"id" => "invented-pay-order-1"}},
+    {"transactionId" => "invented-payment-2", "status" => "APPROVED", "createdAt" => "2022-01-10T01:01:00Z", "amount" => {"amount" => "9000", "currency" => "JPY"}, "order" => {"id" => "invented-pay-order-2"}}
+  ]
+  SUBMISSIONS = [
+    {"id" => "invented-message-1", "formId" => "invented-form", "seen" => false, "submissions" => {"first_name_1" => "Núria", "last_name_1" => "Inventada", "email_1" => "nuria.inventada@example.com", "long_answer_1" => "Feu classes de català?"}}
+  ]
+  PRIVATE_LISTS = {contacts: CONTACTS, labels: LABELS, email_subscriptions: EMAIL_SUBSCRIPTIONS, event_orders: EVENT_ORDERS, plan_orders: PLAN_ORDERS, shop_orders: [], payments: PAYMENTS, submissions: SUBMISSIONS}
+
   def self.drawn(id)
     colour = Digest::SHA256.digest(id).bytes.first(3)
     Vips::Image.black(1200, 800, bands: 3).draw_rect(colour, 0, 0, 1200, 800, fill: true).copy(interpretation: :srgb).jpegsave_buffer
@@ -40,6 +67,7 @@ class Fake::WixGateway < WixGateway
 
   class_attribute :old_posts, default: POSTS
   class_attribute :old_events, default: EVENTS
+  class_attribute :private_lists, default: PRIVATE_LISTS
   class_attribute :old_folders, default: FOLDERS
   class_attribute :old_galleries, default: GALLERIES
   # Nil lists the originals as they are.
@@ -49,7 +77,17 @@ class Fake::WixGateway < WixGateway
   def self.reset
     super
     self.old_posts, self.old_events, self.totals = POSTS, EVENTS, {}
+    self.private_lists = PRIVATE_LISTS
     self.old_folders, self.old_galleries, self.old_files, @_originals = FOLDERS, GALLERIES, nil, nil
+  end
+
+  PRIVATE_LISTS.each_key do |name|
+    define_method name do
+      record name
+      items = private_lists.fetch(name)
+      items = items.map { {"createdDate" => 2.days.ago.iso8601, **it} } if name == :submissions
+      List.new(items:, total: totals.fetch(name, items.size))
+    end
   end
 
   def original(kind, id, file)

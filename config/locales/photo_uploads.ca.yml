@@ -1,0 +1,68 @@
+ca:
+  activerecord:
+    attributes:
+      photo_sender:
+        name: El nom
+  open:
+    photo_uploads:
+      full: "Amb aquest enllaç ja no s'hi poden enviar més fotos. Escriu-nos i ho mirarem."
+      create:
+        arrived: Les fotos han arribat. Gràcies!
+      new:
+        title: Tria les fotos
+        failed: "no ha arribat. Comprova la connexió i torna-la a enviar."
+        hint: "Pots triar-ne unes quantes alhora. JPEG, PNG, WebP o HEIC (iPhone), de %{megabytes} MB com a màxim cadascuna."
+        pictures: Fotos
+        progress: "S'està enviant la foto %1 de %2. No tanquis aquesta pàgina."
+        sent:
+          one: "Ha arribat 1 foto. Gràcies!"
+          other: "Han arribat %{count} fotos. Gràcies!"
+        submit: Envia-les
+        until: "Les envies com a %{name}. Pots enviar-ne fins al %{day}."
+    photo_senders:
+      unavailable:
+        write_html: "Ara mateix no s'hi poden enviar fotos. Escriu-nos a %{address}."
+      new:
+        title: Envia les teves fotos
+        intro: "Vas fer fotos a l'activitat? Comparteix-les amb el Casal. No cal cap compte."
+        name: El teu nom
+        name_hint: Només el veu la junta. No surt a la web.
+        submit: Continua
+  gestio:
+    legal_texts:
+      purposes:
+        photo_sending: Enllaç per enviar fotos
+    activities:
+      photo_links:
+        create:
+          made: "L'enllaç ja funciona. Copia'l i envia'l a qui va venir."
+        destroy:
+          cancelled: L'enllaç ja no funciona.
+    held_albums:
+      index:
+        intro: "No es veuen a la web fins que algú les hagi mirat. N'hi ha que han arribat de la web antiga i n'hi ha que les ha enviat gent que va venir a una activitat. Les ha de mirar qui sap quines persones no volen sortir a les fotos."
+      show:
+        intro: "Marca les fotos on surt algú que no ho vol, i les que no hagin de sortir. S'esborraran, també d'on surti la mateixa foto."
+        intro_imported: "Les que venen de la web antiga no tornaran, encara que es torni a copiar. L'original es queda a l'arxiu, que no és públic."
+        sent_by: "Enviada per %{name}"
+    board_notices:
+      kinds:
+        photos_sent:
+          one: "Ha arribat una foto de «%{activity}», i espera que algú la miri."
+          other: "Han arribat %{count} fotos de «%{activity}», i esperen que algú les miri."
+    incidents:
+      what:
+        activity_folder: "La carpeta d'una activitat al Drive, que no s'ha pogut crear o canviar de nom"
+        photo_copy_job: Una foto enviada que no s'ha pogut començar a copiar al Drive
+        photo_upload: "La còpia al Drive d'una foto enviada, que no s'ha pogut fer o esborrar. Si la foto s'havia de retirar, busca-la al Drive i esborra-la"
+    parts:
+      names:
+        photo_uploads: Fotos enviades pels assistents
+    photo_links:
+      no_sentence_html: "Abans d'enviar l'enllaç, cal publicar la frase que diu que qui envia fotos accepta que es publiquin: %{link}. Mentrestant la pàgina dona una adreça de correu."
+      title: Fotos de la gent que va venir
+      everybody: Tothom que va venir
+      help: "Amb un enllaç, qui va venir pot enviar les seves fotos sense tenir cap compte. Cap no surt a la web fins que algú de la junta l'hagi mirat i l'hagi triat."
+      japanese: "La pàgina també és en japonès: l'idioma es tria a dalt de tot."
+      make: Fes l'enllaç
+      waiting_for_keys: "Hi ha fotos enviades que encara no tenen còpia al Drive: falta la clau de Google. Quan hi sigui, es copiaran soles."

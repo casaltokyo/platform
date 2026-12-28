@@ -1,0 +1,29 @@
+ja:
+  activerecord:
+    attributes:
+      photo_sender:
+        name: お名前
+  open:
+    photo_uploads:
+      full: このリンクから送信できる写真の上限に達しました。お手数ですが、お問い合わせください。
+      create:
+        arrived: 写真を受け取りました。ありがとうございます。
+      new:
+        title: 写真を選択してください
+        failed: は送信できませんでした。接続を確認して、もう一度お送りください。
+        hint: "一度に複数の写真を選択できます。JPEG、PNG、WebP、HEIC（iPhoneの形式）に対応しています。1枚につき%{megabytes}MBまでです。"
+        pictures: 写真
+        progress: "%2枚中%1枚目を送信しています。このページを閉じずにお待ちください。"
+        sent:
+          other: "写真を%{count}枚受け取りました。ありがとうございます。"
+        submit: 送信する
+        until: "%{name}様のお名前で送信します。%{day}までお送りいただけます。"
+    photo_senders:
+      unavailable:
+        write_html: "現在、写真の送信を受け付けていません。%{address} までご連絡ください。"
+      new:
+        title: 写真をお送りください
+        intro: イベントで撮影した写真がありましたら、ぜひお送りください。アカウントの登録は必要ありません。
+        name: お名前
+        name_hint: 運営メンバーだけが確認します。サイトには掲載されません。
+        submit: 次へ進む

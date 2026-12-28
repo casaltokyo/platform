@@ -42,7 +42,7 @@ class Venue < ApplicationRecord
 
   def tell_activities
     before = self.class.new(attributes.merge(changed_attributes_before_save))
-    activities.upcoming.where.not(announced_at: nil).find_each { it.place_changed GuestNotice::Facts.of(it, venue: before) }
+    activities.upcoming.where.not(announced_at: nil).find_each { it.changed_from GuestNotice::Facts.of(it, venue: before) }
   end
 
   def changed_attributes_before_save = saved_changes.transform_values(&:first)

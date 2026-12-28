@@ -10,7 +10,7 @@ class Gestio::LessonPacks::StopsController < Gestio::BaseController
   def create
     @stop = params.expect(stop: %i[because number note]).to_h.symbolize_keys
     stopped = @pack.stop(**@stop, seen: params[:seen], by: Current.member)
-    return back_to_pack(stopped, notice: t(".done")) if stopped || !@pack.can_be_stopped?
+    return back_to_pack(stopped, notice: t(@pack.paid_before_platform? ? ".done_by_hand" : ".done")) if stopped || !@pack.can_be_stopped?
 
     render :new, status: :unprocessable_content
   end

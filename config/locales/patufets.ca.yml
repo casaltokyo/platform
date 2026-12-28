@@ -108,7 +108,6 @@ ca:
           allowed: Pot sortir a les fotos.
           refused: No fem servir fotos seves.
         programme: Mira la programació dels Patufets
-        to_delete: Si vols que esborrem les dades d'una criatura, escriu-nos a info@casal.tokyo.
     places:
       children:
         add: Afegeix una criatura

@@ -9,6 +9,7 @@ class Attendee < ApplicationRecord
   # One that the family has saved. What is written here is a copy of that day.
   belongs_to :child, optional: true
   belongs_to :ticket_code, optional: true
+  has_many :access_records, dependent: :delete_all
 
   sensitive :name, :allergies
 
@@ -30,7 +31,18 @@ class Attendee < ApplicationRecord
   # The privacy policy promises it.
   ALLERGIES_KEPT = 30.days
 
-  def self.forget_old = where.not(allergies: nil).joins(booking: :activity).merge(Activity.where(ends_at: ..ALLERGIES_KEPT.ago)).update_all(allergies: nil)
+  def self.forget_old_allergies = where.not(allergies: nil).joins(booking: :activity).merge(Activity.where(ends_at: ..ALLERGIES_KEPT.ago)).update_all(allergies: nil)
+
+  # That somebody came stays, for the numbers of the activity, and nothing says who it was. Whether that person could
+  # be in photos stays too: a photo of that day still has somebody in it who did not want to. Of a saved child it is what
+  # the family said last, which the copy does not know.
+  def self.forget
+    AccessRecord.where(attendee: all).delete_all
+    saved, allowed = where.not(child_id: nil), Child.where(photos_allowed: true)
+    saved.where(child: allowed).update_all photos_allowed: true
+    saved.where.not(child: allowed).update_all photos_allowed: false
+    update_all name: nil, allergies: nil, age: nil, child_id: nil, updated_at: Time.current
+  end
 
   # Nil for an age that nobody has.
   def self.category_at(age) = AGES.find { |_, ages| ages.cover? age }&.first

@@ -10,6 +10,8 @@ class DiscordLinkCode < ApplicationRecord
 
   scope :usable, -> { where(created_at: LIFETIME.ago..).where(member: Member.current) }
 
+  def self.forget_old = where(created_at: ...LIFETIME.ago).delete_all
+
   def self.renew(member)
     transaction do
       where(member:).delete_all

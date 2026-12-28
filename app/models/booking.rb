@@ -11,6 +11,7 @@
 # Every change is one write transaction. SQLite lets in one at a time, so the places are counted there, from
 # what is read again inside it, and no counter is kept. A change that cannot be done is false, with an error.
 class Booking < ApplicationRecord
+  include Importable
   include Sensitive
   include WaitingList
   include Form
@@ -58,7 +59,7 @@ class Booking < ApplicationRecord
   end
   validate -> { errors.add :base, :nobody if attendees.none? && (products.none? || activity.bands_on_offer.any?) }, on: %i[answers by_hand]
 
-  before_validation -> { self.test_data = activity.test_data }, on: :create
+  before_validation -> { self.test_data ||= activity.test_data }, on: :create
 
   scope :taking_places, -> { where(state: TAKES_PLACES) }
   scope :unconfirmed, -> { where(state: UNCONFIRMED) }
@@ -66,6 +67,12 @@ class Booking < ApplicationRecord
 
   # With its hold in one query: between two, somebody can confirm it in another tab.
   def self.from_link(secret) = eager_load(:hold).scoping { super }
+
+  # Money that still has to go back needs somebody to go to.
+  def self.forget_old
+    settled.joins(:activity).merge(Activity.where(ends_at: ..Retention::PARTICIPATION.ago)).where.not(id: RefundRequest.waiting.select(:booking_id))
+      .and(%i[contact_id name email_address].map { where.not(it => nil) }.reduce(:or)).includes(:activity).find_each.reject(&:owed_after_cancelling?).each(&:forget_person).size
+  end
 
   # False with the error full when there is no place for all of them. The person can then wait.
   def take_places
@@ -103,8 +110,9 @@ class Booking < ApplicationRecord
     end
   end
 
-  # What a member has read of it. Money that has come since then is not given back by an old page.
-  def standing = "#{state} #{unpaid? ? "unpaid" : "settled"}"
+  # What a member has read of it. Money that has come since then is not given back by an old page, and nobody loses
+  # their place by one from before they got more time to pay.
+  def standing = [state, *("overdue" if overdue?), unpaid? ? "unpaid" : "settled"].join(" ")
 
   # seen is the state or the standing that was read: whoever declines an offer in an old page can have confirmed it
   # since. reason is why somebody who cancels after the date asks for the money.
@@ -170,14 +178,17 @@ class Booking < ApplicationRecord
   # ends.
   def pay_by = [activity.pay_ends_at, activity.starts_at].find { it.after?(confirmed_at || Time.current) } || activity.ends_at
 
-  # The person was deleted. How many came and what they paid stays, and nobody waits any more: the activity
-  # can get another date.
+  # The person was deleted, or it is long ago. How many came and what they paid stays, and nobody waits any more: the
+  # activity can get another date.
   def forget_person
-    give_up pieces, by: nil unless confirmed? || over?
-    update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
-    attendees.update_all name: nil, allergies: nil
-    refund_requests.update_all reason: nil, answer: nil
-    forget_words_of_payments
+    transaction do
+      give_up pieces, by: nil unless confirmed? || over?
+      remember_payer
+      update_columns contact_id: nil, name: nil, phone: nil, email_address: nil, browser: nil
+      attendees.forget
+      refund_requests.update_all reason: nil, answer: nil
+      forget_words_of_payments
+    end
   end
 
   private
@@ -216,6 +227,8 @@ class Booking < ApplicationRecord
       @_questions = nil
       next refuse(:changed_meanwhile) unless new_record?
       next refuse(:closed) unless Booking.open_for?(activity)
+
+      self.test_data ||= Part.trying?
       next false unless valid?(:answers)
       next refuse(:not_on_offer) unless on_offer?
       next refuse(:child_signed_up) if child_signed_up?(without: begun_before)
@@ -232,7 +245,7 @@ class Booking < ApplicationRecord
   def keep_contact
     self.agreed_to_mail = price_now.positive?
     signed_in = contact.present?
-    self.contact ||= Contact.for(email_address, name:, phone:, language:, test_data: activity.test_data)
+    self.contact ||= Contact.of_visitor(email_address, name:, phone:, language:, test_data: activity.test_data)
     Consent.give contact, questions, answer: consent, form: "sign_up", proven: signed_in
   end
 

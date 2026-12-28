@@ -5,6 +5,7 @@
 #
 # answer and settle raise Conflict when it is no longer as the person had read it.
 class Conversation < ApplicationRecord
+  include Importable
   include Sensitive
 
   class Conflict < StandardError
@@ -54,7 +55,8 @@ class Conversation < ApplicationRecord
         next if mail.automatic_reply? && (conversation.nil? || mail.member)
         next conversation.take_in(mail) if conversation
 
-        contact = Identity.find_by(email_address: mail.answer_to)&.contact
+        # Whoever begins with a mail is real, also if they had tried a form.
+        contact = Identity.find_by(email_address: mail.answer_to)&.contact&.kept_unless(false)
         begin_with mail.text, message: {files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name},
           email_address: mail.answer_to, name: mail.name, subject: mail.subject, contact:, language: mail.language || contact&.language
       end
@@ -71,7 +73,7 @@ class Conversation < ApplicationRecord
       end
     end
 
-    def forget_old = where(last_message_at: ...KEPT_FOR.ago).find_each(&:destroy!)
+    def forget_old = where(last_message_at: ...KEPT_FOR.ago).find_each.count(&:destroy!)
 
     private
 

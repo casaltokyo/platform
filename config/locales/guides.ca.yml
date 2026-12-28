@@ -1,0 +1,11 @@
+ca:
+  gestio:
+    menu:
+      guides: Guies
+    guides:
+      index:
+        intro: "Com es fa cada cosa, pas a pas, per a qui ve de Wix. Les paraules en negreta són les dels botons."
+        title: Guies
+      show:
+        all: Totes les guies
+        good_to_know: Bo de saber

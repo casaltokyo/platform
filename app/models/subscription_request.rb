@@ -11,6 +11,8 @@ class SubscriptionRequest < ApplicationRecord
   normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it) }
   validates :email_address, format: URI::MailTo::EMAIL_REGEXP, length: {maximum: Identity::LONGEST_ADDRESS}
 
+  before_create -> { self.test_data ||= Part.trying? }
+
   generates_token_for :confirmation
 
   after_create_commit -> { NewsletterMailer.confirmation(self).deliver_later }
@@ -39,10 +41,10 @@ class SubscriptionRequest < ApplicationRecord
   private
 
   def subscribe_reader
-    contact = Contact.for(email_address, language:)
+    contact = Contact.of_visitor(email_address, language:, test_data:)
     # The page promises mail at this address, and the main one can be dead.
     contact.update! email_address:, language: contact.language || language
-    contact.subscribe(%w[general], source: :site, sentence: edition.owner, edition:, policy_edition:)
+    contact.subscribe(%w[general], source: :site, test_data: test_data || contact.test_data, sentence: edition.owner, edition:, policy_edition:)
     update! confirmed_at: Time.current
   end
 end

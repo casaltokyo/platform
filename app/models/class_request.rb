@@ -28,7 +28,7 @@ class ClassRequest
 
   # It waits like any other message until it is in the inbox.
   def keep_for(contact)
-    ContactMessage.create! contact:, test_data: contact.test_data, given_name:, family_name:, email_address:, language:, subject: I18n.t("class_requests.subject"), body: in_words
+    ContactMessage.create! contact:, test_data: contact.trying?, given_name:, family_name:, email_address:, language:, subject: I18n.t("class_requests.subject"), body: in_words
   end
 
   def more_about_contact = {phone:}

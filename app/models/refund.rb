@@ -4,6 +4,7 @@
 class Refund < ApplicationRecord
   include Claimable
   include HasTasks
+  include Importable
   include Reimbursable
   include Sensitive
 
@@ -20,12 +21,19 @@ class Refund < ApplicationRecord
   # Only members read these.
   def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.refunds.refusals", locale: :ca) }
 
-  belongs_to :payment, inverse_of: :refunds
+  # Without one when the payment was of an earlier year and is gone. See outlive_payment.
+  belongs_to :payment, inverse_of: :refunds, optional: true
   belongs_to :decided_by, class_name: "Member", optional: true
 
-  encrypts :note
+  has_many :booking_messages, class_name: "Booking::Message", dependent: :destroy
+  has_many :donation_messages, class_name: "Donation::Message", dependent: :destroy
+  has_many :lesson_pack_messages, class_name: "LessonPack::Message", dependent: :destroy
 
-  enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", "lessons_not_given", *BY_MEMBER].index_by(&:itself), prefix: :because
+  encrypts :note, :person, :email_address
+
+  validates :payment, presence: true, on: :create
+
+  enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", "lessons_not_given", "old_site", *BY_MEMBER].index_by(&:itself), prefix: :because
 
   normalizes :note, with: -> { it.gsub("\r\n", "\n").strip.presence }
 
@@ -38,11 +46,25 @@ class Refund < ApplicationRecord
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
-  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? }
+  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { !given_back? && (payment.by_hand? || payment.at_square?) }
   after_create_commit :carry_out_later, if: :pending?
   after_update_commit -> { carry_out_later }, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
   after_create :ask_for_square, if: :at_square?
+
+  scope :unsettled, -> { where(refunded_at: nil) }
+  # For a "not in" of payments: one NULL among them, and it finds nothing.
+  scope :with_payment, -> { where.not(payment_id: nil) }
+
+  def self.forget_old = where(payment: nil, refunded_at: ...CasalYear.kept_from.beginning_of_day).find_each.count(&:destroy!)
+
+  # Who gets it, for the board.
+  def payer = payment ? payment.payer : [person, email_address].compact.join(" · ").presence
+
+  def outlive_payment
+    known = payment.payable.payer_details
+    update_columns person: payment.person || known[:name], email_address: payment.email_address || known[:email_address], payment_id: nil
+  end
 
   def owed = by_hand? ? amount : 0
   def owed_to = payment.payable.contact
@@ -70,12 +92,14 @@ class Refund < ApplicationRecord
       # Its work is writing down an older answer at this moment. The news comes again in a minute.
       raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: status) if status.in?(FAILED) && in_progress?
 
+      # A member sent it another way, or is about to, after Stripe had not answered.
+      Incident.leave ApplicationGateway::Refused.because(:refund_twice), key: incident_key, kind: incident_kind, record: self if by_hand? && status == "succeeded"
       update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone || (failed? && status == "succeeded")
     end
   end
 
   # Only a member can do it, in Square's own pages.
-  def at_square? = payment.way == Payment::SQUARE && !by_hand? && refunded_at.nil?
+  def at_square? = !!payment&.at_square? && !by_hand? && refunded_at.nil?
 
   def task_done(_task)
     money_sent on: Time.current if at_square?

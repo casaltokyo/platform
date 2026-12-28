@@ -3,6 +3,7 @@ welcome:
   name: description
   body: <p>Benvinguts!</p>
 <% {home_ca: "Benvinguts al Casal.", home_ja: "ようこそ。", about_ca: "Som una associació.", calcotada_ca: "Porta un davantal.", calcotada_ja: "エプロンをお持ちください。", only_catalan_ca: "Cuinem junts.", only_japanese_ja: "映画を観ます。", later_ca: "Encara falta.", chestnuts_ca: "Farem castanyes i panellets.", chestnuts_ja: "栗とパネレッツを作ります。",
+  walk_ca: "Vam caminar pel parc.", walk_ja: "公園を歩きました。",
   castells_ca: "Hola, famílies! Farem una torre.", castells_ja: "みんなで塔を作ります。",
   concert_ca: "Cantarem cançons de Nadal. L'entrada és lliure.", concert_ja: "クリスマスの歌を歌います。入場は無料です。",
   autumn_ca: "Bon dia! Aquesta tardor torna la castanyada.", autumn_ja: "この秋も焼き栗の会を開きます。",
@@ -14,6 +15,7 @@ welcome:
   places_full_ca: "No queden places. Us ho tornem per [mitjà de devolució]. Inscripció, [activitat, persones i productes]. Import, [import] ¥. Data, [data].",
   places_full_ja: "定員に達していました。[mitjà de devolució]で返金します。内容：[activitat, persones i productes] 金額：[import]円 日付：[data]",
   donation_ca: "És un donatiu i no espero res a canvi.", donation_ja: "見返りのない寄付です。",
+  photo_sending_ca: "En enviar-les, acceptes que es publiquin.", photo_sending_ja: "掲載に同意します。",
   newsletter_ca: "Si us hi apunteu, accepteu la <a href='/privacitat'>política de privacitat</a>.", newsletter_ja: "登録すると、<a href='/privacitat'>「プライバシーポリシー」</a>に同意したことになります。"}.each do |block, text| %>
 <%= block %>:
   record: <%= block %> (Block)

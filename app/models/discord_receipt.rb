@@ -5,6 +5,7 @@ class DiscordReceipt < ApplicationRecord
 
   # Discord takes no answer to a command that is older.
   ANSWERED_WITHIN = 15.minutes
+  KEPT_FOR = 30.days
 
   belongs_to :member
   belongs_to :expense, optional: true
@@ -20,6 +21,9 @@ class DiscordReceipt < ApplicationRecord
       receipt.tap { it.update! member:, reply_token:, filename: attachment.fetch("filename"), url: attachment.fetch("url"), sent_at: Time.current, state: "pending", attempts: 0, due_at: Time.current }
     end
   end
+
+  # Once the file is in an expense, the row only keeps the same message from being taken twice.
+  def self.forget_old = where(state: %w[done failed], updated_at: ..KEPT_FOR.ago).destroy_all.size
 
   def finish!(**) = super(url: nil, reply_token: nil)
 

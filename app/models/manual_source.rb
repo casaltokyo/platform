@@ -19,7 +19,7 @@ class ManualSource < ApplicationRecord
   validates :text, presence: true, length: {maximum: LONGEST_TEXT}, on: :sending
 
   # What was read can name people, and nobody is going on with it.
-  def self.forget_abandoned = where(updated_at: ..KEPT_FOR.ago).find_each(&:destroy!)
+  def self.forget_abandoned = where(updated_at: ..KEPT_FOR.ago).find_each.count(&:destroy!)
 
   def self.ready? = [GoogleTabsGateway, OpenRouterGateway].all? { it.ready? part: nil }
 

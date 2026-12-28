@@ -1,0 +1,2697 @@
+---
+access_mailer.code.button:
+  of: ebe38df3441d
+  en: Sign in
+access_mailer.code.intro:
+  of: 79afad7ad847
+  en: This is the code for logging in to the site of Casal Català Tokyo. Enter it on the screen where you asked for it.
+access_mailer.code.not_you:
+  of: d226eab6d625
+  en: If you did not ask for this, you do not need to do anything. Do not tell the code to anybody.
+access_mailer.code.or_link:
+  of: 21e93abfd896
+  en: You can also log in with this link.
+access_mailer.code.subject:
+  of: b28473951cd1
+  en: 'Login code: %{code} (Casal Català Tokyo)'
+access_mailer.code.valid:
+  of: 234391d8d282
+  en: The code and the link are valid for 15 minutes and can be used only once.
+access_mailer.passkey_added.account:
+  of: b26f77028763
+  en: My page
+access_mailer.passkey_added.intro:
+  of: b3048004aa42
+  en: 'A passkey was added to your account at Casal Català Tokyo. Device: %{device}. Time: %{time} (Tokyo).'
+access_mailer.passkey_added.not_you:
+  of: ac46b441ba09
+  en: If you added it yourself, you do not need to do anything. If not, log in with a code and delete that passkey on "My page". Deleting it also logs you out on other devices.
+access_mailer.passkey_added.subject:
+  of: ebae621d7afe
+  en: A passkey was added (Casal Català Tokyo)
+activemodel.attributes.announcement/request.body:
+  of: 98db49f0e624
+  en: Text of the announcement
+activemodel.attributes.announcement/request.email_address:
+  of: 0ba65180c6d1
+  en: Email address
+activemodel.attributes.announcement/request.ends_on:
+  of: cacaa7f1bfa9
+  en: Last day to show it
+activemodel.attributes.announcement/request.family_name:
+  of: d36346e526e0
+  en: Family name
+activemodel.attributes.announcement/request.given_name:
+  of: b66cea3c15d3
+  en: First name
+activemodel.attributes.announcement/request.link:
+  of: 82a6761380e5
+  en: Link
+activemodel.attributes.announcement/request.organization:
+  of: ac22cf66d856
+  en: Name of the group
+activemodel.attributes.announcement/request.title:
+  of: 2145b3c4bd3a
+  en: Title
+activemodel.attributes.class_request.email_address:
+  of: 7ea492ea99b9
+  en: Email address
+activemodel.attributes.class_request.family_name:
+  of: d36346e526e0
+  en: Family name
+activemodel.attributes.class_request.given_name:
+  of: b66cea3c15d3
+  en: First name
+activemodel.attributes.class_request.kind:
+  of: 294080f95b8d
+  en: Lesson you would like
+activemodel.attributes.class_request.level:
+  of: 3a6038eb1d71
+  en: Level of Catalan
+activemodel.attributes.class_request.note:
+  of: 3101871da3e5
+  en: Other wishes (optional)
+activemodel.attributes.class_request.phone:
+  of: 0b2c60cdd783
+  en: Telephone (optional)
+activemodel.attributes.class_request.times:
+  of: 649aab482308
+  en: Days and times that suit you
+activerecord.attributes.announcement.ends_on:
+  of: cacaa7f1bfa9
+  en: Last day to show it
+activerecord.attributes.announcement.link:
+  of: 82a6761380e5
+  en: Link
+activerecord.attributes.announcement.organization:
+  of: ac22cf66d856
+  en: Name of the group
+activerecord.attributes.attendee.age:
+  of: 31148268466c
+  en: Age
+activerecord.attributes.attendee.allergies:
+  of: cc34700ec2ed
+  en: Allergies
+activerecord.attributes.attendee.name:
+  of: d41531e8e7cd
+  en: Name
+activerecord.attributes.booking.code:
+  of: 5e921ee68c5a
+  en: Discount code (only if you have one)
+activerecord.attributes.booking.email_address:
+  of: 7ea492ea99b9
+  en: Email address
+activerecord.attributes.booking.language:
+  of: 1931ec71fd1a
+  en: Language of the mails
+activerecord.attributes.booking.name:
+  of: a97003d15975
+  en: Name
+activerecord.attributes.booking.phone:
+  of: 9a0a8fbed141
+  en: Phone
+activerecord.attributes.booking.received_at:
+  of: dbaf73c078fe
+  en: Date of payment (only members see it)
+activerecord.attributes.booking/attendees.age:
+  of: 31148268466c
+  en: Age
+activerecord.attributes.booking/attendees.allergies:
+  of: cc34700ec2ed
+  en: Allergies
+activerecord.attributes.booking/attendees.name:
+  of: d41531e8e7cd
+  en: Name
+activerecord.attributes.child.allergies:
+  of: 8f42bfc2a05c
+  en: Allergies
+activerecord.attributes.child.birth_date:
+  of: a930a325efcf
+  en: Date of birth
+activerecord.attributes.child.name:
+  of: d41531e8e7cd
+  en: Name
+activerecord.attributes.child.photos_allowed:
+  of: a1435311d13a
+  en: Publishing of photos
+activerecord.attributes.contact.email_address:
+  of: 67dda3cd75a6
+  en: Email address
+activerecord.attributes.contact.language:
+  of: a4af7f96dcaa
+  en: Language
+activerecord.attributes.contact.name:
+  of: d41531e8e7cd
+  en: Name
+activerecord.attributes.contact.phone:
+  of: 9a0a8fbed141
+  en: Phone
+activerecord.attributes.contact.roles:
+  of: c62ccbeabe17
+  en: Role
+activerecord.attributes.contact/identity.email_address:
+  of: 67dda3cd75a6
+  en: Email address
+activerecord.attributes.contact_message.body:
+  of: 6eadb1cedca6
+  en: Message
+activerecord.attributes.contact_message.email_address:
+  of: 0ba65180c6d1
+  en: Email address
+activerecord.attributes.contact_message.family_name:
+  of: d36346e526e0
+  en: Family name
+activerecord.attributes.contact_message.given_name:
+  of: b66cea3c15d3
+  en: First name
+activerecord.attributes.donation.amount:
+  of: 8e158af75663
+  en: Amount
+activerecord.attributes.donation.email_address:
+  of: 0ba65180c6d1
+  en: Email address
+activerecord.attributes.donation.name:
+  of: 6f24a358e275
+  en: Name (optional)
+activerecord.attributes.donation.other_amount:
+  of: 7b5d6f9cfb23
+  en: Amount you would like (yen)
+activerecord.attributes.glossary_entry.catalan:
+  of: 6e5b65ee2c6e
+  en: Catalan
+activerecord.attributes.glossary_entry.japanese:
+  of: 0e3ee3d4c193
+  en: Japanese
+activerecord.attributes.glossary_entry.note:
+  of: dab51a85e370
+  en: Note
+activerecord.attributes.member.email_address:
+  of: '08fc2ae4cff5'
+  en: Email address
+activerecord.attributes.member.name:
+  of: 811f13e5fac2
+  en: Name
+activerecord.attributes.photo_refusal.email_address:
+  of: cb34d256f356
+  en: Email address
+activerecord.attributes.photo_refusal.name:
+  of: 811f13e5fac2
+  en: Name
+activerecord.attributes.photo_sender.name:
+  of: 811f13e5fac2
+  en: Name
+activerecord.attributes.subscription_request.email_address:
+  of: cb34d256f356
+  en: Email address
+activerecord.errors.models.booking.attributes.base.changed_meanwhile:
+  of: aac7c5d3f66e
+  en: The content of this sign-up has changed. Please open the page again and check it.
+activerecord.errors.models.booking.attributes.base.child_signed_up:
+  of: 1aadbf28f8a9
+  en: Among the children that you picked there is one who is signed up for this session already, or for whom somebody of the family is doing the sign-up now. Look at the page of your family.
+activerecord.errors.models.booking.attributes.base.closed:
+  of: 23bc4f9aed6e
+  en: Sign-up is not open at the moment.
+activerecord.errors.models.booking.attributes.base.code_saves_nothing:
+  of: efe2a4306057
+  en: This code makes none of the tickets that you ask for cheaper. Delete it to go on.
+activerecord.errors.models.booking.attributes.base.code_unknown:
+  of: c46cef3465d0
+  en: This code cannot be used for this activity. Check what you typed, or delete the code to go on.
+activerecord.errors.models.booking.attributes.base.code_used_up:
+  of: b78f7e9c229a
+  en: This code has been used as many times as it can be. Delete it to go on.
+activerecord.errors.models.booking.attributes.base.full:
+  of: 9219752fed45
+  en: There are not enough places for the number of people you want.
+activerecord.errors.models.booking.attributes.base.mail_not_accepted:
+  of: c44d46ae0740
+  en: Tick the box of the confirmation by mail to go on.
+activerecord.errors.models.booking.attributes.base.nobody:
+  of: 9a1c48b976d2
+  en: Enter the number of participants.
+activerecord.errors.models.booking.attributes.base.nobody_left:
+  of: d4df50a160ad
+  en: You cannot keep only the products. If nobody takes part, please cancel the whole sign-up.
+activerecord.errors.models.booking.attributes.base.not_accepted:
+  of: 1062a0f402c3
+  en: Tick the box of the privacy policy to go on.
+activerecord.errors.models.booking.attributes.base.not_on_offer:
+  of: 7605abb805e5
+  en: Among the tickets or products you chose, there is one that is not available at the moment. Please choose again.
+activerecord.errors.models.booking.attributes.base.offer_ended:
+  of: 3d7f62edc81b
+  en: The time to accept the place we offered has passed.
+activerecord.errors.models.booking.attributes.base.other_total:
+  of: c7edc6df1a97
+  en: The amount has changed. Look at it before you confirm.
+activerecord.errors.models.booking.attributes.base.payment_ending:
+  of: 30a60a203c61
+  en: The payment attempt from before is still being closed. Try again in a minute.
+activerecord.errors.models.booking.attributes.base.too_late:
+  of: 88ce4c55fe39
+  en: The time to confirm the sign-up has passed. Please sign up again from the beginning.
+activerecord.errors.models.booking.attributes.base.too_many:
+  of: b38452b93810
+  en: The number of people or products you want is above the limit of this event.
+activerecord.errors.models.booking.attributes.base.too_many_cards:
+  of: afbd8cb0e5b0
+  en: Too many cards have been refused and this sign-up can no longer be paid online. Write to us at info@casal.tokyo.
+activerecord.errors.models.booking.attributes.base.waiting_already:
+  of: e527255acb57
+  en: You are already in the waiting list of this activity. Look at the last mail that we sent you.
+activerecord.errors.models.booking.attributes.base.way_to_pay:
+  of: 5c4570433431
+  en: Choose how to pay.
+activerecord.errors.models.child.attributes.base.already_saved:
+  of: 6aef8b6af71f
+  en: This child is already saved on your family's page.
+activerecord.errors.models.child.attributes.base.changed_meanwhile:
+  of: 8b2af4f54a2a
+  en: While this page was open, somebody else changed the details. How they are now is shown below. If you save again, they change to what you typed.
+activerecord.errors.models.child.attributes.base.not_accepted:
+  of: d28d77caa0b2
+  en: To go on you have to accept the privacy policy. Tick the box.
+activerecord.errors.models.contact.attributes.email_address.taken:
+  of: 81f0924a0844
+  en: is already registered
+activerecord.errors.models.donation.attributes.amount.not_a_number:
+  of: 8073968e6030
+  en: 'must be a number (example: 3000)'
+activerecord.errors.models.donation.attributes.amount.not_an_integer:
+  of: 8073968e6030
+  en: 'must be a number (example: 3000)'
+activerecord.errors.models.donation.attributes.amount.too_little:
+  of: 1032e8545433
+  en: must be %{least} yen or more
+activerecord.errors.models.donation.attributes.amount.too_much:
+  of: cd63b1e6280a
+  en: is above the limit for paying online. Please write to info@casal.tokyo
+activerecord.errors.models.donation.attributes.base.consent:
+  of: 76f3ad567cb7
+  en: Before donating, please read the texts and tick the box.
+activerecord.errors.models.donation.attributes.base.other_total:
+  of: 5ae4bc42cc6d
+  en: The amount has changed. Please check it and go on again.
+activerecord.errors.models.donation.attributes.base.paid_already:
+  of: eeda571b4838
+  en: We have already received this donation. Thank you.
+activerecord.errors.models.donation.attributes.base.payment_ending:
+  of: 30a60a203c61
+  en: The payment attempt from before is still being closed. Try again in a minute.
+activerecord.errors.models.donation.attributes.base.too_many_cards:
+  of: 76693cf4b92a
+  en: Cards were refused too many times, so this donation can no longer be paid online. Please write to info@casal.tokyo.
+activerecord.errors.models.donation.attributes.base.way_to_pay:
+  of: 289adb8d3ba6
+  en: Choose another way to pay.
+activerecord.errors.models.glossary_entry.attributes.catalan.taken:
+  of: cff283677c62
+  en: is already in the glossary
+activerecord.errors.models.lesson_pack.attributes.base.changed_meanwhile:
+  of: 434f6a5be1b4
+  en: The content of this pack has changed. Please check what it is now.
+activerecord.errors.models.lesson_pack.attributes.base.expired:
+  of: 3d5587b080f8
+  en: This pack was valid until %{day}. Lessons can no longer be recorded.
+activerecord.errors.models.lesson_pack.attributes.base.mail_not_accepted:
+  of: a50b3e77b553
+  en: To buy, you need to agree to receive the confirmation by email. Please tick the box.
+activerecord.errors.models.lesson_pack.attributes.base.none_left:
+  of: 20c8d8ce2dc3
+  en: All the lessons of this pack are finished.
+activerecord.errors.models.lesson_pack.attributes.base.not_accepted:
+  of: b9c18241e938
+  en: To go on to the payment, your agreement is needed. Please read the content and tick the box.
+activerecord.errors.models.lesson_pack.attributes.base.not_paid:
+  of: bad7de16ee85
+  en: The payment of this pack is not complete yet.
+activerecord.errors.models.lesson_pack.attributes.base.not_ready:
+  of: 6d2a4c2982ef
+  en: This pack cannot be paid at the moment. Please write to info@casal.tokyo.
+activerecord.errors.models.lesson_pack.attributes.base.only_same_day:
+  of: 3ebaaeda8f72
+  en: A record can be undone only on the day it was made. Please write to info@casal.tokyo.
+activerecord.errors.models.lesson_pack.attributes.base.other_total:
+  of: 5ae4bc42cc6d
+  en: The amount has changed. Please check it and go on again.
+activerecord.errors.models.lesson_pack.attributes.base.payment_ending:
+  of: 30a60a203c61
+  en: The payment attempt from before is still being closed. Try again in a minute.
+activerecord.errors.models.lesson_pack.attributes.base.too_late:
+  of: 6664ab829bc6
+  en: This pack can no longer be paid. Please write to info@casal.tokyo.
+activerecord.errors.models.lesson_pack.attributes.base.too_many_cards:
+  of: e500dcd814e9
+  en: Cards were refused too many times, so this pack can no longer be paid online. Please write to info@casal.tokyo.
+activerecord.errors.models.lesson_pack.attributes.base.way_to_pay:
+  of: c24b04b5e2b5
+  en: This pack cannot be paid online at the moment. Please write to info@casal.tokyo.
+activerecord.errors.models.lesson_pack.attributes.base.wrong_day:
+  of: ac7d07f6366c
+  en: For the day of the lesson, enter a date from the day the pack was made until today.
+answer_mailer.answer.subject:
+  of: c1070ce39a56
+  en: Reply to your enquiry (Casal Tokyo Catalan association)
+answer_mailer.answer.wrote:
+  of: 8f5d49ebc3ec
+  en: 'The message we received from you on %{time}:'
+booking_mailer.attached:
+  of: 6d3d879a6090
+  en: A PDF file with the same content is attached.
+booking_mailer.buttons.change:
+  of: 54ec0d3858f2
+  en: Change or cancel the sign-up
+booking_mailer.buttons.confirmation:
+  of: 54ec0d3858f2
+  en: Change or cancel the sign-up
+booking_mailer.buttons.goes_ahead:
+  of: 83e3a3c4293d
+  en: See your sign-up
+booking_mailer.buttons.money_received:
+  of: 54ec0d3858f2
+  en: Change or cancel the sign-up
+booking_mailer.buttons.offer:
+  of: 6e8b8d8b5552
+  en: Look at it and confirm
+booking_mailer.buttons.payment_reminder:
+  of: 1e9d99382481
+  en: See your sign-up
+booking_mailer.buttons.waiting:
+  of: 8e8e75cd5ce7
+  en: See your sign-up
+booking_mailer.called_off.intro:
+  of: a6ab8ded499e
+  en: The minimum number of participants was not reached, so this course is cancelled. We are sorry.
+booking_mailer.called_off.money:
+  of: 3478290a29b7
+  en: We refund everything that you paid. We will tell you by email when the refund has been made.
+booking_mailer.called_off.subject:
+  of: cc144a3119f8
+  en: 'The course is cancelled: %{activity}'
+booking_mailer.cancellation.intro:
+  of: acf1686e7350
+  en: Your sign-up is cancelled.
+booking_mailer.cancellation.subject:
+  of: f349c9abca15
+  en: 'Sign-up cancelled: %{activity}'
+booking_mailer.change.intro:
+  of: 5b1823c42cfc
+  en: We have made the change. This is your sign-up now.
+booking_mailer.change.subject:
+  of: 70cb3360fc72
+  en: 'Change to the sign-up: %{activity}'
+booking_mailer.confirmation.intro:
+  of: 84a5b0ca3175
+  en: Your sign-up is confirmed. We look forward to seeing you!
+booking_mailer.confirmation.subject:
+  of: 556444b56bf8
+  en: 'Sign-up confirmed: %{activity}'
+booking_mailer.goes_ahead.intro:
+  of: e74946d1a4cc
+  en: The minimum number of participants was reached, and the course will take place. We look forward to seeing you.
+booking_mailer.goes_ahead.subject:
+  of: 9cba6eaeebf0
+  en: 'The course will take place: %{activity}'
+booking_mailer.money.asked_for:
+  of: e92760c9e470
+  en: We have received your request for a refund of %{amount}. We will look at it and answer by email.
+booking_mailer.money.comes_back:
+  of: 99928a8ac19c
+  en: We will refund %{amount}. We will tell you by email when the refund has been made.
+booking_mailer.money_received.intro:
+  of: bea0f0386247
+  en: We have confirmed your payment. The payment of this sign-up is complete.
+booking_mailer.money_received.subject:
+  of: d9b05ce42003
+  en: 'Your payment is confirmed: %{activity}'
+booking_mailer.offer.intro:
+  of: d2380835ac04
+  en: A place became free and we keep it for you until %{time}. If you do not confirm it before then, we will offer it to the next person in the list.
+booking_mailer.offer.subject:
+  of: 34a6928a7211
+  en: 'There are places for you: %{activity}'
+booking_mailer.payment_reminder.intro:
+  of: 397bd4f70a82
+  en: We cannot yet confirm the payment of this booking. The way to pay and the deadline are as follows. If you have paid already, you do not have to do anything.
+booking_mailer.payment_reminder.subject:
+  of: 0afc269f5ef1
+  en: 'Request for payment: %{activity}'
+booking_mailer.payment_returned.amount:
+  of: 2509f3a018cf
+  en: Amount paid
+booking_mailer.payment_returned.intro:
+  of: '099f865def95'
+  en: When we received the payment, the activity or the sign-up had already been cancelled, the sign-up had changed, or it was already paid. We give the whole amount back at once by %{way}. We will tell you by mail when the refund is done.
+booking_mailer.payment_returned.received:
+  of: 4fb86a074cd0
+  en: Date we received the payment
+booking_mailer.payment_returned.subject:
+  of: 3676e3edbba5
+  en: 'We could not accept the sign-up: %{activity}'
+booking_mailer.payment_returned.subject_not_expected:
+  of: '09861cca837e'
+  en: 'About the refund of your payment: %{activity}'
+booking_mailer.payment_returned.ways.apple_pay:
+  of: c3be60549dfd
+  en: the same card used with Apple Pay
+booking_mailer.payment_returned.ways.card:
+  of: c152d760360e
+  en: the same card
+booking_mailer.payment_returned.ways.google_pay:
+  of: 96d152f26c89
+  en: the same card used with Google Pay
+booking_mailer.payment_returned.ways.old_site:
+  of: c152d760360e
+  en: the same card
+booking_mailer.payment_returned.ways.paypay:
+  of: 0370f45f7f67
+  en: PayPay
+booking_mailer.payment_returned.ways.square:
+  of: c152d760360e
+  en: the same card
+booking_mailer.payment_returned.what:
+  of: 97ab8ddb2999
+  en: Sign-up
+booking_mailer.refund_by_hand.intro:
+  of: 7a7deb4f86b0
+  en: There is money to refund, but it cannot go back the way it was paid. Please tell us whether you prefer a bank transfer or cash, by answering this email or at info@casal.tokyo.
+booking_mailer.refund_by_hand.subject:
+  of: b49ee491a5fa
+  en: 'How would you like your refund?: %{activity}'
+booking_mailer.refund_refused.intro:
+  of: 2e4d5d34cd3d
+  en: We have looked at your request for a refund, and we are not able to refund it.
+booking_mailer.refund_refused.subject:
+  of: c96034f29d2e
+  en: 'Answer to your request for a refund: %{activity}'
+booking_mailer.refunded.amount:
+  of: 8b62464ddd34
+  en: Amount refunded
+booking_mailer.refunded.by_hand:
+  of: 1c0a58262dd2
+  en: We have sent you the money to be refunded.
+booking_mailer.refunded.intro:
+  of: 3e6010d621f1
+  en: We have made the refund by %{way}. How many days it takes to appear in your account or statement depends on the card company or the payment service.
+booking_mailer.refunded.subject:
+  of: 9fee827f21b5
+  en: 'The refund has been made: %{activity}'
+booking_mailer.refunded.words:
+  of: de0cb1bc1cd8
+  en: 'Reason:'
+booking_mailer.waiting.intro:
+  of: 2a66dd31c5e4
+  en: You are in the waiting list. If a place becomes free, we will write to you and keep it for you for 24 hours at most.
+booking_mailer.waiting.subject:
+  of: 214806676cc1
+  en: 'Waiting list: %{activity}'
+bookings.details.account_comes:
+  of: 95a88f76053a
+  en: We send you the account number by mail.
+bookings.details.cancelling:
+  of: e42995e4070d
+  en: Cancellation
+bookings.details.children:
+  of: 8b920a8e2882
+  en: Who comes
+bookings.details.closing:
+  of: 690959897aa3
+  en: Last date to sign up
+bookings.details.code:
+  of: 9aaa57702eeb
+  en: Discount code
+bookings.details.kinds.card:
+  of: 34215be533c5
+  en: card, Apple Pay, Google Pay
+bookings.details.kinds.paypay:
+  of: 0370f45f7f67
+  en: PayPay
+bookings.details.minimum:
+  of: c139e8a3d8e2
+  en: Minimum number of participants
+bookings.details.paid:
+  of: 1ae0aefae406
+  en: "%{amount} paid at %{time}."
+bookings.details.paid_at_once:
+  of: 8093a5d72488
+  en: An online payment is charged at the moment of paying.
+bookings.details.paid_with.apple_pay:
+  of: d1b3fe645539
+  en: Apple Pay
+bookings.details.paid_with.card:
+  of: 6d1d3fcd3dc0
+  en: Card
+bookings.details.paid_with.cash:
+  of: 8caba367c3e7
+  en: Cash
+bookings.details.paid_with.google_pay:
+  of: ff6b39dc5961
+  en: Google Pay
+bookings.details.paid_with.old_site:
+  of: 6d1d3fcd3dc0
+  en: Card
+bookings.details.paid_with.paypay:
+  of: 0370f45f7f67
+  en: PayPay
+bookings.details.paid_with.square:
+  of: 381749c28c1e
+  en: Card (Square)
+bookings.details.paid_with.transfer:
+  of: 1f4adaa2787e
+  en: Bank transfer
+bookings.details.pay_by:
+  of: bf554c4d8401
+  en: At the latest on %{time}.
+bookings.details.payment:
+  of: c74afc68578b
+  en: Payment
+bookings.details.person:
+  of: a3e547ec74ca
+  en: "%{band} · %{number}"
+bookings.details.returns:
+  of: ec594cd89518
+  en: Products
+bookings.details.returns_rule:
+  of: 44cef28e7cf5
+  en: Once delivered, we do not accept returns for a change of mind. If the product has a problem, write to us and we will change it or give your money back.
+bookings.details.rule_after:
+  of: 216eb815e661
+  en: 'The last date to cancel and get all the money back was %{time}. You can still give up the place: if you want the money back, explain why on the page of your sign-up, and we will look at your case.'
+bookings.details.rule_before:
+  of: 2d3ecafd6dd8
+  en: 'Until %{time} you can cancel the whole sign-up or that of some of the people, and we return all that was paid. Later you can also give up the place: if you want the money back, explain why on the page of your sign-up, and we will look at your case.'
+bookings.details.rule_free:
+  of: 8120d8d004e8
+  en: If you cannot come, cancel the sign-up from the link in the confirmation mail.
+bookings.details.rules:
+  of: 8fcc495b6977
+  en: Cancellations and refunds
+bookings.details.total:
+  of: 8a0b99af08f6
+  en: Total, taxes included
+bookings.details.ways.cash:
+  of: 8caba367c3e7
+  en: Cash
+bookings.details.ways.online:
+  of: 9c5e544724aa
+  en: Online (%{ways})
+bookings.details.ways.transfer:
+  of: a8a4aa4fb8f0
+  en: Bank transfer
+bookings.details.what:
+  of: e30788cb956a
+  en: What you order
+bookings.details.when:
+  of: 757e0672b6a8
+  en: Day and time
+bookings.details.who:
+  of: 39739864d5cc
+  en: In the name of
+class_requests.kinds.exam:
+  of: dcea69a7ede0
+  en: Exam preparation
+class_requests.kinds.group:
+  of: 2052384a4655
+  en: Group lesson
+class_requests.kinds.other:
+  of: e93e3fd15ab5
+  en: Other
+class_requests.kinds.private:
+  of: 1cbfe3eef7fe
+  en: Private lesson
+class_requests.levels.a1:
+  of: bcc7a9a198ed
+  en: A1
+class_requests.levels.a2:
+  of: 6ebaa67ffb60
+  en: A2
+class_requests.levels.b1:
+  of: 055fd2718222
+  en: B1
+class_requests.levels.b2:
+  of: e31cb82e1b62
+  en: B2
+class_requests.levels.c1:
+  of: 7173c2594e2d
+  en: C1
+class_requests.levels.c2:
+  of: 2ff75752d9ee
+  en: C2
+class_requests.levels.none:
+  of: 4d04ae9d99fb
+  en: I am a complete beginner
+class_requests.lines.kind:
+  of: 294080f95b8d
+  en: Lesson you would like
+class_requests.lines.level:
+  of: 3a6038eb1d71
+  en: Level of Catalan
+class_requests.lines.note:
+  of: b52858424fa1
+  en: Other wishes
+class_requests.lines.phone:
+  of: 9a0a8fbed141
+  en: Phone
+class_requests.lines.times:
+  of: 649aab482308
+  en: Days and times that suit you
+class_requests.subject:
+  of: 97bee73584cc
+  en: Request for Catalan lessons
+donation_mailer.refunds.what:
+  of: c74afc68578b
+  en: Payment
+donation_mailer.refunds.which:
+  of: 0a2907a69f22
+  en: donation of %{day}
+donation_mailer.thanks.amount:
+  of: 833311ec7343
+  en: Amount of the donation
+donation_mailer.thanks.intro:
+  of: 83900961b4aa
+  en: We have received your donation. Thank you for supporting the activities of the Casal.
+donation_mailer.thanks.mistake:
+  of: 29e68fd711fb
+  en: If the amount was wrong, or if you paid twice, please tell us by answering this email or at info@casal.tokyo.
+donation_mailer.thanks.subject:
+  of: 3af8d15cde47
+  en: Thank you for your donation
+errors.messages.not_a_web_address:
+  of: 23285e329f05
+  en: must be a web address, such as https://example.com
+errors.messages.past:
+  of: 1acd0a441cc1
+  en: must be today or later
+errors.messages.too_far:
+  of: b5c29a826174
+  en: must be within one year
+expenses.refusals.choose_again:
+  of: d56e37b6ce8f
+  en: The file has not been saved. Please choose it again.
+expenses.refusals.decided_meanwhile:
+  of: 0b31256df03b
+  en: This receipt has already been checked.
+expenses.refusals.heavy_pdf:
+  of: 461cbec2b92e
+  en: The size of the PDF is over %{megabytes} MB. Please make it smaller, or send a photo.
+expenses.refusals.in_the_future:
+  of: ef96d69b3d4f
+  en: A date in the future cannot be entered.
+expenses.refusals.no_receipt:
+  of: ad63070828d9
+  en: Please choose a photo or a PDF of the receipt.
+expenses.refusals.too_old:
+  of: 87c326175265
+  en: The date is three or more years ago. Please check the year.
+family_mailer.links.programme:
+  of: c9f77788abb9
+  en: Programme and sign-ups
+family_mailer.links.session:
+  of: ce638cd79b2f
+  en: See the page of this session
+family_mailer.links.sign_up:
+  of: b5f4c401ae2a
+  en: Sign up your children
+family_mailer.rows.meeting_point:
+  of: fdb966817a5b
+  en: Meeting point
+family_mailer.rows.price:
+  of: fa72e9ab546e
+  en: Price
+family_mailer.rows.sign_up:
+  of: eb35c4e3fd93
+  en: Sign-up
+family_mailer.rows.when:
+  of: 7e6353e9875b
+  en: Date and time
+family_mailer.rows.where:
+  of: 0c36dcbfbe84
+  en: Place
+family_mailer.sentences.calendar:
+  of: c3571376794b
+  en: These are the coming dates of Casal Patufet (activities for children). Please write them in your calendar.
+family_mailer.sentences.cancellation:
+  of: 0a6da1fc1579
+  en: We are sorry, but this session of Casal Patufet (activities for children) will not take place. If you have already paid, we give back all of it. You do not have to ask for it.
+family_mailer.sentences.change:
+  of: f895c13699c6
+  en: The date, time or place of this session of Casal Patufet (activities for children) has changed. If you have already signed up and it does not suit you, you can cancel. We give back all that you paid.
+family_mailer.sentences.details:
+  of: 6e97ac00b440
+  en: This is what the next session of Casal Patufet (activities for children) will be like.
+family_mailer.stop:
+  of: 83e5a77cfbf3
+  en: If you do not need these mails any more, you can stop them here
+family_mailer.subjects.calendar:
+  of: 78eb305e645c
+  en: 'Dates of Casal Patufet: %{name}'
+family_mailer.subjects.cancellation:
+  of: 060fb0998a21
+  en: 'Casal Patufet, notice of cancellation: %{name}'
+family_mailer.subjects.change:
+  of: 300fdbd3dac5
+  en: 'Casal Patufet, notice of a change: %{name}'
+family_mailer.subjects.details:
+  of: f54f159cd722
+  en: 'Casal Patufet, the next session: %{name}'
+family_mailer.why:
+  of: deb46238175b
+  en: We send this mail to the families registered with Casal Patufet.
+guest_mailer.before:
+  of: 0dddced69eb2
+  en: 'Before the change: %{words}'
+guest_mailer.rows.meeting_point:
+  of: fdb966817a5b
+  en: Meeting point
+guest_mailer.rows.when:
+  of: 7e6353e9875b
+  en: Date and time
+guest_mailer.rows.where:
+  of: 0c36dcbfbe84
+  en: Place
+guest_mailer.sentences.cancellation:
+  of: b2582496a25d
+  en: We are sorry, but this event has been cancelled.
+guest_mailer.sentences.change:
+  of: 3983f03caa50
+  en: The date, time or place of the event has changed. If you cannot take part because of that, please cancel your booking.
+guest_mailer.sentences.money_back:
+  of: dc2205d2f005
+  en: We refund the whole amount that you paid. You do not need to ask for the refund.
+guest_mailer.sentences.reminder:
+  of: de4e563a8be1
+  en: The day of the event is near. We look forward to meeting you there.
+guest_mailer.subjects.cancellation:
+  of: de27895ada8b
+  en: 'Notice that the event is cancelled: %{activity}'
+guest_mailer.subjects.change:
+  of: bb83a4ff3631
+  en: 'Notice of a change of date, time or place: %{activity}'
+guest_mailer.subjects.message:
+  of: 245f5a8faf91
+  en: 'A message from the Casal: %{activity}'
+guest_mailer.subjects.reminder:
+  of: 36bc806d4752
+  en: 'About the event that is coming soon: %{activity}'
+helpers.label.child.allergies:
+  of: 8f42bfc2a05c
+  en: Allergies
+helpers.label.child.birth_date:
+  of: a930a325efcf
+  en: Date of birth
+helpers.label.child.name:
+  of: d41531e8e7cd
+  en: Name
+helpers.label.child.photos_allowed:
+  of: a1435311d13a
+  en: Publishing of photos
+helpers.label.contact.email_address:
+  of: 67dda3cd75a6
+  en: Email address
+helpers.label.contact.language:
+  of: a4af7f96dcaa
+  en: Language
+helpers.label.contact.name:
+  of: d41531e8e7cd
+  en: Name
+helpers.label.contact.phone:
+  of: 9a0a8fbed141
+  en: Phone
+helpers.label.member.email_address:
+  of: 5be101c7ccd4
+  en: Email address
+helpers.label.member.name:
+  of: d41531e8e7cd
+  en: Name
+helpers.label.photo_refusal.email_address:
+  of: 67dda3cd75a6
+  en: Email address
+helpers.label.photo_refusal.name:
+  of: d41531e8e7cd
+  en: Name
+lesson_pack_mailer.buttons.confirmation:
+  of: 6fc0a0d8fa42
+  en: Check your remaining lessons
+lesson_pack_mailer.buttons.offer:
+  of: b245de8ec0f9
+  en: Check the content and pay
+lesson_pack_mailer.confirmation.intro:
+  of: c63725366d33
+  en: We have received your payment. You can now use your lesson pack.
+lesson_pack_mailer.confirmation.subject:
+  of: 6b8df6a306e6
+  en: Your purchase of the Catalan lesson pack is complete
+lesson_pack_mailer.offer.intro:
+  of: 9447d554c7a9
+  en: Here is the lesson pack that we agreed on together. Please check the content and pay with the link below.
+lesson_pack_mailer.offer.subject:
+  of: 06c842e4405c
+  en: Your Catalan lesson pack
+lesson_pack_mailer.order_details.accepted:
+  of: 622cd2f92008
+  en: We have accepted the purchase of the lesson pack and received the payment.
+lesson_pack_mailer.order_details.not_accepted:
+  of: a137de1385ca
+  en: We could not accept the purchase of the lesson pack
+lesson_pack_mailer.order_details.not_expected:
+  of: 9f04f623f670
+  en: When we received the payment, the pack had been cancelled, had expired or was already paid. We will refund the whole amount at once, by %{way}. We will tell you by email when the refund has been made.
+lesson_pack_mailer.order_details.title:
+  of: bea26a6ebffe
+  en: Confirmation of the purchase and payment of the lesson pack
+lesson_pack_mailer.payment_returned.intro:
+  of: 9f04f623f670
+  en: When we received the payment, the pack had been cancelled, had expired or was already paid. We will refund the whole amount at once, by %{way}. We will tell you by email when the refund has been made.
+lesson_pack_mailer.payment_returned.subject:
+  of: 13d9b2574ef0
+  en: We could not accept the payment of the lesson pack
+lesson_pack_mailer.refunded.what:
+  of: 2bc5cad5a12d
+  en: Lesson pack
+lesson_pack_mailer.stopped.because.casal:
+  of: cf4af258b252
+  en: For reasons on our side, we can no longer give the remaining lessons. This pack ends here. We are very sorry.
+lesson_pack_mailer.stopped.because.pupil:
+  of: 661930d6a932
+  en: We have ended your lesson pack, as you asked.
+lesson_pack_mailer.stopped.goes_back:
+  of: a3cba48514ae
+  en: We will refund %{amount}. We will tell you by email when the refund has been made.
+lesson_pack_mailer.stopped.nothing:
+  of: b759280350ca
+  en: There is no refund this time.
+lesson_pack_mailer.stopped.questions:
+  of: 2f3cff2dcc60
+  en: If anything is unclear, please write to info@casal.tokyo.
+lesson_pack_mailer.stopped.subject:
+  of: c0033c076453
+  en: Your lesson pack has ended
+lesson_packs.ends:
+  of: c9ebde3fe0ed
+  en: Valid until %{day}
+lesson_packs.expired:
+  of: ae5b8c10f4ee
+  en: This pack was valid until %{day}.
+lesson_packs.lasts.one:
+  of: d3435910a1c3
+  en: Valid for %{count} week
+lesson_packs.lasts.other:
+  of: de91ee8534ec
+  en: Valid for %{count} weeks
+lesson_packs.left.one:
+  of: 420a37434f4d
+  en: "%{count} lesson left (of %{total})"
+lesson_packs.left.other:
+  of: a86bada4db31
+  en: "%{count} lessons left (of %{total})"
+lesson_packs.lessons.one:
+  of: 441e2b2356eb
+  en: "%{count} lesson"
+lesson_packs.lessons.other:
+  of: dde4796bcc9a
+  en: "%{count} lessons"
+lesson_packs.none_on_sale:
+  of: 4262da3453a8
+  en: There are no packs on sale at the moment.
+lesson_packs.rows.agreed_days:
+  of: '0039b26abd97'
+  en: The days and times are those agreed with us.
+lesson_packs.rows.money_back:
+  of: d3db7a676117
+  en: If you stop before the end
+lesson_packs.rows.payment:
+  of: c74afc68578b
+  en: Payment
+lesson_packs.rows.rules:
+  of: 65d4f8e252f7
+  en: |-
+    As a rule, we do not refund lessons that you did not use.
+    If you stop before the first lesson, please contact us. We will refund the whole amount.
+    If you stop after lessons have started, please contact us. We will listen to your circumstances and decide case by case whether to refund all, a part or nothing.
+    If we cannot give the lessons, we refund the remaining ones.
+    A lesson that was called off does not count as used.
+lesson_packs.rows.total:
+  of: 8a0b99af08f6
+  en: Total, taxes included
+lesson_packs.rows.what:
+  of: 381daf0fa84a
+  en: What you buy
+lesson_packs.rows.when:
+  of: 7156910a6240
+  en: When the lessons take place
+lesson_packs.stopped:
+  of: db3763f80063
+  en: This pack ended on %{day}.
+newsletter.issue.later.autumn:
+  of: ecd25c79eeab
+  en: Autumn plans
+newsletter.issue.later.spring:
+  of: 9dac1056148b
+  en: Spring plans
+newsletter.issue.later.summer:
+  of: 13d1d8dd9b7d
+  en: Summer plans
+newsletter.issue.later.winter:
+  of: e7ba0e5b5511
+  en: Winter plans
+newsletter.issue.news:
+  of: 7d9fba43441a
+  en: News
+newsletter.issue.news_gap:
+  of: 2d67d622c958
+  en: Write the news here, or delete this block (only the board sees it)
+newsletter.issue.others:
+  of: fb0cee2f241a
+  en: Other information
+newsletter.issue.others_gap:
+  of: 9f299a0dbdf4
+  en: Write other information here, or delete this block (only the board sees it)
+newsletter.issue.upcoming:
+  of: 572865637c2c
+  en: Coming events
+newsletter.subjects.activities:
+  of: 0fa328a190f3
+  en: Events
+newsletter.subjects.classes:
+  of: bfa1d2ba90a2
+  en: Catalan classes
+newsletter.subjects.general:
+  of: 83bed737f8e3
+  en: General news
+newsletter.subjects.patufets:
+  of: 1b1a5c1ca41b
+  en: Casal Patufet (activities for children)
+newsletter_mailer.blocks.activity_card.save_the_date:
+  of: e54cc2abfdd9
+  en: The date is set. We will announce the details at a later day.
+newsletter_mailer.blocks.card.more:
+  of: 47dc9289b703
+  en: See the details
+newsletter_mailer.confirmation.button:
+  of: f613e0ae3544
+  en: Receive the newsletter
+newsletter_mailer.confirmation.intro:
+  of: 5d5bba310149
+  en: We received a request to send the newsletter of Casal Català Tokyo to this address. To subscribe, open this link.
+newsletter_mailer.confirmation.not_you:
+  of: ef192df50ea8
+  en: If you did not ask for this, you do not need to do anything. The newsletter will not arrive.
+newsletter_mailer.confirmation.subject:
+  of: b9d5e9e3c7f3
+  en: Confirm your newsletter subscription (Casal Català Tokyo)
+newsletter_mailer.confirmation.valid:
+  of: 2b1188907a94
+  en: The link is valid for 7 days.
+newsletter_mailer.edition.both_languages:
+  of: 20c59aac3aa3
+  en: This mail is sent in Catalan and Japanese. The Japanese is below.
+newsletter_mailer.ways_out.choose:
+  of: 2c1b47569e71
+  en: Choose the subjects you receive
+newsletter_mailer.ways_out.leave:
+  of: 687a1035c9b1
+  en: Stop delivery of this subject
+newsletter_mailer.ways_out.leave_all:
+  of: de1686a8926b
+  en: Stop all delivery
+newsletter_mailer.ways_out.why:
+  of: 53e057caab5d
+  en: This mail is sent to people registered on the Casal's mailing list (%{subject}).
+open.access_codes.new.email:
+  of: 5be101c7ccd4
+  en: Email address
+open.access_codes.new.intro:
+  of: 87cb1fd61fa5
+  en: No password is needed. Enter your email address and we will send you a login code.
+open.access_codes.new.passkey:
+  of: 17cade54dddb
+  en: Log in with a passkey
+open.access_codes.new.passkey_failed:
+  of: 6ec0f7e047b2
+  en: No passkey was used. Please try again, or receive a code by email.
+open.access_codes.new.passkey_intro:
+  of: 98be6a2d1d54
+  en: If you have already added a passkey, you can log in with your fingerprint, your face or the screen lock of your device.
+open.access_codes.new.submit:
+  of: 887049a7d882
+  en: Receive a code
+open.access_codes.new.title:
+  of: 42066d7050c0
+  en: Log in
+open.access_codes.show.again:
+  of: 79aad7e138ad
+  en: Receive another code
+open.access_codes.show.code:
+  of: 82a6c48e161d
+  en: 6-digit code
+open.access_codes.show.intro:
+  of: 570e72148acb
+  en: If %{email} is a registered address, an email with a code will arrive shortly. It is valid for 15 minutes.
+open.access_codes.show.nothing_arrived:
+  of: 7da424848f48
+  en: If the email does not arrive, please check your spam folder, and whether the address you entered is the one you registered.
+open.access_codes.show.submit:
+  of: ebe38df3441d
+  en: Sign in
+open.access_codes.show.title:
+  of: 12ea6179d55d
+  en: Enter the code
+open.access_codes.update.wrong:
+  of: 6ecdb49a298b
+  en: This code cannot be used. It may be wrong or expired, or there may have been too many tries. Check the code, or receive another one. If you still cannot log in, use the link in the email.
+open.access_links.show.again:
+  of: 79aad7e138ad
+  en: Receive another code
+open.access_links.show.intro:
+  of: 33420159f886
+  en: To log in as %{email}, press the button.
+open.access_links.show.spent:
+  of: a4e117bae390
+  en: This link no longer works
+open.access_links.show.submit:
+  of: ebe38df3441d
+  en: Sign in
+open.access_links.show.title:
+  of: 42066d7050c0
+  en: Log in
+open.access_links.show.why:
+  of: e2b6bc98214f
+  en: Links are valid for 15 minutes and can be used only once.
+open.accounts.show.add:
+  of: f378489d87f8
+  en: Add a passkey
+open.accounts.show.added:
+  of: a8b05a63a9dd
+  en: 'Added: %{time}'
+open.accounts.show.confirm_removal:
+  of: 7207fb21530a
+  en: Delete this passkey? You will also be logged out on other devices.
+open.accounts.show.family:
+  of: 133e1d6d4aa7
+  en: My family and the Patufets
+open.accounts.show.last_used:
+  of: 2280f678274f
+  en: 'Last used: %{time}'
+open.accounts.show.lesson_packs:
+  of: a6fefecf6f9b
+  en: Lesson packs
+open.accounts.show.never_used:
+  of: 4aa90ddb4bd9
+  en: Not used yet
+open.accounts.show.passkeys:
+  of: 53844b61f6cb
+  en: Passkeys
+open.accounts.show.passkeys_intro:
+  of: 7040e5cde8ea
+  en: With a passkey you can log in with your fingerprint, your face or the screen lock of your device, without waiting for an email.
+open.accounts.show.remove:
+  of: e5f76402a723
+  en: Delete
+open.accounts.show.sign_out:
+  of: 4f76274f32b9
+  en: Log out
+open.accounts.show.signed_in_as:
+  of: 24d43f05893b
+  en: You are logged in as %{email}.
+open.accounts.show.title:
+  of: b26f77028763
+  en: My page
+open.accounts.show.workspace:
+  of: 5281d8321af1
+  en: To the board's pages (in Catalan)
+open.announcement_requests.message.ends_on:
+  of: 1c3dfec108b8
+  en: 'Last day to show it: %{value}'
+open.announcement_requests.message.link:
+  of: 9d5e5273d76b
+  en: 'Link: %{value}'
+open.announcement_requests.message.organization:
+  of: 21c626bb6da1
+  en: 'Name of the group: %{value}'
+open.announcement_requests.new.ends_on_help:
+  of: 5d83d64af64e
+  en: Enter the day of the event, for example. The day after, it is no longer shown on the page.
+open.announcement_requests.new.explanation:
+  of: 6f0f1b891c44
+  en: Send us the event or other news that you would like us to share. The board will look at it and answer by email. If it is accepted, we publish it in Catalan and Japanese, on this page or in the newsletter.
+open.announcement_requests.new.from_contact:
+  of: 200d94ad7559
+  en: For groups that would like us to publish an event or other news
+open.announcement_requests.new.link:
+  of: 2c7bef645be7
+  en: Link (optional)
+open.announcement_requests.new.submit:
+  of: 299a4aea09f9
+  en: Send
+open.announcement_requests.new.title:
+  of: 518b192af4d3
+  en: Ask us to publish an announcement
+open.announcement_requests.show.explanation:
+  of: 38ab5cda095f
+  en: Thank you for sending us your news. The board will look at it and answer to the email address you gave.
+open.announcement_requests.show.title:
+  of: 743995e3ff44
+  en: We have received your request
+open.booking_changes.update.done:
+  of: 3e9f55388bfb
+  en: Changes saved.
+open.booking_changes.update.nothing:
+  of: 28c95933dbb5
+  en: Tick what you want to take out.
+open.bookings.changes.cancel_all:
+  of: b68214762a01
+  en: Cancel the whole sign-up
+open.bookings.changes.confirm:
+  of: 2b472c6848a4
+  en: Do you want to cancel it? It cannot be undone.
+open.bookings.changes.intro:
+  of: 6629574d0e5b
+  en: Tick the people or products that you want to take out. To add somebody, make another sign-up.
+open.bookings.changes.late:
+  of: e1a577b29fef
+  en: The last day for a full refund has passed, but you can still give up your place. If you would like a refund, please write the reason here. We will look at it and answer by email.
+open.bookings.changes.moved:
+  of: 991bcffc2d1f
+  en: The date, time or place of the event has changed. If you cannot take part because of that, please cancel. We refund the whole amount that you paid.
+open.bookings.changes.reason:
+  of: 66e2c645b614
+  en: Reason
+open.bookings.changes.take_out:
+  of: 6d24eb6f6352
+  en: Take out what I ticked
+open.bookings.changes.title:
+  of: ab8b831009d3
+  en: Change or cancel the sign-up
+open.bookings.children.change:
+  of: edaf0d306db7
+  en: Change
+open.bookings.children.change_child:
+  of: 9196ce299139
+  en: Change the details of %{name}
+open.bookings.children.title:
+  of: 8b920a8e2882
+  en: Who comes
+open.bookings.form.change_numbers:
+  of: edaf0d306db7
+  en: Change
+open.bookings.form.check_people:
+  of: 33297ff760a3
+  en: Check the details of each person before you go on.
+open.bookings.form.code_help:
+  of: 54f3f5687d96
+  en: It makes one ticket cheaper.
+open.bookings.form.email_help:
+  of: b0afd30fbad9
+  en: We will send the confirmation there.
+open.bookings.form.next:
+  of: dc7986380447
+  en: Continue
+open.bookings.form.not_enough:
+  of: 63c98daed85b
+  en: 'There are not enough places left for everybody. You can join the waiting list: if enough become free, we will write to you and keep them for 24 hours at most.'
+open.bookings.form.photos:
+  of: f88a7e66ae06
+  en: Photos
+open.bookings.form.photos_accepted:
+  of: 6faeb335dbec
+  en: I accept that photos are published
+open.bookings.form.photos_intro_html:
+  of: 1277be80ec2f
+  en: At the activities of the Casal we take photos and may publish them. If there is no answer for a minor, we do not use photos of them. %{link}
+open.bookings.form.photos_link:
+  of: 865f8ab701dd
+  en: Photos of the activities
+open.bookings.form.photos_refused:
+  of: 6e8dafd812b6
+  en: I do not accept that photos are published
+open.bookings.form.update_numbers:
+  of: d32f1721b296
+  en: Update
+open.bookings.form.wait:
+  of: ebb855887389
+  en: Put me in the waiting list
+open.bookings.gone.title:
+  of: a4e117bae390
+  en: This link no longer works
+open.bookings.gone.why:
+  of: 6aa5e4383da6
+  en: The link to pay works for one hour, and that of a sign-up until the activity is over. Open the link of the last mail that we sent you, or write to info@casal.tokyo.
+open.bookings.money_back.by_hand:
+  of: 70b43111cab2
+  en: There is a refund of %{amount}. Please see the email that we sent you.
+open.bookings.money_back.delayed:
+  of: cda9d622e13f
+  en: The refund of %{amount} is not complete yet. We are looking into it and will write to you by email.
+open.bookings.money_back.done:
+  of: 105c231da2e6
+  en: We refunded %{amount} on %{time}.
+open.bookings.money_back.on_its_way:
+  of: 443a0e13ba7c
+  en: We will refund %{amount}. We will tell you by email when it has been made.
+open.bookings.money_back.refused:
+  of: 2883ba02b768
+  en: We are not able to refund %{amount}.
+open.bookings.money_back.title:
+  of: 00552b88cfb7
+  en: About refunds
+open.bookings.money_back.waiting:
+  of: c882c3a56ac0
+  en: We have received your request for a refund of %{amount}. We will answer by email.
+open.bookings.new.title:
+  of: 775a3b4105df
+  en: Your details
+open.bookings.show.again:
+  of: 175fbb59761f
+  en: Start again
+open.bookings.show.back:
+  of: e0f6ce95573b
+  en: Change the details
+open.bookings.show.confirm_free:
+  of: 6c3c170205ea
+  en: Confirm the sign-up
+open.bookings.show.confirm_paid:
+  of: c611ffc9abdc
+  en: Confirm the sign-up (%{total} to pay)
+open.bookings.show.decline:
+  of: ff74a1c422b0
+  en: I do not want them
+open.bookings.show.explained.cancelled:
+  of: 5d739b274c69
+  en: You do not have to do anything else.
+open.bookings.show.explained.confirmed:
+  of: fd2db1913ae8
+  en: You have everything in the mail that we sent to %{email}.
+open.bookings.show.explained.held:
+  of: 94ef67749a97
+  en: 'We keep the places for you until %{time}. You are not signed up yet: the button below is still to be pressed.'
+open.bookings.show.explained.lapsed:
+  of: 3040142500e2
+  en: The places are no longer kept.
+open.bookings.show.explained.offered:
+  of: 6e1b11385cae
+  en: We keep them for you until %{time}. If you want them, press the button below.
+open.bookings.show.explained.waiting:
+  of: a2e171da0485
+  en: If a place becomes free, we will write to %{email} and keep it for you for 24 hours at most.
+open.bookings.show.go_to_pay:
+  of: 892df718f917
+  en: Go on to the payment
+open.bookings.show.held_to_pay:
+  of: 57a7e9f64820
+  en: We keep the places until %{time}. The sign-up is not finished yet. It is confirmed when the payment on the next page is done.
+open.bookings.show.leave_list:
+  of: 9c688f83e5a4
+  en: Leave the waiting list
+open.bookings.show.list_closed:
+  of: bda3445deff2
+  en: The sign-up has closed and we will not offer any more places.
+open.bookings.show.online_comes_after:
+  of: 2636f3c765a8
+  en: If you choose to pay online, the page to pay comes next. The sign-up is not confirmed until you have paid.
+open.bookings.show.order_details:
+  of: 9c6497009e3a
+  en: Confirmation of the payment (PDF)
+open.bookings.show.paid_too_late:
+  of: 1e097b2a2bea
+  en: We received your payment but could not accept the sign-up. We give all of it back. The mail we sent explains it.
+open.bookings.show.paid_twice:
+  of: a41569a82a27
+  en: Your sign-up is confirmed. The online payment that we received does not match your sign-up, so we give all of it back. The mail we sent explains it.
+open.bookings.show.paying:
+  of: acc9c6c964a2
+  en: A payment is under way. If you have paid already, wait a few seconds and open this page again.
+open.bookings.show.titles.cancelled:
+  of: fb6e519b8a17
+  en: Sign-up cancelled
+open.bookings.show.titles.confirmed:
+  of: 45b4aeee0263
+  en: Sign-up confirmed
+open.bookings.show.titles.held:
+  of: 713c7e88a7bc
+  en: Check it and confirm
+open.bookings.show.titles.lapsed:
+  of: bdb9252b3451
+  en: The time is over
+open.bookings.show.titles.offered:
+  of: 0c0129cc805b
+  en: There are places for you
+open.bookings.show.titles.waiting:
+  of: 1ebcc35f9c10
+  en: You are in the waiting list
+open.bookings.show.ways_to_pay:
+  of: '166915221418'
+  en: How do you want to pay?
+open.children.closed:
+  of: fd61b7dcec46
+  en: Right now the details of children cannot be saved or changed. Write to us at info@casal.tokyo.
+open.children.edit.title:
+  of: 992343573fc8
+  en: Change the details (of the child)
+open.children.form.allergies_help:
+  of: a81404d4d853
+  en: The board and whoever gives the session will read it.
+open.children.form.back:
+  of: 9b6ec91cf2f7
+  en: Back to the page of the family
+open.children.form.back_to_sign_up:
+  of: dfdaf08b4b49
+  en: Back to the sign-up
+open.children.form.save:
+  of: 0b8cb8b1431d
+  en: Save
+open.children.new.title:
+  of: 49b71ca10a9f
+  en: Add a child
+open.children.saved:
+  of: 989627265bd2
+  en: Saved.
+open.class_requests.new.choose:
+  of: 8558b03c2c98
+  en: Please choose
+open.class_requests.new.email_help:
+  of: 36d75683acdf
+  en: We will answer to this address.
+open.class_requests.new.intro:
+  of: f8146d7c38ca
+  en: Tell us what you would like. We will write to you by email to agree on days and times. At this point you have no obligation to pay.
+open.class_requests.new.submit:
+  of: 616383c3c69b
+  en: Send
+open.class_requests.new.times_help:
+  of: f0fd1e6007cc
+  en: 'Example: Tuesdays and Thursdays from 19:00'
+open.class_requests.new.title:
+  of: 16ae31d5b1d0
+  en: Request Catalan lessons
+open.class_requests.show.explanation:
+  of: 2f88ce9b94ee
+  en: We will write to you by email to agree on days and times. If no answer arrives, please write to info@casal.tokyo.
+open.class_requests.show.title:
+  of: 7a336c594ff9
+  en: We have received your request
+open.class_requests.unavailable.by_email_html:
+  of: 42dd7f841951
+  en: If you would like lessons, please write by email to %{address}.
+open.consents.missing:
+  of: ba19c4784ce0
+  en: To send it, please read the text about personal data and tick the box.
+open.contact_messages.new.submit:
+  of: 299a4aea09f9
+  en: Send
+open.contact_messages.new.title:
+  of: 1f858989447c
+  en: Contact the Casal
+open.contact_messages.show.explanation:
+  of: 9e9afa52e30e
+  en: Thank you for contacting us. We will reply to the email address you entered.
+open.contact_messages.show.title:
+  of: 1a057f10aebd
+  en: We have received your message
+open.contact_messages.unavailable.write_html:
+  of: 60acf761fca9
+  en: Please contact us at %{address}.
+open.donations.new.least:
+  of: f34311908906
+  en: You can donate from %{amount}.
+open.donations.new.other:
+  of: cec8df0e46e0
+  en: Other
+open.donations.new.submit:
+  of: 892df718f917
+  en: Go on to the payment
+open.donations.new.title:
+  of: 02613bdc55db
+  en: Donate
+open.donations.unavailable.write_html:
+  of: 9a45a90ad67d
+  en: Donations cannot be made online at the moment. Please write to %{address}.
+open.families.bookings.see:
+  of: 1e9d99382481
+  en: See your sign-up
+open.families.show.add:
+  of: 49b71ca10a9f
+  en: Add a child
+open.families.show.age.one:
+  of: 8b240afcca19
+  en: 1 year old
+open.families.show.age.other:
+  of: ba95f85ef81c
+  en: "%{count} years old"
+open.families.show.change:
+  of: edaf0d306db7
+  en: Change
+open.families.show.change_child:
+  of: 9196ce299139
+  en: Change the details of %{name}
+open.families.show.children:
+  of: ac17905c67e0
+  en: Children
+open.families.show.coming:
+  of: 992ed9de51ef
+  en: Next sessions
+open.families.show.intro:
+  of: b4d75491598f
+  en: All the adults of the family see the same on this page.
+open.families.show.messages:
+  of: 30b63c14dd4b
+  en: Mails of Casal Patufet
+open.families.show.no_allergies:
+  of: ae9f1b6840c2
+  en: none
+open.families.show.no_birth_date:
+  of: 8e5aac53979e
+  en: not filled in
+open.families.show.no_children:
+  of: 4aaf013766f2
+  en: No child is saved yet.
+open.families.show.none_coming:
+  of: d29862df5740
+  en: Nobody is signed up for any session.
+open.families.show.past:
+  of: 28dd6020308d
+  en: Past sessions
+open.families.show.photos.allowed:
+  of: 533df43a5d4b
+  en: Agrees to the publication of photos.
+open.families.show.photos.refused:
+  of: 17282d5bb2ee
+  en: We do not use photos of them.
+open.families.show.programme:
+  of: 562cda1e39b6
+  en: See the programme of the Patufets
+open.families.show.title:
+  of: a9a7cb601da4
+  en: My family
+open.family_deletions.create.all_gone:
+  of: d27fea0cb41e
+  en: We have deleted your information.
+open.family_deletions.create.gone:
+  of: 22ac92ff4f9d
+  en: Deleted.
+open.family_deletions.create.nothing_chosen:
+  of: 3d04761307e1
+  en: Please choose what to delete.
+open.family_deletions.create.soon_gone:
+  of: 8f4dd68ddb59
+  en: The deletion has been accepted. We will delete your name and email address as soon as what is still open has finished. You do not have to do anything.
+open.family_deletions.create.too_many_photos:
+  of: 9c48813667dc
+  en: You can choose up to %{count} photos. If there are others that you want deleted, please contact info@casal.tokyo.
+open.family_deletions.show.account:
+  of: 9b49cda1dbf8
+  en: My own account (%{email}), the messages sent to the Casal, passkeys and the registration for the newsletter
+open.family_deletions.show.ask_first:
+  of: d01f0984b14c
+  en: Ask for the money back before deleting
+open.family_deletions.show.asked:
+  of: 193ed7563541
+  en: Somebody from the Casal will look at the refund of %{amount}, and we will write to you.
+open.family_deletions.show.back:
+  of: 9b6ec91cf2f7
+  en: Back to the page of the family
+open.family_deletions.show.child:
+  of: 1b5cb82a2cdc
+  en: The information of %{name}
+open.family_deletions.show.coming:
+  of: a391961eeb49
+  en: Sign-ups that will be cancelled
+open.family_deletions.show.coming_help:
+  of: 8e3a05e6c885
+  en: If you delete only the information of a child, only that child is taken out.
+open.family_deletions.show.delete:
+  of: 03425b6fa2a5
+  en: Delete
+open.family_deletions.show.first_a_code:
+  of: a0678c1c0185
+  en: Before deleting, we check that it is you. We will send a code to %{email}.
+open.family_deletions.show.intro:
+  of: e15e19014d62
+  en: Please choose what to delete. What is deleted cannot be brought back.
+open.family_deletions.show.kept.newsletter:
+  of: 2689d3e8ab70
+  en: If you were registered for the newsletter, we keep the day of registration, the day you left and your email address for 3 years.
+open.family_deletions.show.kept.payments:
+  of: abd297ac80de
+  en: We keep the records of payments, with the name and email address of who paid, for 10 years, because the law says so. They do not include the names of children.
+open.family_deletions.show.kept.refusal:
+  of: 1bc500f14043
+  en: If you have said no to appearing in photos, we keep your name and email address so that we go on respecting it.
+open.family_deletions.show.not_returned:
+  of: 23c8ac9d6fd9
+  en: The date for getting money back has passed, so %{amount} is not returned.
+open.family_deletions.show.only_adult:
+  of: 5218dbbc9b22
+  en: You are the only adult of the family. If you delete the account, the information of all the children is deleted too.
+open.family_deletions.show.other_adults:
+  of: 81235a5c9dbd
+  en: The accounts of the other adults stay. They will no longer see the information of the children that you delete either.
+open.family_deletions.show.other_photos:
+  of: 0e982ee0a024
+  en: If there are other photos that you want deleted, please contact info@casal.tokyo.
+open.family_deletions.show.photo:
+  of: 50fec31dd6b7
+  en: Photo %{number}
+open.family_deletions.show.photos:
+  of: cb1ea9cba4b5
+  en: Photos in which your family appears
+open.family_deletions.show.photos_help:
+  of: e870e9caa5b9
+  en: These are photos of the events you came to. If you delete your account, you can choose up to %{count} photos in which your family appears and that you want deleted. They are deleted completely, and nobody else will be able to see them.
+open.family_deletions.show.reasons.booked:
+  of: 2d1f8545d9e3
+  en: You have a sign-up for an event that is still to come.
+open.family_deletions.show.reasons.cancelling:
+  of: eac4f166f81f
+  en: First we send the mail about the cancellation, and return the money if there is any.
+open.family_deletions.show.reasons.lessons_left:
+  of: 006d6ae94c53
+  en: There are lessons that you have not taken yet. You can go on taking them until they are finished.
+open.family_deletions.show.reasons.mail_to_send:
+  of: 66625bdf50b0
+  en: There is a mail that we have not sent you yet.
+open.family_deletions.show.reasons.money_owed:
+  of: 74ed19f2fca2
+  en: The Casal owes you money. We will pay it also after the deletion.
+open.family_deletions.show.reasons.money_to_return:
+  of: '0419aca1ed6b'
+  en: A payment or a refund is under way.
+open.family_deletions.show.reasons.transfer_to_come:
+  of: 12d048e3fd45
+  en: We have not seen the transfer for a sign-up yet. In case it was already sent, we wait 90 days.
+open.family_deletions.show.returned:
+  of: '00980e211f17'
+  en: We will return %{amount}.
+open.family_deletions.show.stays:
+  of: ec0bed716012
+  en: Information that we keep
+open.family_deletions.show.sure:
+  of: afdc9b601ca7
+  en: Do you really want to delete it? It cannot be undone.
+open.family_deletions.show.title:
+  of: 05a7c6381a8a
+  en: Delete our information
+open.family_deletions.show.unfinished:
+  of: de334a724f04
+  en: Your name and email address will be deleted after the following has finished
+open.family_deletions.show.what:
+  of: f3ca68fa6dba
+  en: What to delete
+open.family_messages_stops.show.begin_again:
+  of: 7b5a60328f17
+  en: Receive them again
+open.family_messages_stops.show.bookings:
+  of: 8e4cffe1eea8
+  en: We will still send you the mails about your sign-ups.
+open.family_messages_stops.show.getting:
+  of: 14b4e5b1d0b2
+  en: We send you the dates and the information of each session by mail.
+open.family_messages_stops.show.stop:
+  of: 9e0d3cb9ffde
+  en: Stop them
+open.family_messages_stops.show.stopped:
+  of: ba4fa1cf31df
+  en: We have stopped the mails with the dates and the information of each session.
+open.family_messages_stops.show.title:
+  of: 30b63c14dd4b
+  en: Mails of Casal Patufet
+open.lesson_packs.show.called_off:
+  of: 111049d40103
+  en: A lesson that was called off does not count as used. If the number is wrong, please write to info@casal.tokyo.
+open.lesson_packs.show.explained.cancelled:
+  of: 0ffa4bd84d9e
+  en: It cannot be paid. If you would like lessons, please write to info@casal.tokyo.
+open.lesson_packs.show.explained.over:
+  of: 0ffa4bd84d9e
+  en: It cannot be paid. If you would like lessons, please write to info@casal.tokyo.
+open.lesson_packs.show.given:
+  of: 81b202582509
+  en: Finished lessons
+open.lesson_packs.show.go_to_pay:
+  of: 892df718f917
+  en: Go on to the payment
+open.lesson_packs.show.goes_back:
+  of: dcef58495b48
+  en: We are refunding %{amount}. The details are in the email we sent you.
+open.lesson_packs.show.gone:
+  of: 6c5ec91bed76
+  en: This link no longer works
+open.lesson_packs.show.gone_why:
+  of: 787dee1b32ec
+  en: The links of packs work until 30 days after they expire. Please open the link in the last email you received. If it still does not open, please write to info@casal.tokyo.
+open.lesson_packs.show.intro:
+  of: ff4d2ba1170a
+  en: Please check the conditions before paying. Your purchase is not complete yet. You can pay on the next screen.
+open.lesson_packs.show.nothing_back:
+  of: d969d1eded0a
+  en: There is no refund. The details are in the email we sent you.
+open.lesson_packs.show.paid_too_late:
+  of: 1e097b2a2bea
+  en: We received your payment but could not accept it. We are refunding the whole amount. The details are in the email we sent you.
+open.lesson_packs.show.paying:
+  of: acc9c6c964a2
+  en: A payment is under way. If you have paid already, wait a few seconds and open this page again.
+open.lesson_packs.show.titles.cancelled:
+  of: d2ec99702c69
+  en: The pack was cancelled
+open.lesson_packs.show.titles.offered:
+  of: d135e98ad33f
+  en: Your lesson pack
+open.lesson_packs.show.titles.over:
+  of: 509b09e3449d
+  en: The pack has expired
+open.lesson_packs.show.titles.paid:
+  of: 86c809ad168b
+  en: Your lessons
+open.lesson_packs.show.titles.stopped:
+  of: 129d683836f0
+  en: The pack has ended
+open.lessons.create.marked.one:
+  of: c9097e7d3de9
+  en: Lesson recorded. %{name} has %{count} lesson left.
+open.lessons.create.marked.other:
+  of: 4e089f0a12bc
+  en: Lesson recorded. %{name} has %{count} lessons left.
+open.lessons.destroy.undone.one:
+  of: 44d02eb32366
+  en: Record undone. %{name} has %{count} lesson left.
+open.lessons.destroy.undone.other:
+  of: af6b011f2abe
+  en: Record undone. %{name} has %{count} lessons left.
+open.lessons.index.day:
+  of: 41b99d408116
+  en: Day of the lesson
+open.lessons.index.given:
+  of: a7980c16abb1
+  en: Recorded lessons
+open.lessons.index.intro:
+  of: 3b63761fb2e4
+  en: Record each lesson when it is finished. Do not record a lesson that was called off. If you make a mistake, you can undo it on the same day.
+open.lessons.index.mark:
+  of: 383fcc400714
+  en: Record a lesson
+open.lessons.index.mark_for:
+  of: f8df2591ee76
+  en: Record a lesson of %{name}
+open.lessons.index.no_name:
+  of: eec9311cca73
+  en: Pupil without a name
+open.lessons.index.none:
+  of: d67f30dc7f85
+  en: At the moment no pupil has a pack.
+open.lessons.index.title:
+  of: 24b0896ce88a
+  en: The lessons you give
+open.lessons.index.undo:
+  of: 354bc2c0f70a
+  en: Undo
+open.lessons.index.until:
+  of: 53baf3f4c7e5
+  en: This link is only for you. It works until %{day}.
+open.newsletter_departures.create.all:
+  of: f0582a06b814
+  en: From now on, the Casal's newsletter will not arrive.
+open.newsletter_departures.create.one:
+  of: a6ea789fdfdb
+  en: From now on, mails of "%{subject}" will not arrive.
+open.newsletter_departures.create.stay:
+  of: 4c01aeef364a
+  en: 'Subjects we will continue to send:'
+open.newsletter_departures.create.title:
+  of: 878f7f8466c8
+  en: Delivery stopped
+open.newsletter_departures.show.all:
+  of: b6d4d7ecd8d6
+  en: If you press the button, all delivery of the Casal's newsletter stops.
+open.newsletter_departures.show.already_all:
+  of: 00e20e3f07cb
+  en: We are not sending you the Casal's newsletter at present.
+open.newsletter_departures.show.already_one:
+  of: 82df4ac7539a
+  en: We are not sending you mails of "%{subject}" at present.
+open.newsletter_departures.show.choose:
+  of: 2c1b47569e71
+  en: Choose the subjects you receive
+open.newsletter_departures.show.leave:
+  of: c3e561d9d990
+  en: Stop them
+open.newsletter_departures.show.one:
+  of: c8a0ebbae14b
+  en: If you press the button, delivery of "%{subject}" stops. The other subjects stay as they are.
+open.newsletter_departures.show.title:
+  of: cfcf62ccfbaa
+  en: Stopping delivery
+open.outside_expenses.changed:
+  of: b93a170581a1
+  en: While you had the page open, the content of this receipt was changed. Please check the current content.
+open.outside_expenses.destroy.deleted:
+  of: 0a9898b4ebdc
+  en: The receipt was deleted.
+open.outside_expenses.form.activity:
+  of: 0d6603ff68a3
+  en: Which activity was this expense for?
+open.outside_expenses.form.another_activity:
+  of: ed52e8cf54c4
+  en: Other / I don't know
+open.outside_expenses.form.another_receipt:
+  of: 71ff77f162d9
+  en: To replace the receipt, please choose another file
+open.outside_expenses.form.description:
+  of: 236a3eebf72e
+  en: Goods or service purchased
+open.outside_expenses.form.description_example:
+  of: 80afb060a041
+  en: Paper cups, paper plates
+open.outside_expenses.form.issued_on:
+  of: 3756c0662d09
+  en: Date of the receipt
+open.outside_expenses.form.lost:
+  of: a361c8789ceb
+  en: It could not be sent. Please check the connection and try again. What you typed is still here.
+open.outside_expenses.form.note:
+  of: 2dd24e3eb7e0
+  en: Remarks
+open.outside_expenses.form.note_hint:
+  of: de7500b1fb58
+  en: Optional. If the activity is not in the list, please enter what the expense was for.
+open.outside_expenses.form.receipt:
+  of: 86e37faa51ea
+  en: Receipt
+open.outside_expenses.form.receipt_hint:
+  of: 8a91cd27f51a
+  en: A photo or a PDF. Please choose one for each time you send.
+open.outside_expenses.form.send:
+  of: 616383c3c69b
+  en: Send
+open.outside_expenses.form.sending:
+  of: b3aa6af33b2f
+  en: Sending…
+open.outside_expenses.form.supplier:
+  of: 1dafe8cfe858
+  en: Name of the shop / payee
+open.outside_expenses.form.total:
+  of: afdb8198d2c1
+  en: Total amount (yen)
+open.outside_expenses.index.correct:
+  of: e2c98ee374b3
+  en: Correct and send
+open.outside_expenses.index.intro:
+  of: f1cfd2c17a83
+  en: Please send us your group's receipts, to be used for the application for the grant. There is no refund from the Casal.
+open.outside_expenses.index.list:
+  of: 7c60c4ea89c9
+  en: Receipts sent from this link
+open.outside_expenses.index.open_receipt:
+  of: 19a3fa1d8744
+  en: Open the receipt
+open.outside_expenses.index.reason:
+  of: 02c77ffde057
+  en: 'Reason: %{reason}'
+open.outside_expenses.index.states.approved:
+  of: 23ab58c3a875
+  en: Approved
+open.outside_expenses.index.states.draft:
+  of: b849e9b3a2b4
+  en: Not sent
+open.outside_expenses.index.states.refused:
+  of: 16fe8c64f83b
+  en: Needs correction
+open.outside_expenses.index.states.sent:
+  of: c517e29a5357
+  en: Being checked
+open.outside_expenses.index.title:
+  of: 8046f77012c3
+  en: Sending receipts
+open.outside_expenses.index.unnamed:
+  of: 127ca4725eda
+  en: No shop name
+open.outside_expenses.index.until:
+  of: 28c664bb84b1
+  en: This link is for you only, and is valid until %{day}.
+open.outside_expenses.sent:
+  of: '011590886f14'
+  en: We have received the receipt. Thank you.
+open.outside_expenses.show.back:
+  of: f076c1304585
+  en: Back to the list
+open.outside_expenses.show.confirm_deletion:
+  of: f9a5c7836c06
+  en: Delete this receipt?
+open.outside_expenses.show.delete:
+  of: 1b1853140c6b
+  en: Delete the receipt
+open.outside_expenses.show.title:
+  of: 5d61d509f557
+  en: Correcting the receipt
+open.passkey_sessions.create.refused:
+  of: 03c78794188d
+  en: This passkey cannot be used. Please try again, or receive a code by email.
+open.passkeys.create.added:
+  of: 6a27574ebd8b
+  en: The passkey was added. We have sent you an email to confirm it.
+open.passkeys.create.refused:
+  of: 9ee26bd8dcf6
+  en: The passkey could not be added. Please try again.
+open.passkeys.destroy.removed:
+  of: 2a22def92574
+  en: The passkey was deleted. You have been logged out on other devices.
+open.passkeys.new.add:
+  of: f378489d87f8
+  en: Add a passkey
+open.passkeys.new.failed:
+  of: 4a7453a81b7d
+  en: No passkey was added. This device may already have one. You can try again.
+open.passkeys.new.first_a_code:
+  of: 3774ce45309c
+  en: Before adding a passkey we need to check that it is you. We will send a code to %{email}.
+open.passkeys.new.intro:
+  of: 03d6f36948a8
+  en: If you add a passkey to this device, you can log in with your fingerprint, your face or the screen lock. If you do not, you can go on logging in with a code by email.
+open.passkeys.new.no:
+  of: 96ca01c12c6b
+  en: Not now
+open.passkeys.new.send_code:
+  of: 887049a7d882
+  en: Receive a code
+open.passkeys.new.title:
+  of: a68273ad5f05
+  en: Log in more easily next time
+open.payments.booking.pay:
+  of: 69907744b18f
+  en: Confirm the sign-up and pay %{total}
+open.payments.booking.pay_with_paypay:
+  of: 4e87e45d2fd1
+  en: Confirm the sign-up and pay %{total} with PayPay
+open.payments.booking.to_the_link:
+  of: caaa30eb6063
+  en: To see or change your sign-up, use the link in the last mail you received.
+open.payments.booking.wallet:
+  of: 6eda8e8285a5
+  en: If you pay with one of these buttons, the sign-up is confirmed and %{total} is paid.
+open.payments.create.another_payment:
+  of: 8fa491738108
+  en: Another payment page was opened on another screen, so nothing was charged here. Please begin again from the page of the sign-up, the donations page or the link that we sent you.
+open.payments.create.unavailable:
+  of: 4b120c97d62e
+  en: It is not possible to pay online now. Nothing was charged. Try again in a while.
+open.payments.donation.change:
+  of: 4ca9426f100f
+  en: Change the amount
+open.payments.donation.gift:
+  of: a9a6add321c2
+  en: It is a donation to support the activities of the Casal. We will send you an email to confirm it.
+open.payments.donation.not_now:
+  of: a2ca02155920
+  en: This donation can no longer be paid online. If you would like to donate, please write to info@casal.tokyo.
+open.payments.donation.not_received:
+  of: 9c16018f65dc
+  en: We have not received the donation yet
+open.payments.donation.pay:
+  of: df92727cc072
+  en: Donate %{total}
+open.payments.donation.pay_with_paypay:
+  of: e9c837e936e5
+  en: Donate %{total} with PayPay
+open.payments.donation.received:
+  of: c5ae08672155
+  en: We have received your donation of %{amount}. We have sent you an email to confirm it.
+open.payments.donation.thanks:
+  of: 1c28f7d75e30
+  en: Thank you
+open.payments.donation.try_again:
+  of: a6a6ff2d047b
+  en: Try again
+open.payments.donation.wallet:
+  of: 5e250f00c587
+  en: If you pay with one of these buttons, you donate %{total}.
+open.payments.donation.what:
+  of: '09d50312b23a'
+  en: Donation of %{total}
+open.payments.lesson_pack.pay:
+  of: a7926a0f5016
+  en: Buy the pack and pay %{total}
+open.payments.lesson_pack.pay_with_paypay:
+  of: ebc13d4e3f26
+  en: Buy the pack and pay %{total} with PayPay
+open.payments.lesson_pack.to_the_link:
+  of: 3c9ec1c937cb
+  en: To see the pack, open the link in the last email you received.
+open.payments.lesson_pack.wallet:
+  of: f825a1f7c2f9
+  en: If you pay with one of these buttons, the purchase of the pack is final and %{total} is paid.
+open.payments.new.back:
+  of: dcf897f17906
+  en: Back to the page before
+open.payments.new.busy:
+  of: dab46774f329
+  en: The payment is being made. Do not close this page.
+open.payments.new.card:
+  of: 6d1d3fcd3dc0
+  en: Card
+open.payments.new.cvc:
+  of: 911f6c222361
+  en: Security code
+open.payments.new.cvc_help:
+  of: 1a184de0bf1d
+  en: The 3 digits on the back of the card, or the 4 on the front of an American Express.
+open.payments.new.expiry:
+  of: 1903afc16c81
+  en: Expiry date
+open.payments.new.expiry_example:
+  of: 7b4d6ceb524b
+  en: MM / YY
+open.payments.new.held:
+  of: cc088ee76895
+  en: We keep the places until %{time}. The sign-up is confirmed when the payment is done.
+open.payments.new.number:
+  of: f9e61b85116e
+  en: Card number
+open.payments.new.paypay_help:
+  of: 5e1d238fb855
+  en: PayPay opens. After paying you come back to this site.
+open.payments.new.title:
+  of: c74afc68578b
+  en: Payment
+open.payments.new.without_javascript:
+  of: 444aa899700c
+  en: To pay online, switch JavaScript on in the browser.
+open.payments.refusals.again_later:
+  of: 587c23f99a0e
+  en: The card company did not answer. Nothing was charged. Try again in a while.
+open.payments.refusals.amount:
+  of: 9ff94df2ccab
+  en: This amount cannot be paid in the chosen way. Try another way.
+open.payments.refusals.authentication:
+  of: f94fe71cebef
+  en: It could not be checked that it is you. Nothing was charged. Try again or use another card.
+open.payments.refusals.cvc:
+  of: 0b0c42ab2800
+  en: The security code is not correct.
+open.payments.refusals.expired:
+  of: '05309d95231e'
+  en: The card has expired. Use another card.
+open.payments.refusals.expiry:
+  of: 81d2073edad5
+  en: The expiry date is not correct.
+open.payments.refusals.funds:
+  of: 0f34714e19fe
+  en: The card has not enough money or is over its limit. Use another card.
+open.payments.refusals.general:
+  of: 3db1e3a17025
+  en: The payment could not be made. Try another card or way of paying, or ask the card company.
+open.payments.refusals.number:
+  of: 05a30a965ebe
+  en: The card number is not correct.
+open.payments.refusals.paypay:
+  of: 499cc11579b3
+  en: The payment was not finished. Nothing was charged. Try again.
+open.payments.refusals.repeated:
+  of: ae38368bcec5
+  en: There was an equal payment a moment ago. Look at your mail before you try again.
+open.payments.refusals.unsupported:
+  of: 24e06c21431f
+  en: This card cannot be used here. Use another card.
+open.payments.show.mail:
+  of: c735dc9e796e
+  en: Once it is confirmed, we will also let you know by mail. You can close this page.
+open.payments.show.not_paid:
+  of: 3ce461612086
+  en: I have not finished paying
+open.payments.show.title:
+  of: c4fe7d49d328
+  en: We are checking the payment
+open.payments.show.wait:
+  of: 72e7fe9f965b
+  en: It normally takes a few seconds. This page changes by itself.
+open.photo_refusals.new.email_address:
+  of: 7ea492ea99b9
+  en: Email address
+open.photo_refusals.new.email_help:
+  of: eed94a2eee1e
+  en: Enter the address that you use to sign up for activities. We use it to recognise you.
+open.photo_refusals.new.intro:
+  of: 74e53747c3ee
+  en: Enter your name and email address. From now on we will not publish photos in which you appear. No reason is needed.
+open.photo_refusals.new.name:
+  of: a97003d15975
+  en: Name
+open.photo_refusals.new.name_help:
+  of: a602fc216395
+  en: For a child, enter the child's name and the email address of a parent or guardian.
+open.photo_refusals.new.submit:
+  of: 616383c3c69b
+  en: Send
+open.photo_refusals.new.title:
+  of: f876454783c3
+  en: Refuse to have photos published
+open.photo_refusals.show.explanation:
+  of: 679eabc28c98
+  en: We will not publish photos in which this person appears. If there is a photo that you want deleted, or if you change your mind later, please write to info@casal.tokyo.
+open.photo_refusals.show.title:
+  of: ea8a0695d5bc
+  en: We have received it
+open.photo_senders.new.intro:
+  of: a9ad08a15f41
+  en: If you took photos at the event, please send them to us. No account is needed.
+open.photo_senders.new.name:
+  of: ca54ed3bb681
+  en: Name
+open.photo_senders.new.name_hint:
+  of: 12d17a1fd3fd
+  en: Only the organising members see it. It does not appear on the site.
+open.photo_senders.new.submit:
+  of: ba0bb84fe3bb
+  en: Continue
+open.photo_senders.new.title:
+  of: b811fa547d7c
+  en: Send us your photos
+open.photo_senders.unavailable.write_html:
+  of: 18ab4adf2070
+  en: Photos cannot be sent right now. Please write to %{address}.
+open.photo_uploads.create.arrived:
+  of: 7b319872b8a8
+  en: We have received your photos. Thank you.
+open.photo_uploads.full:
+  of: a72d4e13d81b
+  en: The limit of photos that can be sent from this link has been reached. Sorry for the trouble, but please contact us.
+open.photo_uploads.new.failed:
+  of: f1efb9259e95
+  en: could not be sent. Check your connection and send it again.
+open.photo_uploads.new.hint:
+  of: cede581cc790
+  en: You can choose several photos at once. JPEG, PNG, WebP and HEIC (the format of the iPhone) are accepted. Up to %{megabytes} MB for each photo.
+open.photo_uploads.new.pictures:
+  of: f88a7e66ae06
+  en: Photos
+open.photo_uploads.new.progress:
+  of: 29b3b5bb01ea
+  en: Sending photo %1 of %2. Please wait without closing this page.
+open.photo_uploads.new.sent.one:
+  of: 91efeb193e8d
+  en: 1 photo arrived. Thank you!
+open.photo_uploads.new.sent.other:
+  of: f8829d0ab9ca
+  en: We have received %{count} photos. Thank you.
+open.photo_uploads.new.submit:
+  of: 7c4fa8cc541b
+  en: Send
+open.photo_uploads.new.title:
+  of: 2e001bc4560f
+  en: Please choose your photos
+open.photo_uploads.new.until:
+  of: 21a066ef845f
+  en: Sent under the name of %{name}. You can send photos until %{day}.
+open.places.children.add:
+  of: 49b71ca10a9f
+  en: Add a child
+open.places.children.already.confirmed:
+  of: 6588cdeb1f74
+  en: Signed up already.
+open.places.children.already.held:
+  of: 386adc84be3e
+  en: Somebody of the family is finishing the sign-up.
+open.places.children.already.offered:
+  of: 70adfb4aae9d
+  en: A place is kept, and still has to be confirmed.
+open.places.children.already.waiting:
+  of: 727cd8595680
+  en: In the waiting list already.
+open.places.children.no_birth_date:
+  of: 2409cfa3cf69
+  en: The birth date is missing.
+open.places.children.none:
+  of: 529a2cfe0c9e
+  en: No child is saved yet. Add them once, and next time you only have to pick them.
+open.places.children.other_age:
+  of: 3290588c5595
+  en: This session is not for their age.
+open.places.children.see:
+  of: 1e9d99382481
+  en: See your sign-up
+open.places.children.who:
+  of: 90b203b92181
+  en: Who comes?
+open.places.children.write_it:
+  of: 735d378c209d
+  en: Fill it in
+open.places.form.full:
+  of: 210b1a48542d
+  en: 'No places are left. You can join the waiting list: if one becomes free, we will write to you and keep it for you for 24 hours at most.'
+open.places.form.how_many:
+  of: a2e380c050f8
+  en: How many will you be?
+open.places.form.left.one:
+  of: 3c8156f04f36
+  en: 1 place is left.
+open.places.form.left.other:
+  of: e714de703a03
+  en: "%{count} places are left."
+open.places.form.more_can_wait:
+  of: 808702c04a82
+  en: If you are more than that, you can join the waiting list.
+open.places.form.next:
+  of: ba0bb84fe3bb
+  en: Continue
+open.places.form.next_to_wait:
+  of: ebb855887389
+  en: Put me in the waiting list
+open.places.form.sold_out:
+  of: 00ad25d29257
+  en: Sold out
+open.places.show.back:
+  of: fbea8d2f3879
+  en: Back to the activity
+open.places.show.saved_children:
+  of: 172d87da84eb
+  en: If you have saved your children, sign in and you only have to pick them.
+open.places.show.sign_in:
+  of: ebe38df3441d
+  en: Sign in
+open.places.show.title:
+  of: 5e5aa45722a9
+  en: Sign-up
+open.preferences.show.intro:
+  of: 5b089d1121bf
+  en: Choose the subjects that you would like to receive, and save.
+open.preferences.show.leave:
+  of: de1686a8926b
+  en: Stop all delivery
+open.preferences.show.nothing:
+  of: 86c20c6bb9ff
+  en: You receive no newsletter at the moment. To receive one, choose the subjects and save.
+open.preferences.show.save:
+  of: f7abdc9c352f
+  en: Save
+open.preferences.show.spent:
+  of: ed32b3ea649d
+  en: This link no longer works
+open.preferences.show.subjects:
+  of: 89bd11191ee0
+  en: Subjects
+open.preferences.show.title:
+  of: 0a0060286932
+  en: Choose the subjects you receive
+open.preferences.show.why:
+  of: 845923aa0e06
+  en: Please open the link in the last email you received. If it still does not open, write to info@casal.tokyo and we will change it for you.
+open.preferences.update.left:
+  of: a34978e993e8
+  en: We have stopped sending. No more newsletters will arrive.
+open.preferences.update.saved:
+  of: 3e9f55388bfb
+  en: Changes saved.
+open.preferences.update.text_changed:
+  of: b02fe4eb4d7f
+  en: The text about personal data has changed. Please read it and choose again the subjects you want to add. The subjects you stopped are already stopped.
+open.previews.show.back:
+  of: b9fbb5c4d509
+  en: Back to the editor
+open.previews.show.draft:
+  of: a994084aff8c
+  en: Draft
+open.previews.show.explanation:
+  of: 2e98560af83a
+  en: This is the draft as it is now. The content may still change.
+open.previews.show.until:
+  of: 7652cebd094b
+  en: This link works until %{day}.
+open.session_sheets.photos.allowed:
+  of: 533df43a5d4b
+  en: Agrees to the publication of photos.
+open.session_sheets.photos.refused:
+  of: c216c5492fde
+  en: Please take no photos of them.
+open.session_sheets.photos.somebody:
+  of: 9bd3f622cebf
+  en: Somebody in the same sign-up does not want photos published. Please ask before you take any.
+open.session_sheets.photos.unknown:
+  of: 3ff7922b158a
+  en: There is no answer about photos. Please ask before you take any.
+open.session_sheets.show.cancelled:
+  of: 315c4baca1d6
+  en: This session is cancelled.
+open.session_sheets.show.nobody:
+  of: bff633703291
+  en: Nobody has signed up yet.
+open.session_sheets.show.people.one:
+  of: 53440ed50380
+  en: 1 person
+open.session_sheets.show.people.other:
+  of: 2afbbf3250f3
+  en: "%{count} people"
+open.session_sheets.show.title:
+  of: 89d5daa439f8
+  en: List of participants
+open.session_sheets.show.until:
+  of: d67e94f71de0
+  en: This link is only for %{person}. It opens until %{day}. Please do not share it with anybody else.
+open.sessions.destroy.closed:
+  of: e5f0ccefc6e3
+  en: You have logged out.
+open.spam_guard.refused:
+  of: 969243e9b310
+  en: We could not check that this was not sent automatically. Please try again. If you still cannot send it, write to info@casal.tokyo.
+open.spam_guard.without_javascript:
+  of: 258fa9de5f28
+  en: This form needs JavaScript to be sent. If you cannot use it, please write to info@casal.tokyo.
+open.subscription_confirmations.create.done:
+  of: cf59e20e7bc0
+  en: You are subscribed. We will send you the "General news". You can choose other subjects too.
+open.subscription_confirmations.show.again:
+  of: 81809efd5457
+  en: Start again
+open.subscription_confirmations.show.intro:
+  of: b15adb336d33
+  en: To receive the newsletter at %{email}, press the button.
+open.subscription_confirmations.show.spent:
+  of: a4e117bae390
+  en: This link no longer works
+open.subscription_confirmations.show.submit:
+  of: f613e0ae3544
+  en: Receive the newsletter
+open.subscription_confirmations.show.title:
+  of: 795b21178898
+  en: Confirm the subscription
+open.subscription_confirmations.show.why:
+  of: 7a4a0adadebe
+  en: Links are valid for 7 days. They also stop working when the text about personal data changes.
+open.subscriptions.create.text_changed:
+  of: d1213ba6a39d
+  en: The text about personal data has changed. Please read it and send the form again.
+open.subscriptions.form.email_address:
+  of: 7ea492ea99b9
+  en: Email address
+open.subscriptions.form.submit:
+  of: e929bdba7ab3
+  en: Subscribe
+open.subscriptions.form.title:
+  of: 5d2c6d1b1afb
+  en: Subscribe to the newsletter
+open.subscriptions.show.explanation:
+  of: 313de4208f85
+  en: We have sent you an email with a link to confirm. Open the link and confirm the subscription. Until you confirm, you are not subscribed.
+open.subscriptions.show.nothing_arrived:
+  of: b59ffa57a244
+  en: If the email does not arrive, please check your spam folder, and whether the address you entered is right.
+open.subscriptions.show.title:
+  of: b693894c1742
+  en: Please check your email
+open.too_many_tries:
+  of: c9a93a6633ea
+  en: Too many tries. Please wait a while and try again.
+open.unknown_device:
+  of: e5ddcd51f671
+  en: Unknown device
+order_details.accepted:
+  of: f0100178bbd8
+  en: We have accepted your sign-up and received the payment.
+order_details.amount:
+  of: b7bbd11b5da6
+  en: Amount paid
+order_details.file:
+  of: b7bc33cd75f6
+  en: Confirmation of the payment
+order_details.issuer:
+  of: 5ad38678adf6
+  en: Issued by
+order_details.not_accepted:
+  of: 86b5122045f7
+  en: We could not accept the sign-up
+order_details.not_expected:
+  of: '099f865def95'
+  en: When we received the payment, the event or the sign-up had been cancelled, the content of the sign-up had changed, or it was already paid. We will refund the whole amount at once, by %{way}. We will tell you by email when the refund has been made.
+order_details.places_full:
+  of: ac086f277c46
+  en: When the payment ended, all places were taken, so we could not accept the sign-up. We will refund the whole amount at once, by %{way}. We will tell you by email when the refund has been made.
+order_details.received:
+  of: 4fb86a074cd0
+  en: Date we received the payment
+order_details.title:
+  of: 641ee343a14c
+  en: Confirmation of the sign-up and the payment
+order_details.way:
+  of: 1172b5509b2b
+  en: Way to pay
+photos.refusals.broken:
+  of: 060b9c7ca626
+  en: "“%{name}” is damaged and cannot be opened. Please copy it again from the camera or the phone."
+photos.refusals.camera_file:
+  of: 7be0ef6132fa
+  en: "“%{name}” is a RAW file of a camera, so it cannot be used. Please export it as JPEG with photo software and then send it."
+photos.refusals.other_type:
+  of: afa15e106a50
+  en: "“%{name}” is not a photo that can be used. Please choose one of JPEG, PNG, WebP or HEIC (the format of the iPhone)."
+photos.refusals.too_heavy:
+  of: 3c8a3c7e716f
+  en: The size of “%{name}” is over %{megabytes} MB. Please export it as JPEG to make it smaller, and send it again.
+photos.refusals.too_many_pixels:
+  of: 61b669a81a9e
+  en: The image size of “%{name}” is over %{megapixels} megapixels. Please reduce it and send it again.
+public.activities.course.goes_ahead:
+  of: 5aec3301b2b9
+  en: The minimum number of participants was reached. The course will take place.
+public.activities.course.to_be_decided.one:
+  of: 4e8a0e52409a
+  en: The minimum is %{count} participant. If it is not reached by %{time}, the course is cancelled and we refund everything.
+public.activities.course.to_be_decided.other:
+  of: 2db87cda805d
+  en: The minimum is %{count} participants. If it is not reached by %{time}, the course is cancelled and we refund everything.
+public.activities.course.to_be_decided_free.one:
+  of: 14670aa5e6b2
+  en: The minimum is %{count} participant. If it is not reached by %{time}, the course is cancelled and we tell you by email.
+public.activities.course.to_be_decided_free.other:
+  of: 133a641ea41b
+  en: The minimum is %{count} participants. If it is not reached by %{time}, the course is cancelled and we tell you by email.
+public.activities.free:
+  of: c6d6b030a580
+  en: Free
+public.activities.from_to:
+  of: 0ea9c3fc7f42
+  en: "%{from} to %{to}"
+public.activities.in_few_words.closed:
+  of: bff2dde4c386
+  en: Sign-up closed
+public.activities.in_few_words.few:
+  of: 609e2afed406
+  en: Few places left
+public.activities.in_few_words.none:
+  of: 28762b6e02bd
+  en: Waiting list
+public.activities.in_few_words.not_announced:
+  of: 3027e22b75dc
+  en: Start of sign-up not decided
+public.activities.in_few_words.not_needed:
+  of: 8dd4a3909621
+  en: No sign-up needed
+public.activities.in_few_words.open:
+  of: f0e28b31d73b
+  en: Sign-up open
+public.activities.in_few_words.save_the_date:
+  of: 0d46dc8b17e3
+  en: Date decided
+public.activities.in_few_words.upcoming:
+  of: ce4510152dd7
+  en: Sign-up from %{day}
+public.activities.index.calendar:
+  of: 58497a9a4526
+  en: See them in the calendar and subscribe
+public.activities.index.none:
+  of: bb2f52290de0
+  en: There are no events announced at the moment.
+public.activities.index.past:
+  of: dfd67dde1be8
+  en: Past events
+public.activities.index.title:
+  of: 0fa328a190f3
+  en: Events
+public.activities.index.title_with_page:
+  of: 58cd65adb3e8
+  en: Events (page %{page})
+public.activities.index.upcoming:
+  of: 572865637c2c
+  en: Coming events
+public.activities.photos.all:
+  of: 030cf1892533
+  en: See all the photos
+public.activities.photos.title:
+  of: f88a7e66ae06
+  en: Photos
+public.activities.prices.free_of_charge:
+  of: e45365ef2075
+  en: Participation is free.
+public.activities.prices.price:
+  of: fa72e9ab546e
+  en: Price
+public.activities.prices.title:
+  of: 81070f708781
+  en: Tickets
+public.activities.prices.type:
+  of: 4c9bf4b9739f
+  en: Type of ticket
+public.activities.rates.adult:
+  of: cee90529af50
+  en: Adult (18 and over)
+public.activities.rates.infant:
+  of: 700a8f2abceb
+  en: Small child (5 and under)
+public.activities.rates.minor:
+  of: 50e631bfcddd
+  en: Child (6 to 17)
+public.activities.show.others:
+  of: f4bd18047569
+  en: See other events
+public.activities.show.share:
+  of: 25ab9bd30780
+  en: Share this event
+public.activities.show.when:
+  of: 757e0672b6a8
+  en: Day and time
+public.activities.sign_up.button:
+  of: 3062c9423c6c
+  en: Sign up
+public.activities.sign_up.by_email_html:
+  of: 109b9280939e
+  en: To sign up, please write by email to %{address}.
+public.activities.sign_up.closed:
+  of: 0c5608db0250
+  en: Sign-up has closed.
+public.activities.sign_up.few:
+  of: 3c8c5592720d
+  en: Few places are left.
+public.activities.sign_up.none:
+  of: adac053d23b4
+  en: No places are left. You can join the waiting list.
+public.activities.sign_up.not_announced:
+  of: 9842f64fdefb
+  en: The day when sign-up starts is not decided yet.
+public.activities.sign_up.not_needed:
+  of: 62c33026ccc7
+  en: No sign-up in advance is needed.
+public.activities.sign_up.open:
+  of: e5fc20877c45
+  en: Sign-up is open. It closes on %{time}.
+public.activities.sign_up.places:
+  of: 24e02d5b9e46
+  en: There are places.
+public.activities.sign_up.title:
+  of: 5e5aa45722a9
+  en: Sign-up
+public.activities.sign_up.upcoming:
+  of: a2833b7e913e
+  en: Sign-up opens on %{time}.
+public.activities.status.cancelled:
+  of: 9bd9ab0ebfca
+  en: This event was cancelled.
+public.activities.status.finished:
+  of: '049003a9df09'
+  en: This event has finished.
+public.activities.status.save_the_date:
+  of: 845f18070960
+  en: The date is set. We will announce the details at a later day.
+public.activities.venue.copied:
+  of: beb6c987c041
+  en: Copied
+public.activities.venue.copy:
+  of: 729263534e3c
+  en: Copy the address
+public.activities.venue.meeting_point:
+  of: fdb966817a5b
+  en: Meeting point
+public.activities.venue.open_in:
+  of: ab37342e702e
+  en: Open in %{name}
+public.activities.venue.station:
+  of: fe313b36b6c8
+  en: 'Nearest station: %{station}'
+public.activities.yen:
+  of: 4b133f3e3606
+  en: yen
+public.announcements.index.intro:
+  of: db59934740d1
+  en: Events and news of other groups and associations.
+public.announcements.index.none:
+  of: 35a94c8ea515
+  en: There are no announcements at the moment. If you are planning an event, please tell us with the form below.
+public.announcements.index.title:
+  of: 82699fab1db1
+  en: Community
+public.announcements.until:
+  of: 33f1d0246f99
+  en: Until %{day}
+public.blocks.from:
+  of: 07f8643129d4
+  en: When you play it, it is loaded from %{host}.
+public.blocks.photo:
+  of: 0f3893761964
+  en: Open the photo
+public.blocks.play:
+  of: 0ee73c062422
+  en: Play the video
+public.blocks.video:
+  of: 802000334b67
+  en: Video
+public.calendar_feeds.cancelled:
+  of: 7337bfc91f5b
+  en: "[Cancelled] %{title}"
+public.calendar_feeds.more:
+  of: 3070622d4402
+  en: 'More information: %{address}'
+public.calendars.show.apple:
+  of: b3ff1ed68e4d
+  en: Subscribe to the calendar (iPhone, Mac, Outlook)
+public.calendars.show.copied:
+  of: beb6c987c041
+  en: Copied
+public.calendars.show.copy:
+  of: 9a8d3514fa27
+  en: Copy the address
+public.calendars.show.google:
+  of: 2f0b2fb44bfb
+  en: Add to Google Calendar
+public.calendars.show.intro:
+  of: 179245162cfa
+  en: Do not miss the coming events.
+public.calendars.show.others:
+  of: 4c91ef39cff3
+  en: 'If you use another application, subscribe to this address:'
+public.calendars.show.past:
+  of: dfd67dde1be8
+  en: Past events
+public.calendars.show.subscribe:
+  of: c16e9b19d8f9
+  en: See it in your own calendar
+public.calendars.show.subscribe_help:
+  of: 72fa7996e207
+  en: Once you subscribe, new events and changes appear by themselves.
+public.calendars.show.title:
+  of: f7c6ddf99e46
+  en: Event calendar
+public.description:
+  of: d5415d77b70b
+  en: The Catalan community in Tokyo. Gatherings, Catalan courses and events.
+public.footer.follow:
+  of: c640fd2fbcdc
+  en: Please follow us on social networks
+public.galleries.index.none:
+  of: 8bb336d69e53
+  en: There are no photos yet.
+public.galleries.index.title:
+  of: f88a7e66ae06
+  en: Photos
+public.galleries.show.activity:
+  of: 7774eb1c36ec
+  en: See the page of the event
+public.galleries.show.all:
+  of: 0d10b214ea1f
+  en: See the photos of other events
+public.galleries.show.title:
+  of: fabe013b2268
+  en: Photos of %{activity}
+public.header.close_menu:
+  of: aa9141eb3f36
+  en: Close the menu
+public.header.language:
+  of: 65c05240151c
+  en: 'Language: %{name}'
+public.header.menu:
+  of: 743a0d8ffafe
+  en: Menu
+public.header.open_menu:
+  of: a9145457daed
+  en: Open the menu
+public.header.skip:
+  of: 761b175ba5d5
+  en: Go to the content
+public.languages.ca:
+  of: 86b09ec46dea
+  en: Catalan (in its own language)
+public.languages.ja:
+  of: 53080ec6faa4
+  en: Japanese (in its own language)
+public.name:
+  of: 51cc2986e7e3
+  en: Casal Català Tokyo
+public.only_in_other_language:
+  of: 8d9a07d9a79e
+  en: 'There is no Japanese version of this page yet. It is shown in Catalan. (The Catalan sentence says the opposite: that it is shown in Japanese.)'
+public.pages:
+  of: c631260057dc
+  en: Pages of the list
+public.posts.index.none:
+  of: 9d8b95961e5e
+  en: There is no news in Japanese yet.
+public.posts.index.title:
+  of: 7d37229cd1b0
+  en: News
+public.posts.index.title_with_page:
+  of: bd6c1ddd6057
+  en: News (page %{page})
+public.posts.show.all:
+  of: 8de04702fbbf
+  en: To the list of news
+public.programmes.session.cancelled:
+  of: 8952923af0eb
+  en: This session is cancelled
+public.programmes.session.day:
+  of: 7b758a2e35cf
+  en: Day
+public.programmes.session.finished:
+  of: dc9e8af4f1b4
+  en: It is over
+public.programmes.session.hours:
+  of: 14d8a41cdfc2
+  en: Time
+public.programmes.session.i_want_to_come:
+  of: 4d50fd7a9d51
+  en: I want to come!
+public.programmes.session.i_want_to_come_to:
+  of: 9fa6029763d8
+  en: 'I want to come: %{session}'
+public.programmes.session.no_place:
+  of: 859842b2686a
+  en: The place will be announced later
+public.programmes.session.no_price:
+  of: 26dbc8cd8106
+  en: The price will be announced later
+public.programmes.session.per_child:
+  of: 7644597d5d77
+  en: "%{price} per child"
+public.programmes.session.place:
+  of: 0c36dcbfbe84
+  en: Place
+public.programmes.session.price:
+  of: fa72e9ab546e
+  en: Price
+public.programmes.session.sign_up:
+  of: 5e5aa45722a9
+  en: Sign-up
+public.programmes.show.none:
+  of: 7ac6224343be
+  en: There is no published programme at the moment.
+public.programmes.show.title:
+  of: 8ff472566e86
+  en: Programme of the Patufets
+public.programmes.term.note_the_days:
+  of: e49ae62730d7
+  en: Write these days down in your calendar. We have plenty of activities planned for the little ones.
+social_drafts.between_prices:
+  of: c62485a12669
+  en: ", "
+social_drafts.price:
+  of: 1ad41b29dc15
+  en: 'Price: %{prices}'
+support.array.last_word_connector:
+  of: a8fc932fe22b
+  en: ', (the sign between the last two of a list; in Catalan "and")'
+terms.names.autumn:
+  of: 965f2d7c714b
+  en: Autumn %{year}
+terms.names.spring:
+  of: c632ac338cec
+  en: Spring %{year}
+terms.names.summer:
+  of: acdc8d00bbc6
+  en: Summer %{year}
+terms.names.winter:
+  of: 71631ae065d5
+  en: Winter %{year}

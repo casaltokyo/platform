@@ -34,16 +34,36 @@ Capybara::Selenium::Driver.prepend ChromeGoneElements
 Capybara.enable_aria_label = true
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  @@warm = false
+
   # Most of the time they wait for the page, so a processor has room for more than one.
   parallelize workers: Etc.nprocessors + 1
 
   driven_by :selenium, using: :headless_chrome, screen_size: [1280, 900]
 
+  setup :start_warm
+
   private
+
+  # The first pages of a process take several times longer, because it compiles their templates and starts its browser. A
+  # slow computer would then need more than a test waits. The page with a text of the workspace is the heaviest one.
+  def start_warm
+    return if @@warm
+
+    session = sign_in(members(:anna))
+    2.times { visit gestio_activity_text_path(activities(:chestnuts), "ca") }
+    visit root_path
+    Capybara.reset_sessions!
+    session.destroy!
+    @@warm = true
+  end
 
   def within_language(name, &) = within("section[aria-label='#{name}']", &)
 
   def assert_no_sideways_scroll = assert(evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+
+  # The field of a browser takes its parts in the order of its own language.
+  def moment(field, time) = execute_script("document.querySelector('[id$=#{field}]').value = arguments[0]", time.strftime("%Y-%m-%dT%H:%M"))
 
   # In the menu of the workspace.
   def open_from_menu(group, entry)

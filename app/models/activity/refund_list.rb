@@ -16,14 +16,14 @@ class Activity::RefundList
 
   def any? = bookings.any?
   def total = bookings.sum(&:owed_for_cancelled)
-  def by_hand = bookings.select { it.last_payment.by_hand? }.sum(&:owed_for_cancelled)
+  def by_hand = bookings.select { it.last_payment.then { |payment| payment.by_hand? || payment.at_square? } }.sum(&:owed_for_cancelled)
   def online = total - by_hand
 
   # What has to be added at Stripe, so that all of them leave. It asks Stripe.
   def missing_at_stripe = online.zero? ? 0 : [online - StripeGateway.current(part: nil).available, 0].max
 
   # What the member has read.
-  def mark = Digest::SHA256.hexdigest(bookings.map { "#{it.id}:#{it.owed_for_cancelled}" }.join(" "))
+  def mark = Digest::SHA256.hexdigest(bookings.map { "#{it.id}:#{it.last_payment.id}:#{it.owed_for_cancelled}" }.join(" "))
 
   def give_back_all(by:) = bookings.each { it.give_back_all(by:) }
 

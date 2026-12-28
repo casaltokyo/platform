@@ -57,7 +57,7 @@ class ApplicationGatewayTest < ActiveSupport::TestCase
   end
 
   test "a fake records what it is given, fails when told to and starts again empty" do
-    folder = GoogleDriveGateway.current(part: nil).create_folder(name: "Fotos", parent: "root")
+    folder = GoogleDriveGateway.current(part: nil).create_folder(name: "Fotos", parent: "root", mark: "m")
     assert_equal [{call: :create_folder, name: "Fotos", parent: "root"}], Fake::GoogleDriveGateway.sent
 
     Fake::GoogleDriveGateway.fail_with ApplicationGateway::Unavailable.new("no")
