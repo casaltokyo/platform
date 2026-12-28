@@ -40,6 +40,7 @@ class CalendarRow < ApplicationRecord
 
       activity.series ||= series
       take_kind activity
+      activity.term ||= term if activity.kind.in_terms?
       activity.save!
       activity.imported_records.where(source: NO_LONGER_THERE).delete_all
       keep activity, notes: notes_about(activity)
@@ -58,7 +59,7 @@ class CalendarRow < ApplicationRecord
 
   def become_activity
     transaction do
-      Activity.create!(kind_name:, starts_at:, ends_at:, series:, test_data:, cancelled_at: (Time.current if cancelled)).tap do |activity|
+      Activity.create!(kind_name:, starts_at:, ends_at:, series:, term:, test_data:, cancelled_at: (Time.current if cancelled)).tap do |activity|
         activity.save_draft "ca", seen: nil, by: nil, title: name, blocks: [{kind: "text"}]
         activity.give_address if activity.has_page?
         keep activity, notes: notes
@@ -70,6 +71,13 @@ class CalendarRow < ApplicationRecord
   private
 
   def series = series_name && Series.create_with(test_data:).find_or_create_by!(name: series_name)
+
+  # The sheet does not name it: three months each, as the seasons of the programme.
+  def term
+    return unless Activity::Kind.named(kind_name).in_terms? && [name, series_name].any? { it&.match?(/patufet/i) }
+
+    Term.create_with(test_data:).find_or_create_by!(season: Term::SEASONS[(starts_at.month - 1) / 3], year: starts_at.year)
+  end
 
   # The activity keeps its hours. Another day, or that it was called off, is for a member to look at.
   def notes_about(activity)

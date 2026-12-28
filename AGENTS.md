@@ -113,7 +113,7 @@ The private list of names is a file outside the repository, one name per line. I
 - `Wix::Table` reads a sheet that somebody saved as text with tabs, by the names of its columns.
 
 **The sheets of the board.** `old_site:import_activities` and `old_site:import_expenses` read files with tabs that somebody prepares (`Sheets::Activities`, `Sheets::Expenses`, `docs/old_site.md`). Their rows in `ImportedRecord` have the source `calendar` and `expenses`.
-- An activity from a sheet is always tentative. One that can be an activity that is here waits as a `CalendarRow`, and two that are both here are an `ActivityPair`. `Activity::Likeness` says which can be the same and which are certain, and `ImportMatch` is what the page shows.
+- An activity from a sheet is always tentative. A session of the Patufets gets the `Term` of its date (`CalendarRow#term`), and one that has a term already keeps it. One that can be an activity that is here waits as a `CalendarRow`, and two that are both here are an `ActivityPair`. `Activity::Likeness` says which can be the same and which are certain, and `ImportMatch` is what the page shows.
 - `Activity::Joining` makes one of two. What an activity gets with `has_many` moves by itself, and a test asks for its name. What there can be only one of goes in `ONE_OF_EACH`, or in `both_worked_on?` when neither may be lost. Whoever had signed up hears only of another hour or place than they knew.
 - An activity that an import creates takes nothing from the manual of its series, which would write tasks.
 - An imported expense is written with its state, without `submit` or `approve`, which tell the board. `Sheets::Expenses.ask_for_readings` asks the assistant later.
