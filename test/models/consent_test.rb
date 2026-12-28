@@ -51,13 +51,13 @@ class ConsentTest < ActiveSupport::TestCase
 
   test "nothing is kept when one is not accepted, or when its text changed after the form was opened" do
     questions = Consent.missing(:data_abroad, :confirmation_by_email)
-    answers = questions.to_h { [it.purpose, it.read] }
+    answer = Consent.read_in(questions)
 
     assert_no_difference -> { Consent.count } do
-      assert_not Consent.give(@contact, questions, answers: answers.except("data_abroad"), form: "sign_up")
-      assert_not Consent.give(@contact, questions, answers: nil, form: "sign_up")
+      assert_not Consent.give(@contact, questions, answer: questions.first.read, form: "sign_up")
+      assert_not Consent.give(@contact, questions, answer: nil, form: "sign_up")
       publish legal_texts(:privacy), "Un altre text."
-      assert_not Consent.give(@contact, Consent.missing(:data_abroad, :confirmation_by_email), answers:, form: "sign_up")
+      assert_not Consent.give(@contact, Consent.missing(:data_abroad, :confirmation_by_email), answer:, form: "sign_up")
     end
   end
 
@@ -66,7 +66,7 @@ class ConsentTest < ActiveSupport::TestCase
     publish legal_texts(:privacy), "Un altre text."
 
     assert_no_difference -> { Consent.count } do
-      assert_not Consent.give(@contact, questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up")
+      assert_not Consent.give(@contact, questions, answer: Consent.read_in(questions), form: "sign_up")
     end
   end
 
@@ -98,7 +98,7 @@ class ConsentTest < ActiveSupport::TestCase
 
   def accept(*purposes, language: "ca")
     questions = Consent.missing(*purposes, language:)
-    assert Consent.give(@contact, questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up")
+    assert Consent.give(@contact, questions, answer: Consent.read_in(questions), form: "sign_up")
     @contact.consents.reset
   end
 

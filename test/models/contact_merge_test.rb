@@ -26,7 +26,7 @@ class ContactMergeTest < ActiveSupport::TestCase
   end
 
   test "what one accepted belongs to the one that stays" do
-    Consent.give @other, Consent.missing(:data_abroad), answers: Consent.missing(:data_abroad).to_h { [it.purpose, it.read] }, form: "sign_up"
+    Consent.give @other, Consent.missing(:data_abroad), answer: Consent.read_in(Consent.missing(:data_abroad)), form: "sign_up"
     join
 
     assert_equal %w[data_abroad], @kept.consents.map { it.sentence.purpose }

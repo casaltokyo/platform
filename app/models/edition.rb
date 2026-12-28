@@ -108,6 +108,9 @@ class Edition < ApplicationRecord
 
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
 
+  # Of a sentence, which has only text blocks.
+  def html = shown_blocks.map(&:html).join.html_safe
+
   # The first words of the page, for search engines and social networks.
   def summary
     load_texts

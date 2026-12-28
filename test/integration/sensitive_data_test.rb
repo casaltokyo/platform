@@ -9,7 +9,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   include SamplePages
 
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
-  MODELS = [AccessRecord, Attendee, Booking, Booking::Product, Child, Consent, Contact, Family, PhotoRefusal, Reimbursement, Subscription, SubscriptionRequest]
+  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, Family, PhotoRefusal, Reimbursement, Subscription, SubscriptionRequest]
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)
@@ -79,7 +79,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
     subjects = I18n.available_locales.flat_map { |locale| subjects_in(I18n.backend.translations(do_init: true).fetch(locale)) }
 
     assert_operator subjects.size, :>=, 4
-    assert_empty subjects.flat_map { it.scan(/%{(\w+)}/) }.flatten.uniq - %w[code]
+    assert_empty subjects.flat_map { it.scan(/%{(\w+)}/) }.flatten.uniq - %w[activity code]
   end
 
   test "a public page that reads one of them fails, and is not stored" do

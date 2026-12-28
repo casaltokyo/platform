@@ -28,15 +28,23 @@ class StoringTest < ActionDispatch::IntegrationTest
   end
 
   test "a file asked for by an address that Cloudflare reads as another page is not stored" do
-    %w[/404.html%2Fx/.. /404.html%2fx/..].each do |path|
+    %w[/404.html%2Fx/.. /404.html%2fx/.. /x/../404.html /x/%2E%2e/404.html /blog/. //404.html /blog//404.html /x\\..\\404.html /x%5C..%5c404.html /%6Aa /j%61].each do |path|
       assert_equal "no-store", header_after(200, {"cache-control" => "public, max-age=60"}, path:), path
     end
   end
 
-  test "the error page is not stored in the place of the home page" do
-    status, headers = Rails.application.call(Rack::MockRequest.env_for("/404.html%2Fx/.."))
+  test "an address with one reading keeps its header" do
+    %w[/ /blog/ /blog/sant-jordi-2.0 /blog/...i-mes /ja/%E3%83%96 /blog/%C3%A0pats /.well-known/security.txt].each do |path|
+      assert_equal "public, max-age=60", header_after(200, {"cache-control" => "public, max-age=60"}, path:), path
+    end
+  end
 
-    assert_equal [200, "no-store"], [status, headers["cache-control"]]
+  test "no page is stored in the place of another one" do
+    %w[/404.html%2Fx/.. /%6Aa /j%61/qui-som //qui-som].each do |path|
+      status, headers = Rails.application.call(Rack::MockRequest.env_for("/").merge("PATH_INFO" => path))
+
+      assert_equal [200, "no-store"], [status, headers["cache-control"]], path
+    end
   end
 
   private
