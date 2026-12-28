@@ -79,6 +79,25 @@ class GuestNoticesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "a notice that was sent keeps saying what it said, and takes no other words" do
+    confirmed
+    first = @activity.starts_at
+    @activity.update! starts_at: first + 1.hour
+    notice = @activity.guest_notices.sole
+    get gestio_guest_notice_path(notice)
+    form = css_select("#words form").sole
+    fields = form.css("input[name]").to_h { [it["name"], it["value"]] }
+    press "Envia'l a 1 persona"
+    @activity.update! starts_at: first
+
+    patch form["action"], params: fields.merge("guest_notice[body_ca]" => "Porteu abric.")
+    follow_redirect!
+    assert_select "[role=alert]", 1
+    assert_select "#sending", /Enviat|enviar/
+    assert_select "#mail [lang=ca]", /Abans:/
+    assert_nil notice.reload.body_ca
+  end
+
   test "the task of a notice leads to it" do
     confirmed
     @activity.update! starts_at: @activity.starts_at + 1.hour
