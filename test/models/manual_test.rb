@@ -1,7 +1,9 @@
 require "test_helper"
+require "support/sample_bookings"
 require "support/sample_plans"
 
 class ManualTest < ActiveSupport::TestCase
+  include SampleBookings
   include SamplePlans
 
   setup do
@@ -155,8 +157,7 @@ class ManualTest < ActiveSupport::TestCase
   test "the people of an activity are its places, and then those who come" do
     activity = activities(:chestnuts)
     assert_equal 25, activity.people_expected
-    booking = Booking.new(activity:, name: "Persona Prova", email_address: "persona@example.com", language: "ca", attendees_attributes: [{category: "adult"}, {category: "infant"}])
-    assert booking.take_places
+    held adults: 1, infants: 1
     assert_equal 25, activity.people_expected
     travel_to activity.sign_up_closes_at
     assert_equal 2, activity.people_expected
