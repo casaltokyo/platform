@@ -25,6 +25,9 @@
       <li id="<%= dom_id issue %>" class="px-4 py-3">
         <h2 class="font-bold wrap-anywhere"><%= link_to record_name(issue), editor_path(issue, language: issue.language_written), class: "underline" %></h2>
         <p class="text-sm text-quiet"><%= issue.welcome? ? t(".welcome") : subject_in_words(issue.subject) %> · <%= l issue.created_at.to_date, format: :long %></p>
+        <% if issue.sent? %>
+          <p class="text-sm"><%= t ".sent", time: l(issue.sent_at, format: :long) %></p>
+        <% end %>
         <ul class="mt-1 text-sm">
           <% Edition::LANGUAGES.each do |language| %>
             <li><%= language_name language %>: <%= text_states issue, language %></li>

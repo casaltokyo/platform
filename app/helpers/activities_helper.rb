@@ -32,6 +32,7 @@ module ActivitiesHelper
   # For a card among the posts. It is asked only of what has not finished and is not cancelled.
   def activity_state_in_few_words(activity)
     state = activity.save_the_date? ? "save_the_date" : activity.sign_up_state
+    state = activity.availability if state == :open && activity.availability != "places" && sign_up_here?(activity)
     t state, scope: "public.activities.in_few_words", day: activity.sign_up_opens_at && l(activity.sign_up_opens_at.to_date, format: :long)
   end
 
@@ -50,6 +51,10 @@ module ActivitiesHelper
   def kind_label(name) = t(name, scope: "gestio.activities.kinds")
 
   def kind_name_in_words(name) = kind_label(name)
+
+  def asks_in_words(questions) = questions.map { t(it, scope: "gestio.activities.asks") }.to_sentence
+  def bands_without_place_in_words(bands) = bands.map { t(it, scope: "public.activities.rates") }.to_sentence
+  def pay_later_in_words(ways) = ways.map { t(it, scope: "gestio.activities.ways_to_pay") }.to_sentence
 
   def rates_in_words(rates)
     rates.map do |rate|

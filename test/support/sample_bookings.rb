@@ -5,8 +5,9 @@ module SampleBookings
   def booking(adults: 1, minors: 0, infants: 0, aprons: 0, activity: activities(:chestnuts), people: nil, **)
     people ||= {"adult" => adults, "minor" => minors, "infant" => infants}.flat_map { |category, number| Array.new(number) { {category:} } }
     @_bookings_made = @_bookings_made.to_i + 1
-    Booking.new(activity:, name: "Persona Prova", email_address: "persona#{@_bookings_made}@example.com", language: "ca", attendees_attributes: people,
+    booking = Booking.new(activity:, name: "Persona Prova", email_address: "persona#{@_bookings_made}@example.com", language: "ca", attendees_attributes: people,
       products_attributes: Array.new(aprons) { {rate: rates(:chestnuts_apron)} }, **)
+    booking.tap { it.consent ||= Consent.read_in(it.questions) }
   end
 
   def held(...) = booking(...).tap { assert it.take_places, it.errors.full_messages.to_s }

@@ -7,6 +7,7 @@ class Identity < ApplicationRecord
   has_many :access_codes, dependent: :delete_all
   has_many :passkeys, dependent: :delete_all
   has_many :sessions, dependent: :delete_all
+  has_many :suppression_updates, dependent: :destroy
   has_one :member, -> { current }
   belongs_to :contact, optional: true, inverse_of: :identities
 
