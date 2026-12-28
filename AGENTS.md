@@ -336,6 +336,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - The answer goes into the draft by itself, on behalf of whoever asked, and publishing the draft is what approves it. The blocks are those of the source, with other words.
 - Nothing is written when the source changed meanwhile, which leaves the answer outdated, nor when somebody wrote in the draft: then the answer waits, and a member decides in the editor.
 - An answer whose links or addresses are not those of the source is refused, with an incident.
+- The assistant gets the texts as `record.kind_of_texts`, which is `:public` unless the record says otherwise. An announcement that is not approved is `:private`, because it is what somebody sent us.
 - The button is only in the language that is translated. The text that a translation comes from cannot be asked for from that translation, or each would be behind the other.
 
 **Secrets.** The code, the secret of every link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.

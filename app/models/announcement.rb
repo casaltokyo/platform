@@ -56,6 +56,7 @@ class Announcement < ApplicationRecord
 
   # Until it is approved, both texts are published at once.
   def publishable? = approved?
+  def kind_of_texts = approved? ? :public : :private
   def unpublishable_because = "announcement_not_approved"
   # It is on the page in both languages, or on none.
   def withdrawable? = false

@@ -1,7 +1,9 @@
 require "test_helper"
+require "support/sample_announcements"
 
 class TranslationRequestTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include SampleAnnouncements
 
   setup { @post, @anna = posts(:calcotada), members(:anna) }
 
@@ -33,6 +35,16 @@ class TranslationRequestTest < ActiveSupport::TestCase
     settings = ->(edition) { edition.blocks.map { |block| [block.kind, block.hidden, block.column, block.class.field_names.excluding(block.worded).index_with { block.public_send it }] } }
     assert_equal settings[source], settings[draft]
     assert_empty source.blocks.map(&:id) & draft.blocks.map(&:id)
+  end
+
+  test "what the record says about its texts decides which companies may get them" do
+    keeps_nothing = [@post, requested, approved].map do |record|
+      @post = record
+      answered ask
+      assert_predicate request.latest, :done?
+      Fake::OpenRouterGateway.sent.last.dig(:question, :provider, :zdr)
+    end
+    assert_equal [nil, true, nil], keeps_nothing
   end
 
   test "an issue of the newsletter keeps its activities, and the sentences that somebody wrote are translated" do
