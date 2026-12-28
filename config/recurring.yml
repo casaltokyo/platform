@@ -24,6 +24,9 @@ production:
   retention:
     class: RetentionJob
     schedule: every day at 4am
+  task_notices:
+    class: TaskNoticesJob
+    schedule: "*/10 9-20 * * * Asia/Tokyo"
   unfinished_work:
     class: UnfinishedWorkJob
     schedule: every minute

@@ -3,7 +3,7 @@
 #
 #   Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund
 #
-# Discord will show the name, so it says nothing about who a person is. While one of a kind is not done, the
+# Discord shows the name, so it says nothing about who a person is. While one of a kind is not done, the
 # same record gets no second one. The record hears of it in task_done(task).
 class Task < ApplicationRecord
   include ForMembers
@@ -12,6 +12,7 @@ class Task < ApplicationRecord
 
   belongs_to :subject, polymorphic: true, optional: true
   belongs_to :done_by, class_name: "Member", optional: true
+  has_many :board_notices, as: :subject, dependent: :delete_all
 
   validates :due_on, presence: true
   # A year that is typed wrong.
@@ -26,7 +27,7 @@ class Task < ApplicationRecord
   scope :done, -> { where.not(done_at: nil) }
   # Nobody prepares an activity that was cancelled.
   scope :waiting, -> { undone.merge(where(subject_type: nil).or(where.not(subject_type: "Activity")).or(where(subject_id: Activity.not_cancelled.select(:id)))) }
-  # Those that the board has to be told about. Mark them with told_at when that is done.
+  # Those that the board has to be told about, which tell does.
   scope :due_and_untold, -> { waiting.where(due_on: ..Date.current, told_at: nil) }
   scope :first_due_first, -> { order(:due_on, :id) }
 
@@ -66,6 +67,16 @@ class Task < ApplicationRecord
 
   # For one that nobody has yet. False when somebody was faster.
   def give_to(member) = with_lock { nobody? && update!(responsible: member) }
+
+  # Once for each day that it is for.
+  def tell
+    with_lock do
+      next if told_at || done?
+
+      update! told_at: Time.current
+      board_notices.create! kind: "task_due"
+    end
+  end
 
   def follow_activity = update!(due_on: activity.day_before(days_before))
 

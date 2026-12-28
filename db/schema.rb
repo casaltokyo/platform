@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010600) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -108,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.datetime "pay_until"
     t.datetime "refund_until"
     t.datetime "moved_at"
+    t.datetime "told_full_at"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -197,6 +198,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.string "subject_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at"
+    t.datetime "claimed_at"
+    t.index ["state", "due_at"], name: "index_board_notices_on_state_and_due_at"
     t.index ["subject_type", "subject_id"], name: "index_board_notices_on_subject"
   end
 
@@ -372,6 +378,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["member_id"], name: "index_conversations_on_member_id"
     t.index ["settled_by_id"], name: "index_conversations_on_settled_by_id"
     t.index ["state", "member_id"], name: "index_conversations_on_state_and_member_id"
+  end
+
+  create_table "discord_accounts", id: :string, force: :cascade do |t|
+    t.string "member_id", null: false
+    t.string "outside_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["member_id"], name: "index_discord_accounts_on_member_id", unique: true
+    t.index ["outside_id"], name: "index_discord_accounts_on_outside_id", unique: true
+  end
+
+  create_table "discord_link_codes", id: :string, force: :cascade do |t|
+    t.string "member_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["member_id"], name: "index_discord_link_codes_on_member_id"
+  end
+
+  create_table "discord_receipts", id: :string, force: :cascade do |t|
+    t.string "member_id", null: false
+    t.string "expense_id"
+    t.string "outside_id", null: false
+    t.string "filename", null: false
+    t.text "url"
+    t.text "reply_token"
+    t.datetime "sent_at", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expense_id"], name: "index_discord_receipts_on_expense_id"
+    t.index ["member_id"], name: "index_discord_receipts_on_member_id"
+    t.index ["outside_id"], name: "index_discord_receipts_on_outside_id", unique: true
+    t.index ["state", "due_at"], name: "index_discord_receipts_on_state_and_due_at"
   end
 
   create_table "duty_turns", id: :string, force: :cascade do |t|
@@ -1287,6 +1330,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "conversations", "contacts"
   add_foreign_key "conversations", "members"
   add_foreign_key "conversations", "members", column: "settled_by_id"
+  add_foreign_key "discord_accounts", "members"
+  add_foreign_key "discord_link_codes", "members"
+  add_foreign_key "discord_receipts", "expenses", on_delete: :nullify
+  add_foreign_key "discord_receipts", "members"
   add_foreign_key "duty_turns", "members"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"

@@ -18,7 +18,7 @@ class ConversationTest < ActiveSupport::TestCase
     assert_nil @conversation.responsible
     assert_equal Time.zone.parse("2027-01-20 10:00"), @conversation.late_from
     assert_equal [["message", @conversation]], BoardNotice.all.map { [it.kind, it.subject] }
-    assert_equal %w[created_at id kind subject_id subject_type updated_at], BoardNotice.column_names.sort
+    assert_equal %w[attempts claimed_at created_at due_at id kind state subject_id subject_type updated_at], BoardNotice.column_names.sort
   end
 
   test "it is late after three working days, and not when it was answered" do

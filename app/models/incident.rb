@@ -11,7 +11,8 @@ class Incident < ApplicationRecord
 
   scope :not_being_retried, -> { where(retried_at: nil).or(where(retried_at: ..RETRY_LOST_AFTER.ago)) }
 
-  after_create { board_notices.create! kind: "incident" }
+  # That Discord fails cannot be told there.
+  after_create -> { board_notices.create! kind: "incident" }, unless: -> { kind == BoardNotice.model_name.singular }
 
   # Either record or job says what to try again.
   def self.leave(error, key:, kind:, record: nil, job: nil)

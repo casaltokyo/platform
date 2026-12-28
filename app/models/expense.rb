@@ -114,11 +114,12 @@ class Expense < ApplicationRecord
 
   class << self
     # A photo or a PDF that somebody uploads, or nil when there is no receipt. By a member, or with the link of
-    # an outside entity.
+    # an outside entity. The block runs in the transaction that saves it.
     def begin_with(upload, by: nil, personal_link: nil)
       new(submitted_by: by, personal_link:, outside_entity: personal_link&.subject).tap do |expense|
         expense.receipt_arrival = Arrival.new(upload) if upload
-        expense.read_receipt if expense.save
+        saved = transaction { expense.save.tap { yield expense if it && block_given? } }
+        expense.read_receipt if saved
       end
     end
   end
