@@ -71,7 +71,7 @@ class Task < ApplicationRecord
   # Once for each day that it is for.
   def tell
     with_lock do
-      next if told_at || done?
+      next unless self.class.due_and_untold.exists?(id)
 
       update! told_at: Time.current
       board_notices.create! kind: "task_due"

@@ -26,6 +26,15 @@ class TaskNoticesJobTest < ActiveJob::TestCase
     assert_empty told
   end
 
+  test "one that moves to another day at that moment is told on the new one" do
+    travel 1.day
+    found = Task.find(@task.id)
+    @task.update! due_on: 2.days.from_now
+    found.tell
+    assert_empty told
+    assert_nil @task.reload.told_at
+  end
+
   private
 
   def told = @task.board_notices.pluck(:kind)
