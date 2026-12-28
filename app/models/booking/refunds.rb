@@ -15,7 +15,7 @@ module Booking::Refunds
   def asks_for_money? = paid_for(pieces).positive? && !refunded_without_asking?
 
   # A member gave back a part, and nobody wrote down whether it was for a place that was taken out later.
-  def perhaps_given_back?(payment) = pieces.any? && payment.refunds.any? { it.reason.in? Refund::BY_MEMBER }
+  def perhaps_given_back?(payment) = pieces.any? && payment.returned_by_member?
 
   # The Casal changed the day, the hour or the place after the person had signed up.
   def moved? = !!(confirmed_at && activity.moved_at&.after?(confirmed_at))

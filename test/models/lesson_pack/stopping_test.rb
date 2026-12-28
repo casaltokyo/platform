@@ -90,6 +90,18 @@ class LessonPack::StoppingTest < ActiveSupport::TestCase
     assert_equal [10_000, 30_000], pack.last_payment.refunds.map(&:amount).sort
   end
 
+  test "after a member gave back a part, a member decides, whoever ends it and also before the first lesson" do
+    [bought, with_given(3)].each do |pack|
+      pack.last_payment.return_money "faulty", amount: 4_000, note: "Una classe que no va anar bé."
+      pack.reload
+      assert_not stop(pack, because: "casal")
+      assert_not stop(pack, because: "pupil")
+      assert_not stop(pack, because: "casal", number: pack.left - 1)
+      assert stop(pack, because: "casal", number: pack.left - 1, note: "Una ja te l'havíem tornada."), pack.errors.full_messages.to_s
+      assert_equal [4_000 * (pack.left - 1), "lessons_not_given"], pack.refund_of_stop.values_at(:amount, :reason)
+    end
+  end
+
   test "only a paid pack with lessons left can be stopped" do
     [offered, with_given(5, :private_5)].each do |pack|
       assert_not stop(pack, number: 0, note: "Prova.")

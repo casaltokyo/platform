@@ -170,6 +170,15 @@ class GestioLessonPacksTest < ActionDispatch::IntegrationTest
     assert_equal 1, Refund.count
   end
 
+  test "the page to stop a pack says what a member had given back before, and lets them choose" do
+    pack = bought
+    pack.last_payment.return_money "faulty", amount: 4_000, note: "Una classe que no va anar bé."
+    get new_gestio_lesson_pack_stop_path(pack)
+    assert_select "main", /ja se n'han tornat 4.000 ¥/
+    assert_select "form", {text: /Es torna tot|Es tornen totes/, count: 0}
+    assert_select "option", "9 classes: 36.000 ¥"
+  end
+
   test "the lists say what is missing before a pack can be paid, and the payments name the pack" do
     pack = bought
     get gestio_lesson_packs_path

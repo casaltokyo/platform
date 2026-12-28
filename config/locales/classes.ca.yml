@@ -163,6 +163,7 @@ ca:
           before_the_first: Encara no ha fet cap classe. Es torna tot, %{amount}.
           choose: Tria
           confirm: Vols acabar aquest paquet? No es pot desfer, i la devolució surt de seguida.
+          given_back_before: D'aquest paquet ja se n'han tornat %{amount}. Mira si eren per alguna de les classes que queden.
           note: Explicació per a l'alumne
           note_help: Surt al correu que rebrà l'alumne.
           note_needed: Surt al correu que rebrà l'alumne. Cal escriure-la si no es torna tot.
