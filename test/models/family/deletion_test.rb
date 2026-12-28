@@ -88,6 +88,26 @@ class Family::DeletionTest < ActiveSupport::TestCase
     assert_equal [[0, 1500]], deletion.coming.map { [it.returned, it.kept] }
   end
 
+  test "a mail or a refund that has not left yet holds the name, and the messages are gone at once" do
+    conversation
+    session_confirmed(@pau)
+    travel 1.minute
+    assert_equal [true, false], delete.then { [it, @deletion.at_once?] }
+    assert_empty Conversation.where(email_address: "merce@example.com")
+    assert_equal %i[mail_to_send], @merce.reload.unfinished
+    assert_equal 0, Contact.let_go_of_those_who_asked
+    look_for_unfinished_work
+    assert_equal 1, Contact.let_go_of_those_who_asked
+  end
+
+  test "a child that goes alone leaves nothing in the sessions where it was, and the parent stays there" do
+    booking = session_confirmed(@pau, @laia)
+    travel_to @session.ends_at + 1.day
+    assert delete(children: [@pau.id], account: false)
+    assert_equal [[nil, nil], ["Laia Inventada", @laia.id]], booking.attendees.reload.map { [it.name, it.child_id] }.sort_by { it.first.to_s }
+    assert_equal "Persona Prova", booking.reload.name
+  end
+
   test "whoever comes back before it is finished stays" do
     pay_in_cash session_confirmed(@pau)
     delete
