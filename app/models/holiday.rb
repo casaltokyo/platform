@@ -28,7 +28,7 @@ class Holiday < Data.define(:date, :name)
     # The text of the published file, which is in the encoding of Windows, as this one keeps it.
     def tidy(published)
       heading, *days = published.dup.force_encoding("Windows-31J").encode("UTF-8", universal_newline: true).lines(chomp: true)
-      raise ArgumentError, "This is not the list of holidays" unless heading.start_with?("国民の祝日") && days.size > 1000
+      raise ArgumentError, "This is not the list of holidays" unless heading.to_s.start_with?("国民の祝日") && days.size > 1000
 
       ["date,name", *days.map { |day| day.split(",").then { |date, name| "#{Date.strptime(date, "%Y/%m/%d").iso8601},#{name}" } }].join("\n") + "\n"
     end

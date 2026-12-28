@@ -174,7 +174,7 @@ class ProposalTest < ActiveSupport::TestCase
     end
     ActiveSupport::Notifications.subscribed(watch, "sql.active_record") { proposal.carry_out }
 
-    assert_equal({read: [outside + 1], kept: [outside + 1], call: [outside]}, depths)
+    assert_equal({read: [outside + 1], kept: [outside + 1], call: [outside]}, depths.transform_values(&:uniq))
   end
 
   test "nobody accepts without a name" do

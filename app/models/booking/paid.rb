@@ -16,13 +16,13 @@ module Booking::Paid
   def ways_on_offer = activity.ways_on_offer - [*(Activity::Places::ONLINE if Payment.kinds_for(price_now.to_i).none?)]
 
   def online? = ways_on_offer.include?(Activity::Places::ONLINE)
-  def ready_to_pay? = holding? && online? && !obstacle && !mail_question
+  def ready_to_pay? = !late && online? && !obstacle && !mail_question
   def paying? = payments.any?(&:under_way?)
 
   # The last step, for whoever pays online: what comes next is the page to pay.
   def go_to_pay(seen:, consent: nil)
     change do
-      next refuse(:too_late) unless holding?
+      next refuse(late) if late
       next refuse(:other_total) unless seen.to_i == total
       next refuse(:way_to_pay) unless online?
       next refuse(obstacle) if obstacle
@@ -36,7 +36,7 @@ module Booking::Paid
   def begin_payment(way, seen: total)
     payment = nil
     change do
-      next refuse(:too_late) unless holding?
+      next refuse(late) if late
       next refuse(:other_total) unless seen.to_i == total
       next refuse(obstacle) if obstacle
       next refuse(:mail_not_accepted) if mail_question

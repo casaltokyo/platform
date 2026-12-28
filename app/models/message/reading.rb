@@ -29,7 +29,7 @@ class Message::Reading
 
   # Ours are taken out first, with a letter in their place: what goes on after one of them is not ours.
   def only_our_addresses?
-    ours = %r{#{Regexp.escape Addressed.site}[\w/-]*|#{Regexp.escape InboundMail::OURS}}
+    ours = %r{#{Regexp.escape Addressed.site}[\w/-]*|(?<![\w\p{Latin}!#$%&'*+/=?^`{|}~.-])#{Regexp.escape InboundMail::OURS}}
     @answer.values_at("draft", "draft_in_catalan").compact.none? { it.gsub(ours, "x").match? LINK }
   end
 end
