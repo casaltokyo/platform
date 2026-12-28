@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 import { Turbo } from '@hotwired/turbo-rails'
+import { startEditor } from 'controllers/rich_text_controller'
 
 // The last request of any form of the page. An answer also says how the text next to it is, so an older
 // one may not come after a newer one.
@@ -35,6 +36,7 @@ export default class extends Controller {
   #running
   #saved
   #timer
+  #withoutEditor = false
 
   connect () {
     this.#saved = this.#content
@@ -90,10 +92,11 @@ export default class extends Controller {
       return this.#save()
     }
 
-    if (!this.#running && !this.#changed) return
+    if (!this.#running && !this.#changed && !this.#waitsForEditor) return
 
     event.preventDefault()
     this.element.inert = true
+    await this.#editorStarted()
     const saved = await this.#saveAll()
     this.element.inert = false
     // An answer brings the buttons below the text again.
@@ -224,13 +227,23 @@ export default class extends Controller {
   }
 
   async #send () {
-    const sent = this.#content
     this.stateValue = 'saving'
+    await this.#editorStarted()
+    const sent = this.#content
     const saved = this.#answered(await this.#request(sent))
     // After a failure nobody knows which text is stored.
     this.#saved = saved ? sent : null
     if (saved && this.#changed) this.#saveIn(this.delayValue)
     return saved
+  }
+
+  // An editor that has not started gives the form no text, and the server refuses a form without it. One
+  // that cannot be loaded is not waited for again: the server then says what can be done without.
+  async #editorStarted () {
+    if (!this.#waitsForEditor) return
+
+    await startEditor().catch(() => { this.#withoutEditor = true })
+    await this.#painted()
   }
 
   // Nothing when the connection fails, also in the middle of the answer.
@@ -300,6 +313,10 @@ export default class extends Controller {
   // The tests of the application have none.
   get #token () {
     return document.querySelector('meta[name="csrf-token"]')
+  }
+
+  get #waitsForEditor () {
+    return !this.#withoutEditor && this.element.querySelector('lexxy-editor:not(:defined)') !== null
   }
 
   #isStream (response) {

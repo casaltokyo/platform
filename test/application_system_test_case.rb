@@ -34,6 +34,9 @@ Capybara::Selenium::Driver.prepend ChromeGoneElements
 Capybara.enable_aria_label = true
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  # Most of the time they wait for the page, so a processor has room for more than one.
+  parallelize workers: Etc.nprocessors + 1
+
   driven_by :selenium, using: :headless_chrome, screen_size: [1280, 900]
 
   private
