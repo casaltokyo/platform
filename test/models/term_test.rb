@@ -43,6 +43,7 @@ class TermTest < ActiveSupport::TestCase
     assert_equal({"minor" => 1800, "infant" => 1800}, session.rates.to_h { [it.category, it.price] })
     assert_equal ["L'escola", "draft", "/activitats/l-escola-2126"], [session.newest_edition("ca").title, session.newest_edition("ca").state, session.path]
     assert_equal 1800, Term::NewSession.for(terms(:autumn_2126)).price
+    assert_equal [:starts_at], Term::NewSession.new(term: terms(:autumn_2126), title: "L'escola", starts_at: "2126-12-15T25:00", ends_at: "2126-12-15T12:00", price: "1800").tap(&:validate).errors.attribute_names
   end
 
   test "a session without a price or that ends before it begins is not added" do

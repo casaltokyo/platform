@@ -75,6 +75,13 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
     %w[guest_notice other_income ticket_code].each { assert_equal({it => "[FILTERED]"}, filter.filter({it => {"note" => "x"}})) }
   end
 
+  test "a text that is written in the workspace is hidden from the log, because it can be the announcement of another group that nobody has approved" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    form = {"title" => "x", "blocks" => {"0" => {"body" => "x"}}, "record" => {"organization" => "x"}}
+
+    assert_equal form.transform_values { "[FILTERED]" }, filter.filter(form)
+  end
+
   test "the words of a correction are hidden from the log" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 
