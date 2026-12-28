@@ -118,7 +118,7 @@ The private list of names is a file outside the repository, one name per line. I
 - What an event shows is decided in `CalendarEvent`. Its identifier is that of the activity without hyphens, or `festiu` and the date for a public holiday. Any other event was added by somebody and stays. Google gets only what ends on `CalendarEvent::KEPT_FROM` or later, so an import of old activities needs no rule of its own.
 - `CalendarCheckJob` compares them each night. What it had to write is a `CalendarRepair`, which the workspace shows.
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
-- `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold the activities of the site without those that finished more than a year ago, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.
+- `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold the activities of the site without those that finished more than a year ago or were cancelled and are over, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.
 
 **Drafts for the social networks.** The platform publishes nothing on a network. When an activity enters a phase, and its kind has `social_drafts`, it gets a `SocialPost` with a `SocialDraft` for each network and language. A member copies the text, saves the picture and says that it is posted.
 - Only `activity.enter` prepares them, so an import writes none. `activity.prepare_social_post` makes those that are missing.
