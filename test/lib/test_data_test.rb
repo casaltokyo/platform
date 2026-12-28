@@ -35,6 +35,17 @@ class TestDataTest < ActiveSupport::TestCase
     database.drop_table :new_things, if_exists: true
   end
 
+  # Tests have no Litestream, which adds these to the database of the server.
+  test "the tables of the program that copies the database stop neither the deletion nor the count of a move" do
+    database = ApplicationRecord.connection
+    %w[_litestream_lock _litestream_seq].each { |table| database.create_table(table) { it.integer :seq } }
+
+    assert_empty TestData::Deletion.new.look.last
+    assert_empty Rehearsal.count.grep(/litestream/)
+  ensure
+    %w[_litestream_lock _litestream_seq].each { database.drop_table it, if_exists: true }
+  end
+
   test "an invented family goes with its booking, its payment and its files, and what is real stays" do
     correction = corrections(:calcotada_title)
     watching_files do
