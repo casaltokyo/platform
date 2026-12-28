@@ -9,6 +9,10 @@ require_relative "support/signing_in"
 class ActiveSupport::TestCase
   include OutsideServices
 
+  # The first test of a process loads the fixtures, and the picture among them asks for a copy of a file whose row
+  # the fixtures then take away.
+  setup { clear_enqueued_jobs if respond_to?(:clear_enqueued_jobs, true) }
+
   parallelize workers: :number_of_processors
 
   fixtures FixtureFiles.sets(tables: ActiveRecord::Base.connection.tables)
