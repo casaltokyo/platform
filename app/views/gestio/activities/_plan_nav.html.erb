@@ -1,5 +1,5 @@
 <%# locals: (activity:) -%>
-<% undecided = activity.guest_notices.undecided.count %>
+<% undecided = activity.guest_notices.undecided.count(&:waiting?) %>
 <% late = activity.tasks.waiting.where(due_on: ...Date.current).count %>
 <nav aria-label="<%= t ".title" %>" class="mb-6">
   <ul class="flex flex-wrap gap-2">

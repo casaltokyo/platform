@@ -46,6 +46,20 @@ class GuestNoticesTest < ActionDispatch::IntegrationTest
     assert_select "#mail [lang=ca]", /tornarem tot el que has pagat.*Porteu davantal/m
   end
 
+  test "whoever may not have got it is named, with the way to the list" do
+    booking = confirmed name: "Nora Prova"
+    notice = GuestNotice.create!(activity: @activity, kind: "message", body_ca: "Hola", body_ja: "こんにちは。")
+    assert notice.send_out(by: members(:anna), seen: notice.sending_mark)
+    notice.batches.sole.update_columns state: "failed", left_at: Time.current
+    get gestio_guest_notice_path(notice)
+    assert_select "#unclear a[href='#{gestio_activity_guest_list_path(@activity, anchor: ActionView::RecordIdentifier.dom_id(booking))}']", "Nora Prova"
+
+    notice.deliveries.sole.update! state: "refused", refusal: 406
+    get gestio_guest_notice_path(notice)
+    assert_select "#unclear", 0
+    assert_select "#refused a", "Nora Prova"
+  end
+
   test "a page that is older than the activity sends nothing, and a member can decide that it is not needed" do
     confirmed
     @activity.update! starts_at: @activity.starts_at + 1.hour
@@ -82,6 +96,10 @@ class GuestNoticesTest < ActionDispatch::IntegrationTest
     get gestio_payments_path
     assert_select "#unpaid", 0
     button = css_select("#overdue li form").find { it["action"] == gestio_booking_path(booking) }
+    booking.money_came way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna)
+    delete button["action"], params: button.css("input[name]").to_h { [it["name"], it["value"]] }.except("_method")
+    assert booking.reload.confirmed?
+    booking.payments.sole.undo_receipt
     delete button["action"], params: button.css("input[name]").to_h { [it["name"], it["value"]] }.except("_method")
     assert_redirected_to gestio_payments_path
     assert booking.reload.cancelled?

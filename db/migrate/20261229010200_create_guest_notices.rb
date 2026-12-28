@@ -7,6 +7,7 @@ class CreateGuestNotices < ActiveRecord::Migration[8.1]
       t.text :body_ja
       t.json :facts_before
       t.json :facts_sent
+      t.datetime :signed_up_from
       t.datetime :sent_at
       t.references :sent_by, type: :string, foreign_key: {to_table: :members}
       t.boolean :for_everybody, null: false, default: false

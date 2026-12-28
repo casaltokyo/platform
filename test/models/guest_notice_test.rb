@@ -69,7 +69,127 @@ class GuestNoticeTest < ActiveSupport::TestCase
 
     assert_empty notices_sent
     assert_equal %w[skipped], old.deliveries.map(&:state)
-    assert_equal 1, @activity.guest_notices.undecided.change.count
+    assert_equal old.before.starts_at, @activity.guest_notices.undecided.change.sole.before.starts_at
+  end
+
+  test "whoever signed up between a change and its undoing is told, and nobody else" do
+    confirmed
+    first = @activity.starts_at
+    @activity.update! starts_at: first + 1.hour
+    travel 1.minute
+    between = confirmed
+    travel 1.minute
+    @activity.update! starts_at: first
+    notice = @activity.guest_notices.reload.sole
+    assert_equal [[between], first + 1.hour], [notice.recipients.to_a, notice.before.starts_at]
+
+    travel 1.minute
+    @activity.update! starts_at: first + 2.hours
+    assert_equal [2, first], notice.reload.then { [it.recipients.count, it.before.starts_at] }
+  end
+
+  test "a change is still told when the activity is cancelled and taken up again, whichever came first" do
+    confirmed
+    first = @activity.starts_at
+    @activity.update! starts_at: first + 1.hour
+    @activity.cancel by: @anna
+    assert_equal ["Aprova l'avís de cancel·lació: Castanyada"], waiting_tasks
+    assert_not send_out(@activity.guest_notices.change.sole)
+    @activity.take_up_again
+    assert_equal ["Aprova l'avís de canvi: Castanyada"], waiting_tasks
+
+    @activity.guest_notices.reload.sole.destroy!
+    @activity.cancel by: @anna
+    @activity.update! starts_at: first + 2.hours
+    assert_equal 1, waiting_tasks.size
+    @activity.take_up_again
+    assert_equal first + 1.hour, @activity.guest_notices.reload.sole.before.starts_at
+    assert_equal ["Aprova l'avís de canvi: Castanyada"], waiting_tasks
+  end
+
+  test "an approved change that reached nobody is told with the next one, or when the activity is taken up again" do
+    confirmed
+    first = @activity.starts_at
+    @activity.update! starts_at: first + 1.hour
+    send_out @activity.guest_notices.sole
+    @activity.cancel by: @anna
+    work
+    @activity.take_up_again
+    notice = @activity.guest_notices.undecided.sole
+    assert_equal ["change", first], [notice.kind, notice.before.starts_at]
+
+    send_out notice
+    work
+    assert_equal 1, notices_sent.size
+    @activity.update! starts_at: first + 2.hours
+    assert_equal first + 1.hour, @activity.guest_notices.undecided.sole.before.starts_at
+  end
+
+  test "the mail says the new time and place, and those of before" do
+    confirmed
+    confirmed language: "ja"
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    venues(:hall).update! address: "〒000-0000 東京都見本区例町9-9-9"
+    notice = @activity.guest_notices.sole
+    send_out notice
+    work
+    before = notice.before
+    assert_equal 2, notices_sent.size
+    notices_sent.each do |mail|
+      [mail.text_part, mail.html_part].each do |part|
+        [@activity.starts_at, before.starts_at].each { |time| assert_includes part.decoded, time.strftime("%H:%M") }
+        %w[例町9-9-9 例町1-2-3].each { assert_includes part.decoded, it }
+        assert_match(/Abans:|変更前：/, part.decoded)
+      end
+    end
+  end
+
+  test "a cancellation that was approved does not leave once the activity is taken up again" do
+    confirmed
+    @activity.cancel by: @anna
+    notice = @activity.guest_notices.sole
+    send_out notice
+    @activity.take_up_again
+    work
+    assert_empty notices_sent
+    assert_equal %w[skipped], notice.deliveries.map(&:state)
+  end
+
+  test "a cancellation is also for whoever was offered a place, and not for whoever had given it up" do
+    @activity.update! places: 1
+    gone = confirmed
+    offered = waiting
+    gone.cancel
+    assert offered.reload.offered?
+    travel 1.minute
+    @activity.cancel by: @anna
+    assert_equal [offered], @activity.guest_notices.sole.recipients.to_a
+  end
+
+  test "what stopped and is tried again when the activity has begun does not leave" do
+    confirmed
+    travel_to @activity.starts_at - 2.days
+    remind
+    notice = @activity.guest_notices.sole
+    for_everybody { assert send_out(notice) }
+    work
+    travel_to @activity.starts_at + 1.minute
+    notice.batches.sole.try_again
+    for_everybody { work }
+    assert_empty notices_sent
+    assert_equal %w[skipped], notice.deliveries.map(&:state)
+  end
+
+  test "a change of what is over cannot be sent, and goes away" do
+    confirmed
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    notice = @activity.guest_notices.sole
+    travel_to @activity.ends_at + 1.minute
+    assert_includes GuestNotice.find(notice.id).obstacles, :late
+    remind
+    assert_empty @activity.guest_notices.reload
+    venues(:hall).update! address: "〒000-0000 東京都見本区例町9-9-9"
+    assert_empty @activity.guest_notices.reload
   end
 
   test "a change is not told to whoever signed up after it, and is prepared for nobody when nobody comes" do
@@ -112,8 +232,7 @@ class GuestNoticeTest < ActiveSupport::TestCase
     @activity.update! starts_at: @activity.starts_at + 1.hour
     assert @activity.cancel(by: @anna)
 
-    notice = @activity.guest_notices.sole
-    assert notice.cancellation?
+    notice = @activity.guest_notices.cancellation.sole
     assert send_out(notice)
     work
     said = notices_sent.to_h { [it.to.sole, it.text_part.decoded.include?("Et tornarem tot el que has pagat")] }
@@ -136,12 +255,10 @@ class GuestNoticeTest < ActiveSupport::TestCase
     travel_to @activity.starts_at - 3.days
     2.times { remind }
     task = @activity.guest_notices.sole.tasks.sole
-    assert_equal [Date.current, true], [task.due_on, Task.due_and_untold.include?(task)]
-    task.update! told_at: Time.current
+    assert_equal [Date.current, false], [task.due_on, Task.due_and_untold.include?(task)]
 
     travel_to @activity.starts_at - 1.day
     remind
-    assert_equal [Date.current, true], [task.reload.due_on, Task.due_and_untold.include?(task)]
     notice = @activity.guest_notices.sole
     assert send_out(notice)
     work
@@ -149,6 +266,23 @@ class GuestNoticeTest < ActiveSupport::TestCase
     assert_equal [booking.email_address], notices_sent.sole.to
     remind
     assert_equal 1, @activity.guest_notices.count
+  end
+
+  test "the board hears once of a notice that waits, and again the day before, also when the day has moved" do
+    confirmed
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    @activity.update! starts_at: @activity.starts_at + 2.hours
+    notice = @activity.guest_notices.sole
+    told = notice.board_notices.order(:due_at)
+    assert_equal ["guest_notice", "guest_notice_tomorrow"], told.map(&:kind)
+    assert_equal @activity.starts_at - 1.day, told.last.due_at
+    assert notice.waiting?
+    send_out notice
+    assert_not notice.reload.waiting?
+
+    travel_to @activity.starts_at - 2.hours
+    @activity.cancel by: @anna
+    assert_equal ["guest_notice"], @activity.guest_notices.cancellation.sole.board_notices.map(&:kind)
   end
 
   test "a reminder that nobody approved goes away when the activity begins, and one that is put off gets another" do
@@ -233,6 +367,12 @@ class GuestNoticeTest < ActiveSupport::TestCase
     assert task.take_back
     assert_not notice.reload.decided?
 
+    notice.dismiss by: @anna
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    assert_not task.reload.take_back
+    @activity.guest_notices.undecided.sole.destroy!
+    assert task.take_back
+
     send_out notice
     assert_not task.reload.take_back
     assert_not notice.reload.dismissed?
@@ -254,6 +394,7 @@ class GuestNoticeTest < ActiveSupport::TestCase
   # As another request would, with nothing read before.
   def send_out(notice) = GuestNotice.find(notice.id).then { it.send_out(by: @anna, seen: it.sending_mark) }
 
+  def waiting_tasks = Task.undone.where(kind: GuestNotice::TASK).map(&:name)
   def remind = GuestRemindersJob.perform_now
   def work = GuestNotice::Batch.unfinished.each(&:carry_out)
   def notices_sent = mails.select { it.metadata.key? "delivery" }

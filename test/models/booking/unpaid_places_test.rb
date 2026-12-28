@@ -62,6 +62,27 @@ class Booking::UnpaidPlacesTest < ActiveSupport::TestCase
     assert_equal 2, tasks.count
   end
 
+  test "a date to pay that is put off ends the task, and the board is asked again when the new one has passed" do
+    confirmed
+    travel_to @activity.pay_until + 1.day
+    look
+    @activity.update! pay_until: 3.days.from_now
+    assert tasks.sole.done?
+    travel_to @activity.pay_until + 1.day
+    look
+    assert_equal [1, 1], [tasks.done.count, tasks.undone.count]
+  end
+
+  test "a reminder that is late, or for somebody without an address, does not leave" do
+    booking, silent = confirmed, confirmed
+    silent.update_columns email_address: nil
+    travel_to @activity.pay_until - 2.days
+    look
+    assert_equal [booking], Booking::Message.payment_reminder.map(&:booking)
+    travel_to @activity.pay_until + 1.day
+    assert_not booking.reload.messages.payment_reminder.sole.current?
+  end
+
   test "whoever signs up later on the last day to pay is late at once, and whoever did before has that day" do
     travel_to @activity.pay_until - 1.minute
     before = confirmed

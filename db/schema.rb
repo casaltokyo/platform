@@ -633,6 +633,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
     t.text "body_ja"
     t.json "facts_before"
     t.json "facts_sent"
+    t.datetime "signed_up_from"
     t.datetime "sent_at"
     t.string "sent_by_id"
     t.boolean "for_everybody", default: false, null: false

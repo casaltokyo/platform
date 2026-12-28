@@ -14,6 +14,7 @@ class GuestNotice < ApplicationRecord
   has_settings :body_ca, :body_ja
 
   belongs_to :activity, inverse_of: :guest_notices
+  has_many :board_notices, as: :subject, dependent: :delete_all
 
   enum :kind, %w[reminder change cancellation message].index_by(&:itself), validate: true
 
@@ -48,12 +49,6 @@ class GuestNotice < ApplicationRecord
       end
     end
 
-    # The board is told again of a reminder that still waits the day before.
-    def ask_again_for_reminders
-      waiting = reminder.undecided.where(activity: Activity.where(starts_at: Date.tomorrow.all_day))
-      Task.undone.where(kind: TASK, subject_type: name, subject_id: waiting.select(:id)).find_each { it.update! due_on: Date.current }
-    end
-
     # Nobody needs a reminder of what has begun, or to hear what changed in what is over.
     def clear_away_late
       reminder.undecided.where(activity: Activity.where(starts_at: ..Time.current)).destroy_all
@@ -65,16 +60,42 @@ class GuestNotice < ApplicationRecord
   def body(language = I18n.locale) = bodies[language.to_s]
 
   def decided? = sent? || dismissed?
+  # What the board has to approve. A change of what is cancelled matters only if it is taken up again.
+  def waiting? = !decided? && !(change? && activity.cancelled?)
   def dismissed? = dismissed_at.present?
 
   def before = Facts.from(facts_before)
 
-  def recipients = self.class.recipients_of(activity, kind)
+  # signed_up_from leaves out those who already know: see follow_change.
+  def recipients = self.class.recipients_of(activity, kind).then { signed_up_from ? it.where(confirmed_at: signed_up_from..) : it }
+
+  # The activity changed once more before anybody was told, and before is what it was until now. When it is again what it
+  # was at first, only those who signed up in between have something to hear.
+  def follow_change(before)
+    if signed_up_from
+      update! facts_before: before.to_column, signed_up_from: nil
+    elsif self.before.same?(Facts.of(activity))
+      recipients.exists?(confirmed_at: created_at..) ? update!(facts_before: before.to_column, signed_up_from: created_at) : destroy!
+    end
+  end
 
   def money_goes_back?(booking) = (change? && !booking.free?) || (cancellation? && booking.last_payment.present?)
 
   def ask_for_approval
-    Task.ask I18n.t(kind, scope: "gestio.guest_notices.tasks", locale: :ca, name: activity.name).truncate(PlanPiece::LONGEST_NAME), kind: TASK, about: self, responsible: activity.current_responsible
+    return unless waiting?
+
+    task = Task.ask I18n.t(kind, scope: "gestio.guest_notices.tasks", locale: :ca, name: activity.name).truncate(PlanPiece::LONGEST_NAME), kind: TASK, about: self, responsible: activity.current_responsible
+    # The board hears it once, and not again as a task that is due.
+    task.update! told_at: Time.current
+    board_notices.create! kind: "guest_notice"
+    tell_board_the_day_before
+  end
+
+  # Again when the day has moved.
+  def tell_board_the_day_before
+    board_notices.pending.where(kind: "guest_notice_tomorrow").delete_all
+    day_before = activity.starts_at - 1.day
+    board_notices.create! kind: "guest_notice_tomorrow", due_at: day_before if waiting? && day_before.future?
   end
 
   def dismiss(by:)

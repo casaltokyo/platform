@@ -26,7 +26,7 @@ module GuestNotice::Sending
     return [:decided] if decided?
 
     [
-      (:late if (reminder? && activity.starts_at.past?) || (change? && activity.finished?)),
+      (:late if late?),
       (:cancelled if activity.cancelled? && (reminder? || change?)),
       *languages_without_words.map { :"no_text_#{it}" },
       (:nobody if reached_now.empty?)
@@ -53,11 +53,18 @@ module GuestNotice::Sending
     case kind
     when "message" then true
     when "cancellation" then activity.cancelled?
-    else !activity.cancelled? && GuestNotice::Facts.from(facts_sent).same?(GuestNotice::Facts.of(activity))
+    else !activity.cancelled? && !late? && GuestNotice::Facts.from(facts_sent).same?(GuestNotice::Facts.of(activity))
     end
   end
 
+  # Nor will it. Of a mail whose answer was lost nobody knows.
+  def reached_nobody?
+    sent? && deliveries.includes(:batch).none? { it.sent? || (it.waiting? && (it.batch.left_at || still_true?)) }
+  end
+
   private
+
+  def late? = (reminder? && activity.starts_at.past?) || (change? && activity.finished?)
 
   # What a member wrote in one language has to reach those who read the other one too.
   def languages_without_words
