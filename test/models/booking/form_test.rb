@@ -49,6 +49,14 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal [false, true], [second, third].map { Booking.exists?(it.id) }
   end
 
+  test "a booking comes with its hold, which can be gone a moment later" do
+    secret = held(browser: "one").secret
+    begun = assert_queries_count(1) { Booking.begun_in("one", activity: @activity) }
+    opened = Booking.from_link(secret)
+    Booking::Hold.delete_all
+    assert_equal [nil, nil], [begun, opened].map(&:ended)
+  end
+
   test "a time that ends while the places are counted leaves one booking" do
     first = held(browser: "one")
     again = booking(browser: "one")

@@ -38,7 +38,7 @@ module Booking::Form
 
     # The one that this browser holds and has not confirmed. A place that was offered is not given back by going
     # through the form again. When its time is over, its places go to those who wait and nobody reads its answers.
-    def begun_in(browser, activity:) = held.where(activity:, browser:, offer_ends_at: nil).order(:created_at, :id).last&.then { it unless it.ended }
+    def begun_in(browser, activity:) = held.eager_load(:hold).where(activity:, browser:, offer_ends_at: nil).order(:created_at, :id).last&.then { it unless it.ended }
   end
 
   # What the form asks, chosen before a contact is found by the address that somebody types.

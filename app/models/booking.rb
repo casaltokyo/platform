@@ -57,7 +57,8 @@ class Booking < ApplicationRecord
   # Opens this booking alone, until the activity has finished.
   generates_token_for :link
 
-  def self.from_link(secret) = find_by_token_for(:link, secret)&.then { it unless it.activity.finished? }
+  # With its hold in one query: between two, somebody can confirm it in another tab.
+  def self.from_link(secret) = eager_load(:hold).find_by_token_for(:link, secret)&.then { it unless it.activity.finished? }
 
   def secret = generate_token_for(:link)
 

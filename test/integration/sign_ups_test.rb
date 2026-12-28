@@ -175,6 +175,12 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal ["Llista d'espera: Castanyada"], mails.map(&:subject)
   end
 
+  test "whoever asks for the list when there is place gets the half hour of the form, and no offer of a day" do
+    send_answers wait: 1
+    assert_equal ["held", nil], [booked.state, booked.offer_ends_at]
+    assert_empty booked.messages
+  end
+
   test "a place that becomes free is offered by mail for a day, and one press takes it" do
     @activity.update! places: 1
     first = confirmed

@@ -33,7 +33,8 @@ class Open::BookingsController < Open::BaseController
     # Other numbers than those that the form was drawn with: only the person knows who does not come after all.
     return try_again(t("open.bookings.form.check_people")) unless @everybody_answered
 
-    if params[:wait] ? asked.wait : asked.take_places
+    # Whoever asks for the list in a page that is old gets the places when there are enough.
+    if asked.take_places || (params[:wait] && @booking.errors.added?(:base, :full) && @booking.wait)
       redirect_to booking_path(secret: @booking.secret), status: :see_other
     elsif @booking.errors.added?(:base, :closed)
       back_to_places alert: closed
