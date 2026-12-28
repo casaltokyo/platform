@@ -1,0 +1,10 @@
+pasta:
+  owner: winter_dinner (Manual)
+  name: Galets
+  quantity: 1.5
+  unit: kg
+  people: 40
+mop:
+  owner: winter_dinner (Manual)
+  name: Fregona
+  quantity: 1

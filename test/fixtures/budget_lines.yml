@@ -1,0 +1,15 @@
+hall:
+  owner: winter_dinner (Manual)
+  name: Lloguer de la sala
+  price: 20000
+food:
+  owner: winter_dinner (Manual)
+  name: Menjar
+  price: 1500
+  quantity: 40
+  note: Per persona
+chestnuts:
+  owner: chestnuts (Activity)
+  name: Castanyes
+  price: 900
+  quantity: 5

@@ -18,6 +18,8 @@ class Wix::OldEvent < Wix::OldText
      announced_at: @data.fetch("createdDate"), cancelled_at: (@data.fetch("updatedDate") if cancelled?), venue_id: (media.venue(**place) if place), poster_id: poster(media)}
   end
 
+  def year = Time.zone.parse(starts_at || @data.fetch("createdDate")).year
+
   def counts = super.merge(without_description: nodes.empty? ? 1 : 0, without_place: place ? 0 : 1)
 
   private

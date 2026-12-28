@@ -122,6 +122,7 @@ ca:
         refuses_photos: No vol sortir a les fotos.
         remove: Treu
         start_family: Crea la família
+        typed_address: Ho va acceptar algú que va escriure aquesta adreça en un formulari sense entrar-hi amb un codi.
         text_read: "%{name}, en %{language}"
         unknown: No ho sabem
       addresses:

@@ -1,0 +1,14 @@
+<div class="mx-auto max-w-md">
+  <%= turbo_frame_tag "places" do %>
+    <% unless turbo_frame_request? %>
+      <%= render "open/shared/heading", title: t(".title") %>
+      <p class="mb-4 font-bold wrap-anywhere"><%= name_of_activity @activity %></p>
+    <% end %>
+    <% if sign_up_here? @activity %>
+      <%= render "form", booking: @booking, numbers: @numbers %>
+    <% else %>
+      <p><%= activity_status @activity %></p>
+    <% end %>
+  <% end %>
+  <p class="mt-8"><%= link_to t(".back"), page_of(@activity), class: "underline" %></p>
+</div>

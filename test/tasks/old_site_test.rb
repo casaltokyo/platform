@@ -13,14 +13,28 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     assert_includes output, "Posts: 3\nEvents: 1\n"
     assert_includes output, "New: 4\n"
     Fake::WixGateway::POSTS.pluck("title").each { assert_not_includes output, it }
-    assert_equal [true], ImportedRecord.all.map { it.record.test_data }.uniq
+    assert_includes output, "Originals: 4\nOriginals copied: 4\n"
+    assert_equal [true], [*ImportedRecord.all.map(&:record), *ArchivedFile.all].map(&:test_data).uniq
     assert_includes capture_io { import }.first, "Same: 4\n"
+  end
+
+  test "import tells how far it is while it runs" do
+    Tempfile.create do |output|
+      before, $stdout = $stdout, output
+      import
+      assert output.sync
+    ensure
+      $stdout = before
+    end
   end
 
   test "on the server what comes is not marked as invented" do
     posts, events = Fake::WixGateway::POSTS, Fake::WixGateway::EVENTS
     stub_request(:get, %r{/v3/posts}).to_return body: {posts:, metaData: {total: posts.size}}.to_json
     stub_request(:post, %r{/events/query}).to_return body: {events:, pagingMetadata: {total: events.size}}.to_json
+    stub_request(:post, %r{/files/query}).to_return body: {files: Fake::WixGateway.originals.map { |id, content| Fake::WixGateway.described(id, content) }, pagingMetadata: {cursors: {}}}.to_json
+    stub_request(:get, %r{/folders}).to_return body: {folders: []}.to_json
+    Fake::WixGateway.originals.each { |id, body| stub_request(:get, "https://static.wixstatic.com/media/#{id}").to_return body: }
     on_the_server(wix_api_key: "key", wix_site_id: "site") { capture_io { import } }
 
     assert_equal [false], [*ImportedRecord.all, *ImportedRecord.all.map(&:record)].map(&:test_data).uniq
@@ -37,6 +51,34 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     end
   end
 
+  test "import takes a folder that arrives as a tar, and leaves nothing of it" do
+    Dir.mktmpdir do |folder|
+      Pathname(folder).join("addresses.tsv").write "/single-post/invented-3\t/blog/jocs\n"
+      Dir.mktmpdir do |own|
+        before, ENV["TMPDIR"] = ENV["TMPDIR"], own
+        IO.popen(["tar", "--create", "--directory", folder, "."]) { |tar| from(tar) { capture_io { import "-" } } }
+        assert_empty Dir.children(own)
+      ensure
+        ENV["TMPDIR"] = before
+      end
+
+      assert_equal "/blog/jocs", ImportedRecord.find_by!(outside_id: "invented-post-3").record.path
+    end
+  end
+
+  test "what arrives and is no tar stops" do
+    File.open(__FILE__) { |file| from(file) { capture_subprocess_io { assert_raises(ArgumentError) { import "-" } } } }
+    assert_empty ImportedRecord.all
+  end
+
+  test "two imports do not run at once" do
+    File.open("#{ApplicationRecord.connection_db_config.database}.importing", "w") do |other|
+      other.flock File::LOCK_EX
+      assert_equal "Another import is going on.\n", capture_io { assert_raises(SystemExit) { import } }.last
+    end
+    assert_empty ImportedRecord.all
+  end
+
   test "import of a folder that does not exist stops" do
     assert_raises(ArgumentError) { import "no/such/folder" }
     assert_empty ImportedRecord.all
@@ -46,11 +88,18 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     Fake::WixGateway.totals = {posts: 4}
     output = capture_io { assert_raises(SystemExit) { import } }
 
-    assert_equal "Nothing was written. The old site has 4 posts and gave 3\n", output.last
+    assert_equal "No text was written. The old site has 4 posts and gave 3\n", output.last
     assert_empty ImportedRecord.all
   end
 
   private
+
+  def from(input)
+    before, $stdin = $stdin, input
+    yield
+  ensure
+    $stdin = before
+  end
 
   def import(folder = nil) = Rake::Task["old_site:import"].execute(Rake::TaskArguments.new([:folder], [folder]))
 end

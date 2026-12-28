@@ -14,6 +14,8 @@ class Activity < ApplicationRecord
   include Places
   include PhotoRefusals
   include SocialPosts
+  include Plan
+  include Reported
   include Duplication
   include InGoogleCalendars
 
@@ -24,7 +26,8 @@ class Activity < ApplicationRecord
   shown_by "public/activities#show", under: "/activitats"
   self.untitled_address = "activitat"
   has_settings :path, :kind_name, :starts_at, :ends_at, :venue_id, :series_id, :responsible_id, :second_responsible_id,
-    :needs_sign_up, :sign_up_opens_at, :sign_up_closes_at, :places, :rates, :poster_id
+    :needs_sign_up, :sign_up_opens_at, :sign_up_closes_at, :places, :most_adults, :most_minors, :most_infants, :bands_without_place, :asks,
+    :rates, :pay_later, :pay_until, :refund_until, :poster_id
 
   belongs_to :series, optional: true
   belongs_to :venue, optional: true

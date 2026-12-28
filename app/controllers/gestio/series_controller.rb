@@ -23,8 +23,11 @@ class Gestio::SeriesController < Gestio::BaseController
   end
 
   def destroy
-    @one.destroy!
-    redirect_to gestio_series_index_path, status: :see_other, notice: t(".deleted", name: @one.name)
+    if @one.destroy
+      redirect_to gestio_series_index_path, status: :see_other, notice: t(".deleted", name: @one.name)
+    else
+      redirect_to edit_gestio_series_path(@one), status: :see_other, alert: t(".has_manual")
+    end
   end
 
   private

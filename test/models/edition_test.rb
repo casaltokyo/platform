@@ -292,6 +292,14 @@ class EditionTest < ActiveSupport::TestCase
     assert_nil write("Sense text", blocks: []).summary
   end
 
+  test "the first sentences of a text without a full stop are cut at a word" do
+    opening = write("Llarg", "<p>#{"paraula " * 100}</p>").first_sentences(3)
+
+    assert_match(/paraula\.\.\.\z/, opening)
+    assert_operator opening.size, :<=, Edition::LONGEST_OPENING
+    assert_equal "Un. Dos.", write("Curt", "<p>Un. Dos. Tres.</p>").first_sentences(2)
+  end
+
   private
 
   def post = Post.find(@post.id)
