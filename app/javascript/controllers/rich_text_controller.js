@@ -2,6 +2,15 @@ import { Controller } from '@hotwired/stimulus'
 
 let editor
 
+// Fails when the editor cannot be loaded.
+export function startEditor () {
+  editor ??= import('lexxy').then(({ configure }) => {
+    configure({ default: { attachments: false, codeBlocks: false, headings: ['h2', 'h3'], inlineCode: false, markdown: false, remoteImages: false } })
+    return customElements.whenDefined('lexxy-editor')
+  })
+  return editor
+}
+
 // Loads the editor of long texts, which no other page needs, and gives its tools for tables, which
 // are only in English, the words of the workspace.
 export default class extends Controller {
@@ -10,9 +19,7 @@ export default class extends Controller {
   #observer
 
   connect () {
-    editor ??= import('lexxy').then(({ configure }) => configure({
-      default: { attachments: false, codeBlocks: false, headings: ['h2', 'h3'], inlineCode: false, markdown: false, remoteImages: false }
-    }))
+    startEditor()
     this.#observer = new MutationObserver(() => this.#translate())
     this.#observer.observe(this.element, { childList: true, subtree: true })
   }

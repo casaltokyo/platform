@@ -3,7 +3,7 @@ xml.urlset xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9", "xmlns:xhtml": 
   lists = I18n.available_locales.map { [it, nil] }
   pages = @records.map { |record| [record.path, record.live_editions.map { [it.language.to_sym, it.published_at] }.sort] }
 
-  [[posts_path, lists], *([[activities_path, lists], [calendar_path, lists]] if part_on?(:activities)), *pages].each do |path, languages|
+  [[posts_path, lists], *([[activities_path, lists], [calendar_path, lists]] if part_on?(:activities)), *([[announcements_path, lists]] if part_on?(:community_page)), *pages].each do |path, languages|
     languages.each do |language, changed_at|
       xml.url do
         xml.loc site_address(language, path)
