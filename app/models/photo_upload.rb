@@ -30,7 +30,6 @@ class PhotoUpload < ApplicationRecord
       # Before the transaction, because it takes a second.
       photo.make_preview
       save photo, from
-      photo
     rescue Vips::Error
       photo.tap { it.errors.add :base, I18n.t("photos.refusals.broken", name: picture.original_filename) }
     end
@@ -40,15 +39,22 @@ class PhotoUpload < ApplicationRecord
 
     private
 
+    # Gives the photo that is kept. A phone whose answer was lost sends the same one again, and whoever refused one of
+    # the two would delete both.
     def save(photo, from)
       transaction do
         # The lock of the link counts those that arrive at once one by one.
         from.personal_link.lock!
-        next photo.preview.blob.purge_later unless room_for?(photo, from)
+        sent_before = Photo.same_picture_as_file(photo.original.blob).find_by(id: from.photo_uploads.select(:photo_id))
+        if sent_before || !room_for?(photo, from)
+          photo.preview.blob.purge_later
+          next sent_before || photo
+        end
 
         photo.update! album: from.activity.begin_gallery
         create! photo:, photo_sender: from, folder: Activity::Folder.of(from.activity), byte_size: photo.original.blob.byte_size, test_data: photo.test_data
         tell_board from.activity
+        photo
       end
     end
 
@@ -61,7 +67,10 @@ class PhotoUpload < ApplicationRecord
     end
 
     def tell_board(activity)
-      activity.board_notices.create! kind: "photos_sent", due_at: 1.hour.from_now unless activity.board_notices.pending.exists?(kind: "photos_sent")
+      # One that could not leave in time, because Discord was off, stays pending and is never sent.
+      return if activity.board_notices.pending.exists?(kind: "photos_sent", due_at: BoardNotice::SENT_WITHIN.ago..)
+
+      activity.board_notices.create! kind: "photos_sent", due_at: 1.hour.from_now
     end
   end
 

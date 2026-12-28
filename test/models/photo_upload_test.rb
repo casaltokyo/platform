@@ -168,6 +168,51 @@ class PhotoUploadTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs(only: PhotoCopyJob) { PhotoUpload.carry_out_unfinished }
   end
 
+  test "a photo that somebody sends twice is kept once" do
+    path, from = draw(90, 60), sender
+    first, again = send_photo(path, from:), send_photo(path, from:)
+    assert_predicate again, :persisted?
+    assert_equal [first, 1], [again, PhotoUpload.count]
+
+    look_through first
+    assert_equal first, send_photo(path, from:)
+    assert_nil first.reload.held_at
+  end
+
+  test "the copy of a photo that was taken on its side is upright" do
+    look_through send_photo(draw(240, 320, orientation: 6))
+    every_minute
+    copy = picture(Fake::GoogleDriveGateway.files.find { it[:entry].content_type == "image/jpeg" })
+    assert_equal [240, 320], copy.size
+    assert_equal 2, copy.getpoint(20, 10).each_with_index.max.last
+  end
+
+  test "the link is open until a month after the activity, also when that moves" do
+    chestnuts = activities(:chestnuts)
+    link = chestnuts.open_photo_link(by: members(:anna))
+    assert_equal (chestnuts.ends_at + 30.days).to_date, link.expires_at.to_date
+    chestnuts.update! starts_at: chestnuts.starts_at + 1.week, ends_at: chestnuts.ends_at + 1.week
+    assert_equal (chestnuts.ends_at + 30.days).to_date, link.reload.expires_at.to_date
+  end
+
+  test "who sent nothing is forgotten after a week, and not before" do
+    nobody, somebody = sender("Nil Inventat"), sender
+    send_photo(from: somebody)
+    PhotoSender.forget_old
+    assert_equal [nobody, somebody].sort_by(&:id), PhotoSender.order(:id).to_a
+    travel 8.days
+    PhotoSender.forget_old
+    assert_equal [somebody], PhotoSender.all.to_a
+  end
+
+  test "a notice that was too old to leave does not silence the next ones" do
+    from = sender
+    send_photo(from:)
+    travel 3.days
+    send_photo(draw(80, 40), from:)
+    assert_equal 2, BoardNotice.where(kind: "photos_sent").count
+  end
+
   test "the board hears once of the photos that arrive together" do
     from = sender
     2.times { |number| send_photo draw(60 + number, 40), from: }

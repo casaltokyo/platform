@@ -60,6 +60,8 @@ class Photo < ApplicationRecord
       joins(:original_blob).where(active_storage_blobs: {checksum: photos.joins(:original_blob).pluck("active_storage_blobs.checksum")})
     end
 
+    def same_picture_as_file(blob) = joins(:original_blob).where(active_storage_blobs: {checksum: blob.checksum})
+
     # The photos behind the identifiers that the picker gives back, in the same order.
     def chosen(ids) = choosable.kept(ids)
 
