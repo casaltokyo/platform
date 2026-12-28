@@ -18,6 +18,7 @@ class Activity < ApplicationRecord
   include SocialPosts
   include Plan
   include Reported
+  include Justified
   include Duplication
   include Course
   include InGoogleCalendars
