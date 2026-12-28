@@ -11,8 +11,9 @@ ca:
       subject: Resposta del Casal Català Tokyo
       wrote: "El %{time} vas escriure:"
   open:
+    consents:
+      missing: "Per enviar-ho cal que llegeixis el text sobre les teves dades i marquis la casella."
     contact_messages:
-      consent_missing: "Per enviar el missatge cal que llegeixis el text sobre les teves dades i marquis la casella."
       new:
         title: Contacta amb el Casal
         submit: Enviar

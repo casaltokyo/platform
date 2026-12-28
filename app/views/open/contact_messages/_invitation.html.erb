@@ -1,4 +1,2 @@
 <%# locals: () -%>
-<%= turbo_frame_tag "contact_message", src: new_contact_message_path, loading: :lazy, class: "mt-10 block max-w-xl" do %>
-  <%= link_to t("open.contact_messages.new.title"), new_contact_message_path, class: "button inline-block", data: { turbo_frame: "_top" } %>
-<% end %>
+<%= render "open/shared/form_in_page", id: "contact_message", title: t("open.contact_messages.new.title"), address: new_contact_message_path %>
