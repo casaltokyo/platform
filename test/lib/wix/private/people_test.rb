@@ -1,0 +1,110 @@
+require "test_helper"
+require "support/private_lists"
+
+class PrivatePeopleTest < ActiveSupport::TestCase
+  include PrivateLists
+
+  test "who receives the newsletter there receives every subject but the one of the Patufets" do
+    counts = import_private contacts: [old_contact("ona")]
+
+    contact = there(:contact, "ona")
+    assert_equal ["ona@example.com", "Prova ona", %w[activities classes general]], [contact.email_address, contact.name, contact.subjects.sort]
+    assert_equal ["old_site"], contact.subscriptions.map(&:source).uniq
+    assert_equal [1, 1], counts.values_at(:contacts_new, :readers_new)
+  end
+
+  test "who left, complained or cannot be reached there receives nothing" do
+    contacts = [old_contact("left", state: "UNSUBSCRIBED"), old_contact("angry", delivery: "SPAM_COMPLAINT"), old_contact("lost", delivery: "BOUNCED"), old_contact("idle", delivery: "INACTIVE"), old_contact("never", state: "NOT_SET")]
+    import_private(contacts:)
+
+    assert_equal [[]], contacts.map { there(:contact, it["id"]).subjects }.uniq
+    assert_equal %w[asked complaint dead_address dead_address], %w[left angry lost idle].map { there(:contact, it).subscriptions.map(&:left_because).uniq.sole }
+    assert_empty there(:contact, "never").subscriptions
+  end
+
+  test "one address that left is enough for somebody who has two" do
+    left = {"email" => "segona@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}
+    contact = old_contact("ona", others: ["segona@example.com"])
+    import_private contacts: [contact], email_subscriptions: [contact["primaryEmail"], left]
+
+    assert_equal [[], %w[ona@example.com segona@example.com]], there(:contact, "ona").then { [it.subjects, it.identities.map(&:email_address).sort] }
+  end
+
+  test "a second import subscribes nobody who left here, and takes out who left there meanwhile" do
+    contacts = [old_contact("ona"), old_contact("pau")]
+    import_private(contacts:)
+    there(:contact, "ona").leave_newsletter because: :asked
+    clear_enqueued_jobs
+
+    assert_nothing_leaves { import_private contacts: [contacts.first, old_contact("pau", state: "UNSUBSCRIBED")] }
+    assert_equal [[], []], %w[ona pau].map { there(:contact, it).subjects }
+    assert_equal %w[asked], there(:contact, "pau").subscriptions.map(&:left_because).uniq
+  end
+
+  test "somebody who left here before the first import stays out" do
+    contacts(:merce).subscribe %w[general], source: :site, **Consent.question(:newsletter).to_consent
+    contacts(:merce).leave_newsletter because: :complaint
+    import_private contacts: [old_contact("m", "Una Altra", email: contacts(:merce).email_address)]
+
+    assert_equal [contacts(:merce), "Mercè Prova", []], there(:contact, "m").then { [it, it.name, it.subjects] }
+  end
+
+  test "two contacts with one address are one, and what one of them left counts" do
+    counts = import_private contacts: [old_contact("a", email: "u@example.com"), old_contact("b", email: "u@example.com", state: "UNSUBSCRIBED")], email_subscriptions: []
+
+    assert_equal there(:contact, "a"), there(:contact, "b")
+    assert_empty there(:contact, "a").subjects
+    assert_equal 2, counts[:contacts]
+  end
+
+  test "the label of the photos becomes a refusal, once, and stays lifted" do
+    contacts = [old_contact("ona", labels: %w[custom.no-photos]), old_contact("pau", labels: %w[custom.other])]
+    2.times { import_private(contacts:) }
+
+    assert_equal [true, false], %w[ona pau].map { there(:contact, it).refuses_photos? }
+    refusal = PhotoRefusal.find_by!(contact: there(:contact, "ona"))
+    assert_equal ["old_site", "ona@example.com"], [refusal.source, refusal.email_address]
+    refusal.update! lifted_at: Time.current
+    import_private(contacts:)
+    assert_not there(:contact, "ona").refuses_photos?
+  end
+
+  test "a list without that label stops, because nobody would know who refuses" do
+    assert_stops_privately(/no label for those who refuse photos/) { import_private contacts: [old_contact("ona")], labels: [] }
+  end
+
+  test "who was deleted here does not come back, nor with another contact of the same address" do
+    import_private contacts: [old_contact("ona")]
+    there(:contact, "ona").destroy!
+    counts = import_private contacts: [old_contact("ona"), old_contact("nova", email: "ona@example.com")]
+
+    assert_not Identity.exists?(email_address: "ona@example.com")
+    assert_equal [2, 0], counts.values_at(:contacts_deleted_here, :contacts_new)
+  end
+
+  test "a contact that was joined with another one is found in that one" do
+    import_private contacts: [old_contact("ona")]
+    Contact::Merge.new(contacts(:roger), there(:contact, "ona")).call
+
+    assert_equal 1, import_private(contacts: [old_contact("ona")])[:contacts_same]
+    assert_equal contacts(:roger), there(:contact, "ona")
+  end
+
+  test "names, phones and languages come as they are, and what is no phone is counted" do
+    counts = import_private contacts: [old_contact("a", "花子 試験", locale: "ja-JP", phone: "090 0000 0000"), old_contact("b", phone: "trucar al vespre", locale: "en-US"), old_contact("c", "", email: nil)]
+
+    assert_equal ["試験 花子", "090 0000 0000", "ja"], there(:contact, "a").then { [it.name, it.phone, it.language] }
+    assert_equal [nil, nil], there(:contact, "b").then { [it.phone, it.language] }
+    assert_equal [1, 1], counts.values_at(:phones_left_out, :contacts_without_name_or_address)
+  end
+
+  test "a number that is not the one of the old site stops before anything is kept" do
+    Fake::WixGateway.totals = {contacts: 3}
+    assert_stops_privately(/\AThe old site has 3 contacts and gave 1\z/) { import_private contacts: [old_contact("ona")] }
+  end
+
+  test "a wrong one is named by its number" do
+    assert_stops_privately(/\AContact number 2: Contact name too_long\z/) { import_private contacts: [old_contact("ona"), old_contact("pau", "Prova #{"a" * 100}")] }
+    assert_stops_privately(/\AContact number 1 cannot be read \(NoMethodError\)\z/) { import_private contacts: [old_contact("ona").merge("info" => {"name" => "Prova"})] }
+  end
+end

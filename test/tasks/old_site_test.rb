@@ -92,6 +92,27 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     assert_empty ImportedRecord.all
   end
 
+  test "the private import prints counts, and neither a name nor an address" do
+    capture_io { import }
+    2.times do
+      output = capture_io { import nil, task: "old_site:import_private" }.join
+      assert_includes output, "Contacts: 3\n"
+      assert_includes output, "Yen of 2021: 7000\n"
+      assert_no_match(/@|Invent|Carla|Oriol|Núria|Pol/, output)
+    end
+    assert_equal 4, Contact.where(test_data: true).count + PastSale.where(test_data: true).count
+    assert_equal ["waiting"], Conversation.where(test_data: true).map(&:state)
+  end
+
+  test "the private import that stops says that nothing was written" do
+    capture_io { import }
+    Fake::WixGateway.totals = {payments: 9}
+    output = capture_io { assert_raises(SystemExit) { import nil, task: "old_site:import_private" } }
+
+    assert_equal "Nothing was written. The old site has 9 payments and gave 2\n", output.last
+    assert_equal 0, Payment.count
+  end
+
   private
 
   def from(input)
@@ -101,5 +122,5 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     $stdin = before
   end
 
-  def import(folder = nil) = Rake::Task["old_site:import"].execute(Rake::TaskArguments.new([:folder], [folder]))
+  def import(folder = nil, task: "old_site:import") = Rake::Task[task].execute(Rake::TaskArguments.new([:folder], [folder]))
 end

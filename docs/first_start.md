@@ -215,6 +215,10 @@ bin/rails payments:try    # with these keys, takes, ends and gives back invented
 
 The part does not go on, and the server does not start, with test keys once the public site and the mail to everybody are on, nor with the real keys while `APP_HOSTS` has only one address. To open: switch the parts of paying online off, put the real keys in with a webhook made in the live mode, deploy with both addresses, and switch them on again.
 
+### The old site
+
+`wix_api_key` and `wix_site_id` bring the texts, and later the people, sales and messages. `docs/old_site.md` has both commands, what the key has to read, and the files that somebody exports by hand because the key cannot read them.
+
 ### Files of Drive for the manuals
 
 The board can begin a manual from a spreadsheet or a document of Google. It needs `google_service_account`, the same as the calendars, and `openrouter_api_key`.

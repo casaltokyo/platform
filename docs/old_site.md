@@ -41,6 +41,51 @@ Until the end no text changes, so visitors never see half of it.
 
 Run it again as often as needed. A later import leaves drafts, holds back every new photo, and does not bring back what was deleted here.
 
+## People, sales and messages
+
+After the texts, a second command brings what is not public: the contacts with what each of them allowed, the families of the Patufets, everything that was sold, and the messages of the contact form. It brings all of it or nothing, and nobody gets a mail, a notice or a task because of it.
+
+```sh
+tar --create --directory FOLDER . | bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse --interactive "bin/rails old_site:import_private[-]"
+```
+
+The key has to read, besides what the texts need: contacts, email subscriptions, orders of events, orders of plans, orders of the shop, payments and form submissions. In Wix each is a permission of the key with "Read" in its name.
+
+It prints counts, and never a name or an address. What is wrong is named by its number in the list.
+
+### What the key cannot read
+
+Somebody prepares these files and puts them in `FOLDER`. All of them but the first can be missing. To make one, open the sheet in Google Sheets, write the names of the columns below in its first line, and save it with "Fitxer", "Baixa", "Valors separats per tabulacions (.tsv)". The other columns can stay. A date is written with the day first, 31/12/2025, or as 2025-12-31.
+
+| File | Columns | What it is |
+|---|---|---|
+| `census.tsv` | `when`, `email`, `parent`, `photos`, `child_1`, `birth_date_1`, and if there are any `email_2`, `phone`, `language`, `allergies_1`, and the same for `_2` and `_3` | The answers to the census. `when` is the moment of the answer, and tells one from another, so it must not change. `photos` is yes or no, or empty |
+| `refunds.tsv` | `payment`, `day`, `amount` | What was given back in the pages of Square, which Wix does not know. `payment` is the number of the transaction in Wix |
+| `totals.tsv` | `day`, `amount` | What the payments of a year have to add up to until that day. The import stops when they do not |
+| `orders_without_payment.txt` | One number of an order in each line | Paid orders that rightly have no payment in Wix. The import stops at any other |
+| `form_fields.tsv` | `field`, `meaning` | Only if the import asks for it. The meaning is `name`, `family_name`, `email`, `message` or `none` |
+
+Bring the census the first time already: who receives the newsletter and has a family also gets the subject of the Patufets then, and not in a later import.
+
+### What it does
+
+- **The newsletter:** whoever receives it in Wix receives every subject here, but the one of the Patufets only with a family. Whoever left it, complained, or has an address that does not work receives nothing, whichever side it happened on. A later import never brings a subject back.
+- **Photos:** the label of those who do not want to be in photos becomes a refusal. A child whose family did not say yes is in none.
+- **Sales:** each payment counts once. The order says what it was for. Those of an activity that is here become its bookings, and the others are listed with the contact.
+- **Messages:** those that nobody opened in Wix wait in the inbox without a responsible. The others are closed. Those older than three years stay there, because the platform deletes them at that age.
+- **What was deleted here does not come back.** Money stays in the totals without a name.
+
+| What it says | What to do |
+|---|---|
+| `The old site has 500 contacts and gave 499` | Something changed there while it read. Run it again |
+| `2 paid orders have no payment` | Look at them in Wix. Write those that are right in `orders_without_payment.txt` |
+| `Up to 2025-12-26 the payments add up to …` | Compare with the page of payments in Wix. A sale that is missing or counted twice explains it |
+| `Contact number 12: …` | It is the twelfth of the list. Correct it in Wix |
+| `census.tsv has something in line 12, column photos, that cannot be read` | Correct it in the sheet and save it again |
+| `There is a message without an address …` | Delete that submission in Wix |
+
+At the end `Yen of 2025: …` says what each year adds up to, with what Wix gave back taken off. Delete the prepared files once everything is right: they have names of children.
+
 ## Where the files are
 
 Every original stays in the private store, also those that no page shows. A photo of the site uses that same file, unless one of `FOLDER/files` took its place, so it is on the disk once, and deleting the photo leaves the original there. A video or a document that a text shows is a second copy, which visitors can open. `ArchivedFile` has its old identifier, name and folder:

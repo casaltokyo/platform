@@ -102,6 +102,15 @@ The private list of names is a file outside the repository, one name per line. I
 - `/esborrany` shows the draft to a member, or to whoever has a personal link of the task `preview`. A new kind of record needs its own route in `config/routes/previews.rb`, called `<record>_preview`.
 - After `update_all` or an import, call `MenuEntry.refresh(path)`: an entry remembers since when its page can be opened.
 
+**What the old site has about people.** `bin/rails "old_site:import_private[folder]"` runs after the texts. `Wix::Private::Importer` reads all the lists, compares each with the number that Wix gives, and writes everything in one transaction. Each step is a class in `lib/wix/private/`.
+- Its output and its errors hold only counts and numbers of rows. `each_numbered` turns any error into one without its message, because a message can quote a name.
+- A permission only goes down. Who left, complained or has a dead address on either side has no current `Subscription`, and whoever has a row here, also one that they left, gets none from an import.
+- Nothing leaves, with every part on: rows are written without the methods that tell somebody (`confirm`, `begin_with`, `Subscription.create!`). `assert_nothing_leaves` of `test/support/private_lists.rb` checks it, so give it your step too.
+- The money comes from the list of payments, and the orders only say what it was for. `Payment::OLD_SITE` is a card that was charged there through Square, so giving it back is a task, as with `SQUARE`.
+- What was sold and is no booking is a `PastSale`. A `payable` has `sold` and `name`, and only a `Booking` has an activity: `payment.can_give_back?` asks for one.
+- `ImportedRecord` has the row `contact <id>`, `order <id>`, `payment <id>` and so on. Two contacts that are joined keep both rows.
+- `Wix::Table` reads a sheet that somebody saved as text with tabs, by the names of its columns.
+
 **Activities.** An `Activity` is a record with texts, a date and a kind. Its page, its place in the lists and its phases all come from it.
 - `activity.kind` answers what depends on the kind (`page?`, `payment?`, `sign_up`, `newsletter`, `social_drafts`, `calendar`, `grant_line`). No other code asks which kind it is: a new question is a new column of the table in `Activity::Kind`.
 - Only the phase is stored: `tentative`, `save_the_date`, `details`, `recap`. `activity.enter("details", by:)` moves it on and publishes its `first_text`, the one that is not a translation. `cancel(by:)` keeps the page, and `take_up_again` undoes it. `finished?` and `sign_up_state` come from the dates, each time they are asked.

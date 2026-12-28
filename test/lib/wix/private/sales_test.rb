@@ -1,0 +1,148 @@
+require "test_helper"
+require "support/private_lists"
+
+class PrivateSalesTest < ActiveSupport::TestCase
+  include PrivateLists
+
+  setup do
+    # Of the fixtures, which another activity to come would change.
+    @event = old_event("sopar", "Sopar", starts: "2025-12-06T09:00:00Z", ends: "2025-12-06T12:00:00Z")
+    import events: [@event]
+  end
+
+  test "a paid order becomes a booking with its people and one payment, although the old site lists it twice" do
+    tickets = [old_ticket(guest: "Prova Gran"), old_ticket("Menor 子供 6-17", 2000), old_ticket("Infant 幼児 0-5", 0)]
+    counts = sell event_orders: [old_order("A1", "sopar", contact: "ona", tickets:)], payments: [old_payment("pay-A1", 7000)], contacts: [old_contact("ona")]
+
+    booking = there(:order, "A1")
+    assert_equal ["confirmed", here("sopar").record, there(:contact, "ona"), %w[adult infant minor], 7000], [booking.state, booking.activity, booking.contact, booking.attendees.map(&:category).sort, booking.total]
+    assert_equal [[7000, "old_site", "succeeded", Time.utc(2025, 11, 20, 1, 1)]], booking.payments.map { [it.amount, it.way, it.status, it.received_at] }
+    assert_equal [1, 1, 3, 7000], counts.values_at(:bookings, :payments_new, :people, :yen_of_2025)
+    assert_not_includes Booking.unpaid, booking
+  end
+
+  test "with the sign-ups off, a paid order is history and nothing leaves" do
+    parts(:sign_ups).switch_off
+    assert_nothing_leaves { sell(**everything) }
+    assert_equal 1, here("sopar").record.bookings.count
+  end
+
+  test "with every part on nothing leaves either" do
+    assert Part::KEYS.keys.all? { Part.on? it }
+    assert_nothing_leaves { sell(**everything) }
+    assert_nothing_leaves { sell(**everything) }
+  end
+
+  test "a second import brings nothing new" do
+    sell(**everything)
+    counts = assert_no_difference(-> { [Contact, Booking, Attendee, PastSale, Payment, Refund, Conversation, Message, Subscription, ImportedRecord].sum(&:count) }) { sell(**everything) }
+
+    assert_empty counts.keys.grep(/new\z/).select { counts[it].positive? }
+    assert_equal [2, 14_000], counts.values_at(:orders_same, :yen_of_2025)
+  end
+
+  test "a plan and a payment without an order are sales with a name" do
+    payments = [old_payment("p1", 9000, order: "wix-plan"), old_payment("p2", 3000, order: {id: "x", description: {items: [{name: "Donació"}], billingAddress: {firstName: "Prova", lastName: "Dona", email: "dona@example.com"}}})]
+    sell contacts: [old_contact("ona")], plan_orders: [old_plan("plan", contact: "ona")], payments: payments
+
+    assert_equal ["5 classes", there(:contact, "ona"), 9000], there(:order, "plan").then { [it.title, it.contact, it.payments.sole.amount] }
+    assert_equal ["Donació", "dona@example.com", []], there(:sale, "p2").then { [it.title, it.contact.email_address, it.contact.subjects] }
+  end
+
+  test "the order of an activity that has no page is a sale with its title" do
+    sell event_orders: [old_order("A1", "vell")], payments: [old_payment("pay-A1")], events: [@event, old_event("vell", "Festa vella")]
+    assert_equal ["Festa vella", "activity", 5000], there(:order, "A1").then { [it.title, it.kind, it.payments.sole.amount] }
+  end
+
+  test "a refund there and one at Square lower the sale, and ask nobody for anything" do
+    there_refund = {refunds: [{refundId: "r1", amount: in_yen(1000), status: "SUCCEEDED", createdAt: "2025-11-25T01:00:00Z"}, {refundId: "r2", amount: in_yen(500), status: "FAILED", createdAt: "2025-11-25T01:00:00Z"}]}
+    lists = {event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1", status: "PARTIAL_REFUND", **there_refund)]}
+    counts = nil
+    assert_nothing_leaves { counts = sell(**lists, files: {"refunds.tsv" => "payment\tday\tamount\npay-A1\t26/11/2025\t1.500\n"}) }
+
+    payment = there(:order, "A1").payments.sole
+    assert_equal [2500, 2, 4000], [payment.left, counts[:refunds], counts[:yen_of_2025]]
+    assert_equal 0, Task.where(kind: "square_refund").count
+    assert_no_difference(-> { Refund.count }) { sell(**lists, files: {"refunds.tsv" => "payment\tday\tamount\npay-A1\t26/11/2025\t1.500\n"}) }
+  end
+
+  test "a payment that went back whole is worth nothing" do
+    assert_equal 0, sell(event_orders: [old_order("A1", "sopar", status: "CANCELED")], payments: [old_payment("pay-A1", status: "REFUND")])[:yen_of_2025]
+    assert_equal ["cancelled", 0, 0], there(:order, "A1").then { [it.state, it.payments.sole.left, it.pieces.size] }
+  end
+
+  test "what was never paid is counted and left out" do
+    orders = [old_order("A1", "sopar", status: "INITIATED"), old_order("A2", "sopar", status: "CANCELED", payment: nil)]
+    counts = sell event_orders: orders, payments: [old_payment("pay-A1", status: "DECLINED"), old_payment("x", status: "CANCELED")]
+
+    assert_equal [2, 1, 1, 0], counts.values_at(:orders_out_not_paid, :payments_out_declined, :payments_out_canceled, :payments_new)
+    assert_equal 0, Payment.where(way: "old_site").count
+  end
+
+  test "a paid order without a payment stops, until somebody has looked at it" do
+    lists = {event_orders: [old_order("A1", "sopar")]}
+    assert_stops_privately(/\A1 paid orders have no payment.*: A1\z/) { sell(**lists) }
+
+    sell(**lists, files: {"orders_without_payment.txt" => "A1\n"})
+    assert_equal ["confirmed", 0], there(:order, "A1").then { [it.state, it.payments.count] }
+  end
+
+  test "cash that a member marked there counts once" do
+    2.times { assert_equal 5000, sell(event_orders: [old_order("A1", "sopar", method: "offline", payment: nil)])[:yen_of_2025] }
+    assert_equal 5000, there(:order, "A1").payments.sole.amount
+  end
+
+  test "the totals that somebody wrote have to be right" do
+    lists = {event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1"), old_payment("late", 300, at: "2025-12-30T01:00:00Z"), old_payment("before", 70, at: "2024-12-30T01:00:00Z")]}
+    assert_stops_privately(/\AUp to 2025-12-26 the payments add up to 5000, and totals.tsv says 5001\z/) { sell(**lists, files: {"totals.tsv" => "day\tamount\n26/12/2025\t5.001\n"}) }
+    assert_equal 5300, sell(**lists, files: {"totals.tsv" => "day\tamount\n26/12/2025\t5.000\n"})[:yen_of_2025]
+  end
+
+  test "who booked for an activity that was cancelled gets nothing back now" do
+    import events: [@event, old_event("anul", "Anul·lada", status: "CANCELED")]
+    sell event_orders: [old_order("A1", "anul")], payments: [old_payment("pay-A1")]
+
+    assert_equal "cancelled", there(:order, "A1").state
+    assert_empty Activity::RefundList.waiting
+  end
+
+  test "places that were sold there for an activity to come are taken here" do
+    import events: [@event, old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")]
+    activity = here("caminada").record
+    order = old_order("A1", "caminada", at: 1.week.ago.iso8601)
+    sell event_orders: [order], payments: [old_payment("pay-A1", at: 1.week.ago.iso8601)]
+    assert_equal({"adult" => 1}, Attendee.taking_places_in(activity).group(:category).count)
+
+    sell event_orders: [order.merge("status" => "CANCELED")], payments: [old_payment("pay-A1", at: 1.week.ago.iso8601)]
+    assert_empty Attendee.taking_places_in(activity)
+  end
+
+  test "an order of somebody who was deleted here keeps the money and no name" do
+    lists = {contacts: [old_contact("ona")], event_orders: [old_order("A1", "sopar", contact: "ona", tickets: [old_ticket(guest: "Prova Gran")])], payments: [old_payment("pay-A1")]}
+    import_private contacts: lists[:contacts]
+    there(:contact, "ona").destroy!
+    sell(**lists)
+
+    assert_equal [nil, nil, nil, [nil], 5000], there(:order, "A1").then { [it.contact, it.name, it.email_address, it.attendees.map(&:name), it.payments.sole.amount] }
+  end
+
+  test "it stops at another currency, at a part of a yen and before the texts" do
+    assert_stops_privately(/not in yen/) { sell payments: [old_payment("x").merge("amount" => {"amount" => "5", "currency" => "EUR"})] }
+    assert_stops_privately(/not in whole yen/) { sell payments: [old_payment("x", "5.5")] }
+    assert_stops_privately(/refunds.tsv has 1 payments that are not in the list/) { sell files: {"refunds.tsv" => "payment\tday\tamount\nno\t26/11/2025\t1\n"} }
+    ImportedRecord.where(record_type: "Activity").delete_all
+    assert_stops_privately(/Bring the texts of the old site first/) { sell event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1")] }
+  end
+
+  private
+
+  def everything
+    {contacts: [old_contact("ona"), old_contact("pau", state: "UNSUBSCRIBED")], event_orders: [old_order("A1", "sopar", contact: "ona")], plan_orders: [old_plan("plan", contact: "pau")],
+     payments: [old_payment("pay-A1"), old_payment("p1", 9000, order: "wix-plan")], submissions: [old_message("m1", seen: false), old_message("m2")]}
+  end
+
+  def sell(events: Fake::WixGateway.old_events, **)
+    Fake::WixGateway.old_events = events
+    import_private(**)
+  end
+end
