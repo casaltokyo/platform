@@ -21,7 +21,8 @@ class PhotoUpload < ApplicationRecord
   class << self
     # Gives the photo, with the reason in its errors when it was not accepted.
     def receive(picture, from:)
-      photo = Photo.new(album: from.activity.begin_gallery, picture:, held_at: Time.current, test_data: from.activity.test_data)
+      # The album is begun only for a photo that is accepted.
+      photo = Photo.new(album: from.activity.album || Album.new, picture:, held_at: Time.current, test_data: from.activity.test_data)
       return photo unless photo.valid? && room_for?(photo, from)
 
       # Before the transaction, because it takes a second.
@@ -33,7 +34,7 @@ class PhotoUpload < ApplicationRecord
     end
 
     # What a member has not looked at does not leave.
-    def waiting_for_keys?(activity) = !GoogleDriveGateway.ready?(part: nil) && pending.where(folder: activity.drive_folder).exists?
+    def waiting_for_keys?(activity) = !GoogleDriveGateway.ready?(part: nil) && pending.joins(:photo).merge(Photo.choosable).exists?(folder: activity.drive_folder)
 
     private
 
@@ -43,7 +44,7 @@ class PhotoUpload < ApplicationRecord
         from.personal_link.lock!
         next photo.preview.blob.purge_later unless room_for?(photo, from)
 
-        photo.save!
+        photo.update! album: from.activity.begin_gallery
         create! photo:, photo_sender: from, folder: Activity::Folder.of(from.activity), byte_size: photo.original.blob.byte_size, test_data: photo.test_data
         tell_board from.activity
       end

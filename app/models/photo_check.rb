@@ -75,6 +75,6 @@ class PhotoCheck < ApplicationRecord
 
   def search = @search ||= Activity::RefusalSearch.new(activity)
 
-  # Nobody knows when a video that is somewhere else was made.
-  def uploaded_at = photo ? photo.created_at : (block.site_file&.created_at || Time.current)
+  # Nobody knows when a video that is somewhere else was made: it has none.
+  def uploaded_at = photo ? photo.created_at : block.site_file&.created_at
 end
