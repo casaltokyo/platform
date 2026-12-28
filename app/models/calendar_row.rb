@@ -85,11 +85,12 @@ class CalendarRow < ApplicationRecord
     [*notes&.select { it["reason"] == "date_unsure" }, ({reason: :calendar_changed, detail: when_in_words} if differs)].compact.presence
   end
 
-  # The old site only knew which ones had a price. A kind that what is public does not allow is left.
+  # The old site only knew which ones had a price. A kind that what is public does not allow is left, and so is one
+  # without a page, which would delete the addresses that the old site had.
   def take_kind(activity)
     before = activity.kind_name
     activity.kind_name = kind_name
-    activity.kind_name = before if activity.invalid?
+    activity.kind_name = before if activity.invalid? || (activity.addresses.any? && !activity.has_page?)
   end
 
   # Its language makes it one of those that the page of the old site lists.
