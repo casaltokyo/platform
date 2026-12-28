@@ -1,7 +1,4 @@
 ca:
-  activerecord:
-    models:
-      past_sale: Venda de la web antiga
   bookings:
     details:
       paid_with:
