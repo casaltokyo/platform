@@ -16,10 +16,9 @@ class EdgeTaskTest < ActiveSupport::TestCase
     stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
     output = apply
 
-    assert_equal "Sent 11 settings to Cloudflare.\n", output
+    assert_equal "Sent 10 settings to Cloudflare.\n", output
     assert_requested :patch, "#{ZONE}/settings/browser_cache_ttl", body: {value: 0}
     assert_requested :put, "#{ZONE}/bot_management", body: {fight_mode: false}
-    assert_requested :put, "#{ZONE}/url_normalization", body: {type: "cloudflare", scope: "both"}
     assert_requested(:put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint") do |request|
       store, *never = JSON.parse(request.body).fetch("rules")
       assert_equal "(http.host in {\"#{HOST}\"})", store["expression"]
@@ -41,25 +40,24 @@ class EdgeTaskTest < ActiveSupport::TestCase
     stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
     apply
 
-    assert_requested :any, /#{Regexp.escape ZONE}/o, headers: {"Authorization" => "Bearer deploy"}, times: 11
+    assert_requested :any, /#{Regexp.escape ZONE}/o, headers: {"Authorization" => "Bearer deploy"}, times: 10
     assert_not_requested :any, /#{Regexp.escape ZONE}/o, headers: {"Authorization" => "Bearer purge"}
     assert_equal "Nothing sent to Cloudflare. Missing keys: CLOUDFLARE_DEPLOY_TOKEN\n", apply(token: "")
   end
 
-  test "a setting that the site can do without does not keep the rules from being sent" do
+  test "apply sends the rest when Cloudflare does not take a setting, and fails with the name of each one" do
     stub_request(:any, /#{Regexp.escape ZONE}/o).to_return body: "{}"
-    %w[argo/tiered_caching bot_management settings/rum].each { stub_request(:any, "#{ZONE}/#{it}").to_return status: 403, body: "{}" }
+    stub_request(:any, "#{ZONE}/settings/always_online").to_return status: 403, body: {errors: [{code: 10000, message: "Authentication error"}]}.to_json
+    stub_request(:any, "#{ZONE}/bot_management").to_return status: 503, body: "{}"
+    failure = assert_raises(SystemExit) { apply }
 
-    assert_raises(ApplicationGateway::Refused) { apply }
+    assert_equal <<~TEXT.chomp, failure.message
+      Cloudflare did not take 2 of 10 settings.
+      settings/always_online: api.cloudflare.com: 403 10000 Authentication error
+      bot_management: api.cloudflare.com: 503
+    TEXT
     assert_requested :put, "#{ZONE}/rulesets/phases/http_request_cache_settings/entrypoint"
-  end
-
-  test "apply fails when Cloudflare refuses or does not answer" do
-    {403 => ApplicationGateway::Refused, 503 => ApplicationGateway::Unavailable}.each do |status, error|
-      stub_request(:any, /#{Regexp.escape ZONE}/o).to_return(status:, body: "{}")
-
-      assert_raises(error) { apply }
-    end
+    assert_requested :patch, "#{ZONE}/settings/rum"
   end
 
   test "purge asks for the whole site" do
