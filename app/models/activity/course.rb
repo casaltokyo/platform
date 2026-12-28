@@ -70,6 +70,8 @@ module Activity::Course
   end
 
   def plan_decision
+    return if called_off?
+
     if !kind.course? || decided_at.past? then course_decision&.destroy!
     elsif course_decision then course_decision.update! state: "pending", attempts: 0, due_at: decided_at
     else create_course_decision! due_at: decided_at
