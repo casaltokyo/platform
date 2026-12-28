@@ -15,7 +15,9 @@
       <%= render "details", pack: @pack %>
     <% elsif @pack.stopped? %>
       <p><%= pack_stands @pack %></p>
-      <p><%= (refund = @pack.refund_of_stop) ? t(".goes_back", amount: yen(refund.amount)) : t(".nothing_back") %></p>
+      <% unless @pack.paid_before_platform? %>
+        <p><%= (refund = @pack.refund_of_stop) ? t(".goes_back", amount: yen(refund.amount)) : t(".nothing_back") %></p>
+      <% end %>
     <% elsif @pack.open_to_pay? %>
       <% obstacle = @pack.obstacle %>
       <% if obstacle %>

@@ -41,11 +41,13 @@ class PastSalesTest < ActionDispatch::IntegrationTest
 
   test "a pack of here is among what its pupil bought once it is paid, and can give money back" do
     waiting, pack = offered, bought
+    pack.payments.sole.dup.update! status: "cancelled", stripe_id: nil
     get gestio_contact_path(contacts(:elna))
+    assert_select "##{dom_id pack}", 1
     assert_select "##{dom_id pack}", /Paquet de 10 classes.*40.000/m
     assert_select "##{dom_id waiting}", count: 0
 
-    get new_gestio_payment_refund_path(pack.payments.sole)
+    get new_gestio_payment_refund_path(pack.last_payment)
     assert_response :success
   end
 

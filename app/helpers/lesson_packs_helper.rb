@@ -39,7 +39,7 @@ module LessonPacksHelper
     {
       stopped_because: t(pack.stopped_because, scope: "gestio.lesson_packs.stops.new.reasons"),
       stopped_by: pack.stopped_by&.name,
-      goes_back: pack.refund_of_stop&.then { yens it.amount } || t("gestio.lesson_packs.stops.new.nothing"),
+      goes_back: pack.refund_of_stop&.then { yens it.amount } || (t("gestio.lesson_packs.stops.new.nothing") unless pack.paid_before_platform?),
       note: pack.note&.then { simple_format h(it) }
     }
   end

@@ -15,18 +15,18 @@ module LessonPack::Stopping
     validates :note, length: {maximum: Refund::LONGEST_NOTE}
   end
 
-  # The money of one that was paid before this platform is not here, so nothing of it can go back from here.
-  def can_be_stopped? = paid? && left.positive? && !paid_before_platform?
+  def can_be_stopped? = paid? && left.positive?
 
   # An expired pack was not left before its first lesson: it was not used.
-  def all_goes_back? = lessons.none? && !expired? && !last_payment.returned_by_member?
+  def all_goes_back? = lessons.none? && !expired? && !last_payment.nil? && !last_payment.returned_by_member?
 
-  def member_decides?(because) = last_payment.returned_by_member? || (because != "casal" && !all_goes_back?)
+  def member_decides?(because) = last_payment.nil? || last_payment.returned_by_member? || (because != "casal" && !all_goes_back?)
 
-  # In whole yen, rounded up, and never more than what has not gone back yet.
-  def value_of(number) = [(price * number).ceildiv(lesson_count), last_payment.can_go_back].min
+  # In whole yen, rounded up, and never more than what has not gone back yet. The money of one that was paid before this
+  # platform is not here, so a member gives it back by hand and says so in the note.
+  def value_of(number) = [(price * number).ceildiv(lesson_count), last_payment&.can_go_back || 0].min
 
-  def mark_to_stop = [left, last_payment&.can_go_back, last_payment && all_goes_back?].join("/")
+  def mark_to_stop = [left, last_payment&.can_go_back, all_goes_back?].join("/")
 
   # number is how many lessons are paid back. It counts only when that is for the member to decide.
   def stop(by:, seen:, because: nil, number: nil, note: nil)
@@ -34,6 +34,7 @@ module LessonPack::Stopping
       next refuse(:changed_meanwhile) unless can_be_stopped? && seen == mark_to_stop
       next refuse_to_member(:because) unless REASONS.key?(because)
 
+      number = 0 if last_payment.nil?
       number = member_decides?(because) ? Integer(number, exception: false) : left
       next refuse_to_member(:how_many) unless number&.between?(0, left)
       next refuse_to_member(:no_note) if number < left && note.blank?

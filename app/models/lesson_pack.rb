@@ -86,7 +86,7 @@ class LessonPack < ApplicationRecord
   # By the date that is saved: a form that was refused holds another one.
   def expired? = expires_on_in_database < Date.current
   def left = lesson_count - given_before - lessons.size
-  def paid_before_platform? = paid? && payments.none?
+  def paid_before_platform? = paid_already? && payments.none?
 
   def total = price
   def paid_already? = paid_at.present?

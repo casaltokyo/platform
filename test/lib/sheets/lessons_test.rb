@@ -22,7 +22,6 @@ class SheetLessonsTest < ActiveSupport::TestCase
     assert pack.mark_lesson(given_on: Date.new(2026, 12, 18), seen: 4, by: members(:anna)), pack.errors.full_messages.to_s
     assert_equal 3, pack.left
     assert_empty pack.payments
-    assert_not_predicate pack, :can_be_stopped?
     assert_not contacts(:elna).destroy
   end
 
@@ -46,11 +45,12 @@ class SheetLessonsTest < ActiveSupport::TestCase
   test "a date that a member has changed stays, and so does one that is over by now" do
     bring LINE
     travel 1.hour
-    packs.sole.update! expires_on: Date.new(2027, 7, 1)
+    change_day "2027-07-01"
     assert_equal({packs_changed_here: 1}, bring(LINE.merge(left: "3")))
     assert_equal [4, Date.new(2027, 7, 1)], packs.sole.then { [it.left, it.expires_on] }
 
     travel_to Time.utc(2027, 8, 1)
+    assert_equal({packs_changed_here: 1}, bring(LINE.merge(left: "3")))
     assert_equal({packs_same: 1}, bring(LINE))
   end
 
@@ -68,7 +68,7 @@ class SheetLessonsTest < ActiveSupport::TestCase
     assert_equal [8, 25_000, 4], packs.sole.then { [it.lesson_count, it.price, it.given_before] }
 
     # It was sold already, whatever the rule for a new one says.
-    assert_equal 1, bring(LINE.merge(bought_on: "2/10/2026", price: "55000"))[:packs_new]
+    assert_equal 1, bring(LINE.merge(lessons: "8", price: "¥25,000"), LINE.merge(bought_on: "2/10/2026", price: "55000"))[:packs_new]
   end
 
   test "everything that cannot be used is said at once, by its line" do
@@ -85,8 +85,55 @@ class SheetLessonsTest < ActiveSupport::TestCase
     [{teacher: "roger@example.com", packs: "1", left: "5"}, {teacher: "roger@example.com", packs: "2", left: "4"}, {teacher: "roger@example.com", packs: "1"}].each do |said|
       assert_stops(/for the teacher in line 2 of lessons_totals.tsv/) { bring LINE, totals: [said] }
     end
-    assert_stops(/one line for each teacher/) { bring LINE, totals: [] }
+    [[], [{teacher: "roger@example.com", packs: "1", left: "4"}] * 2].each { |totals| assert_stops(/one line for each teacher/) { bring LINE, totals: } }
     assert_stops(/one line for each teacher/) { bring LINE, totals: [{teacher: "roger@example.com", packs: "1", left: "4"}, {teacher: "elna@example.com", packs: "0", left: "0"}] }
+  end
+
+  test "one that has ended meanwhile can still be corrected, also to none" do
+    bring LINE
+    travel_to Time.utc(2027, 8, 1)
+    assert_equal({packs_changed_there: 1}, bring(LINE.merge(left: "3")))
+    assert_equal({packs_changed_there: 1}, bring(LINE.merge(left: "0")))
+    assert_equal 0, packs.sole.left
+  end
+
+  test "another day or address for a pack that is here stops, unless its old line says that nothing is left" do
+    Identity.create! email_address: "elna.b@example.com", contact: contacts(:elna)
+    bring LINE
+    [{bought_on: "2/10/2026"}, {email: "elna.b@example.com"}].each do |other|
+      assert_stops(/: bought_on in line 2; email in line 2\z/) { bring LINE.merge(other) }
+    end
+    assert_equal({packs_changed_there: 1, packs_new: 1, lessons_left: 4}, bring(LINE.merge(left: "0"), LINE.merge(bought_on: "2/10/2026")))
+    assert_equal [0, 4], packs.map(&:left).sort
+    # The line of one that is used up can go.
+    assert_equal({packs_same: 1, packs_new: 1, lessons_left: 5}, bring(LINE.merge(bought_on: "2/10/2026"), LINE.merge(bought_on: "3/10/2026", left: "5")))
+  end
+
+  test "of two kinds with one name, the lessons or the price say which" do
+    PackOffer.create! name_ca: LINE[:pack], name_ja: "Prova", lesson_count: 8, price: 30_000, weeks: 8
+    assert_stops(/: pack in line 2\z/) { bring LINE }
+    bring LINE.merge(lessons: "8")
+    assert_equal [8, 30_000], packs.sole.then { [it.lesson_count, it.price] }
+  end
+
+  test "what is invented is marked, and the pack is in the language of the pupil" do
+    contacts(:elna).update! language: "ja"
+    bring LINE, test_data: true
+    assert_equal [true, true, "ja"], [packs.sole.test_data, ImportedRecord.find_by!(source: "lessons").test_data, packs.sole.language]
+  end
+
+  test "a member ends one without giving anything back from here" do
+    bring LINE
+    pack = packs.sole
+    assert_not pack.stop(by: members(:anna), seen: pack.mark_to_stop, because: "casal", number: 4)
+    assert_match(/Escriu per què/, pack.errors.full_messages.sole)
+    assert_no_difference(-> { Refund.count }) { assert pack.stop(by: members(:anna), seen: pack.mark_to_stop, because: "casal", number: 4, note: "Prova") }
+    assert_equal ["stopped", nil], [pack.reload.state, pack.refund_of_stop]
+    mail = LessonPackMailer.with(lesson_pack: pack, refund: nil).stopped
+    [mail.text_part, mail.html_part].each do |part|
+      assert_match(/Prova/, part.body.decoded)
+      assert_no_match(/cap import/, part.body.decoded)
+    end
   end
 
   test "two contacts that are joined keep the pack, and it does not come twice" do
@@ -96,13 +143,21 @@ class SheetLessonsTest < ActiveSupport::TestCase
 
     assert_equal [kept], packs.map(&:contact)
     assert_equal({packs_same: 1}, assert_no_difference(-> { LessonPack.count }) { bring LINE })
+    travel 1.hour
+    packs.sole.touch
+    assert_equal({packs_changed_there: 1}, bring(LINE.merge(left: "3")))
   end
 
   private
 
-  def bring(*lines, totals: [{teacher: "roger@example.com", packs: lines.size.to_s, left: lines.sum { it[:left].to_i }.to_s}])
+  def change_day(day)
+    pack = packs.sole
+    assert pack.save_settings({expires_on: day, teacher_id: pack.teacher_id}, read: pack.settings_read, by: members(:anna))
+  end
+
+  def bring(*lines, test_data: false, totals: [{teacher: "roger@example.com", packs: lines.size.to_s, left: lines.sum { it[:left].to_i }.to_s}])
     files = {"lessons.tsv" => table(%w[email pack left bought_on expires_on teacher lessons price], *lines), "lessons_totals.tsv" => table(%w[teacher packs left], *totals)}
-    in_folder(files) { Sheets::Lessons.new(folder: it).run }
+    in_folder(files) { Sheets::Lessons.new(folder: it, test_data:).run }
   end
 
   def packs = LessonPack.where(id: ImportedRecord.where(source: "lessons").select(:record_id))

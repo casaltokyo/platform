@@ -113,6 +113,22 @@ class OldSiteTaskTest < ActiveSupport::TestCase
     assert_equal 0, Payment.count
   end
 
+  test "the lessons that are owed come with counts alone" do
+    files = {"lessons.tsv" => "email\tpack\tleft\tbought_on\texpires_on\tteacher\nelna@example.com\tPaquet de 10 classes particulars\t4\t#{1.month.ago.to_date}\t#{1.month.from_now.to_date}\troger@example.com\n",
+             "lessons_totals.tsv" => "teacher\tpacks\tleft\nroger@example.com\t1\t4\n"}
+    output = capture_io do
+      Dir.mktmpdir do |folder|
+        files.each { |name, content| Pathname(folder).join(name).write content }
+        assert_raises(SystemExit) { import folder, task: "old_site:import_lessons" }
+        contacts(:roger).identities.create! email_address: "roger@example.com"
+        import folder, task: "old_site:import_lessons"
+      end
+    end
+
+    assert_equal "No pack was written. lessons.tsv has something that cannot be used: teacher in line 2\n", output.last
+    assert_equal "Packs new: 1\nLessons left: 4\n", output.first
+  end
+
   test "the sheets of the board come with counts alone, and the readings are asked for apart" do
     files = {"calendar/2027.tsv" => "name\tdates\tkind\nReunió de prova\t3/2\tinternal\n", "expenses/totals.tsv" => "list\tlines\tcharged_to_grant\nform\t1\t\n",
              "expenses/form.tsv" => "when\tname\tactivity\tsupplier\tdescription\tissued_on\ttotal\tpayment_method\treimbursed\treceipt\n2/11/2026 9:00:00\tAnna\tFuncionament\tBotiga de prova\tGots\t1/11/2026\t500\tCasal\t\t-\n"}

@@ -15,6 +15,7 @@ class Sheets::Lessons
   def run
     @known = ImportedRecord.where(source: SOURCE).includes(:record).index_by(&:outside_id)
     stop_when_twice @folder.lessons
+    @missing = @known.except(*@folder.lessons.map { id_of it }).values.reject(&:deleted?).map(&:record).select { it.left.positive? }
     packs = @folder.lessons.to_h { [it, (pack_of(it) if to_write?(it))] }
     raise Stopped, "lessons.tsv has something that cannot be used: #{@wrong.map { |column, lines| "#{column} in line #{lines.join(", ")}" }.join("; ")}" if @wrong.any?
 
@@ -26,10 +27,16 @@ class Sheets::Lessons
   private
 
   # What is here as the list has it, or was used up before it came, needs neither its price nor a day that is to come.
-  def to_write?(row) = (known = @known[id_of(row)]) ? !known.deleted? && known.settings_digest != digest_of(row) : !number(row, "left")&.zero?
+  def to_write?(row)
+    known = @known[id_of(row)] or return !number(row, "left")&.zero?
+    !known.deleted? && known.settings_digest != digest_of(row) && !changed_here?(known)
+  end
+
+  # What was marked or changed here is newer than the list. Joining two contacts saves the pack too, and is no change of it.
+  def changed_here?(known) = known.record.lessons.any? || known.record.last_save&.saved_at&.after?(known.updated_at)
 
   def pack_of(row)
-    offer = PackOffer.find_by(name_ca: row["pack"]&.squish)
+    offer = offer_of(row)
     lesson_count = number(row, "lessons") || offer&.lesson_count
     left = number(row, "left")
     # Bought then, for the rule about long contracts and for the days on which a lesson can have been given.
@@ -39,9 +46,21 @@ class Sheets::Lessons
     pack.language = pack.contact&.language || "ca"
     {"pack" => offer, "left" => left, "bought_on" => bought_on&.then { it <= Date.current }}.each { |column, right| wrong row, column unless right }
     pack.validate
+    known = @known[id_of(row)]
+    # One that is here can have ended since. A new one that has cannot be used.
+    pack.errors.delete :expires_on if known && pack.expires_on
+    # Its day or address was corrected, and this would be the same pack again.
+    %w[bought_on email].each { wrong row, it } if known.nil? && @missing.any? { it.contact == pack.contact }
     {"email" => :contact_id, "expires_on" => :expires_on, "left" => :given_before, "lessons" => :lesson_count, "price" => :price, "teacher" => :teacher_id}
       .each { |column, name| wrong row, column if offer && pack.errors.include?(name) }
     pack
+  end
+
+  # Two on sale can have one name, and then the lessons or the price say which.
+  def offer_of(row)
+    offers = PackOffer.where(name_ca: row["pack"]&.squish)
+    offers = offers.where({lesson_count: number(row, "lessons"), price: row.yen("price")}.compact) if offers.many?
+    offers.first if offers.one?
   end
 
   # Only somebody who is here already: whoever deleted their data does not come back with this list.
@@ -73,9 +92,8 @@ class Sheets::Lessons
     known = @known[id_of(row)]
     if known.nil? then pack ? bring_new(row, pack) : @counts[:packs_used_up] += 1
     elsif known.deleted? then @counts[:packs_deleted_here] += 1
-    elsif pack.nil? then @counts[:packs_same] += 1
-    # What was marked or changed here since then is newer than the list.
-    elsif known.record.lessons.any? || known.record.updated_at.after?(known.updated_at) then @counts[:packs_changed_here] += 1
+    elsif known.settings_digest == digest_of(row) then @counts[:packs_same] += 1
+    elsif pack.nil? then @counts[:packs_changed_here] += 1
     else
       known.record.update_columns pack.slice(:expires_on, :given_before, :lesson_count, :name_ca, :name_ja, :price, :teacher_id)
       known.update! settings_digest: digest_of(row)

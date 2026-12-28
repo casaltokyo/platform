@@ -22,22 +22,28 @@ class OldGuestsAndPacksTest < ActionDispatch::IntegrationTest
     assert_select "#paid-before p", /ja se n'havien fet 6 classes/
     assert_select "#paid-before input[value*='secret=']"
     assert_select "#lessons h2", "Queden 4 classes de 10"
-    assert_select "#lessons a[href$='#{new_gestio_lesson_pack_stop_path(pack)}']", 0
     get new_gestio_lesson_pack_stop_path(pack)
-    assert_redirected_to gestio_lesson_pack_path(pack)
+    assert_select "#paid-before", /fes-ho a Square/
+    assert_select "select", 0
     get gestio_contact_path(contacts(:elna))
     assert_select "##{dom_id pack}", 0
 
     post gestio_lesson_pack_lessons_path(pack), params: {seen: 4, given_on: 1.week.ago.to_date.iso8601}
     assert_equal 3, pack.reload.left
     link = contacts(:roger).links_to_tasks.create!(task: "lessons", person: "Roger", expires_at: 1.month.from_now, added_by: members(:anna))
+    sign_in identities(:elna)
+    get account_path
+    assert_select "main", /Queden 3 classes de 10/
+    sign_in members(:anna)
     [lessons_path(secret: link.secret), lesson_pack_path(secret: pack.secret)].each do |path|
       get path
       assert_select "main", /Queden 3 classes de 10/
     end
-    sign_in identities(:elna)
-    get account_path
-    assert_select "main", /Queden 3 classes de 10/
+    post gestio_lesson_pack_stop_path(pack), params: {seen: pack.mark_to_stop, stop: {because: "pupil", note: "Et tornem els diners a la targeta."}}
+    assert_redirected_to gestio_lesson_pack_path(pack)
+    get lesson_pack_path(secret: pack.secret)
+    assert_select "main", /s'ha acabat|es va acabar|Acabat/i
+    assert_select "main", text: /cap import|No et tornem/, count: 0
   end
 
   test "whoever signed up in the old site is in the guest list and its file, with what they paid" do

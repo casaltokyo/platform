@@ -1,10 +1,15 @@
 ca:
   gestio:
     lesson_packs:
+      stops:
+        new:
+          by_hand: Des d'aquí no es torna res.
+          confirm_by_hand: Vols acabar aquest paquet? No es pot desfer, i l'alumne rebrà un correu amb la teva explicació.
+          paid_before: Aquest paquet es va pagar abans d'aquesta web. Si s'han de tornar diners, fes-ho a Square i escriu-ho a l'explicació.
       show:
         paid_before:
-          zero: Aquest paquet es va pagar abans d'aquesta web. Si s'ha d'acabar abans d'hora, els diners no es poden tornar des d'aquí.
-          one: Aquest paquet es va pagar abans d'aquesta web, i llavors ja se n'havia fet una classe. Si s'ha d'acabar abans d'hora, els diners no es poden tornar des d'aquí.
-          other: Aquest paquet es va pagar abans d'aquesta web, i llavors ja se n'havien fet %{count} classes. Si s'ha d'acabar abans d'hora, els diners no es poden tornar des d'aquí.
+          zero: Aquest paquet es va pagar abans d'aquesta web. Els diners no es poden tornar des d'aquí.
+          one: Aquest paquet es va pagar abans d'aquesta web, i llavors ja se n'havia fet una classe. Els diners no es poden tornar des d'aquí.
+          other: Aquest paquet es va pagar abans d'aquesta web, i llavors ja se n'havien fet %{count} classes. Els diners no es poden tornar des d'aquí.
         pupil_link: Enllaç de l'alumne
         pupil_link_help: L'alumne no ha rebut cap correu d'aquest paquet. Amb aquest enllaç veu les classes que li queden. Copia'l i envia-l'hi si vols.

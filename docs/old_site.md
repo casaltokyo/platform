@@ -156,8 +156,9 @@ Wix does not know how many lessons of a pack were given, so each teacher writes 
 | `lessons_totals.tsv` | `teacher`, `packs`, `left` | What each teacher says that they have in all: how many packs, and how many lessons are left. The import stops when `lessons.tsv` adds up to something else |
 
 - Each one becomes a paid pack with the lessons that are left. **Nobody gets a mail**, and there is nothing to pay. The page of the pack has the link of the pupil, to send it by hand.
-- The money stays with what the person bought in the old site. That is why such a pack cannot be ended early in the workspace, which would give money back.
+- The money stays with what the person bought in the old site. A member can end such a pack early, but nothing goes back from the workspace: give it back in Square, and say so in the note that the pupil gets.
 - Until a lesson is marked here, or a member changes the pack, a later import corrects it. `Packs changed here` counts those that it left alone.
+- `email` and `bought_on` say which pack a line is. To correct one of these two, leave the old line with 0 in `left`, and add the right one. The import stops at a new line of somebody whose old line is missing.
 - A line that is taken out of the list changes nothing. Write 0 in `left` instead.
 
 ## Where the files are
