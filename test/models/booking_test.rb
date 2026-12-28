@@ -245,13 +245,14 @@ class BookingTest < ActiveSupport::TestCase
   end
 
   test "it belongs to the person with the address, whose own data does not change" do
+    @activity.update! asks: %w[phone]
     known = held(email_address: " Merce@Example.com", name: "Algú altre", phone: "03-0000-0000")
     assert_equal [contacts(:merce), "Mercè Prova", "090-0000-0000"], [known.contact, known.contact.name, known.contact.phone]
     assert_equal ["Algú altre", "03-0000-0000", "merce@example.com"], [known.name, known.phone, known.email_address]
 
-    new = held(email_address: "nova@example.com", name: "Nova Prova", language: "ja")
+    new = held(email_address: "nova@example.com", name: "Nova Prova", language: "ja", phone: "03-0000-0000")
     assert_equal ["Nova Prova", "ja", "nova@example.com"], [new.contact.name, new.contact.language, new.contact.email_address]
-    assert_equal new.contact, held(email_address: "nova@example.com").contact
+    assert_equal new.contact, held(email_address: "nova@example.com", phone: "03-0000-0000").contact
   end
 
   test "the form asks only what the activity needs" do
@@ -326,6 +327,20 @@ class BookingTest < ActiveSupport::TestCase
     assert_equal 1, PhotoRefusal.count
   end
 
+  test "what the activity stopped asking while the form was open is not kept" do
+    asked = {allergies: "Cacauets", name: "Nil", age: 8, photos_allowed: true}
+    answers = ->(asks) do
+      @activity.update! asks: %w[allergies children phone photos]
+      late = booking(people: [{category: "minor", **asked}], phone: "090-0000-0000")
+      Activity.find(@activity.id).update! asks: asks
+      assert late.take_places, late.errors.full_messages.to_s
+      [late.attendees.sole.slice(*asked.keys).compact.symbolize_keys, late.phone, late.contact.phone]
+    end
+    assert_equal [asked.except(:allergies), nil, nil], answers[%w[children photos]]
+    assert_equal [{allergies: "Cacauets"}, "090-0000-0000", "090-0000-0000"], answers[%w[allergies phone]]
+    assert_equal [{}, nil, nil], answers[[]]
+  end
+
   test "a refusal counts when the activity stops asking before the person confirms" do
     @activity.update! asks: %w[photos], pay_later: %w[cash]
     booking = held(people: [{category: "minor", name: "Nil", age: 8}])
@@ -349,6 +364,7 @@ class BookingTest < ActiveSupport::TestCase
   end
 
   test "names, phones and allergies cannot be read in the database" do
+    @activity.update! asks: %w[allergies phone photos]
     booking = held(name: "Dolors Prova", phone: "090-0000-0000", people: [{category: "adult", name: "Quim Prova", allergies: "Cacauets"}])
     connection = Booking.connection
     stored = %w[bookings attendees].flat_map { connection.select_rows("SELECT * FROM #{it}") }.flatten.join(" ")
@@ -402,6 +418,7 @@ class BookingTest < ActiveSupport::TestCase
   end
 
   test "a person with a pending booking is not deleted, and afterwards only the numbers stay" do
+    @activity.update! asks: %w[allergies phone photos]
     booking = confirmed(phone: "090-0000-0000", people: [{category: "adult", name: "Dolors Prova", allergies: "Cacauets"}])
     contact = booking.contact
     assert_not contact.destroy

@@ -3,7 +3,7 @@ class Open::BookingConfirmationsController < Open::BaseController
 
   def create
     # The page of an offer is also the last step.
-    ready = !@booking.offered? || @booking.accept
+    ready = !@booking.offer_ends_at || @booking.accept
     if ready && params[:way_to_pay] == Activity::Places::ONLINE && !@booking.confirmed?
       return show_booking(alert: why_not) unless @booking.go_to_pay(seen: params[:seen], consent: params[:consent])
 

@@ -158,6 +158,8 @@ bin/service_key postmark_api_token
 bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails newsletter:prepare_postmark"
 ```
 
+**Do not put `postmark_webhook_password` in while `postmark_api_token` is still the test token.** Without that password the part cannot be switched on. With it, an issue would count as sent to people who never got it, and they could not get it afterwards.
+
 It makes a stream for each subject and the webhook of each one, says what it did, and can be run again. Run it again whenever `postmark_webhook_password` changes, or what Postmark tells is refused. The webhook of the stream `outbound`, for the other mails, is made in Postmark's own pages: its address is `/hooks/postmark`, with "Bounce" and "Spam complaint" ticked and the same password.
 
 3. In the workspace, write the address of the association under "Adreça registrada". No issue leaves without it.
