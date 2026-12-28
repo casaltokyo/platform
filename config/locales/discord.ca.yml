@@ -1,0 +1,94 @@
+ca:
+  gestio:
+    menu:
+      discord: Discord
+    board_notices:
+      open: Obre-ho a la gestió
+      no_activity: sense activitat
+      kinds:
+        activity_cancelled: "S'ha anul·lat «%{activity}»."
+        calendar_repair:
+          one: "La comprovació de la nit ha trobat un canvi fet a mà als calendaris de Google i l'ha desfet."
+          other: "La comprovació de la nit ha trobat %{count} canvis fets a mà als calendaris de Google i els ha desfet."
+        course_called_off: "«%{activity}» no es fa, perquè no hi ha prou alumnes. Els apuntats reben un correu. Les devolucions, si n'hi ha, ja estan en marxa, i les que s'han de fer a mà esperen a Reemborsaments."
+        course_goes_ahead: "«%{activity}» es fa: ja hi ha prou alumnes."
+        details: "S'han publicat els detalls de «%{activity}»."
+        expense_sent:
+          zero: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}."
+          one: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}. Té un avís: mira-la abans d'aprovar-la."
+          other: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}. Té %{count} avisos: mira-la abans d'aprovar-la."
+        guest_notice: "Un correu per als convidats de «%{activity}» espera que algú l'aprovi."
+        guest_notice_tomorrow: "Falta un dia per a «%{activity}», i un correu per als convidats encara espera que algú l'aprovi."
+        incident: "Ha fallat una cosa i espera que algú la miri: %{incident}."
+        late_message: "Un missatge de la bústia fa més de tres dies laborables que espera resposta."
+        message: Hi ha un missatge nou a la bústia.
+        payment_returned: "Un pagament de %{amount} ha arribat tard i s'ha tornat sol."
+        recap: "S'ha publicat el resum de «%{activity}»."
+        refund_list: "La llista de devolucions de «%{activity}» espera que algú la confirmi."
+        refund_request: "Algú demana que li tornem %{amount}, i espera resposta."
+        save_the_date: "S'ha anunciat la data de «%{activity}»."
+        sold_out: "«%{activity}» és plena."
+        task_due: "Per fer avui: %{task}"
+    discord:
+      approve: Aprova
+      approved: "✅ Aprovada per %{member}"
+      approved_already: "%{name} ja l'ha aprovada."
+      changed: "Aquesta despesa ha canviat des de l'avís. Mira-la a la gestió."
+      commands:
+        code: El codi que surt a la gestió, a Configuració, Discord
+        file: Una foto o un PDF del rebut
+        link: Enllaça el teu compte de Discord amb la gestió del Casal
+        receipt: Desa un rebut com a despesa
+      gone: Aquesta despesa ja no hi és.
+      linked: "Fet, %{name}. A partir d'ara pots enviar rebuts i aprovar despeses des d'aquí."
+      no_file: Aquest missatge no té cap fitxer.
+      not_done: "No s'ha pogut fer: %{reason}"
+      not_linked: "Encara no sé qui ets. A la gestió, ves a Configuració, Discord, demana un codi i escriu-me'l aquí amb /compte."
+      "off": Discord està apagat a la gestió. Fes-ho des de la gestió.
+      reason:
+        label: Què s'ha de corregir?
+        title: Torna la despesa
+      receipts:
+        complete: Completa la despesa
+        here_already: Aquest rebut ja s'havia desat.
+        kept: "«%{name}» s'ha desat. Encara falta dir per a què era i enviar-ho."
+        not_yours: Només qui ha penjat el rebut el pot desar, perquè els diners se li deuran a aquesta persona.
+        refused: "«%{name}» no s'ha pogut desar. %{reason}"
+        saving:
+          one: "S'està desant el rebut…"
+          other: "S'estan desant %{count} rebuts…"
+      refuse: Torna-la
+      refused: "↩️ Tornada per %{member}"
+      refused_already: "%{name} ja l'ha tornada."
+      trial: "Prova del bot del Casal. Si llegiu això, els avisos poden arribar a Discord."
+      wrong_code: Aquest codi no serveix. Dura quinze minuts i només es pot fer servir una vegada. Demana'n un altre a la gestió.
+    discord_accounts:
+      destroy:
+        unlinked: El teu compte de Discord ja no està enllaçat.
+      show:
+        title: Discord
+        account: El teu compte
+        decisions: Als avisos de despeses per aprovar hi ha dos botons, per aprovar-les o tornar-les.
+        intro: "El bot del Casal avisa la junta a Discord del que espera algú. Si enllaces el teu compte, sap qui ets quan li envies un rebut o prems un botó."
+        link: Demana un codi
+        link_again: Demana un altre codi
+        link_another: Enllaça un altre compte
+        linked: "Enllaçat amb «%{name}»."
+        not_linked: Encara no està enllaçat.
+        notices: Al canal de la junta arriben els avisos, sense noms ni textos de ningú.
+        part_off_html: "La part de Discord està apagada, i mentrestant el bot no respon. S'encén a %{parts}."
+        receipts_html: "Amb %{command} envies la foto d'un rebut. Si ja l'has penjada, obre el menú del missatge, Aplicacions, «%{menu}»."
+        unlink: Desenllaça'l
+        until: "Serveix una vegada, fins a les %{time}."
+        what_it_does: Què fa el bot
+        write: "A Discord, escriu això al canal de la junta. Només ho veuràs tu:"
+    incidents:
+      what:
+        board_notice: Un avís que no ha pogut sortir cap a Discord
+        discord_receipt: Un rebut enviat des de Discord que no s'ha pogut desar
+        task_notices_job: Els avisos de les tasques per fer
+    refusals:
+      discord_file_too_large: "El fitxer passa de %{megabytes} MB."
+      discord_other_place: El fitxer no és a Discord.
+    tasks:
+      name_goes_to_discord: "El dia que s'ha de fer, el nom surt a Discord. No hi posis el nom de cap persona de fora de la junta."

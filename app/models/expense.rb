@@ -107,6 +107,9 @@ class Expense < ApplicationRecord
   validate :nothing_above_the_receipt, if: :total
   validate { @refusals&.each { |file, refusal| errors.add file, refusal } }
 
+  # Also when a correction takes back the approval.
+  after_save -> { board_notices.create! kind: "expense_sent" }, if: -> { saved_change_to_state? to: "sent" }
+
   scope :latest_first, -> { order(issued_on: :desc, id: :desc) }
   scope :for_list, -> { includes(:outside_entity, :personal_link, :submitted_by, activity: :current_editions) }
   # Paid with the money of the Casal, or owed by it.
@@ -114,11 +117,12 @@ class Expense < ApplicationRecord
 
   class << self
     # A photo or a PDF that somebody uploads, or nil when there is no receipt. By a member, or with the link of
-    # an outside entity.
+    # an outside entity. The block runs in the transaction that saves it.
     def begin_with(upload, by: nil, personal_link: nil)
       new(submitted_by: by, personal_link:, outside_entity: personal_link&.subject).tap do |expense|
         expense.receipt_arrival = Arrival.new(upload) if upload
-        expense.read_receipt if expense.save
+        saved = transaction { expense.save.tap { yield expense if it && block_given? } }
+        expense.read_receipt if saved
       end
     end
   end
@@ -160,7 +164,6 @@ class Expense < ApplicationRecord
       assign_attributes AMOUNTS.excluding(changed).index_with(nil) if total_changed?
       next false unless save
 
-      board_notices.create!(kind: "expense_sent")
       discard_undecided_proposals(by: nil) if receipt_arrival
       close_incidents_of_failed_proposals
     end

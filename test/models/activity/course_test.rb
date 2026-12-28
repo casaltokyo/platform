@@ -32,6 +32,7 @@ class Activity::CourseTest < ActiveSupport::TestCase
     assert in_cash.money_came(way: "cash", received_at: Date.current, seen: in_cash.total, by: members(:anna)), in_cash.errors.full_messages.to_s
 
     decide_after 7.days
+    assert_equal %w[course_called_off], @course.board_notices.pluck(:kind)
     carry_out_all
     assert_equal [[3000, "activity_cancelled", nil]] * 2, Refund.all.map { [it.amount, it.reason, it.decided_by] }
     assert_equal [true, 3000], [online.refunds.sole.done?, in_cash.contact.pending_reimbursement.owed]
