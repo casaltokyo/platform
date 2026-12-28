@@ -3,6 +3,14 @@ module GestioHelper
 
   def gestio_button_to(label, url, **) = button_to(label, url, class: "button-quiet", **)
 
+  # Nil when the person was deleted.
+  def link_to_recipient(recipient)
+    case recipient
+    when Contact then link_to recipient.label, gestio_contact_path(recipient), class: "underline"
+    when Booking then link_to booking_name(recipient), gestio_activity_guest_list_path(recipient.activity, anchor: dom_id(recipient)), class: "underline"
+    end
+  end
+
   def workspace_menu = @_workspace_menu ||= WorkspaceMenu.groups
 
   def workspace_link(entry, **)
