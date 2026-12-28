@@ -7,6 +7,7 @@ class Manual < ApplicationRecord
 
   belongs_to :series
   has_many :manual_tasks, -> { in_order }, dependent: :destroy, inverse_of: :manual
+  has_many :sources, class_name: "ManualSource", dependent: :destroy, inverse_of: :manual
   has_many :mail_texts, -> { in_order }, dependent: :destroy, inverse_of: :manual
 
   before_validation -> { self.test_data = series.test_data }, on: :create, if: :series

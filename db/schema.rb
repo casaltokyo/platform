@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_210400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_210500) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -530,6 +530,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_210400) do
     t.index ["manual_id"], name: "index_mail_texts_on_manual_id"
   end
 
+  create_table "manual_sources", id: :string, force: :cascade do |t|
+    t.string "manual_id", null: false
+    t.string "file_kind", null: false
+    t.string "file_id", null: false
+    t.string "name"
+    t.json "tabs", default: [], null: false
+    t.json "picked", default: [], null: false
+    t.text "text"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["manual_id"], name: "index_manual_sources_on_manual_id"
+    t.index ["state", "due_at"], name: "index_manual_sources_on_state_and_due_at"
+  end
+
   create_table "manual_tasks", id: :string, force: :cascade do |t|
     t.string "manual_id", null: false
     t.string "name", null: false
@@ -1047,6 +1066,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_210400) do
   add_foreign_key "expenses", "reimbursements"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
   add_foreign_key "mail_texts", "manuals"
+  add_foreign_key "manual_sources", "manuals"
   add_foreign_key "manual_tasks", "manuals"
   add_foreign_key "manual_tasks", "members", column: "responsible_id"
   add_foreign_key "manual_tasks", "members", column: "second_responsible_id"
