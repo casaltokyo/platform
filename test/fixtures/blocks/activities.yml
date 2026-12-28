@@ -1,4 +1,4 @@
-<% %w[chestnuts_ca chestnuts_ja].each do |edition| %>
+<% %w[chestnuts_ca chestnuts_ja walk_ca walk_ja].each do |edition| %>
 <%= edition %>:
   edition: <%= edition %>
   type: Block::Text

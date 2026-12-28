@@ -1,0 +1,106 @@
+ca:
+  public:
+    activities:
+      photos:
+        title: Fotos
+        all: Totes les fotos
+    galleries:
+      index:
+        title: Fotos
+        none: Encara no hi ha fotos.
+      show:
+        title: "Fotos: %{activity}"
+        activity: "L'activitat"
+        all: Totes les galeries
+  gestio:
+    menu:
+      photo_removals: Fotos retirades
+    activities:
+      galleries:
+        publications:
+          create:
+            changed: "No s'ha publicat res: les fotos o la llista de persones han canviat mentre miraves aquesta pàgina. Torna-ho a mirar."
+            done: Les fotos ja són a la web. Una que s'estigui preparant sortirà d'aquí a un moment.
+          destroy:
+            done: Les fotos ja no surten a la galeria.
+        show:
+          title: Fotos de l'activitat
+          album: Àlbum
+          begin: Comença la galeria
+          confirm_withdrawal: "Vols retirar totes les fotos de la galeria? No s'esborren, i les podràs tornar a publicar."
+          edit: Descripció i crèdit
+          held: Hi ha fotos que ningú ha mirat encara.
+          help: "Tria les fotos que han de sortir a la galeria. Hi posem el logotip i el nom de qui les ha fet. L'original no canvia."
+          new_album: Un àlbum nou
+          on_site: a la web
+          open: Obre-la
+          page_closed: "Els visitants encara no poden obrir la pàgina de l'activitat. Pots preparar les fotos, i publicar-les quan l'activitat sigui a la web."
+          pass_and_publish: "No hi surt ningú de la llista: publica-les"
+          photographer: Qui ha fet les fotos
+          photographer_help: "Surt a sota de cada foto. Si una foto és d'una altra persona, digues-ho a «Descripció i crèdit»."
+          pick_all: Tria-les totes
+          publish: Desa i publica les triades
+          published:
+            one: Hi ha 1 foto a la galeria.
+            other: "Hi ha %{count} fotos a la galeria."
+          save: Desa la tria
+          which: Quines hi surten
+          withdraw: Retira la galeria
+        update:
+          saved: Desat.
+      plan_nav:
+        gallery: Fotos
+      refusals:
+        people: "No s'ha publicat: abans s'ha de mirar si hi surt algú que no vol sortir a les fotos."
+        poster_people: "En aquesta foto hi pot sortir algú que no ho vol. Tria-la primer a la galeria de la seva activitat i mira-ho allà, o fes servir una altra foto."
+    newsletter_issues:
+      obstacles:
+        people_ca: "Al text en català hi ha fotos o vídeos on pot sortir algú que no ho vol."
+        people_ja: "Al text en japonès hi ha fotos o vídeos on pot sortir algú que no ho vol."
+      texts:
+        photo_checks:
+          create:
+            done: "Mirat. Ara ja pots aprovar el text."
+    photo_checks:
+      form:
+        title: Abans de publicar-ho
+        help: "Mira si hi surt algú d'aquesta llista. Si hi surt, treu la foto o el vídeo i torna-ho a provar."
+        larger: "Obre l'original de %{name}"
+      look: Mira-les
+    photo_removals:
+      create:
+        done: "La foto ja no és a la web. Les còpies de Cloudflare s'esborren en un minut, i les dels navegadors en un dia."
+        still_open: "La foto ja no és a la web, però s'havia publicat a les xarxes. Hi ha una tasca per a cada publicació, i la petició queda oberta fins que s'hagin fet."
+      index:
+        title: Fotos retirades
+        address: Adreça de la foto
+        address_help: "Si qui ho demana ha enviat l'adreça d'una foto, enganxa-la aquí i s'obrirà la pàgina d'aquella foto."
+        closed: Tancada
+        find: Busca-la
+        help: "Quan algú demana que traguem una foto, obre-la a «Fotos» i prem «Retira-la perquè algú ho ha demanat». Aquí queda escrit què s'ha retirat i què falta."
+        none: Encara no s'ha retirat cap foto.
+        not_found: "Aquesta adreça no és de cap foto que hi hagi ara a la web."
+        open: Oberta
+        removed: "Una foto de «%{album}», retirada per %{name} el %{time}"
+        still_there: encara s'ha d'esborrar
+        taken_down: esborrada
+    photos:
+      credit: "Foto: %{name}"
+      edit:
+        confirm_removal: "Vols retirar aquesta foto? S'esborra d'arreu de la web, també si s'havia pujat més d'una vegada, i no es podrà recuperar."
+        photographer: Qui l'ha feta
+        photographer_help: "Només si no és qui ha fet les altres de l'àlbum (%{name})."
+        photographer_help_alone: Surt a sota de la foto quan és a la galeria.
+        remove: Retira-la perquè algú ho ha demanat
+        removal: Si algú demana que la traguem
+        removal_help: "Desapareix de totes les pàgines. Si s'havia publicat a les xarxes, la junta rep una tasca per esborrar-la d'allà."
+      errors:
+        photographer:
+          too_long: El nom de qui ha fet la foto no pot passar de %{count} lletres.
+    texts:
+      photo_checks:
+        create:
+          done: Mirat. Ara ja pots publicar el text.
+          done_live: Mirat.
+        show:
+          nobody: No hi ha ningú per buscar en aquestes fotos i vídeos.

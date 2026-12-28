@@ -138,6 +138,28 @@ The private list of names is a file outside the repository, one name per line. I
 - While the part `calendars` is off nothing is asked of Google, and switching it on writes everything. `bin/rails calendars:try` tries the real ones.
 - `/calendari.ics` and `/ja/calendari.ics` are what people subscribe to. They need no key, hold the activities of the site without those that finished more than a year ago or were cancelled and are over, and **their addresses never change**. Times are in UTC, so that every application shows its own hour.
 
+**Galleries.** The `Album` with an `activity` is the gallery of that activity, at the address of the activity and `/fotos`. `/fotos` lists them all.
+- `album.pick(ids, offered:, photographer:)` says which photos go in, and `album.publish(photo_ids:, by:)` shows them. A photo that is picked later waits for the next `publish`. `album.withdraw` hides them all. Visitors get `album.shown_photos`.
+- The web versions of a photo with `in_gallery` carry the logo and `photo.credit`, which `Photo::Mark` draws, also where the photo is used elsewhere. The original never does. `photo.mark` is what they say now: when it is not what it should be, `follow_mark` makes them again. The new ones are `waiting` rows until all are there, and meanwhile visitors get those of before, so ask `ready?`, not `done?`.
+- The picture for social networks of an earlier mark is in sent mails: its address leads to the new one through `former_keys`.
+- Never put the name of whoever sent or refused a photo in a public page: the credit is what a member wrote.
+
+**Photos that people send.** While a member keeps the link of an activity open (`activity.open_photo_link(by:)`, a `PersonalLink` of the task `photo_sending`), whoever has it says a name, which makes a `PhotoSender`, and sends photos with the secret of that one. The page needs the part `photo_uploads`.
+- `PhotoUpload.receive(file, from: sender)` gives a `Photo` that is held back, in the album of the activity, or one with the reason in its errors. A link takes 300 photos and 3 GB in all.
+- The name is for members alone, and the photo does not take the credit of its album: a member writes who took it.
+- The upload is `Claimable`: when a member has looked at the photo, a JPEG without its position goes to the folder of the activity in Drive, and it goes to the bin there when the photo is deleted.
+
+**Folders in Drive.** Each activity whose kind has `folder` gets one before it begins, such as `2027.03 Calçotada`. `Activity::Folder.carry_out_unfinished` looks every minute for what has none or has another name by now, so nothing says what changed. A name that a member gave by hand stays until the activity changes.
+- What we make in Drive carries a mark of ours (`mark:`), and `find` looks for it before making it again. Never link to Drive from the site.
+- Without `google_service_account` or `google_activities_folder_id` the folders and the copies wait, without an incident.
+
+**Who does not want to appear.** `PhotoCheck` is the one place that every use of a photo or a video asks before it is public, and `Activity::RefusalSearch` says who to look for.
+- `PhotoCheck.missing(photos_or_videos, activity:)` gives the checks that somebody still has to do, and none when there is nobody to look for. Show them with `render "gestio/photo_checks/form"`, and keep the answer with `PhotoCheck.pass`. A photo of the album of an activity is of that one, whatever `activity` says.
+- `edition.publish(by:)` asks for the photos and videos of the text that visitors do not see yet, and fails with `:people` on `:base`. With `by: nil`, for an import, it does not ask. A record whose texts are about an activity says so with `activity_photographed`. A block that shows people in another way than with `photos` overrides `photographed`.
+- An issue of the newsletter asks again before it is sent.
+
+**A photo that somebody wants gone.** `PhotoRemoval.carry_out(photo, by:)` deletes it with every other that is the same picture, and stays `open?` until each network where it was posted has been cleaned. It never says who asked.
+
 **Drafts for the social networks.** The platform publishes nothing on a network. When an activity enters a phase, and its kind has `social_drafts`, it gets a `SocialPost` with a `SocialDraft` for each network and language. A member copies the text, saves the picture and says that it is posted.
 - Only `activity.enter` prepares them, so an import writes none. `activity.prepare_social_post` makes those that are missing.
 - `draft.text` is nil until somebody writes one: `draft.words` then comes from the activity each time (`SocialDraft::Wording`), with its new dates and prices. `SocialDraft.typed(text, mark:)` gives what to save of a form. A posted text is the one that was on the screen, and stays as it was.

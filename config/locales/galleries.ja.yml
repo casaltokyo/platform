@@ -1,0 +1,14 @@
+ja:
+  public:
+    activities:
+      photos:
+        title: 写真
+        all: すべての写真を見る
+    galleries:
+      index:
+        title: 写真
+        none: 写真はまだありません。
+      show:
+        title: "%{activity}の写真"
+        activity: イベントのページを見る
+        all: ほかのイベントの写真を見る

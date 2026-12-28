@@ -14,6 +14,8 @@ class Gestio::Texts::PublicationsController < Gestio::BaseController
 
     if published
       redirect_to editor_path, status: :see_other, notice: helpers.text_words("publications.update.#{done}")
+    elsif @edition.errors.of_kind?(:base, :people)
+      redirect_to polymorphic_path([:gestio, @record, :text, :photo_check], text_language: language), status: :see_other
     else
       render "gestio/texts/saved", formats: :turbo_stream, status: :unprocessable_content
     end
