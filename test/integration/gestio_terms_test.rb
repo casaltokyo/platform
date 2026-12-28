@@ -23,6 +23,15 @@ class GestioTermsTest < ActionDispatch::IntegrationTest
     assert_select "li", /L'escola/
   end
 
+  test "a session that is over is added too, and nobody can sign up" do
+    term = terms(:autumn_2126)
+    before = term.sessions.ids
+    post gestio_term_sessions_path(term), params: {session: {title: "La sessió passada", starts_at: 2.days.ago, ends_at: 1.day.ago, price: 1700}}
+    added = term.sessions.where.not(id: before).sole
+    assert_redirected_to gestio_activity_text_path(added, "ca")
+    assert_nil added.sign_up_opens_at
+  end
+
   test "a term that exists is not made again, and one with sessions is not deleted" do
     post gestio_terms_path, params: {term: {season: "autumn", year: 2126}}
     assert_response :unprocessable_content
