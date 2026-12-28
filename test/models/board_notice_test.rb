@@ -46,6 +46,24 @@ class BoardNoticeTest < ActiveSupport::TestCase
     assert_equal [notice.id.delete("-").last(25), true], DISCORD.posts.sole.values_at(:nonce, :enforce_nonce)
   end
 
+  test "what waits again before its notice could leave is told once" do
+    old = notice_of("message")
+    travel 1.minute
+    recent = BoardNotice.create!(kind: "message", subject: old.subject)
+    send_notices
+
+    assert_equal %w[done done], [old, recent].map { it.reload.state }
+    assert_equal recent.id.delete("-").last(25), DISCORD.posts.sole[:nonce]
+  end
+
+  test "it reminds whoever is responsible of a message that is late" do
+    DiscordAccount.link members(:bernat), outside_id: "42", name: "bernat"
+    notice_of "late_message", subject_of("late_message").tap { it.assign members(:bernat) }
+    send_notices
+    assert_match(/\A<@42> /, DISCORD.posts.sole[:content])
+    assert_equal ["42"], DISCORD.posts.sole[:allowed_mentions][:users]
+  end
+
   test "it calls whoever has to answer, and nobody by what a text says" do
     DiscordAccount.link members(:bernat), outside_id: "42", name: "bernat"
     task = Task.create!(name: "Avisa @everyone", due_on: Date.current, responsible: members(:anna), second_responsible: members(:bernat))
@@ -156,7 +174,7 @@ class BoardNoticeTest < ActiveSupport::TestCase
 
   test "Discord that refuses is one incident without a notice of its own, and all of them leave when it works" do
     first = notice_of("message")
-    second = BoardNotice.create!(kind: "message", subject: first.subject)
+    second = BoardNotice.create!(kind: "message", subject: conversation("Vull saber l'horari").tap { it.board_notices.delete_all })
     DISCORD.fail_with ApplicationGateway::Refused.new("discord.com: 403")
     send_notices
     assert_equal ["board_notice", 2, "Un avís que no ha pogut sortir cap a Discord"], Incident.sole.then { [it.kind, it.times, it.label] }

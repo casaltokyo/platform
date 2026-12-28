@@ -42,7 +42,10 @@ class BoardNotice < ApplicationRecord
   private
 
   # One that nobody has to read any more says nothing about whether Discord works.
-  def work_and_finish = Kind[kind].waits?(subject) ? super : settle(state: "done")
+  def work_and_finish = (Kind[kind].waits?(subject) && !said_by_a_later_one?) ? super : settle(state: "done")
+
+  # What waited, was dealt with and waits again before the first notice could leave.
+  def said_by_a_later_one? = self.class.due.where(kind:, subject:).exists?(["id > ?", id])
 
   # By the nonce Discord recognises, for some minutes, one whose answer was lost.
   def work

@@ -44,6 +44,14 @@ class Activity::NoticesTest < ActiveSupport::TestCase
     assert_empty activity.board_notices
   end
 
+  test "one that is cancelled is not told as full" do
+    confirmed adults: 3
+    @activity.reload.update_columns told_full_at: nil, cancelled_at: Time.current
+    BoardNotice.delete_all
+    @activity.follow_bookings
+    assert_empty told
+  end
+
   test "each phase is told once" do
     activity = Activity.create!(kind_name: "free", starts_at: 10.days.from_now, ends_at: 10.days.from_now + 2.hours)
     activity.save_draft("ca", seen: nil, by: @anna, title: "Sopar", blocks: [{kind: "text", body: "<p>Hola</p>"}])

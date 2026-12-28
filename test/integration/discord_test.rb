@@ -171,7 +171,7 @@ class DiscordTest < ActionDispatch::IntegrationTest
   end
 
   test "an account belongs to one member, and a member has one" do
-    assert_equal @bernat, use(DiscordLinkCode.renew(@bernat).code, "1")
+    assert_equal @bernat, use(DiscordLinkCode.renew(@bernat).code.downcase.tr("a-z0-9", "ａ-ｚ０-９"), "1")
     assert_equal [[@bernat, "1"]], DiscordAccount.all.map { [it.member, it.outside_id] }
   end
 
