@@ -141,10 +141,34 @@ class NewsletterIssue::BatchTest < ActiveSupport::TestCase
 
   test "whoever leaves while the mails are made gets nothing" do
     made = []
-    leave = ->(*) { made << @merce.leave_newsletter(because: :asked) }
-    ActiveSupport::Notifications.subscribed(leave, "process.action_mailer") { @batch.carry_out }
+    while_the_mails_are_made { made << @merce.leave_newsletter(because: :asked) }
 
     assert_equal [2, %w[jordi@example.com]], [made.size, written_to]
+  end
+
+  test "whoever changes their address while the mails are made gets it at the new one, with their own links" do
+    while_the_mails_are_made { @merce.update! email_address: "prova@example.com" }
+
+    assert_equal %w[jordi@example.com prova@example.com], written_to
+    assert_equal %w[jordi@example.com prova@example.com], mails.map { reader_of(it).email_address }.sort
+  end
+
+  test "mail that is turned off while the mails are made stops the batch, and nobody loses it" do
+    @issue.update! sent_at: Time.current, sent_by: members(:anna)
+    for_everybody do
+      while_the_mails_are_made { PostmarkGateway.define_singleton_method(:reaches_everybody?) { false } }
+    end
+
+    assert_equal ["failed", nil, %w[waiting waiting]], [@batch.reload.state, @batch.left_at, states]
+    assert_empty mails
+  end
+
+  test "its mails leave the subject that they were sent for, also when the issue is for others by now" do
+    @issue.update! subject: "classes"
+    @batch.reload.carry_out
+
+    assert_equal [["newsletter-activities", true]], mails.map { [it.message_stream, it["List-Unsubscribe"].value.include?("subject=activities")] }.uniq
+    mails.each { |mail| [mail.text_part, mail.html_part].each { assert_includes it.decoded, "Activitats" } }
   end
 
   test "two contacts that became one get it once" do
@@ -178,6 +202,10 @@ class NewsletterIssue::BatchTest < ActiveSupport::TestCase
   private
 
   def states = @issue.deliveries.reload.map(&:state).sort
+
+  def while_the_mails_are_made(&change)
+    ActiveSupport::Notifications.subscribed(->(*) { change.call }, "process.action_mailer") { @batch.carry_out }
+  end
 
   def try_again
     travel 20.minutes

@@ -19,7 +19,8 @@ module BookingsHelper
 
   def name_of_activity(activity) = (activity.edition_for(I18n.locale) || activity).name
 
-  def pieces_by_kind(booking) = booking.pieces.group_by { kind_of_piece it }
+  # Two products can have the same name in one language.
+  def by_kind(pieces) = pieces.group_by { it.is_a?(Booking::Product) ? it.rate_id : it.category }.values.map { [kind_of_piece(it.first), it] }
 
   # "Adult (18+) · 2" for the second one, without a name.
   def name_of_piece(piece)
@@ -57,12 +58,12 @@ module BookingsHelper
   def kind_of_piece(piece) = piece.is_a?(Booking::Product) ? piece.rate.name : t(piece.category, scope: "public.activities.rates")
 
   def what_is_booked(booking, price)
-    booked = pieces_by_kind(booking).map do |label, alike|
+    booked = by_kind(booking.pieces).map do |label, alike|
       cost = alike.sum { booking.cost_of it } if price
       "#{label} × #{alike.size}#{": #{yen cost}" if price&.positive?}"
     end
     gone = booking.confirmed? ? [] : booking.products.select(&:cancelled_at)
-    booked + gone.group_by { kind_of_piece it }.map { |label, alike| "#{label} × #{alike.size}: #{t("open.places.form.sold_out")}" }
+    booked + by_kind(gone).map { |label, alike| "#{label} × #{alike.size}: #{t("open.places.form.sold_out")}" }
   end
 
   # For a mail without HTML: strip_tags would run the lines of a bank account together.
