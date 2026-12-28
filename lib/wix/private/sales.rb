@@ -6,8 +6,9 @@ class Wix::Private::Sales < Wix::Private::Step
   COMING = %w[FREE PAID PARTIALLY_PAID]
   # From the youngest: "Infant 幼児 0-5", "Menor 子供 6-17", "Adult 大人".
   AGES = {"infant" => /infant|幼児|\b0-5\b/i, "minor" => /menor|子供|\b6-17\b/i, "adult" => /adult|大人/i}
-  # Cash that a member marked there. Such an order has no payment.
+  # Cash that a member marked there. Such an order can have no payment.
   BY_HAND = /\Aoffline\z/i
+  CASH = "cash"
 
   # keys are the names under which a payment can know it.
   Order = Data.define(:kind, :id, :keys, :event_id, :contact_id, :email, :name, :title, :at, :paid, :by_hand, :total, :cancelled, :tickets)
@@ -114,7 +115,9 @@ class Wix::Private::Sales < Wix::Private::Step
       count_money order, payments
       return @counts[:orders_deleted_here] += 1
     end
-    cancel known.record, Time.current if order.cancelled && known.record.is_a?(Booking) && known.record.confirmed?
+    if known.record.is_a?(Booking) && known.record.confirmed?
+      order.cancelled ? cancel(known.record, Time.current) : cancel_tickets(order, known.record)
+    end
     @counts[:orders_same] += 1
     pay(order, known.record, payments)
   end
@@ -146,18 +149,36 @@ class Wix::Private::Sales < Wix::Private::Step
     ended = activity.cancelled_at || (order.at if order.cancelled)
     pieces.each { it.cancelled_at ||= ended }
     booking = Booking.create!(activity:, contact:, state: ended ? "cancelled" : "confirmed", name: (order.name || contact&.name unless gone), email_address: (order.email || contact&.email_address unless gone),
-      language: contact&.language || "ca", way_to_pay: (Activity::Places::ONLINE if order.total.positive?), confirmed_at: order.at, cancelled_at: ended, created_at: order.at, attendees: pieces)
+      language: contact&.language || "ca", way_to_pay: ((order.by_hand ? CASH : Activity::Places::ONLINE) if order.total.positive?), confirmed_at: order.at, cancelled_at: ended, created_at: order.at, attendees: pieces)
     @to_come << activity unless activity.finished?
     booking
   end
 
   def attendee(ticket, order, gone:)
-    age = AGES.find { |_, words| ticket.fetch("name").match? words }&.first
+    age = age_of(ticket)
     @counts[:tickets_without_age] += 1 unless age
     @counts[:people] += 1
-    price = ticket["free"] ? 0 : yen(ticket["price"] || {"amount" => "0"})
     # Of whom the ticket does not say the age, it can be a child, so there is no yes to the photos.
-    Attendee.new(category: age || "adult", photos_allowed: (false unless age), name: (ticket["guestFullName"].to_s.squish.presence unless gone), amount: price, cancelled_at: (order.at if ticket["canceled"]), created_at: order.at)
+    Attendee.new(category: age || "adult", photos_allowed: (false unless age), name: (guest_of(ticket) unless gone), amount: price_of(ticket), cancelled_at: (order.at if ticket["canceled"]), created_at: order.at)
+  end
+
+  def age_of(ticket) = AGES.find { |_, words| ticket.fetch("name").match? words }&.first
+  def guest_of(ticket) = ticket["guestFullName"].to_s.squish.presence
+  def price_of(ticket) = ticket["free"] ? 0 : yen(ticket["price"] || {"amount" => "0"})
+
+  # Nothing says which ticket somebody here is, so what counts is how many of one age and price are cancelled there and
+  # not yet here. Those with the name of such a ticket come first.
+  def cancel_tickets(order, booking)
+    gone = order.tickets.select { it["canceled"] }.group_by { [age_of(it) || "adult", price_of(it)] }.flat_map do |kind, tickets|
+      cancelled, coming = booking.attendees.select { [it.category, it.amount] == kind }.partition(&:cancelled_at)
+      names = tickets.map { guest_of it } - cancelled.map(&:name)
+      coming.sort_by { [names.include?(it.name) ? 0 : 1, it.id] }.first([tickets.size - cancelled.size, 0].max)
+    end
+    return if gone.empty?
+    return cancel(booking, Time.current) if (booking.attendees.reject(&:cancelled_at) - gone).empty?
+
+    booking.attendees.where(id: gone).update_all cancelled_at: Time.current, updated_at: Time.current
+    @to_come << booking.activity unless booking.activity.finished?
   end
 
   def cancel(booking, at)
@@ -168,27 +189,27 @@ class Wix::Private::Sales < Wix::Private::Step
 
   def pay(order, record, payments)
     count_money order, payments
-    payments.each { |payment| bring_payment payment, record }
+    payments.each { |payment| bring_payment payment, record, in_cash: order&.by_hand || payment["status"] == "OFFLINE" }
     return unless payments.empty? && order&.by_hand && order.total.positive? && !row(:payment_of_order, order.id)
 
-    keep :payment_of_order, order.id, payment_for(record, amount: order.total, at: order.at)
+    keep :payment_of_order, order.id, payment_for(record, amount: order.total, at: order.at, in_cash: true)
   end
 
-  def bring_payment(payment, record)
+  def bring_payment(payment, record, in_cash:)
     id = payment.fetch("transactionId")
-    known = row(:payment, id) || keep(:payment, id, payment_for(record, amount: yen(payment.fetch("amount")), at: Time.zone.parse(payment.fetch("createdAt"))))
+    known = row(:payment, id) || keep(:payment, id, payment_for(record, amount: yen(payment.fetch("amount")), at: Time.zone.parse(payment.fetch("createdAt")), in_cash:))
     refunds_of(payment).each do |key, amount, at|
       next if row(:refund, key)
 
       # The money is on its way already, so there is neither a task nor a mail.
-      keep :refund, key, known.record.refunds.create!(amount:, reason: "old_site", refunded_at: at, created_at: at, test_data: @test_data)
+      keep :refund, key, known.record.refunds.create!(amount:, reason: "old_site", state: "done", refunded_at: at, created_at: at, test_data: @test_data)
       @counts[:refunds] += 1
     end
   end
 
-  def payment_for(record, amount:, at:)
+  def payment_for(record, amount:, at:, in_cash:)
     @counts[:payments_new] += 1
-    Payment.create!(payable: record, amount:, accepts: [], way: Payment::OLD_SITE, status: "succeeded", state: "done", received_at: at, created_at: at, test_data: @test_data)
+    Payment.create!(payable: record, amount:, accepts: [], way: in_cash ? CASH : Payment::OLD_SITE, status: "succeeded", state: "done", received_at: at, created_at: at, test_data: @test_data)
   end
 
   # Those that the old site knows, and those that were made at Square, which somebody has written in the folder.

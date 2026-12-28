@@ -39,7 +39,7 @@ class Refund < ApplicationRecord
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
-  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? || payment.at_square? }
+  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { !given_back? && (payment.by_hand? || payment.at_square?) }
   after_create_commit :carry_out_later, if: :pending?
   after_update_commit -> { carry_out_later }, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
