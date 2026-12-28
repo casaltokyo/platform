@@ -123,7 +123,7 @@ Run it once the activities are decided, because each expense looks for its own.
 |---|---|---|
 | `expenses/L1.tsv` to `L4.tsv` | `issued_on`, `supplier`, `description`, `activity`, `total`, `charged_to_grant`, and if there are any `number`, `paid_on`, `tax_id`, `note`, `budget_line`, `tax`, `charged_to_activity`, `charged_to_other_grant`, `other_grant`, `official_type`, `receipt` | The lists of 2025-26 as they were sent, in yen. Leave the lines in their order |
 | `expenses/form.tsv` | `when`, `name`, `activity`, `supplier`, `description`, `issued_on`, `total`, `payment_method`, `reimbursed`, `receipt`, and if there are any `note`, `category` | The answers to the form. `reimbursed` is new: yes or no, for what somebody paid from their own pocket |
-| `expenses/totals.tsv` | `list`, `lines`, `charged_to_grant` | How many lines each of these files has, and what each list adds up to. `list` is `L1` or `form` |
+| `expenses/totals.tsv` | `list`, `lines`, `charged_to_grant` | How many lines each of these files has, and what each list adds up to. The import stops when a file that is named here with lines is missing. `list` is `L1` or `form` |
 | `expenses/members.tsv` | `name`, `email` | Which member a name of the form is, when it is not clear. The name `*` is who sent the lists |
 | `receipts/*` | | Receipts that are not in Drive |
 
