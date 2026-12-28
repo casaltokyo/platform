@@ -33,6 +33,8 @@ class BookingMailer < ApplicationMailer
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
   def write(template_name: "booking", subject: nil)
     attach_order_details if @payment
+    # Nobody is expected any more when it leaves after the activity.
+    @intro = (@payment && @booking.activity.finished?) ? "money_received" : action_name
     return unless @booking.email_address && PostmarkGateway.reaches?(@booking.email_address)
 
     mail to: @booking.email_address, subject: subject || default_i18n_subject(activity: name_of_activity(@booking.activity)), template_name:

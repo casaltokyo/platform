@@ -132,6 +132,19 @@ class Payment::OrderDetailsTest < ActiveSupport::TestCase
     look_for_unfinished_work
 
     assert_equal [1, true], [mails.last.attachments.size, payment.reload.order_details.attached?]
+    [mails.last.text_part, mails.last.html_part].each do |part|
+      words = part.body.decoded
+      assert_includes words, "Hem rebut el teu pagament"
+      assert_no_match(/esperem|la-meva-inscripcio/, words)
+    end
+  end
+
+  test "a cancellation that leaves after the activity still speaks of the cancellation" do
+    booking = confirmed
+    assert booking.cancel
+    travel_to @activity.ends_at + 1.hour
+    carry_out_all
+    assert_includes mails.last.text_part.body.decoded, I18n.t("booking_mailer.cancellation.intro", locale: :ca)
   end
 
   test "what is only confirmed, and not paid, has no PDF" do
