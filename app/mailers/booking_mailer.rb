@@ -21,6 +21,7 @@ class BookingMailer < ApplicationMailer
   def money_received = write
   def goes_ahead = write
   def called_off = write(template_name: "called_off")
+  def payment_reminder = write
 
   # The places were gone, or nobody expected the money any more. It goes back without anybody asking.
   def payment_returned

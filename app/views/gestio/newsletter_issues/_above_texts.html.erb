@@ -38,6 +38,6 @@
   <% end %>
 
   <% if @record.deliveries.any? %>
-    <%= render "gestio/newsletter_issues/results", deliveries: @record.deliveries %>
+    <%= render "gestio/mailings/results", deliveries: @record.deliveries %>
   <% end %>
 </section>

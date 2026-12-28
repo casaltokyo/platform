@@ -1,0 +1,176 @@
+ca:
+  activerecord:
+    attributes:
+      booking:
+        code: Codi (si en tens)
+        received_at: Quin dia va pagar
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              code_saves_nothing: Aquest codi no abarateix cap de les entrades que demanes. Esborra'l per continuar.
+              code_unknown: No trobem aquest codi per a aquesta activitat. Mira si està ben escrit, o esborra'l per continuar.
+              code_used_up: Aquest codi ja s'ha fet servir totes les vegades que es podia. Esborra'l per continuar.
+  bookings:
+    details:
+      code: Codi
+  gestio:
+    activities:
+      guest_exports:
+        create:
+          file: llista
+      guest_lists:
+        show:
+          title: Llista d'assistents
+          add: Apunta algú
+          answering:
+            one: 1 inscripció a mig fer, amb la plaça guardada.
+            other: "%{count} inscripcions a mig fer, amb la plaça guardada."
+          codes: Codis per a entrades gratuïtes o rebaixades
+          download: Baixa el fitxer
+          export: Baixa la llista
+          export_help: És un full de càlcul, per a Excel i Google Sheets. Porta dades personals. Esborra'l quan ja no et calgui.
+          exported:
+            one: "%{name}, %{time}: 1 persona"
+            other: "%{name}, %{time}: %{count} persones"
+          exported_with_allergies:
+            one: "%{name}, %{time}: 1 persona, amb al·lèrgies"
+            other: "%{name}, %{time}: %{count} persones, amb al·lèrgies"
+          exports: Qui l'ha baixat
+          in_line: Llista d'espera
+          nobody: Encara no hi ha ningú apuntat.
+          owed:
+            one: Falta cobrar 1 inscripció (%{amount}).
+            other: Falta cobrar %{count} inscripcions (%{amount}).
+          people:
+            one: 1 persona
+            other: "%{count} persones"
+          since: des del %{time}
+          with_allergies: Inclou-hi les al·lèrgies
+      guests:
+        create:
+          done: "%{name} ja és a la llista."
+        new:
+          title: Apunta algú
+          back: 'Torna a la llista: %{name}'
+          in_line: Hi ha gent a la llista d'espera. Com que la inscripció és tancada, ja no se'ls ofereix cap plaça. Abans d'apuntar algú altre, mira si els vols avisar.
+          next: Continua
+          other_numbers: Canvia quants són
+          save: Apunta-ho
+      other_incomes:
+        create:
+          done: "Apuntat: %{amount}."
+        destroy:
+          done: Ingrés esborrat.
+        index:
+          title: Ingressos
+          add: Apunta un altre ingrés
+          add_help: Per exemple, les vendes d'una parada. El que s'ha cobrat amb Square també s'apunta aquí, a mà.
+          confirm_deletion: Vols esborrar «%{name}»?
+          counts_in: Compten al curs de subvenció %{year}, que és el de l'activitat.
+          delete: Esborra
+          no_grant_year: L'activitat no és dins de cap curs de subvenció.
+          of_others: Altres ingressos
+          of_sign_ups: Inscripcions
+          save: Apunta-ho
+          total: Total
+      plan_nav:
+        guests: Assistents
+        income: Ingressos
+      ticket_codes:
+        create:
+          done: El codi %{code} ja es pot fer servir.
+        destroy:
+          done: El codi %{code} ja no es pot fer servir.
+        index:
+          title: Codis
+          add: Crea un codi
+          back: Torna a la llista d'assistents
+          code_help: Si ho deixes buit, se'n fa un de sol. Un que sigui fàcil d'endevinar el pot fer servir qualsevol.
+          confirm_withdrawing: Vols retirar el codi %{code}? Qui ja l'ha fet servir manté el preu.
+          costs: L'entrada costa %{amount}
+          free: Entrada gratuïta
+          help: Qui escriu un codi al formulari d'inscripció paga menys per una entrada, o res. Cada codi val per a una entrada de cada inscripció.
+          not_priced: Aquesta activitat és gratuïta i no li calen codis.
+          note_help: Només ho veu la junta. Per exemple, «Voluntaris de la parada».
+          price_help: Amb un 0, l'entrada és gratuïta.
+          save: Crea el codi
+          used: fet servir %{used} de %{uses}
+          withdraw: Retira'l
+          withdrawn: retirat
+    bookings:
+      destroy:
+        done: 'Inscripció cancel·lada: %{name}.'
+      exemptions:
+        create:
+          done: "%{name} ja no ha de pagar res."
+    guests:
+      added_by: Apuntat per %{name}.
+      age:
+        one: 1 any
+        other: "%{count} anys"
+      allergies: 'Al·lèrgies:'
+      cancel: Cancel·la la inscripció
+      columns:
+        added_by: Apuntat per
+        age: Edat
+        allergies: Al·lèrgies
+        band: Entrada
+        booking: Inscripció a nom de
+        code: Codi
+        email_address: Correu electrònic
+        language: Idioma
+        name: Nom
+        payment: Pagament
+        phone: Telèfon
+        photos: Fotos
+        products: Productes
+        total: Import (¥)
+      confirm_cancelling: Vols cancel·lar la inscripció de %{name}? La persona rebrà un correu. Si havia pagat i encara és dins del termini, se li tornaran els diners.
+      confirm_free: Vols que %{name} no hagi de pagar res?
+      email_help: No cal. Sense correu, la persona no rebrà ni la confirmació ni els avisos.
+      free: Gratis
+      make_free: No ha de pagar
+      more: Contacte i canvis
+      no_address: Sense correu
+      no_consent: La persona no ha acceptat cap text legal en un formulari, i no queda apuntat que ho hagi fet. Si vols fer-li fotos, pregunta-l'hi.
+      open: Obre la inscripció
+      paid: Pagat (%{way})
+      payment: Com paga
+      photos:
+        "no": Sense fotos
+        "yes": Fotos, sí
+        others: "Amb aquest contacte hi ha algú que no vol sortir a les fotos: %{names}."
+        unknown: Fotos, sense resposta
+      received_at: Quin dia va pagar (si ja ho ha fet)
+      refusals:
+        added_already: Aquesta persona ja és a la llista.
+        no_places: No queden prou places. Si vols que hi càpiga més gent, puja el número de places de l'activitat. Qui ja s'espera a la llista va primer.
+        no_list: En aquesta activitat no s'hi pot apuntar ningú.
+      refuses_photos: No vol sortir a les fotos
+      sheet: Assistents
+      unpaid: Pendent (%{way})
+      ways:
+        free: No ha de pagar
+        later: 'Pagarà més endavant: %{way}'
+        paid: 'Ja ha pagat: %{way}'
+      with_code: Amb el codi %{code}.
+    other_incomes:
+      fields:
+        amount: Import (¥)
+        description: De què és
+        received_on: Quin dia es va cobrar
+    ticket_codes:
+      fields:
+        code: Codi
+        note: Per a qui és
+        price: Quant costarà l'entrada (¥)
+        uses: Quantes vegades es pot fer servir
+      refusals:
+        letters: només pot tenir lletres, números i guions
+        saves_nothing: ha de ser més baix que el d'alguna de les entrades
+  open:
+    bookings:
+      form:
+        code_help: Abarateix una de les entrades.

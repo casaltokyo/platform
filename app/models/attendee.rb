@@ -6,6 +6,7 @@ class Attendee < ApplicationRecord
   AGES = {"adult" => 18..120, "minor" => 6..17, "infant" => 0..5}
 
   belongs_to :booking, inverse_of: :attendees
+  belongs_to :ticket_code, optional: true
 
   sensitive :name, :allergies
 
@@ -20,6 +21,8 @@ class Attendee < ApplicationRecord
   validates :name, presence: true, on: :answers, if: :asked_name?
   validates :age, presence: true, on: :answers, if: :asked_age?
 
+  scope :using_a_code, -> { where.not(ticket_code_id: nil).where(cancelled_at: nil).joins(:booking).merge(Booking.where.not(state: Booking::OVER)) }
+
   delegate :activity, to: :booking
 
   # The privacy policy promises it.
@@ -31,7 +34,8 @@ class Attendee < ApplicationRecord
   def asked_age? = child? && activity.asks?(:children)
   def asked_name? = activity.asks?(:photos) || asked_age?
   def asked? = asked_name? || activity.asks?(:allergies)
-  def price = activity.price_of(category)
+  def full_price = activity.price_of(category)
+  def price = ticket_code ? ticket_code.price_instead_of(full_price) : full_price
 
   def keep_what_is_asked
     self.name = nil unless asked_name?
