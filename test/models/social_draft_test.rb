@@ -221,6 +221,7 @@ class SocialDraftTest < ActiveSupport::TestCase
   test "a refusal stops the picture, also one that comes after it was chosen and looked at" do
     everybody_allows_photos
     taken_there photos(:poster), photos(:hill)
+    @activity.update! asks: %w[photos]
     booking = confirmed(people: [{category: "adult", name: "Dolors Prova"}])
     assert @post.picture_ready?
 
@@ -251,6 +252,7 @@ class SocialDraftTest < ActiveSupport::TestCase
     contact = family.contacts.first
     other = Contact.create!(name: "Mercè Prova", language: "ca", family:)
     other.identities << Identity.for("merce@example.com")
+    @activity.update! asks: %w[photos]
     confirmed(people: [{category: "adult", name: "Dolors"}], email_address: contact.email_address)
     refuse name: "Un altre nom", email_address: contact.email_address
     refuse name: "Encara un altre", email_address: "merce@example.com"
@@ -277,7 +279,8 @@ class SocialDraftTest < ActiveSupport::TestCase
     family = families(:patufet)
     contact = family.contacts.first
     family.children.update_all photos_allowed: true
-    booking = confirmed(people: [{category: "minor", name: "Pau"}, {category: "infant", name: "laia  inventada"}], email_address: contact.email_address)
+    @activity.update! asks: %w[children]
+    booking = confirmed(people: [{category: "minor", name: "Pau", age: 7}, {category: "infant", name: "laia  inventada", age: 3}], email_address: contact.email_address)
     assert_equal contact, booking.contact
     assert_empty refusals
 
@@ -296,6 +299,19 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_includes refusals, [child.name, :child]
   end
 
+  test "somebody without a name can be anybody who ever refused, and a child of the family is asked about" do
+    everybody_allows_photos
+    taken_there photos(:poster)
+    booking = confirmed(people: [{category: "adult", name: "Dolors Prova"}, {category: "minor", name: "Pau"}], email_address: families(:patufet).contacts.first.email_address)
+    assert_equal [nil, nil], booking.attendees.map(&:name)
+    assert_equal [[nil, :child]], refusals
+
+    refuse name: "Algú altre", email_address: "ningu@example.com"
+    assert_equal [["Algú altre", :refused], [nil, :child]], refusals
+    booking.attendees.each { it.update! cancelled_at: Time.current }
+    assert_empty refusals
+  end
+
   test "without any booking it can be anybody who ever refused" do
     everybody_allows_photos
     refuse name: "Dolors Prova"
@@ -305,12 +321,13 @@ class SocialDraftTest < ActiveSupport::TestCase
 
   test "a photo from before the activity can show anybody who ever refused, and any child without a yes" do
     everybody_allows_photos
+    @activity.update! asks: %w[photos]
     confirmed(people: [{category: "minor", name: "Jan", photos_allowed: false}])
     refuse name: "Dolors Prova"
     children(:laia).update! photos_allowed: nil
     taken_there photos(:hill)
 
-    assert_equal [["Dolors Prova", :refused], ["Jan", :child], ["Laia Inventada", :child]], refusals.uniq.sort
+    assert_equal [["Dolors Prova", :refused], ["Jan", :child], ["Jan", :refused], ["Laia Inventada", :child]], refusals.uniq.sort
     assert_not_includes refusals(photos(:hill)), ["Dolors Prova", :refused]
     assert_not_includes refusals(photos(:hill)), ["Laia Inventada", :child]
   end
@@ -319,7 +336,8 @@ class SocialDraftTest < ActiveSupport::TestCase
     everybody_allows_photos
     walk = activities(:walk)
     walk.update_columns starts_at: 1.month.from_now, ends_at: 1.month.from_now + 2.hours
-    booking = confirmed(people: [{category: "minor", name: "Nil"}, {category: "adult", name: "Dolors"}])
+    @activity.update! asks: %w[children]
+    booking = confirmed(people: [{category: "minor", name: "Nil", age: 7}, {category: "adult", name: "Dolors"}])
     booking.update_columns activity_id: walk.id
     assert_empty refusals
 
