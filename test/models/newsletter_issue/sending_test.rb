@@ -177,6 +177,14 @@ class NewsletterIssue::SendingTest < ActiveSupport::TestCase
     assert_equal [@jordi], again.still_to_get
   end
 
+  test "it does not go to others than the member saw, when somebody changes for whom it is" do
+    read @jordi, "classes"
+    seen = @issue.sending_mark
+    again.update! subject: "classes"
+    assert_equal 1, again.reached_now.size
+    assert_not again.send_out(by: @anna, seen:)
+  end
+
   private
 
   def again = NewsletterIssue.find(@issue.id)

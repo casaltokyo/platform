@@ -149,6 +149,7 @@ class ManualTest < ActiveSupport::TestCase
   test "the quantity follows the people, upwards" do
     pasta, mop = shopping_items(:pasta, :mop)
     assert_equal [1.5, 3, 1.6, nil], [40, 80, 41, nil].map { pasta.quantity_for(it) }
+    assert_equal [0.05, 0.07], [40, 50].map { ShoppingItem.new(quantity: 0.05, people: 40).quantity_for(it) }
     assert_nil mop.quantity_for(80)
     assert_equal 9, ShoppingItem.new(quantity: 7, people: 60).quantity_for(70)
     assert_not pasta.update(quantity: nil)
