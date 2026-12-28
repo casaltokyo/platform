@@ -100,10 +100,11 @@ class LessonPack < ApplicationRecord
       next refuse(:other_total) unless seen.to_i == total
       next refuse(obstacle) if obstacle
       next refuse(:way_to_pay) unless online?
+      next true if agreed_at
       # Whoever has the link is not always the person it was sent to.
       next refuse(:not_accepted) unless Consent.give(contact, questions(reader), answer: consent, form: "lesson_pack", proven: reader == contact)
 
-      agreed_at || update!(agreed_at: Time.current)
+      update! agreed_at: Time.current
     end
   end
 
