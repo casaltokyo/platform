@@ -11,8 +11,8 @@ class Launch::OldAddresses
 
   # Each one in both languages, except those that existed only in Japanese.
   def list
-    from_us = [*legacy.lines.keys, *Address.where(kind: %w[wix short]).pluck(:path)]
-    [*from_us.flat_map { it.match?(%r{\A/ja(/|\z)}) ? it : [it, Address.in_language(:ja, it)] }, *@others].map { it.sub("/*", "/something") }.uniq
+    from_us = [*legacy.lines.keys, *Address.where(kind: %w[wix short]).pluck(:path), *@others]
+    from_us.flat_map { it.match?(%r{\A/ja(/|\z)}) ? it : [it, Address.in_language(:ja, it)] }.map { it.sub("/*", "/something") }.uniq
   end
 
   private
@@ -28,7 +28,7 @@ class Launch::OldAddresses
     return "#{link path} sends people to another site, #{target.host}. Correct where it leads in config/legacy_addresses.tsv." unless target.host == @host
     return "#{link path} leads to an address without https. This is a fault of the platform: tell whoever maintains it." unless target.scheme == "https"
 
-    last = visitor.get([Address.decode(target.path), target.query].compact.join("?"))
+    last = visitor.get(Address.decode(target.path), query: target.query)
     if last.is_a? Net::HTTPRedirection then "#{link path} needs more than one step to arrive. Make it lead to the last page, in config/legacy_addresses.tsv."
     elsif !last.is_a?(Net::HTTPOK) then not_there(path, last, target.path)
     elsif !first.is_a?(Net::HTTPMovedPermanently) then "#{link path} leads to its new page only for now (#{first.code}), so search engines keep the old one. This is a fault of the platform: tell whoever maintains it."

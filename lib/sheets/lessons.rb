@@ -64,7 +64,7 @@ class Sheets::Lessons
   end
 
   # Only somebody who is here already: whoever deleted their data does not come back with this list.
-  def contact(row, column) = row[column] && Identity.find_by(email_address: row[column])&.contact&.tap { it.keep_for_good if it.test_data && !@test_data }
+  def contact(row, column) = row[column] && Identity.find_by(email_address: row[column])&.contact&.kept_unless(@test_data)
 
   def number(row, column) = row[column]&.then { it.match?(/\A\d+\z/) ? it.to_i : row.stop(column) }
 

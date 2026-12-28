@@ -23,6 +23,11 @@ class OpenRouterGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "a list that is not one is no answer" do
+    stub_request(:get, OpenRouterGateway::KEEP_NOTHING).to_return body: "<html>"
+    on_the_server(openrouter_api_key: "x") { assert_raises(ApplicationGateway::Unavailable) { OpenRouterGateway.current(part: nil).keeps_nothing? } }
+  end
+
   test "a company list that takes too long is no crash" do
     on_the_server(openrouter_api_key: "x") do
       gateway = OpenRouterGateway.current(part: nil)

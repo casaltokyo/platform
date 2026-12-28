@@ -41,8 +41,8 @@ class LaunchTest < ActiveSupport::TestCase
       answers["/so/something"] = [301, {"location" => "http://#{HOST}/blog"}, ""]
       assert_includes Launch::OldAddresses.new(HOST).problems.sole, "leads to an address without https"
 
-      answers["/so/something"] = [301, {"location" => "https://#{HOST}/blog?page=2"}, ""]
-      answers["/blog?page=2"] = [404, {}, ""]
+      answers["/so/something"] = [301, {"location" => "https://#{HOST}/blog?q=caf%C3%A9"}, ""]
+      answers["/blog?q=caf%C3%A9"] = [404, {}, ""]
       assert_includes Launch::OldAddresses.new(HOST).problems.sole, "leads to /blog, answers \"not found\""
     end
   end
@@ -50,7 +50,7 @@ class LaunchTest < ActiveSupport::TestCase
   test "a list can have addresses as a browser copies them, and where each leads" do
     ready do
       list = Launch::OldAddresses.new(HOST, others: ["/cal%C3%A7ots", "/castanyes\t/blog"]).list
-      assert_equal %w[/calçots /castanyes], list & %w[/calçots /cal%C3%A7ots /castanyes]
+      assert_equal %w[/calçots /ja/calçots /castanyes /ja/castanyes], list & %w[/calçots /ja/calçots /cal%C3%A7ots /castanyes /ja/castanyes]
     end
   end
 
@@ -59,7 +59,7 @@ class LaunchTest < ActiveSupport::TestCase
     on_the_live_site old: {"/rekishi" => "/rekishi", "/ja/only-japanese" => "/blog", "/so/*" => "/blog"} do
       list = Launch::OldAddresses.new(HOST, others: ["# a note", "", "/from-a-list "]).list
 
-      assert_equal %w[/from-a-list /ja/only-japanese /ja/old-post-of-the-import /ja/rekishi /ja/so/something /old-post-of-the-import /rekishi /so/something].sort,
+      assert_equal %w[/from-a-list /ja/from-a-list /ja/only-japanese /ja/old-post-of-the-import /ja/rekishi /ja/so/something /old-post-of-the-import /rekishi /so/something].sort,
         (list - Address.short.flat_map { [it.path, "/ja#{it.path}"] }).sort
     end
   end
@@ -162,7 +162,7 @@ class LaunchTest < ActiveSupport::TestCase
     assert_raises(Launch::Unreachable) { mail_records.problems }
 
     @_domain = nil
-    domain.define_singleton_method(:getresources) { |*| raise Resolv::ResolvTimeout }
+    domain.define_singleton_method(:getresources) { |*| raise Resolv::ResolvError }
     assert_raises(Launch::Unreachable) { mail_records.problems }
     assert_raises(Launch::Unreachable) { mail_records.postmark? }
   end

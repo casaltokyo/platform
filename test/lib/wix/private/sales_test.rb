@@ -23,6 +23,14 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_not_includes Booking.unpaid, booking
   end
 
+  test "whoever is only in the sales, and tried the site, stays" do
+    buyer = Contact.for("A1@example.com", name: "Prova", test_data: true)
+    sell event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1")]
+
+    assert_equal buyer, there(:order, "A1").contact
+    assert_equal [false, false], [buyer, buyer.identity].map { it.reload.test_data }
+  end
+
   test "with the sign-ups off, a paid order is history and nothing leaves" do
     parts(:sign_ups).switch_off
     assert_nothing_leaves { sell(**everything) }

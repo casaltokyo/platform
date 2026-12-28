@@ -127,6 +127,36 @@ class TryingTheSiteTest < ActionDispatch::IntegrationTest
     assert_equal [contact, false, false], [booking.contact, contact.reload.test_data, booking.test_data]
   end
 
+  test "whoever is written in the list of an invented activity stays invented" do
+    contact = Contact.of_visitor("dolors@example.com", name: "Dolors Prova", test_data: true)
+    booking = booking(email_address: "dolors@example.com")
+    booking.activity.update! test_data: true
+    assert booking.put_on_list(way: "cash", received_at: Date.current, seen: booking.price_now, by: members(:anna)), booking.errors.full_messages.to_sentence
+
+    assert_equal [contact, true], [booking.contact, contact.reload.test_data]
+  end
+
+  test "whoever tried the site and is put in a family by a member stays, and so does a family that gets a child" do
+    sign_in members(:anna)
+    contact = Contact.of_visitor("dolors@example.com", name: "Dolors Prova", test_data: true)
+    post gestio_family_adults_path(families(:patufet)), params: {adult: {name: "Dolors Prova", email_address: "dolors@example.com"}}
+    assert_equal [families(:patufet), false], contact.reload.then { [it.family, it.test_data] }
+
+    tried = Contact.of_visitor("berta@example.com", name: "Berta Prova", test_data: true)
+    family = tried.join_or_begin_family
+    post gestio_family_children_path(family), params: {child: {name: "Pol Prova", birth_date: "2020-01-01"}}
+    assert_equal [false] * 3, [tried.reload, family.reload, family.children.sole].map(&:test_data)
+  end
+
+  test "a subject that somebody adds in a trial has the mark, and the person has not" do
+    Part[:mail_to_everybody].switch_off
+    contact = contacts(:merce)
+    contact.subscriptions.delete_all
+    secret = contact.identity.newsletter_secret
+    leaves(Subscription) { patch preferences_path, params: {secret:, subjects: %w[classes], shown: %w[general], read: Consent.question(:newsletter).read} }
+    assert_equal [true, false], [contact.reload.subscriptions.sole, contact].map(&:test_data)
+  end
+
   test "a contact that is joined with a real one is real, whichever stays" do
     [true, false].each do |mark|
       kept, other = [mark, !mark].map.with_index { |test_data, number| Contact.for("joined-#{number}-#{mark}@example.com", name: "Dolors Prova", test_data:) }

@@ -15,6 +15,24 @@ class PrivateFamiliesTest < ActiveSupport::TestCase
     assert_equal [1, 1, 2], counts.values_at(:census_answers, :families_new, :children_new)
   end
 
+  test "a family and a child that were only tried here do not hold the real ones" do
+    parent = Contact.for("mare@example.com", name: "Prova Mare")
+    family = parent.join_or_begin_family(test_data: true)
+    tried = family.children.create!(name: "Prova Gran", birth_date: Date.new(2018, 3, 4), allergies: "Inventades", photos_allowed: false, test_data: true)
+    import_private files: census(ANSWER)
+
+    assert_equal family, there(:census, ANSWER[:when])
+    assert_not family.reload.test_data
+    assert_equal [["Ous", true]], family.children.where(test_data: false).map { [it.allergies, it.photos_allowed] }
+    assert_equal ["Inventades", true], [tried.reload.allergies, tried.test_data]
+  end
+
+  test "a parent who is only in the census, and tried the site, stays" do
+    parent = Contact.for("mare@example.com", name: "Prova Mare", test_data: true)
+    import_private files: census(ANSWER)
+    assert_equal [false, false], [parent, parent.identity].map { it.reload.test_data }
+  end
+
   test "another adult that an answer names sees no child until a member adds them" do
     merce = contacts(:merce)
     answers = census(ANSWER.merge(email: "nova@example.com", email_2: merce.email_address), ANSWER.merge(when: "1/10/2025 9:00:00", email_2: "pare@example.com"), ANSWER.merge(when: "2/10/2025 9:00:00", email: "sol@example.com"))

@@ -23,7 +23,7 @@ class Wix::Private::Step
   end
 
   # Somebody can have tried the site with the address that they have in the old one.
-  def real(contact) = contact.tap { it.keep_for_good if it.test_data && !@test_data }
+  def real(contact) = contact.kept_unless(@test_data)
 
   # What was only a trial decides nothing for somebody real.
   def decisions(records) = @test_data ? records : records.where(test_data: false)

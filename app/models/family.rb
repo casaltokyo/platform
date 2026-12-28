@@ -8,6 +8,9 @@ class Family < ApplicationRecord
 
   def name = contacts.includes(:identity).map(&:label).sort.to_sentence(locale: :ca)
 
+  # A member has written somebody down in it.
+  def keep_for_good = transaction { update!(test_data: false) && contacts.each(&:keep_for_good) }
+
   def children_booked? = children.expected.exists?
 
   def take_in(other)

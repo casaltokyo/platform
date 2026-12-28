@@ -17,5 +17,6 @@ class Launch::Visitor
     raise Launch::Unreachable, "https://#{host} does not answer (#{error.class})"
   end
 
-  def get(path, **headers) = @http.get(URI::RFC2396_PARSER.escape(path), BROWSER.merge(headers.transform_keys(&:to_s)))
+  # query is as it stands in an address, and path is not.
+  def get(path, query: nil, **headers) = @http.get([URI::RFC2396_PARSER.escape(path), query].compact.join("?"), BROWSER.merge(headers.transform_keys(&:to_s)))
 end

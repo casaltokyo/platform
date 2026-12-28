@@ -40,7 +40,7 @@ class Launch::MailRecords
 
   def ask(name, kind)
     @dns.getresources(name, Resolv::DNS::Resource::IN.const_get(kind))
-  rescue Resolv::ResolvTimeout
+  rescue Resolv::ResolvError
     raise Launch::Unreachable, "The records of #{@domain} do not answer"
   end
 end

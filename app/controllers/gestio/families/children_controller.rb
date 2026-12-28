@@ -7,6 +7,7 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
   end
 
   def create
+    @family.keep_for_good
     @child = @family.children.new(child_params)
     save_or_show :new, @child.save, t(".added")
   end
