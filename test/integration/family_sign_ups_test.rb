@@ -60,6 +60,7 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     assert_equal [@nil, @pau], AccessRecord.where(member: members(:anna)).map(&:child).sort_by(&:name)
 
     travel_to @session.ends_at + 31.days
+    sign_in members(:anna)
     get gestio_activity_guest_list_path(@session)
     assert_select "#guests ul li", /Pau Inventat/
     assert_select "#guests", {text: /Ous/, count: 0}
