@@ -8,6 +8,8 @@
   "data_abroad (LegalText)" => {ca: "Dades a l'estranger", ja: "外国への提供"},
   "confirmation_by_email (LegalText)" => {ca: "Confirmació per correu", ja: "メールでの確認"},
   "newsletter (LegalText)" => {ca: "Alta al butlletí", ja: "ニュースレター"},
+  "contact_phone (LegalText)" => {ca: "Telèfon de contacte", ja: "連絡先の電話番号"},
+  "bank_account (LegalText)" => {ca: "Compte per a transferències", ja: "振込先の口座"},
   "later (Post)" => {ca: "Encara no", ja: "これから"},
   **12.times.to_h { |number| ["meeting_#{number} (Post)", {ca: "Trobada #{number}", ja: "集まり #{number}"}] }
 } %>

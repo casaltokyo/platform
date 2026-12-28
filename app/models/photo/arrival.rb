@@ -5,6 +5,7 @@ class Photo::Arrival
   MOST_BYTES = 40.megabytes
   # An iPhone takes 48 million. A small file can unfold into many more, and fill the memory.
   MOST_PIXELS = 50_000_000
+  PREVIEW_WIDTH = 800
   CAMERA_ENDINGS = %w[.arw .cr2 .cr3 .dng .nef .nrw .orf .raf .rw2]
 
   attr_reader :content_type, :width, :height
@@ -17,6 +18,13 @@ class Photo::Arrival
   # A sentence for whoever uploads it, or nil when the file is accepted.
   def refusal
     I18n.t(@reason, scope: "photos.refusals", name: @filename, megabytes: MOST_BYTES / 1.megabyte, megapixels: MOST_PIXELS / 1_000_000) if @reason
+  end
+
+  # Large enough to see who is in it.
+  def preview
+    picture = Vips::Image.thumbnail(@path, PREVIEW_WIDTH, height: PREVIEW_WIDTH * 2, size: :down)
+    picture = picture.flatten(background: 255) if picture.has_alpha?
+    {io: StringIO.new(picture.jpegsave_buffer(Q: 75, keep: :icc)), filename: "preview.jpg", content_type: "image/jpeg", identify: false, metadata: {analyzed: true}}
   end
 
   private

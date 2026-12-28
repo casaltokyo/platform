@@ -71,7 +71,7 @@ ca:
       duplicate:
         title: La mateixa activitat un altre dia
         duplicate: Duplica
-        help: "La còpia té els mateixos textos, preus i lloc, i les dates d'inscripció es mouen amb el dia. Els textos són esborranys, també el japonès, i el cartell no es copia."
+        help: "La còpia té els mateixos textos, preus, lloc, tasques, pressupost, compres i proveïdors, i les dates d'inscripció i de les tasques es mouen amb el dia. Els textos són esborranys, també el japonès, i el cartell no es copia."
         starts_at: Quan comença la nova
       fields:
         ends_at: Acaba
@@ -97,7 +97,7 @@ ca:
         starts_at: Comença
         venue: Lloc
       help:
-        places: Si ho deixes buit, no hi ha límit. A la web no surt el número.
+        places: Si ho deixes buit, no hi ha límit. A la web el número només surt quan queden poques places o quan un grup podria no cabre-hi.
         prices: "En iens. Deixa buit el que no hi hagi, i posa un 0 si és gratuït. Un producte és, per exemple, un kit per a un taller: després de desar en pots afegir un altre."
         sign_up_closes_at: "Si ho deixes buit, es tanca quan comença l'activitat."
       holidays:

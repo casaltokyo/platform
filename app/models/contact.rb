@@ -22,6 +22,7 @@ class Contact < ApplicationRecord
   has_many :bookings
   has_many :contact_messages, dependent: :destroy
   has_many :conversations, dependent: :destroy
+  has_many :newsletter_deliveries, class_name: "NewsletterIssue::Delivery", dependent: :nullify
   has_many :reimbursements, dependent: :nullify
   has_one :pending_reimbursement, -> { pending }, class_name: "Reimbursement"
 

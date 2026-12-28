@@ -91,9 +91,9 @@ class ContactFormTest < ActionDispatch::IntegrationTest
 
   test "with its box empty, or with a text that has changed since, nothing is sent and it says why" do
     get new_contact_message_path
-    [nil, {}, {data_abroad: ""}, {data_abroad: "#{editions(:data_abroad_ca).id} none"}].each do |consents|
+    [nil, "", "#{editions(:data_abroad_ca).id} none", {data_abroad: "1"}].each do |consent|
       assert_no_difference [-> { ContactMessage.count }, -> { Contact.count }, -> { Identity.count }, -> { Consent.count }] do
-        perform_enqueued_jobs { send_form consents: }
+        perform_enqueued_jobs { send_form consent: }
       end
       assert_response :unprocessable_content
       assert_select "[role=alert] li", /marquis la casella/
@@ -170,7 +170,7 @@ class ContactFormTest < ActionDispatch::IntegrationTest
 
     get new_contact_message_path
     assert_select "input[type=checkbox]", 0
-    perform_enqueued_jobs { send_form consents: nil, email_address: "altra@example.com" }
+    perform_enqueued_jobs { send_form consent: nil, email_address: "altra@example.com" }
     assert_response :see_other
     assert_equal %w[altra@example.com merce@example.com], contacts(:merce).conversations.map(&:email_address).sort
   end
@@ -208,9 +208,9 @@ class ContactFormTest < ActionDispatch::IntegrationTest
 
   private
 
-  def send_form(locale: nil, consents: :accepted, answer: GuardedForms::PERSON, **changes)
-    consents = {data_abroad: Consent.question(:data_abroad, language: locale || "ca").read} if consents == :accepted
-    post_guarded contact_message_path(locale:), {contact_message: TYPED.merge(changes), consents:}.compact, answer:
+  def send_form(locale: nil, consent: :accepted, answer: GuardedForms::PERSON, **changes)
+    consent = Consent.read_in(Consent.missing(:data_abroad, language: locale || "ca")) if consent == :accepted
+    post_guarded contact_message_path(locale:), {contact_message: TYPED.merge(changes), consent:}.compact, answer:
   end
 
   def allow_board_mail

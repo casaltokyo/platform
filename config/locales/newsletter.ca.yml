@@ -89,6 +89,10 @@ ca:
         explanation: T'hem enviat un correu amb un enllaç. Obre'l i confirma que vols rebre el butlletí. Fins llavors no t'hi apuntarem.
         nothing_arrived: No t'ha arribat res? Mira el correu brossa i comprova que hagis escrit bé l'adreça.
   gestio:
+    incidents:
+      what:
+        newsletter_issue_batch: "Una tanda de correus d'un butlletí"
+        suppression_update: Un canvi a la llista de baixes de Postmark
     blocks:
       add_kind:
         activity_card: Afegeix una activitat
@@ -110,7 +114,41 @@ ca:
         activity_card: Activitat
     menu:
       newsletter_issues: Butlletins
+      registered_address: Adreça registrada
     newsletter_issues:
+      above_texts:
+        title: Enviament
+        confirm:
+          one: "Vols enviar «%{name}» a 1 persona? Un cop enviat no es pot desfer."
+          other: "Vols enviar «%{name}» a %{count} persones? Un cop enviat no es pot desfer."
+        limited_html: "Ara els correus encara no surten per a tothom. Si l'envies, només arribarà a <strong>%{reached}</strong>: membres de la junta i adreces de prova. La resta el podrà rebre quan s'encengui «%{part}»."
+        not_yet: "Encara no es pot enviar:"
+        people:
+          one: 1 persona
+          other: "%{count} persones"
+        send:
+          one: "Envia'l a 1 persona"
+          other: "Envia'l a %{count} persones"
+        sent: "Enviat per a tothom el %{time} per %{name}. Ja no es pot canviar."
+        trial: "Envia-me'n una prova"
+        trial_help: "La prova porta el text que hi ha desat ara, en tots els idiomes, i només arriba a %{address}. Els seus enllaços per donar-se de baixa funcionen de debò."
+        would_get_html: "Pendents de rebre'l: <strong>%{people}</strong>. És qui té triat aquest tema i encara no l'ha rebut."
+        would_get_welcome_html: "Pendents de rebre'l: <strong>%{people}</strong>. És qui rep algun tema i encara no l'ha rebut."
+      obstacles:
+        already_sent: "Aquest butlletí ja s'ha enviat."
+        changed: "No s'ha enviat: mentre miraves aquesta pàgina ha canviat el text o el nombre de persones. Mira-ho i torna-ho a provar."
+        no_address: "Falta l'adreça registrada de l'associació, que ha de sortir al peu de cada butlletí. Escriu-la aquí:"
+        no_text_ca: El text en català no està aprovat.
+        no_text_ja: El text en japonès no està aprovat.
+        nobody: "Ara no hi ha ningú que l'hagi de rebre."
+        not_approved_ca: "El text en català té canvis sense aprovar. Aprova'ls, o descarta l'esborrany."
+        not_approved_ja: "El text en japonès té canvis sense aprovar. Aprova'ls, o descarta l'esborrany."
+        not_valid_ca: "El text en català té alguna cosa que ja no val, com una activitat que s'ha acabat o s'ha anul·lat. Torna'l a aprovar i veuràs què és."
+        not_valid_ja: "El text en japonès té alguna cosa que ja no val, com una activitat que s'ha acabat o s'ha anul·lat. Torna'l a aprovar i veuràs què és."
+        outdated_ca: "La traducció al català és d'una versió anterior del text en japonès."
+        outdated_ja: "La traducció al japonès és d'una versió anterior del text en català."
+        part_off: "La part «Butlletí» està apagada, o li falta alguna clau."
+        welcome_first: "Primer s'ha d'enviar el primer butlletí, que diu que la web és nova."
       fields:
         subject: Per a qui és
       index:
@@ -119,6 +157,7 @@ ca:
         create: Crea el butlletí
         new_title: "Assumpte d'un butlletí nou"
         none: Encara no hi ha cap butlletí.
+        sent: "Enviat el %{time}"
         welcome: "El primer, per a tothom"
       previews:
         show:
@@ -128,6 +167,29 @@ ca:
           mail: El correu
           subject: "Assumpte:"
           versions: Idioma del correu
+      results:
+        title: Com ha anat
+        refused: "Postmark no els ha pogut escriure, i no l'han rebut:"
+        sent:
+          one: Ha sortit per a 1 persona.
+          other: "Ha sortit per a %{count} persones."
+        skipped:
+          one: "Quan havia de sortir, 1 persona ja no l'havia de rebre."
+          other: "Quan havia de sortir, %{count} persones ja no l'havien de rebre."
+        stopped:
+          one: "Encara no ha sortit per a 1 persona, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
+          other: "Encara no ha sortit per a %{count} persones, perquè l'enviament s'ha aturat. Torna-ho a provar des de:"
+        somebody_deleted: algú que ja no és als contactes
+        unclear: "No se sap si els ha arribat, i no els el tornem a enviar:"
+        waiting:
+          one: "Falta 1 persona. Torna a obrir la pàgina d'aquí a un minut."
+          other: "Falten %{count} persones. Torna a obrir la pàgina d'aquí a un minut."
+      sendings:
+        create:
+          done:
+            one: "S'està enviant a 1 persona."
+            other: "S'està enviant a %{count} persones."
+          refused: "No s'ha enviat. A sota diu per què."
       texts:
         actions:
           confirm_withdrawal: "Vols retirar l'aprovació del text en %{language}? El trobaràs a les versions anteriors."
@@ -145,7 +207,7 @@ ca:
           destroy:
             withdrawn: "S'ha retirat l'aprovació."
           update:
-            published_sentence: "Aprovat. Encara no s'ha enviat a ningú."
+            published_sentence: "Aprovat. S'envia a part, des de dalt de la pàgina."
         returns:
           create:
             done: "S'ha tornat a aprovar aquella versió. Si hi havia un esborrany, continua igual."
@@ -164,6 +226,10 @@ ca:
           gaps: "Hi falta: %{gaps}. No es pot aprovar fins que no quedi res entre claudàtors."
           incomplete: "No s'ha aprovat: hi falta alguna cosa. Mira els avisos en vermell."
           live: "Aprovat el %{time}."
+      trials:
+        create:
+          done: "La prova va cap a %{address}."
+          part_off: "No s'ha enviat la prova: la part «Butlletí» està apagada, o li falta alguna clau."
     contacts:
       show:
         confirm_leaving_newsletter: "«%{name}» ha demanat no rebre cap més butlletí? Només s'hi podrà tornar a apuntar aquesta persona."
@@ -177,8 +243,24 @@ ca:
       explanations:
         newsletter: "La casella per apuntar-s'hi surt a la portada quan aquesta part està encesa i s'han publicat els textos legals «Alta al butlletí» i «Política de privacitat»."
     refusals:
+      mail_turned_off: "El butlletí s'estava enviant a tothom i els correus han deixat de sortir per a tothom. Quan tornin a sortir, torna-ho a provar."
+      suppression: "Postmark no ha volgut canviar si una adreça rep un tema. Passa quan la persona havia marcat un correu com a brossa: Postmark ja no li escriu més."
+      unclear_deliveries:
+        one: "No se sap si ha arribat 1 correu d'un butlletí. No es torna a enviar."
+        other: "No se sap si han arribat %{count} correus d'un butlletí. No es tornen a enviar."
       needed:
+        newsletter_issue_sent: "Aquest butlletí ja s'ha enviat. No es pot canviar ni esborrar."
         newsletter_issue: "El primer butlletí no es pot retirar ni esborrar: és el que diu que la web és nova. Si cal canviar-lo, aprova'n una versió nova."
+    registered_addresses:
+      fields:
+        in_japanese: En japonès
+        in_latin_letters: En lletres llatines
+      show:
+        title: Adreça registrada
+        intro: "L'adreça on està registrada l'associació. Surt al peu de cada butlletí, i sense ella no se'n pot enviar cap. Quan la deses, també s'escriu als esborranys dels textos legals que l'esperen."
+        published: "Els textos legals que ja estan publicats no canvien sols. Si l'adreça és una altra, canvia-la també allà."
+        save: "Desa l'adreça"
+      saved: Adreça desada.
     subscriptions:
       left:
         asked: "Se'n va donar de baixa el %{time}."
@@ -190,9 +272,11 @@ ca:
         preferences: "Triat a la pàgina dels temes el %{time}"
         site: "Confirmat des del web el %{time}"
     texts:
+      refused:
+        newsletter_issue_sent: "No s'ha aprovat: aquest butlletí ja s'ha enviat. El text continua en aquesta pantalla."
       settings:
         needed:
-          newsletter_issue:
-            welcome: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."
+          newsletter_issue: "És el primer butlletí que surt de la plataforma: diu que la web és nova. No es pot esborrar."
+          newsletter_issue_sent: "Aquest butlletí ja s'ha enviat. No es pot canviar ni esborrar, però en pots fer una còpia."
         title:
           newsletter_issue: El butlletí

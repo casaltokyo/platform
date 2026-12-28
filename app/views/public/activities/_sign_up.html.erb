@@ -1,9 +1,16 @@
 <%# locals: (activity:) -%>
-<%# This page is stored for everybody, so a form can only come in here through a lazy frame. %>
+<%# This page is stored for everybody, so the form comes in through a lazy frame, and only there is a number of places. %>
 <section id="inscripcio" aria-labelledby="sign_up" class="border-l-4 border-yellow bg-line px-5 py-6">
   <h2 id="sign_up" class="mb-3 text-2xl font-bold"><%= t ".title" %></h2>
   <p><%= sign_up_status activity %></p>
   <% if activity.sign_up_state == :open %>
-    <p class="mt-2"><%= t ".by_email_html", address: mail_to("info@casal.tokyo", class: "text-burgundy underline") %></p>
+    <% if sign_up_here? activity %>
+      <p class="mt-2 font-bold"><%= t activity.availability, scope: "public.activities.sign_up" %></p>
+      <%= turbo_frame_tag "places", src: places_path(slug: slug_of(activity)), loading: :lazy, class: "mt-4 block" do %>
+        <%= link_to t(".button"), places_path(slug: slug_of(activity)), class: "button", data: { turbo_frame: "_top" } %>
+      <% end %>
+    <% else %>
+      <p class="mt-2"><%= t ".by_email_html", address: mail_to("info@casal.tokyo", class: "text-burgundy underline") %></p>
+    <% end %>
   <% end %>
 </section>

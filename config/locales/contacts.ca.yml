@@ -98,7 +98,6 @@ ca:
         last_of_family: "Ara és l'últim adult de la seva família, i amb aquest contacte també s'esborrarien les dades de les criatures. No s'ha esborrat res. Si ho vols, torna-ho a demanar."
       show:
         accepted: "Acceptat el %{time}. És el text que es veu ara."
-        not_proven: "Ho va acceptar algú que va escriure aquesta adreça sense entrar al seu compte. Si hi entra, li ho tornarem a demanar."
         accepted_before: "Acceptat el %{time}. El text ha canviat des de llavors: la pròxima vegada li ho tornarem a demanar."
         add_address: Afegeix
         addresses: Altres adreces de correu
@@ -123,6 +122,7 @@ ca:
         refuses_photos: No vol sortir a les fotos.
         remove: Treu
         start_family: Crea la família
+        typed_address: Ho va acceptar algú que va escriure aquesta adreça en un formulari sense entrar-hi amb un codi.
         text_read: "%{name}, en %{language}"
         unknown: No ho sabem
       addresses:

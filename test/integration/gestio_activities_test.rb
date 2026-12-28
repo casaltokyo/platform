@@ -48,6 +48,21 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the board decides what the form asks, who can come and how to pay" do
+    get gestio_activity_text_path(@activity, "ca")
+    assert_select "#settings input[name='record[asks][]'][type=checkbox]", 5
+    assert_select "#settings input[name='record[pay_later][]'][checked]", 1
+    save_settings asks: ["", "photos", "allergies"], bands_without_place: ["", "infant"], pay_later: ["", "transfer"], most_adults: "10", most_minors: "", most_infants: "0", pay_until: "2126-10-20T12:00", refund_until: "2126-10-21T12:00"
+
+    assert_response :see_other
+    assert_equal [%w[allergies photos], %w[infant], %w[transfer], 10, nil, 0, Time.zone.local(2126, 10, 20, 12), Time.zone.local(2126, 10, 21, 12)],
+      @activity.reload.values_at(:asks, :bands_without_place, :pay_later, :most_adults, :most_minors, :most_infants, :pay_until, :refund_until)
+    save_settings most_adults: "-1", refund_until: "2126-11-01T16:01"
+    assert_response :unprocessable_content
+    assert_select "#most_adults-errors [role=alert]"
+    assert_select "#refund_until-errors [role=alert]"
+  end
+
   test "each phase is one click, and says what is missing" do
     secret = activities(:secret)
     get gestio_activity_text_path(secret, "ca")
@@ -233,6 +248,25 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal 25, @activity.reload.places
   end
 
+  test "the settings say what is missing when the sign-up is open and its form is not shown" do
+    settings = -> { get gestio_activity_text_path(@activity, "ca") }
+    settings.call
+    assert_select "legend", "Inscripció"
+    assert_select "#missing", 0
+
+    parts(:sign_ups).switch_off
+    @activity.update! pay_later: []
+    editions(:contact_phone_ca, :contact_phone_ja).each { it.update_columns state: "archived" }
+    settings.call
+    assert_select "#missing", "La inscripció és oberta, però a la pàgina només hi surt l'adreça de correu. Falta: encendre la part «Inscripcions», triar com es pot pagar, publicar «Telèfon de contacte»."
+    assert_equal [gestio_parts_path(anchor: "sign_ups"), "#pay_later", gestio_legal_text_text_path(legal_texts(:contact_phone), "ja")], css_select("#missing a").pluck("href")
+    assert_select "#pay_later input[type=checkbox]"
+
+    @activity.update! sign_up_opens_at: 1.day.from_now
+    settings.call
+    assert_select "#missing", 0
+  end
+
   test "an activity cannot lose its day" do
     save_settings starts_at: "", ends_at: ""
     assert_response :unprocessable_content
@@ -356,6 +390,11 @@ class GestioActivitiesTest < ActionDispatch::IntegrationTest
 
     delete gestio_series_path(series(:chestnut_party))
     assert_nil @activity.reload.series
+
+    delete gestio_series_path(series(:winter_dinner))
+    follow_redirect!
+    assert_select "[role=alert]", /té un manual/
+    assert Series.exists?(series(:winter_dinner).id)
   end
 
   test "a grant year is created with one click, and a second one changes nothing" do

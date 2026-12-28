@@ -3,8 +3,8 @@ class Wix::Importer
   # They are about the record, and stay when the words change. The others are made again with each text.
   NOTES_OF_RECORD = %w[address_taken cover_not_a_picture settings_changed unknown_writer]
 
-  def initialize(gateway:, folder: Wix::Folder.new, test_data: false)
-    @gateway, @folder, @test_data = gateway, folder, test_data
+  def initialize(gateway:, folder: Wix::Folder.new, test_data: false, say: ->(_) {})
+    @gateway, @folder, @test_data, @say = gateway, folder, test_data, say
     @counts = Hash.new(0)
   end
 
@@ -13,6 +13,8 @@ class Wix::Importer
     twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
     raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
 
+    @counts.merge! Wix::Archive.new(gateway: @gateway, test_data: @test_data, say: @say).bring
+    EdgeTags.set(importing: true) { prepare texts }
     ApplicationRecord.transaction do
       EdgePurge.once_for_everything { bring texts }
       GoogleCalendar.ask
@@ -34,13 +36,27 @@ class Wix::Importer
     list.items.map { kind.new(it, old_addresses:) }
   end
 
-  def pages = @folder.pages.tap { @counts[:pages] = it.map(&:new_path).uniq.size }
+  def pages = @folder.pages(pictures_of: method(:pictures_of)).tap { @counts[:pages] = it.map(&:new_path).uniq.size }
 
-  def bring(texts)
+  def pictures_of(gallery)
+    list = @gateway.gallery(gallery)
+    raise Stopped, "The gallery #{gallery} has #{list.total} pictures and gave #{list.items.size}" unless list.items.size == list.total
+
+    list.items.map do |item|
+      picture = item.dig("image", "imageInfo") or raise Stopped, "The gallery #{gallery} has something that is not a picture"
+      picture.is_a?(Hash) ? picture.fetch("id") : Wix::RichContent.id_in(picture)
+    end
+  end
+
+  def prepare(texts)
     @rows = ImportedRecord.wix.of_texts.includes(:record).index_by(&:outside_id)
     @first_time = @rows.empty?
-    @media = Wix::Media.new(links: @folder.links, test_data: @test_data)
+    @media = Wix::Media.new(folder: @folder, test_data: @test_data, first_time: @first_time)
+    # An album has the name in Catalan when there is one.
+    @media.bring texts.reject { it.left_out || @rows[it.id]&.deleted? }.sort_by(&:language)
+  end
 
+  def bring(texts)
     texts.filter_map(&:left_out).tally.each { |reason, number| @counts[:"left_out_#{reason}"] = number }
     moving = texts.reject(&:left_out)
     of_pairs = moving.select { it.pair && it.new_path }.to_h { [it.pair, it.new_path] }

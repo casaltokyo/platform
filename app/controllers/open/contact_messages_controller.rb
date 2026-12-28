@@ -11,7 +11,7 @@ class Open::ContactMessagesController < Open::BaseController
   end
 
   def create
-    return try_again unless asked.send_in(known:, questions: @questions, answers: params[:consents])
+    return try_again unless asked.send_in(known:, questions: @questions, answer: params[:consent])
 
     redirect_to contact_message_sent_path, status: :see_other
   end

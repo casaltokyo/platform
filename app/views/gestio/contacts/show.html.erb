@@ -77,7 +77,7 @@
           <h3 class="font-bold"><%= consent.sentence.label %></h3>
           <p class="text-sm text-quiet"><%= t(consent.current? ? ".accepted" : ".accepted_before", time: l(consent.created_at, format: :long)) %></p>
           <% unless consent.proven? %>
-            <p class="text-sm"><%= t ".not_proven" %></p>
+            <p class="text-sm text-quiet"><%= t ".typed_address" %></p>
           <% end %>
           <ul class="mt-1 text-sm">
             <% [consent.edition, consent.policy_edition].compact.each do |edition| %>

@@ -17,7 +17,7 @@
     <%= hidden_field_tag :text_language, language, id: nil %>
     <%= hidden_field_tag :opened_with_page, opened_with_page, id: nil %>
     <% if @record.needed? %>
-      <p class="text-quiet"><%= t [".needed", @record.model_name.param_key, @record.purpose].join(".") %></p>
+      <p class="text-quiet"><%= t ".needed.#{@record.needed_because}" %></p>
     <% elsif @record.has_page? %>
       <div>
         <%= form.label :path, t(".path"), class: "mb-1 block font-bold" %>

@@ -105,6 +105,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.json "asks", default: [], null: false
     t.json "pay_later", default: [], null: false
     t.string "availability", default: "places", null: false
+    t.datetime "pay_until"
+    t.datetime "refund_until"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -134,6 +136,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "archived_files", id: :string, force: :cascade do |t|
+    t.string "outside_id", null: false
+    t.string "name", null: false
+    t.string "folder"
+    t.integer "byte_size", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["outside_id"], name: "index_archived_files_on_outside_id", unique: true
   end
 
   create_table "assistant_calls", id: :string, force: :cascade do |t|
@@ -199,6 +212,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["state", "due_at"], name: "index_booking_holds_on_state_and_due_at"
   end
 
+  create_table "booking_messages", id: :string, force: :cascade do |t|
+    t.string "booking_id", null: false
+    t.string "kind", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["booking_id"], name: "index_booking_messages_on_booking_id"
+    t.index ["state", "due_at"], name: "index_booking_messages_on_state_and_due_at"
+  end
+
   create_table "booking_products", id: :string, force: :cascade do |t|
     t.string "booking_id", null: false
     t.string "rate_id", null: false
@@ -228,9 +254,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "browser"
+    t.boolean "agreed_to_mail", default: false, null: false
     t.index ["activity_id", "state", "waiting_since"], name: "index_bookings_on_activity_id_and_state_and_waiting_since"
     t.index ["cancelled_by_id"], name: "index_bookings_on_cancelled_by_id"
     t.index ["contact_id"], name: "index_bookings_on_contact_id"
+  end
+
+  create_table "budget_lines", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "name", null: false
+    t.integer "price"
+    t.integer "quantity", default: 1, null: false
+    t.text "note"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_budget_lines_on_owner"
   end
 
   create_table "calendar_repairs", id: :string, force: :cascade do |t|
@@ -544,6 +585,62 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["purpose"], name: "index_legal_texts_on_purpose", unique: true
   end
 
+  create_table "mail_texts", id: :string, force: :cascade do |t|
+    t.string "manual_id", null: false
+    t.string "name", null: false
+    t.integer "days_before"
+    t.text "body_ca"
+    t.text "body_ja"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["manual_id"], name: "index_mail_texts_on_manual_id"
+  end
+
+  create_table "manual_sources", id: :string, force: :cascade do |t|
+    t.string "manual_id", null: false
+    t.string "file_kind", null: false
+    t.string "file_id", null: false
+    t.string "name"
+    t.json "tabs", default: [], null: false
+    t.json "picked", default: [], null: false
+    t.text "text"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["manual_id"], name: "index_manual_sources_on_manual_id"
+    t.index ["state", "due_at"], name: "index_manual_sources_on_state_and_due_at"
+  end
+
+  create_table "manual_tasks", id: :string, force: :cascade do |t|
+    t.string "manual_id", null: false
+    t.string "name", null: false
+    t.text "details"
+    t.integer "days_before", null: false
+    t.string "role"
+    t.string "responsible_id"
+    t.string "second_responsible_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["manual_id"], name: "index_manual_tasks_on_manual_id"
+    t.index ["responsible_id"], name: "index_manual_tasks_on_responsible_id"
+    t.index ["second_responsible_id"], name: "index_manual_tasks_on_second_responsible_id"
+  end
+
+  create_table "manuals", id: :string, force: :cascade do |t|
+    t.string "series_id", null: false
+    t.text "notes"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["series_id"], name: "index_manuals_on_series_id", unique: true
+  end
+
   create_table "members", id: :string, force: :cascade do |t|
     t.string "identity_id", null: false
     t.string "name", null: false
@@ -599,13 +696,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["member_id"], name: "index_messages_on_member_id"
   end
 
+  create_table "newsletter_issue_batches", id: :string, force: :cascade do |t|
+    t.string "newsletter_issue_id", null: false
+    t.string "subject", null: false
+    t.datetime "left_at"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["newsletter_issue_id"], name: "index_newsletter_issue_batches_on_newsletter_issue_id"
+    t.index ["state", "due_at"], name: "index_newsletter_issue_batches_on_state_and_due_at"
+  end
+
+  create_table "newsletter_issue_deliveries", id: :string, force: :cascade do |t|
+    t.string "newsletter_issue_id", null: false
+    t.string "batch_id", null: false
+    t.string "contact_id"
+    t.string "edition_id", null: false
+    t.string "other_edition_id"
+    t.string "state", default: "waiting", null: false
+    t.string "message_id"
+    t.integer "refusal"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_id"], name: "index_newsletter_issue_deliveries_on_batch_id"
+    t.index ["contact_id"], name: "index_newsletter_issue_deliveries_on_contact_id"
+    t.index ["edition_id"], name: "index_newsletter_issue_deliveries_on_edition_id"
+    t.index ["newsletter_issue_id"], name: "index_newsletter_issue_deliveries_on_newsletter_issue_id"
+    t.index ["other_edition_id"], name: "index_newsletter_issue_deliveries_on_other_edition_id"
+  end
+
   create_table "newsletter_issues", id: :string, force: :cascade do |t|
     t.string "subject", default: "general", null: false
     t.string "purpose"
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "sent_at"
+    t.string "sent_by_id"
     t.index ["purpose"], name: "index_newsletter_issues_on_purpose", unique: true
+    t.index ["sent_by_id"], name: "index_newsletter_issues_on_sent_by_id"
   end
 
   create_table "outside_entities", id: :string, force: :cascade do |t|
@@ -667,6 +799,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["added_by_id"], name: "index_personal_links_on_added_by_id"
     t.index ["cancelled_by_id"], name: "index_personal_links_on_cancelled_by_id"
     t.index ["subject_type", "subject_id"], name: "index_personal_links_on_subject"
+  end
+
+  create_table "photo_checks", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "photo_id", null: false
+    t.string "checked_by_id", null: false
+    t.json "people", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "photo_id"], name: "index_photo_checks_on_activity_id_and_photo_id", unique: true
+    t.index ["checked_by_id"], name: "index_photo_checks_on_checked_by_id"
+    t.index ["photo_id"], name: "index_photo_checks_on_photo_id"
   end
 
   create_table "photo_refusals", id: :string, force: :cascade do |t|
@@ -764,6 +908,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["activity_id"], name: "index_rates_on_activity_id"
   end
 
+  create_table "recaps", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.integer "adults", null: false
+    t.integer "minors", null: false
+    t.integer "infants", null: false
+    t.text "report", null: false
+    t.text "next_time"
+    t.string "post_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_recaps_on_activity_id", unique: true
+    t.index ["post_id"], name: "index_recaps_on_post_id"
+  end
+
+  create_table "registered_addresses", id: :string, force: :cascade do |t|
+    t.string "purpose", default: "association", null: false
+    t.string "in_japanese", null: false
+    t.string "in_latin_letters", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purpose"], name: "index_registered_addresses_on_purpose", unique: true
+  end
+
   create_table "reimbursements", id: :string, force: :cascade do |t|
     t.string "contact_id"
     t.string "state", default: "pending", null: false
@@ -798,6 +966,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["identity_id"], name: "index_sessions_on_identity_id"
   end
 
+  create_table "shopping_items", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "name", null: false
+    t.decimal "quantity", precision: 10, scale: 2
+    t.string "unit"
+    t.integer "people"
+    t.text "note"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_shopping_items_on_owner"
+  end
+
   create_table "site_files", id: :string, force: :cascade do |t|
     t.string "key", null: false
     t.string "name", null: false
@@ -806,6 +988,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "social_drafts", id: :string, force: :cascade do |t|
+    t.string "social_post_id", null: false
+    t.string "network", null: false
+    t.string "language", null: false
+    t.text "text"
+    t.string "written_from"
+    t.datetime "posted_at"
+    t.string "posted_by_id"
+    t.string "photo_id"
+    t.datetime "takedown_asked_at"
+    t.datetime "taken_down_at"
+    t.string "taken_down_by_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["photo_id"], name: "index_social_drafts_on_photo_id"
+    t.index ["posted_by_id"], name: "index_social_drafts_on_posted_by_id"
+    t.index ["social_post_id", "network", "language"], name: "index_social_drafts_on_social_post_id_and_network_and_language", unique: true
+    t.index ["taken_down_by_id"], name: "index_social_drafts_on_taken_down_by_id"
+  end
+
+  create_table "social_posts", id: :string, force: :cascade do |t|
+    t.string "activity_id", null: false
+    t.string "phase", null: false
+    t.string "photo_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id", "phase"], name: "index_social_posts_on_activity_id_and_phase", unique: true
+    t.index ["photo_id"], name: "index_social_posts_on_photo_id"
   end
 
   create_table "stored_files", id: :string, force: :cascade do |t|
@@ -850,6 +1064,60 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
     t.index ["consent_id"], name: "index_subscriptions_on_consent_id"
     t.index ["contact_id"], name: "index_subscriptions_on_contact_id"
     t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
+  end
+
+  create_table "suppliers", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "name", null: false
+    t.string "supplies"
+    t.text "phone"
+    t.text "email_address"
+    t.string "link"
+    t.text "note"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_suppliers_on_owner"
+  end
+
+  create_table "suppression_updates", id: :string, force: :cascade do |t|
+    t.string "identity_id", null: false
+    t.string "subject", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identity_id"], name: "index_suppression_updates_on_identity_id"
+    t.index ["state", "due_at"], name: "index_suppression_updates_on_state_and_due_at"
+  end
+
+  create_table "tasks", id: :string, force: :cascade do |t|
+    t.string "subject_type"
+    t.string "subject_id"
+    t.string "kind"
+    t.string "name", null: false
+    t.text "details"
+    t.date "due_on", null: false
+    t.integer "days_before"
+    t.string "role"
+    t.string "responsible_id"
+    t.string "second_responsible_id"
+    t.string "manual_task_id"
+    t.datetime "done_at"
+    t.string "done_by_id"
+    t.datetime "told_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["done_at", "due_on"], name: "index_tasks_on_done_at_and_due_on"
+    t.index ["done_by_id"], name: "index_tasks_on_done_by_id"
+    t.index ["responsible_id"], name: "index_tasks_on_responsible_id"
+    t.index ["second_responsible_id"], name: "index_tasks_on_second_responsible_id"
+    t.index ["subject_type", "subject_id", "kind"], name: "index_undone_tasks_on_kind", unique: true, where: "kind IS NOT NULL AND done_at IS NULL"
+    t.index ["subject_type", "subject_id"], name: "index_tasks_on_subject"
   end
 
   create_table "translation_requests", id: :string, force: :cascade do |t|
@@ -910,6 +1178,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "attendees", "bookings"
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"
+  add_foreign_key "booking_messages", "bookings"
   add_foreign_key "booking_products", "bookings"
   add_foreign_key "booking_products", "rates"
   add_foreign_key "bookings", "activities"
@@ -939,6 +1208,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "expenses", "personal_links"
   add_foreign_key "expenses", "reimbursements"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
+  add_foreign_key "mail_texts", "manuals"
+  add_foreign_key "manual_sources", "manuals"
+  add_foreign_key "manual_tasks", "manuals"
+  add_foreign_key "manual_tasks", "members", column: "responsible_id"
+  add_foreign_key "manual_tasks", "members", column: "second_responsible_id"
+  add_foreign_key "manuals", "series"
   add_foreign_key "members", "identities"
   add_foreign_key "members", "members", column: "added_by_id"
   add_foreign_key "members", "members", column: "removed_by_id"
@@ -946,9 +1221,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "message_dispatches", "messages"
   add_foreign_key "messages", "conversations"
   add_foreign_key "messages", "members"
+  add_foreign_key "newsletter_issue_batches", "newsletter_issues"
+  add_foreign_key "newsletter_issue_deliveries", "contacts"
+  add_foreign_key "newsletter_issue_deliveries", "editions"
+  add_foreign_key "newsletter_issue_deliveries", "editions", column: "other_edition_id"
+  add_foreign_key "newsletter_issue_deliveries", "newsletter_issue_batches", column: "batch_id"
+  add_foreign_key "newsletter_issue_deliveries", "newsletter_issues"
+  add_foreign_key "newsletter_issues", "members", column: "sent_by_id"
   add_foreign_key "passkeys", "identities"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
+  add_foreign_key "photo_checks", "activities"
+  add_foreign_key "photo_checks", "members", column: "checked_by_id"
+  add_foreign_key "photo_checks", "photos"
   add_foreign_key "photo_refusals", "contacts"
   add_foreign_key "photo_refusals", "members", column: "added_by_id"
   add_foreign_key "photo_refusals", "members", column: "lifted_by_id"
@@ -957,12 +1242,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_223500) do
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "proposals", "members", column: "decided_by_id"
   add_foreign_key "rates", "activities"
+  add_foreign_key "recaps", "activities"
+  add_foreign_key "recaps", "posts"
   add_foreign_key "reimbursements", "contacts"
   add_foreign_key "reimbursements", "members", column: "paid_by_id"
   add_foreign_key "sessions", "identities"
+  add_foreign_key "social_drafts", "members", column: "posted_by_id"
+  add_foreign_key "social_drafts", "members", column: "taken_down_by_id"
+  add_foreign_key "social_drafts", "photos"
+  add_foreign_key "social_drafts", "social_posts"
+  add_foreign_key "social_posts", "activities"
+  add_foreign_key "social_posts", "photos"
   add_foreign_key "subscription_requests", "editions"
   add_foreign_key "subscription_requests", "editions", column: "policy_edition_id"
   add_foreign_key "subscriptions", "consents"
   add_foreign_key "subscriptions", "contacts"
+  add_foreign_key "suppression_updates", "identities"
+  add_foreign_key "tasks", "members", column: "done_by_id"
+  add_foreign_key "tasks", "members", column: "responsible_id"
+  add_foreign_key "tasks", "members", column: "second_responsible_id"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"
 end
