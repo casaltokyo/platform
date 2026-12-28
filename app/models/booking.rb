@@ -66,9 +66,11 @@ class Booking < ApplicationRecord
     answered_change do
       # Nothing runs when a sign-up opens, and those who wait already come first.
       activity.follow_bookings
-      next refuse(:full) unless fits?
+      # Asked once: its time can end between the count and here.
+      begun = begun_before
+      next refuse(:full) unless capacity(without: begun).fits?(self)
 
-      begun_before&.destroy!
+      begun&.destroy!
       keep_contact
       charge
       update! state: "held"

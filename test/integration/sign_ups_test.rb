@@ -1060,6 +1060,7 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     booked.accept
     travel Booking::HELD_FOR + 1.second
     get booking_path(secret: booked.secret)
+    assert_select "main p", /#{Regexp.escape I18n.l(booked.offer_end, format: :long, locale: :ca)}/
     adult = rates(:chestnuts_adult).destroy!
     confirm
     assert_select "[role=alert]", /ja no es pot demanar/

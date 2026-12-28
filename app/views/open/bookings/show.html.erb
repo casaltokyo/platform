@@ -10,7 +10,7 @@
         <% elsif @booking.waiting? && @booking.activity.sign_up_state == :closed %>
           <%= t ".list_closed" %>
         <% else %>
-          <%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(it.ends_at, format: :long) } %>
+          <%= t @booking.state, scope: "open.bookings.show.explained", email: @booking.email_address, time: @booking.hold&.then { l(@booking.offer_ends_at ? @booking.offer_end : it.ends_at, format: :long) } %>
         <% end %>
       </p>
     <% end %>

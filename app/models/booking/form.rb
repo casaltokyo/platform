@@ -66,7 +66,7 @@ module Booking::Form
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
-  def capacity = Activity::Capacity.of(activity, without: begun_before)
+  def capacity(without: begun_before) = Activity::Capacity.of(activity, without:)
   def fits? = capacity.fits?(self)
 
   # Nobody waits for a place only to get a product. Where the activity sells products alone, people wait when all of

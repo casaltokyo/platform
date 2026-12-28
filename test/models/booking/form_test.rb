@@ -49,6 +49,15 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal [false, true], [second, third].map { Booking.exists?(it.id) }
   end
 
+  test "a time that ends while the places are counted leaves one booking" do
+    first = held(browser: "one")
+    again = booking(browser: "one")
+    travel_on = -> { travel Booking::HELD_FOR + 1.second }
+    again.define_singleton_method(:capacity) { |**asked| super(**asked).tap { travel_on.call } }
+    assert again.take_places
+    assert_not Booking.exists?(first.id)
+  end
+
   test "whoever asks for the list again while a place is offered gets no second one" do
     offered = waiting(browser: "one", email_address: "nora@example.com")
     assert_equal "offered", offered.state

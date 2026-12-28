@@ -417,6 +417,7 @@ class BookingTest < ActiveSupport::TestCase
   end
 
   test "a person with a pending booking is not deleted, and afterwards only the numbers stay" do
+    @activity.update! asks: %w[allergies phone photos]
     booking = confirmed(phone: "090-0000-0000", people: [{category: "adult", name: "Dolors Prova", allergies: "Cacauets"}])
     contact = booking.contact
     assert_not contact.destroy
