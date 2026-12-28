@@ -10,7 +10,10 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
 
   STREAM = {"Accept" => "text/vnd.turbo-stream.html"}
 
-  setup { @walk = activities(:walk) }
+  setup do
+    @walk = activities(:walk)
+    with_original photos(:path)
+  end
 
   test "a member makes the link of an activity, and cancels it" do
     sign_in members(:anna)
