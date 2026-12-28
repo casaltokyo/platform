@@ -23,6 +23,7 @@ module Retention
     passkey_challenges: -> { PasskeyChallenge.forget_old },
     past_sales: -> { PastSale.forget_old },
     personal_links: -> { PersonalLink.forget_old },
+    photo_refusals_lifted: -> { PhotoRefusal.forget_lifted },
     photo_senders: -> { PhotoSender.forget_old },
     purges: -> { EdgeRequest.forget_finished },
     sessions: -> { Session.forget_old },

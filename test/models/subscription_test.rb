@@ -62,6 +62,23 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal %w[no_address], @merce.subscriptions.map(&:left_because)
   end
 
+  test "that somebody received it is known for three years from the last issue that they got" do
+    subscribe %w[general]
+    sent = Time.current
+    issue = newsletter_issues(:autumn)
+    batch = issue.batches.create!(subject: "general", state: "done", left_at: sent, due_at: sent)
+    issue.deliveries.create! batch:, contact: @merce, edition: issue.editions.first, state: "sent"
+    travel_to 2.years.from_now
+    @merce.leave_newsletter because: :asked
+    row = @merce.subscriptions.sole
+    assert_equal sent.to_i, row.last_sent_at.to_i
+
+    travel_to sent + 3.years - 1.day
+    assert_equal [0, true], [Subscription.forget_old, Subscription.exists?(row.id)]
+    travel 2.days
+    assert_equal [1, false], [Subscription.forget_old, Subscription.exists?(row.id)]
+  end
+
   test "leaving needs no published text" do
     subscribe %w[general activities]
     editions(:newsletter_ca, :newsletter_ja).each { it.update_columns state: "archived" }

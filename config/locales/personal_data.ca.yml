@@ -38,6 +38,7 @@ ca:
       show:
         title: Esborra les nostres dades
         account: "El meu compte (%{email}), els missatges que he escrit al Casal, les claus d'accés i la subscripció al butlletí"
+        asked: "Una persona del Casal mirarà si et tornem els %{amount}, i t'escriurem."
         ask_first: Demana-ho abans d'esborrar
         back: Torna a la meva família
         child: "Les dades de %{name}"
@@ -64,6 +65,7 @@ ca:
           mail_to_send: T'hem d'enviar un correu que encara no ha sortit.
           money_owed: El Casal et deu diners. Te'ls pagarem igualment.
           money_to_return: Hi ha un pagament o una devolució en marxa.
+          transfer_to_come: Encara no hem vist cap transferència teva d'una inscripció. Per si ja l'has enviada, esperarem 90 dies.
         returned: "Et tornarem %{amount}."
         stays: Què conservem
         sure: Segur que ho vols esborrar? No es podrà recuperar.

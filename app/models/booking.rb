@@ -71,7 +71,7 @@ class Booking < ApplicationRecord
   # Money that still has to go back needs somebody to go to.
   def self.forget_old
     settled.joins(:activity).merge(Activity.where(ends_at: ..Retention::PARTICIPATION.ago)).where.not(id: RefundRequest.waiting.select(:booking_id))
-      .and(%i[contact_id name email_address].map { where.not(it => nil) }.reduce(:or)).find_each.count { it.forget_person || true }
+      .and(%i[contact_id name email_address].map { where.not(it => nil) }.reduce(:or)).includes(:activity).find_each.reject(&:owed_after_cancelling?).each(&:forget_person).size
   end
 
   # False with the error full when there is no place for all of them. The person can then wait.

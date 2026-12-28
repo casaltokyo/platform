@@ -1,5 +1,5 @@
-# Somebody who does not want to appear in photos. It holds for every later activity until it is lifted, and
-# stays with the name and the address when the contact is deleted, to recognise the person.
+# Somebody who does not want to appear in photos. It holds for every later activity until it is lifted, and is deleted
+# that night. When the contact is deleted it stays with the name and the address, to recognise the person.
 class PhotoRefusal < ApplicationRecord
   include Sensitive
 
@@ -21,6 +21,8 @@ class PhotoRefusal < ApplicationRecord
 
   scope :standing, -> { where(lifted_at: nil) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  def self.forget_lifted = where.not(lifted_at: nil).delete_all
 
   def standing? = lifted_at.nil?
 

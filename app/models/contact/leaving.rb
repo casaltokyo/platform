@@ -25,7 +25,8 @@ module Contact::Leaving
       where.not(asked_to_leave_at: nil).find_each.count do |contact|
         next contact.update!(asked_to_leave_at: nil) && false if contact.heard_of_since?(contact.asked_to_leave_at, only_begun: true)
 
-        contact.unfinished.empty? && contact.destroy
+        # What they wrote meanwhile, such as the answer to a mail about their money, is read before it goes.
+        contact.unfinished.empty? && Conversation.of(contact).waiting.none? && contact.destroy
       end
     end
   end
@@ -37,6 +38,7 @@ module Contact::Leaving
       lessons_left: -> { lessons_left? },
       money_owed: -> { money_owed? },
       money_to_return: -> { money_to_return? },
+      transfer_to_come: -> { bookings.given_up_unpaid.where(way_to_pay: "transfer").any? },
       mail_to_send: -> { mail_to_send? }
     }
     reasons.select { |_, open| open.call }.keys
@@ -50,10 +52,10 @@ module Contact::Leaving
     false
   end
 
-  # only_begun leaves out what was here before and goes on.
+  # only_begun leaves out what was here before and goes on, and messages: our mail about a refund asks for an answer.
   def heard_of_since?(time, only_begun: false)
     since = (time..)
-    begun = [bookings, donations, lesson_packs, taught_packs, conversations, subscriptions.current].any? { it.where(created_at: since).any? }
+    begun = [bookings, donations, lesson_packs, taught_packs, subscriptions.current, (family.children if last_of_family?)].compact.any? { it.where(created_at: since).any? }
     return begun if begun || only_begun
 
     bookings.joins(:activity).merge(Activity.where(ends_at: since).or(Activity.where(ends_at: nil))).any? || subscriptions.current.any? || Conversation.of(self).any? ||
@@ -78,7 +80,7 @@ module Contact::Leaving
 
   def money_to_return?
     payments.under_way.any? || Refund.unsettled.where(payment: payments).any? || RefundRequest.waiting.where(booking: bookings).any? ||
-      bookings.confirmed.joins(:activity).merge(Activity.where.not(cancelled_at: nil)).any? { it.owed_for_cancelled.positive? }
+      bookings.confirmed.includes(:activity).any?(&:owed_after_cancelling?)
   end
 
   def mail_to_send?

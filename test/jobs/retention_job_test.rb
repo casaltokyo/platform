@@ -49,6 +49,40 @@ class RetentionJobTest < ActiveSupport::TestCase
     assert_equal ["Persona Prova"] * 2, [asking, owed].map { it.reload.person }
   end
 
+  test "whoever paid for an activity that was cancelled is known until the board gives the money back" do
+    booking = confirmed
+    assert booking.money_came(way: "cash", received_at: Time.current, seen: booking.total, by: members(:anna))
+    @activity.update_columns cancelled_at: Time.current
+    travel_to @activity.ends_at + 4.years
+    retain
+    assert_equal ["Persona Prova", [booking]], [booking.reload.name, Activity::RefundList.new(@activity.reload).bookings]
+
+    booking.give_back_all by: members(:anna)
+    Refund.update_all state: "done", refunded_at: Time.current
+    retain
+    assert_nil booking.reload.name
+  end
+
+  test "a refusal of photos stays however old, and goes once it is lifted" do
+    standing, lifted = %w[a b].map { PhotoRefusal.create! name: "Persona Prova", email_address: "#{it}@example.com", source: "photo_page" }
+    lifted.lift by: members(:anna)
+    travel_to 20.years.from_now
+    retain
+    assert_equal [true, false], [standing, lifted].map { PhotoRefusal.exists? it.id }
+  end
+
+  test "who took the list of what changed is known for three years" do
+    taken = ChangesExport.create!(member: members(:anna), list: "payments", since: 1.day.ago, number: 0)
+    assert_equal [true, false], around(3.years.from_now, "changes_exports", 1) { ChangesExport.exists? taken.id }
+  end
+
+  test "a pack with its lessons goes with its payment after ten years" do
+    pack = with_given(1)
+    travel_to LAST_DAY_OF_ACCOUNTS + 1.day
+    retain
+    assert_equal [false, 0, 0], [LessonPack.exists?(pack.id), Lesson.where(lesson_pack_id: pack.id).count, Payment.where(payable_id: pack.id).count]
+  end
+
   test "what else says who had to do with an activity goes with it" do
     code = @activity.ticket_codes.create!(price: 0, uses: 1, note: "Per a la Dolors", added_by: members(:anna))
     GuestExport.take GuestList.new(@activity), by: members(:anna), allergies: true

@@ -54,6 +54,21 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /translation missing/i, count: 0
   end
 
+  test "it says when a member has to decide about the money, and when a transfer can still come" do
+    moved, unseen = session_confirmed(@pau), session_confirmed(@laia)
+    assert moved.money_came(way: "cash", received_at: Time.current, seen: moved.total, by: members(:anna))
+    unseen.update_columns way_to_pay: "transfer"
+    @session.update_columns moved_at: 1.minute.from_now
+    travel_to Time.zone.local(2027, 1, 20, 12)
+
+    {"" => [/mirarà si et tornem els 1\.500 ¥/, /esperarem 90 dies/], "/ja" => [/1,500円の返金については/, /90日間/]}.each do |language, (money, transfer)|
+      sign_in @merce
+      get "#{language}/compte/familia/baixa"
+      assert_select "#coming li", money
+      assert_select "#unfinished li", transfer
+    end
+  end
+
   test "the photos that it ticks go at once from the galleries where it was, and no other" do
     gallery = in_gallery_of_family
     other = photos(:hill).tap { it.update! picture: upload(draw(80, 40)) }

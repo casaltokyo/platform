@@ -6,9 +6,11 @@
 #
 # carry_out says whether it was done, and otherwise refusal says why nothing was.
 class Family::Deletion
-  # A sign-up that is given up, or some of its people. returned is what goes back by itself, and kept what was paid and
-  # does not, because the date has passed.
-  Coming = Data.define(:booking, :gone, :returned, :kept)
+  # A sign-up that is given up, or some of its people. returned is what goes back by itself, asked what a member has to
+  # decide, and kept what was paid and does not go back, because the date has passed.
+  Coming = Data.define(:booking, :gone, :returned, :asked, :kept) do
+    def initialize(returned: 0, asked: 0, kept: 0, **) = super
+  end
 
   # They go for everybody, and for good, so whoever wants more of them away writes to the board.
   MOST_PHOTOS = 10
@@ -48,8 +50,7 @@ class Family::Deletion
       next if gone.empty?
 
       amount = booking.paid_for(gone)
-      returned = booking.refunded_without_asking? ? amount : 0
-      Coming.new(booking:, gone:, returned:, kept: amount - returned)
+      Coming.new(booking:, gone:, **(amount.positive? ? {booking.money_of_given_up(staying: booking.pieces - gone) => amount} : {}))
     end
   end
 
@@ -59,7 +60,9 @@ class Family::Deletion
 
     # An activity that was called off can be taken up again, so its sign-ups stay.
     others = contact.bookings.pending.where.not(id: pending_bookings)
-    contact.unfinished.reject { it == :booked && pending_bookings.any? && others.none? }
+    reasons = contact.unfinished.reject { it == :booked && pending_bookings.any? && others.none? }
+    reasons |= %i[transfer_to_come] if coming.any? { it.booking.contact_id == contact.id && it.booking.unpaid? && it.booking.way_to_pay == "transfer" }
+    reasons
   end
 
   # The photos that visitors see of the activities where somebody of the family was.

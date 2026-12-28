@@ -37,6 +37,8 @@
                 <p class="text-sm"><%= pieces_in_words(given_up.gone).join(" · ") %></p>
                 <% if given_up.returned.positive? %>
                   <p class="text-sm"><%= t ".returned", amount: yen(given_up.returned) %></p>
+                <% elsif given_up.asked.positive? %>
+                  <p class="text-sm"><%= t ".asked", amount: yen(given_up.asked) %></p>
                 <% elsif given_up.kept.positive? %>
                   <p class="text-sm"><%= t ".not_returned", amount: yen(given_up.kept) %> <%= link_to t(".ask_first"), booking_path(secret: given_up.booking.secret), class: "underline" %></p>
                 <% end %>

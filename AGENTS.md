@@ -429,14 +429,14 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 | `WebhookEvent` | What a service sent | When it is worked on, or 30 days after it failed |
 | `Subscription`, `Consent` | Who asked for what, and when | 3 years after the last issue that they got. Without the contact only `left_address` stays |
 | `Contact`, `Identity`, passkeys, sessions | Name, addresses, phone | Once a year those of whom nothing was heard for 3 years (`ContactCleanup`), or when they ask |
-| `PhotoRefusal` | Name and address | When it is lifted, by the person |
+| `PhotoRefusal` | Name and address | The night after it is lifted |
 | `GuestExport`, `ChangesExport`, `TicketCode` notes, `PersonalLink`, `PhotoSender`, deliveries of mails | Who took, got or sent something | After 3 years |
 | `AccessRecord` | Who read a child | With the child or the guest |
 | `DiscordReceipt`, `DiscordLinkCode`, `AccessCode`, `SubscriptionRequest`, `PasskeyChallenge` | What was needed for a moment | After minutes or days |
 
 - A new table that holds something about a person needs a rule or an owner whose deletion takes it along, and a row above. `test/integration/nothing_left_behind_test.rb` looks for the words of a deleted message, and of a deleted family, in every column of every table, every file and every job, and finds a new table by itself.
 - The financial year begins in `config.x.financial_year_begins_in`, and `CasalYear.kept_from` is the first day whose accounts must still be here. A payment is asked with `payer` who made it, because the contact can be gone, and `remember_payer` keeps it. A refund can be without its payment (`outlive_payment`).
-- What a contact leaves behind is in `Contact::Leaving`. `contact.unfinished` says what holds somebody: a sign-up, lessons, money or a mail. `contact.leave` deletes at once, or writes `asked_to_leave_at` and the job of each night ends it, unless the person came back.
+- What a contact leaves behind is in `Contact::Leaving`. `contact.unfinished` says what holds somebody: a sign-up, lessons, money, a transfer that can still come for 90 days, or a mail. `contact.leave` deletes at once, or writes `asked_to_leave_at` and the job of each night ends it, unless the person began something new. A message is nothing new, but it has to be answered first.
 - A family deletes itself at `/compte/familia/baixa`, after a code that is at most 15 minutes old: `Family::Deletion`. The page says first what is cancelled, what comes back, what is open and what stays. With the account it can take ten photos along, once, which go for everybody.
 
 **The newsletter.** A `Subscription` is one subject of `Subscription::SUBJECTS` that a contact receives, from when they said so until they left. Coming back is a new row.
