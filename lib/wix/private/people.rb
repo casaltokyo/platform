@@ -108,7 +108,13 @@ class Wix::Private::People < Wix::Private::Step
       @counts[:photo_refusals] += 1
     end
     others = person.addresses - contact.identities.map(&:email_address)
-    others.each { PhotoRefusal.create!(email_address: it, **refusal) unless PhotoRefusal.exists?(email_address: it) }
+    others.each { PhotoRefusal.create!(email_address: it, **refusal) unless refused_already?(it) }
+  end
+
+  # A refusal that belongs to a contact says nothing about whoever else has that address by now.
+  def refused_already?(address)
+    owner = known_by([address])
+    (owner ? owner.all_photo_refusals : PhotoRefusal.where(contact: nil, email_address: address)).exists?
   end
 
   def state_of(entry)

@@ -61,8 +61,11 @@ class PrivatePeopleTest < ActiveSupport::TestCase
   end
 
   test "a refusal that is here already keeps no other address of that person out" do
-    PhotoRefusal.create! contact: contacts(:roger), name: "Roger", email_address: contacts(:roger).email_address, source: "photo_page"
-    import_private contacts: [old_contact("r", email: contacts(:roger).email_address, labels: %w[custom.no-photos], others: [contacts(:merce).email_address])]
+    jordi, merce = contacts(:jordi, :merce)
+    [jordi, merce].each { PhotoRefusal.create! contact: jordi, name: "Jordi", email_address: it.email_address, source: "photo_page" }
+    assert_not merce.refuses_photos?
+
+    import_private contacts: [old_contact("j", email: jordi.email_address, labels: %w[custom.no-photos], others: [merce.email_address])]
     assert_predicate contacts(:merce), :refuses_photos?
   end
 
