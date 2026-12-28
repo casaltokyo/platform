@@ -990,6 +990,50 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal "offered", booked.state
   end
 
+  test "an offer that was accepted is not confirmed either when the opening moves to another day" do
+    @activity.update! places: 1
+    first = held
+    send_answers wait: 1
+    first.cancel
+    get booking_path(secret: booked.secret)
+    rates(:chestnuts_adult).update! price: 4000
+    confirm
+    assert_equal "held", booked.state
+    @activity.reload.update! sign_up_opens_at: 2.days.from_now
+    confirm
+    assert_select "[role=alert]", "S'ha acabat el termini per acceptar les places."
+    assert_equal "held", booked.state
+
+    @activity.reload.update! sign_up_opens_at: 1.day.ago
+    get booking_path(secret: booked.secret)
+    confirm
+    assert_equal "confirmed", booked.state
+  end
+
+  test "a confirmation or a change that could not leave before the end of the activity stays" do
+    booking = sign_up places: {adult: 2}
+    booking.take_out booking.attendees.first
+    messages = booking.messages.to_a
+    assert_equal %w[change confirmation], messages.map(&:kind).sort
+    assert messages.all?(&:current?)
+    travel_to @activity.reload.ends_at + 1.second
+    assert messages.each(&:reload).none?(&:current?)
+  end
+
+  test "two products with one name are two lines, in the page and in the mail" do
+    big = @activity.rates.create!(category: "product", name_ca: "Davantal", name_ja: "エプロン 大", price: 2000)
+    booking = held(aprons: 1)
+    booking.products.create! rate: big, amount: 2000
+    get booking_path(secret: booking.secret)
+    lines = ["Davantal × 1: 1.200 ¥", "Davantal × 1: 2.000 ¥"]
+    assert_equal lines, css_select("dd").map { it.text.strip }.grep(/Davantal/).sort
+    assert_equal lines, BookingMailer.with(booking: booking.reload).waiting.text_part.body.decoded.lines.map(&:strip).grep(/Davantal/).sort
+
+    booking.products.each { it.update! cancelled_at: Time.current }
+    get booking_path(secret: booking.secret)
+    assert_equal ["Davantal × 1: Esgotat"] * 2, css_select("dd").map { it.text.strip }.grep(/Davantal/)
+  end
+
   test "nobody signs up while the pages of the activities are off" do
     parts(:activities).switch_off
     [FORM, "/activitats/castanyada-2126/inscripcio"].each do |path|

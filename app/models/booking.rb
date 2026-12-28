@@ -82,6 +82,7 @@ class Booking < ApplicationRecord
     change do
       next true if confirmed?
       next refuse(:too_late) unless held? && !hold.over?
+      next refuse(:offer_ended) if offer_ends_at && !offer_open?
       next refuse(:other_total) unless seen.to_i == total
       next refuse(:way_to_pay) unless free? || activity.ways_on_offer.include?(way_to_pay)
       next refuse(obstacle) if obstacle
