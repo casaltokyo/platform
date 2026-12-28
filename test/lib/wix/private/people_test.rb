@@ -49,7 +49,7 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal [[], [], []], [there(:contact, "ona"), there(:contact, "pau"), contacts(:merce)].map(&:subjects)
     assert_equal %w[asked], contacts(:merce).subscriptions.map(&:left_because).uniq
     # Nor what the families are told, which the other parent still gets.
-    assert_equal [jordi], Contact.hearing_of_patufets.where(family: families(:patufet)).to_a
+    assert_equal [contacts(:jordi)], Contact.hearing_of_patufets.where(family: families(:patufet)).to_a
   end
 
   test "who refuses photos refuses them with every address, until it is lifted" do
