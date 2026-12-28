@@ -51,10 +51,7 @@ module Activity::PhotoRefusals
   end
 
   # Somebody who came with the booking of another person.
-  def of_somebody_named?(refusal, attendees)
-    name = Contact.fold(refusal.name)
-    name.present? && attendees.any? { Contact.fold(it.name) == name }
-  end
+  def of_somebody_named?(refusal, attendees) = attendees.any? { refusal.names? it.name }
 
   # A booking can have the first name alone. child.name would write down that a member opened the child, or downloaded
   # its data when the answer is a picture, and nobody gets to see the name here.

@@ -3,7 +3,6 @@ module Booking::Coded
   extend ActiveSupport::Concern
 
   included do
-    # As the person typed it.
     attr_accessor :code
   end
 

@@ -45,7 +45,8 @@ module Booking::ByHand
       update! state: "confirmed"
       money&.save!
       # A card at the event is for whoever pays there.
-      confirm_with (way.delete_prefix(LATER).presence_in(Activity::Places::WAYS_TO_PAY_LATER) || "cash" unless free?), payment: (money if money && order_details_due?(money))
+      way_to_pay = way.delete_prefix(LATER).presence_in(Activity::Places::WAYS_TO_PAY_LATER) || "cash" unless free?
+      confirm_with way_to_pay, payment: (money if money && order_details_due?(money))
     end
   end
 

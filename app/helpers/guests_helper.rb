@@ -3,7 +3,6 @@ module GuestsHelper
 
   def band_name(band) = t(band, scope: "public.activities.rates")
 
-  # The answer for a child is a no until somebody says yes.
   def photos_in_words(list, attendee)
     return unless attendee.activity.asks?(:photos) || list.no_photos?(attendee)
 

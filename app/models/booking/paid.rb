@@ -100,7 +100,6 @@ module Booking::Paid
   def late_to_pay? = activity.pay_ends_at.to_date.past? || !activity.pay_ends_at.after?(confirmed_at)
   def overdue? = unpaid? && late_to_pay?
 
-  # Once for each booking.
   def remind_to_pay
     with_lock do
       next unless unpaid? && !late_to_pay? && email_address && messages.payment_reminder.none?

@@ -198,7 +198,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - A mail about a booking is a `Booking::Message`, written in the transaction of the change. It leaves only while it is still true. A new one is a kind there and an action of `BookingMailer`.
 - `pay_by` is the date for whoever pays later: `pay_until`, or else the date to cancel with all the money back (`refund_ends_at`, seven days before unless the board sets it), or else the beginning of the activity, or its end when it has begun.
 
-**The guest list.** `GuestList.new(activity)` reads once who has a place, for the page, the file and whatever writes to them. Nothing keeps who came: the board counts it afterwards, in the `Recap`.
+**The guest list.** `GuestList.new(activity)` reads once who has a place, for the page and the file. Nothing keeps who came: the board counts it afterwards, in the `Recap`.
 - `booking.put_on_list(way:, received_at:, by:)` is for somebody that a member writes down. It also works when the sign-up is closed or the activity is over, but never gives more places than there are, nor passes over those who wait. `Booking.ways_by_hand(activity)` lists what `way` can be: `cash`, `transfer` and `square` are money that has come, the ones with `later_` are still owed, and `free` costs nothing.
 - Such a person has accepted nothing, so there is no `Consent`, and an answer that allows photos is dropped. `email_address` can be empty: whatever writes to the guests has to expect that.
 - `booking.make_free(seen:)` is for somebody who has not paid and does not have to.

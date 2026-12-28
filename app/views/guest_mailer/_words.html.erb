@@ -8,9 +8,7 @@
   <%= simple_format h(notice.body), style: "margin:0 0 16px" %>
 <% end %>
 <% if notice.change? %>
-  <% changed_rows(notice).each do |label, lines| %>
-    <p style="margin:0 0 12px"><span style="font-size:14px;color:#595959"><%= label %></span><% lines.each do |line| %><br><%= line %><% end %></p>
-  <% end %>
+  <%= render "booking_mailer/rows", rows: changed_rows(notice) %>
   <% if (venue = notice.activity.venue) %>
     <p style="margin:0 0 12px"><%= link_to "Google Maps", venue.google_maps_url %> · <%= link_to "Apple Maps", venue.apple_maps_url %></p>
   <% end %>

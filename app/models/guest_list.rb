@@ -1,4 +1,4 @@
-# Those who have a place in an activity, read once for the page, the file and the notices.
+# Those who have a place in an activity, read once for the page and the file.
 class GuestList
   attr_reader :activity
 
@@ -24,17 +24,16 @@ class GuestList
   def answering = activity.bookings.unconfirmed.count
 
   # The answer of the form can be older than a refusal, or somebody else can have signed them up.
-  def no_photos?(attendee) = attendee.photos_allowed == false || refusals.any? { named?(it, attendee) }
+  def no_photos?(attendee) = attendee.photos_allowed == false || refused_names.include?(Contact.fold(attendee.name))
 
   # Those who refused with the address or the contact of a booking, and are none of its people by their name.
   def others_without_photos(booking)
     refusals.select { it.of? contact_ids: [booking.contact_id].compact, email_addresses: [booking.email_address].compact }
-      .reject { |refusal| people_of(booking).any? { named?(refusal, it) } }.map(&:name).uniq
+      .reject { |refusal| people_of(booking).any? { refusal.names? it.name } }.map(&:name).uniq
   end
 
   private
 
-  def named?(refusal, attendee) = attendee.name.present? && Contact.fold(refusal.name) == Contact.fold(attendee.name)
-
+  def refused_names = @_refused_names ||= refusals.map { Contact.fold(it.name) }.compact_blank.to_set
   def refusals = @_refusals ||= PhotoRefusal.standing.to_a
 end

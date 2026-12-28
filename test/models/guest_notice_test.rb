@@ -100,7 +100,7 @@ class GuestNoticeTest < ActiveSupport::TestCase
     message = write("Porteu abric.", "上着をお持ちください。")
     assert send_out(message)
     work
-    assert_equal [booking.email_address], notices_sent.flat_map(&:to)
+    assert_equal [[[booking.email_address], "outbound"]], notices_sent.map { [it.to, it.message_stream] }
     assert_includes notices_sent.sole.html_part.decoded, "Porteu abric."
   end
 

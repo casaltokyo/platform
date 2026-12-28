@@ -16,7 +16,6 @@ module Activity::Notices
     prepare_change facts_before
   end
 
-  # Unless one waits already for a member, or there is nobody to tell.
   def prepare_notice(kind, **)
     return if guest_notices.undecided.exists?(kind:) || GuestNotice.recipients_of(self, kind).none?
 

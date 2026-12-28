@@ -1,6 +1,7 @@
 # Somebody that a member writes down. The first step asks how many come, and the second who they are.
 class Gestio::Activities::GuestsController < Gestio::BaseController
   include OneActivity
+  include TakesNumbers
 
   helper_method :numbers
 
@@ -28,7 +29,4 @@ class Gestio::Activities::GuestsController < Gestio::BaseController
   private
 
   def begin_booking(language: "ca", **) = Booking.asked_for(@activity, **numbers, language:, **)
-
-  # How many of each age and of each product: places[adult]=2.
-  def numbers = @_numbers ||= %i[places products].to_h { [it, params[it].respond_to?(:to_unsafe_h) ? params[it].to_unsafe_h : {}] }
 end

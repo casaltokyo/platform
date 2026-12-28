@@ -17,7 +17,6 @@ module GuestNotice::Sending
   # They have to be told in another way.
   def without_address = recipients.where(email_address: nil).where.not(contact_id: nil)
 
-  # What a member saw above the button.
   def sending_mark
     Digest::SHA256.hexdigest [kind, body_ca, body_ja, GuestNotice::Facts.of(activity).to_column, activity.name, reached_now.map(&:id).sort, PostmarkGateway.reaches_everybody?].to_json
   end
@@ -50,7 +49,6 @@ module GuestNotice::Sending
     end
   end
 
-  # The activity can change after a member approved it and before it leaves. Then there is another notice.
   def still_true?
     case kind
     when "message" then true

@@ -16,7 +16,8 @@ class GuestList::Spreadsheet
   def rows
     @list.bookings.flat_map do |booking|
       people = @list.people_of(booking).presence || [nil]
-      people.each_with_index.map { |person, index| of_person(booking, person) + (index.zero? ? of_booking(booking) : [nil] * of_booking(booking).size) }
+      once = of_booking(booking)
+      people.each_with_index.map { |person, index| of_person(booking, person) + (index.zero? ? once : [nil] * once.size) }
     end
   end
 

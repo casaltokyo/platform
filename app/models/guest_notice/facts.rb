@@ -5,7 +5,6 @@ GuestNotice::Facts = Data.define(:starts_at, :ends_at, :venue_id, :name_ca, :nam
     new(starts_at:, ends_at:, venue_id: venue&.id, **of_venue)
   end
 
-  # From a column.
   def self.from(json) = new(**json.symbolize_keys, starts_at: Time.zone.parse(json["starts_at"]), ends_at: Time.zone.parse(json["ends_at"]))
 
   def to_column = to_h.as_json

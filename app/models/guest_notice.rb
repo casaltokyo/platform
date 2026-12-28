@@ -71,14 +71,12 @@ class GuestNotice < ApplicationRecord
 
   def recipients = self.class.recipients_of(activity, kind)
 
-  # Whether the mail says that the money goes back.
   def money_goes_back?(booking) = (change? && !booking.free?) || (cancellation? && booking.last_payment.present?)
 
   def ask_for_approval
     Task.ask I18n.t(kind, scope: "gestio.guest_notices.tasks", locale: :ca, name: activity.name).truncate(PlanPiece::LONGEST_NAME), kind: TASK, about: self, responsible: activity.current_responsible
   end
 
-  # A member decided that it does not have to be sent.
   def dismiss(by:)
     with_lock do
       next false if decided?

@@ -1,5 +1,5 @@
 # One mail for one person, and what happened with it. The model belongs to a batch and defines recipient, who has
-# the email_address, wanted? and written, which makes the mail.
+# the email_address, wanted?, written, which makes the mail, and the scope with_recipients.
 module Mailing::Delivery
   extend ActiveSupport::Concern
 
