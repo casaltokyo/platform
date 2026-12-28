@@ -242,6 +242,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_empty Incident.unsolved
   end
 
+  test "what the program of a member on holidays writes to the person answers nothing" do
+    arrive id: "a@mail.example.com"
+    answered_by_mail text: "Soc de vacances.", headers: {"Auto-Submitted" => "auto-replied (vacation)"}
+    assert_equal ["waiting", %w[received note]], Conversation.sole.then { [it.state, it.messages.map(&:kind)] }
+    answered_by_mail
+    assert Conversation.sole.answered?
+  end
+
   test "a member who wrote as anybody else is answered, not noted" do
     arrive from: "Anna <anna@example.com>", id: "a@mail.example.com"
     arrive from: "Anna <anna@example.com>", refers_to: "a@mail.example.com", text: "I una altra cosa."

@@ -50,6 +50,13 @@ class DutyRotaTest < ActiveSupport::TestCase
     travel_to 2.months.from_now
     DutyRotaJob.perform_now
     assert_equal all.rotate, members_in_turn.first(7)
+
+    assert_equal @bernat, members_in_turn.last
+    all.last.remove by: @anna
+    choose @anna, @clara
+    travel_to 2.months.from_now
+    DutyRotaJob.perform_now
+    assert_not_includes members_in_turn, @bernat
   end
 
   test "an empty rota stays empty, and one of a single member is all theirs" do

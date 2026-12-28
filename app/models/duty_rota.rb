@@ -33,9 +33,10 @@ class DutyRota
     DutyTurn.transaction do
       raise Conflict unless mark == seen
 
+      # Also those after the last one that is shown, from when there were more members.
+      DutyTurn.where(starts_on: beginnings.first..).delete_all
       beginnings.each do |starts_on|
         member = Member.current.find_by(id: members[starts_on.iso8601])
-        DutyTurn.where(starts_on:).delete_all
         DutyTurn.create!(starts_on:, member:) if member
       end
       self.class.continue
