@@ -40,7 +40,7 @@ class Attendee < ApplicationRecord
 
   def stand_for(child)
     age = child.age(on: activity.day)
-    assign_attributes child:, age:, category: self.class.category_at(age), **child.slice(:name, :allergies), photos_allowed: child.photos_allowed?
+    assign_attributes child:, age:, category: activity.category_of(child), **child.slice(:name, :allergies), photos_allowed: child.photos_allowed?
   end
 
   def keep_what_is_asked

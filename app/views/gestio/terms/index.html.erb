@@ -13,7 +13,7 @@
     <% @terms.each do |term| %>
       <li id="<%= dom_id term %>" class="px-4 py-3">
         <h2 class="font-bold"><%= link_to term.name, gestio_term_path(term), class: "underline" %></h2>
-        <p class="text-sm"><%= t ".sessions", count: term.sessions.size %></p>
+        <p class="text-sm"><%= t ".sessions", count: @sessions.fetch(term.id, 0) %></p>
       </li>
     <% end %>
   </ul>

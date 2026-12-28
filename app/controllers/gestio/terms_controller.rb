@@ -34,7 +34,8 @@ class Gestio::TermsController < Gestio::BaseController
   private
 
   def show_list(**)
-    @terms = Term.newest_first.includes(:sessions)
+    @terms = Term.newest_first
+    @sessions = Activity.of_terms.group(:term_id).count
     render(:index, **)
   end
 

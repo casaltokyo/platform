@@ -34,7 +34,7 @@ class Open::ChildrenController < Open::BaseController
   private
 
   def find_child
-    @child = Current.identity.contact&.family&.children&.find_by(id: params[:id]) or not_found
+    @child = Current.identity.contact&.children&.find_by(id: params[:id]) or not_found
   end
 
   def child_params = params.expect(child: %i[allergies birth_date name photos_allowed])
@@ -60,6 +60,6 @@ class Open::ChildrenController < Open::BaseController
   def go_back
     return redirect_to(family_path, status: :see_other, notice: t("open.children.saved")) unless sign_up
 
-    redirect_to places_path(slug: params[:activity], children: Array(params[:children]) | [@child.id]), status: :see_other, notice: t("open.children.saved")
+    redirect_to places_path(slug: sign_up[:activity], children: sign_up.fetch(:children, []) | [@child.id]), status: :see_other, notice: t("open.children.saved")
   end
 end

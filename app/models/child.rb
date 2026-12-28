@@ -28,19 +28,9 @@ class Child < ApplicationRecord
 
   def self.oldest_first = all.sort_by { [it.birth_date || Date.current, it.name] }
 
-  # What a parent sends. False, with an error, when somebody else changed the child since the form was opened with read.
-  # The form then shows what there is now, in saved_meanwhile, and the next click saves.
+  # What a parent sends. The page shows the errors of the child, so it is told there that somebody else has changed it.
   def save_from_family(attributes, read:)
-    transaction do
-      lock!
-      @stored = self.class.find(id)
-      assign_attributes attributes
-      next save(context: :family) if settings_unlike(@stored).none? || !@stored.changed_since?(read)
-
-      @saved_meanwhile = @stored
-      errors.add :base, :changed_meanwhile
-      false
-    end
+    save_settings(attributes, read:, by: nil, context: :family).tap { errors.add :base, :changed_meanwhile if saved_meanwhile }
   end
 
   def photos_allowed? = photos_allowed == true

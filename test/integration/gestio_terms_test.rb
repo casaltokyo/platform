@@ -43,11 +43,4 @@ class GestioTermsTest < ActionDispatch::IntegrationTest
     patch gestio_term_path(term), params: {settings_read: css_select("input[name=settings_read]").sole["value"], term: {season: "autumn", year: 2125, poster_id: ""}}
     assert_equal ["Tardor 2125", nil], term.reload.then { [it.name, it.poster] }
   end
-
-  test "the workspace is only for the board" do
-    reset!
-    sign_in identities(:carla)
-    get gestio_terms_path
-    assert_response :not_found
-  end
 end

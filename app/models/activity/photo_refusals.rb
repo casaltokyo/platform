@@ -70,11 +70,12 @@ module Activity::PhotoRefusals
   def without_permission(attendees, children)
     saved, guests = attendees.partition(&:child)
     minors, adults = guests.partition(&:child?)
-    allowed = children.select(&:photos_allowed?) - saved.map(&:child)
+    registered = saved.map(&:child)
+    allowed = children.select(&:photos_allowed?) - registered
     # Each child answers for one of them.
     unanswered = minors.select { it.photos_allowed.nil? }.reject { |minor| allowed.index { named_as?(minor, it) }&.then { allowed.delete_at it } }
 
     adults.select { it.photos_allowed == false }.map { Person.new(it, :refused) } +
-      (saved.map(&:child).reject(&:photos_allowed?) + unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }
+      (registered.reject(&:photos_allowed?) + unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }
   end
 end

@@ -110,7 +110,7 @@ class InventedContent
     # The term that goes on, with sessions of the past and of the future, and the one before.
     def patufets
       common = {kind_name: "session", asks: %w[allergies children phone photos], pay_later: %w[cash], venue: Venue.first, responsible: Member.current.first}
-      now, before = [Date.current, 3.months.ago.to_date].map { |day| Term.create!(season: %w[winter spring summer autumn][(day.month - 1) / 3], year: day.year, test_data: true) }
+      now, before = [Date.current, 3.months.ago.to_date].map { |day| Term.create!(season: Term::SEASONS[(day.month - 1) / 3], year: day.year, test_data: true) }
       now.update! poster: @photos[3]
       [[now, "El cos i els castells", "体と人間の塔", 27, 4], [now, "L'escola", "学校", 55, 6], [now, "Un Nadal de colors", "色いろいろのクリスマス", -10, 7], [before, "Els animals", "どうぶつ", -80, 1]].each do |term, title, title_ja, days, photo|
         activity title, title_ja, (Time.current + days.days).change(hour: 10), "details", rates: {minor: 1500, infant: 1500}, term:, poster: @photos[photo], sign_up_opens_at: 90.days.ago, **common

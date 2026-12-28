@@ -20,6 +20,9 @@ module Activity::OfATerm
 
   def day = starts_at.to_date
 
+  # By the age of that day.
+  def category_of(child) = Attendee.category_at(child.age(on: day))
+
   # The children that have a place or wait for one, or for whom somebody is finishing the form, by their identifier.
   # without is the booking that another one takes the place of.
   def attendees_of_children(ids, without: nil)
@@ -42,6 +45,6 @@ module Activity::OfATerm
   def why_not_for(child)
     return :no_birth_date unless child.birth_date
 
-    :other_age unless Attendee.category_at(child.age(on: day)).in? bands_on_offer
+    :other_age unless category_of(child).in? bands_on_offer
   end
 end

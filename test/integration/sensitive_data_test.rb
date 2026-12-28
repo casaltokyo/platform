@@ -48,8 +48,12 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
       sign_in identities(:merce)
       get family_path
-      post children_path, params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
-      patch child_path(id: children(:pau)), params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      get new_child_path
+      post children_path, params: {consent: css_select("input[name=consent]").sole["value"], child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      assert_response :see_other
+      get edit_child_path(id: children(:pau))
+      patch child_path(id: children(:pau)), params: {settings_read: css_select("input[name=settings_read]").sole["value"], child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      assert_response :see_other
       sign_in members(:anna)
       post gestio_contact_search_path, params: {query: "Nil Inventat"}
       post photo_refusal_path, params: {:photo_refusal => {name: "Nil Inventat", email_address: "nil@example.com"}, "cf-turnstile-response" => Fake::TurnstileGateway::STAND_IN}, headers: {"Origin" => "http://www.example.com"}

@@ -10,7 +10,7 @@
 
 <section class="mb-10">
   <h2 class="mb-4 text-xl font-bold"><%= t ".sessions" %></h2>
-  <% sessions = @term.sessions.includes(:live_editions, current_editions: :source).select(&:persisted?) %>
+  <% sessions = @term.sessions.includes(:live_editions, current_editions: :source).to_a %>
   <% if sessions.empty? %>
     <p><%= t ".no_sessions" %></p>
   <% else %>

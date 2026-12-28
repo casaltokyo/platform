@@ -7,7 +7,7 @@ class Term::NewSession
   CARRIED_ON = %w[venue_id series_id places most_minors most_infants bands_without_place asks pay_later]
   # For the first one of all.
   AT_FIRST = {"asks" => %w[allergies children phone photos], "pay_later" => %w[cash]}
-  CHILDREN = %w[minor infant]
+  CHILDREN = Rate::AGE_BANDS - %w[adult]
 
   attr_accessor :term
   attr_reader :activity

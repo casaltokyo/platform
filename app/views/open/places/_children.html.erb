@@ -1,5 +1,4 @@
-<%# locals: (booking:, ticked:) -%>
-<% picks = booking.picks %>
+<%# locals: (booking:, picks:, ticked:) -%>
 <% free = picks.reject(&:reason) %>
 <%# With one child there is nothing to choose. %>
 <% ticked = free.map { it.child.id } if ticked.empty? && free.one? && booking.pieces.none? %>
@@ -13,7 +12,7 @@
           <label class="flex items-start gap-3 wrap-anywhere">
             <%= check_box_tag "children[]", pick.child.id, pick.reason.nil? && pick.child.id.in?(ticked), id: nil, disabled: pick.reason.present?, class: "mt-0.5 size-5 shrink-0" %>
             <span class="grow"><%= child_in_words pick.child, on: booking.activity.day %></span>
-            <% unless pick.reason %><span class="shrink-0 text-sm text-quiet"><%= yen booking.activity.price_of(Attendee.category_at(pick.child.age(on: booking.activity.day))) %></span><% end %>
+            <% unless pick.reason %><span class="shrink-0 text-sm text-quiet"><%= yen booking.activity.price_of(booking.activity.category_of(pick.child)) %></span><% end %>
           </label>
           <% case pick.reason %>
           <% when :signed_up %>

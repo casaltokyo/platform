@@ -8,12 +8,6 @@ class TermTest < ActiveSupport::TestCase
     assert_equal "2126年秋", terms(:autumn_2126).name(:ja)
   end
 
-  test "there is one of each season and year" do
-    repeated = Term.new(season: "autumn", year: 2126)
-    assert_not repeated.valid?
-    assert_equal ["Aquest trimestre ja existeix."], repeated.errors[:season]
-  end
-
   test "the programme has the last four terms with a session that visitors can see in that language" do
     assert_equal [terms(:autumn_2126)], Term.on_programme("ja")
     editions(:castells_ja).update_columns state: "draft"

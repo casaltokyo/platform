@@ -105,6 +105,12 @@ class Booking::SavedChildrenTest < ActiveSupport::TestCase
     assert_equal [:signed_up, :no_birth_date, :other_age], @session.picks([@pau, @laia.reload, @nil]).map(&:reason)
   end
 
+  test "what a family writes later leaves the booking as it was" do
+    booking = session_confirmed(@pau)
+    @pau.update! name: "Pau Canviat", allergies: nil
+    assert_equal ["Pau Inventat", "Cacauets"], booking.attendees.sole.reload.values_at(:name, :allergies)
+  end
+
   test "deleting a child leaves how many came" do
     booking = session_confirmed(@pau)
     @pau.destroy!

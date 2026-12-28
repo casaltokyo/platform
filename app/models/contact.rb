@@ -77,6 +77,8 @@ class Contact < ApplicationRecord
 
   def kinds = [*roles, ("family" if family_id), ("board" if identities.any?(&:member))].compact.map { I18n.t(it, scope: "gestio.contacts.roles", locale: :ca) }
 
+  def children = family ? family.children : Child.none
+
   # The family that this person is in, or a new one.
   def join_or_begin_family = with_lock { family || update!(family: Family.new(test_data:)) && family }
 

@@ -17,8 +17,8 @@ module SignsUp
 
   # The children of the family that is signed in, of those that were ticked. What is sent proves nothing.
   def ticked_children
-    family = Current.identity&.contact&.family if @activity.for_families?
-    family ? family.children.where(id: sent_children).oldest_first : []
+    contact = Current.identity&.contact if @activity.for_families?
+    contact ? contact.children.where(id: sent_children).oldest_first : []
   end
 
   def sent_children = Array(params[:children]).uniq

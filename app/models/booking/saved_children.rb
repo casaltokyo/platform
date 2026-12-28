@@ -15,7 +15,7 @@ module Booking::SavedChildren
 
   def picks_children? = activity.for_families? && asked_by.present?
 
-  def picks = activity.picks(asked_by.contact&.family&.children&.oldest_first.to_a, without: begun_before)
+  def picks = activity.picks(asked_by.contact ? asked_by.contact.children.oldest_first : [], without: begun_before)
 
   def bring(children)
     children.select(&:birth_date).each { attendees.build.stand_for it }

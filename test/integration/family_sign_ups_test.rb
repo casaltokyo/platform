@@ -166,6 +166,14 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     assert_equal [["jordi@example.com"], 3], [AccessRecord.all.map(&:who).uniq, AccessRecord.count]
   end
 
+  test "a family sees its page while the parts are off" do
+    parts(:activities, :sign_ups).each(&:switch_off)
+    sign_in identities(:merce)
+    get family_path
+    assert_select "li h3", /Pau Inventat/
+    assert_select "a[href='/patufets/programacio']", 0
+  end
+
   test "somebody without a family sees what they signed up for themselves" do
     booking = Booking.asked_for(@session.reload, places: {"infant" => 1}, products: {}, name: "Carla Prova", email_address: "carla@example.com", language: "ca")
     booking.attendees.sole.assign_attributes name: "Ona Inventada", age: 4

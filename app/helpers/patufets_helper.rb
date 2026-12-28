@@ -1,7 +1,5 @@
 module PatufetsHelper
-  SEASON_BAR = {"autumn" => "season-autumn", "spring" => "season-spring", "summer" => "season-summer", "winter" => "season-winter"}
-
-  def season_class(term) = SEASON_BAR.fetch(term.season)
+  def season_class(term) = "season-#{term.season}"
 
   # One line when every age costs the same.
   def session_prices(session)
