@@ -15,6 +15,7 @@
       <p class="border-l-4 border-yellow bg-line px-4 py-3"><%= t((@booking.capacity.left_to_book == 0) ? "open.places.form.full" : "open.bookings.form.not_enough") %></p>
       <%= hidden_field_tag :wait, 1, id: nil %>
     <% end %>
+    <%= render "open/bookings/children", booking: @booking if @booking.children_ids.any? %>
     <%= render "open/bookings/fields", form: %>
     <%= render "open/consents/fields", questions: @booking.questions %>
     <%= form.submit t(waiting ? "open.bookings.form.wait" : "open.bookings.form.next"), name: nil, class: "button w-full" unless too_many %>

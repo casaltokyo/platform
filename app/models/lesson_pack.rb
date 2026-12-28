@@ -63,9 +63,6 @@ class LessonPack < ApplicationRecord
     def teacher_links_end_at = 6.months.from_now.end_of_day
     def links_of(teacher) = teacher.links_to_tasks.usable.where(task: LINK_TASK).includes(:added_by).order(:id)
 
-    # A list of money has bookings too, which keep the name themselves.
-    def preload_contacts(payables) = ActiveRecord::Associations::Preloader.new(records: payables.grep(self), associations: :contact).call
-
     # What the board has to do before a pack can be paid: a way to pay, and texts to publish.
     def missing
       [*(:way_to_pay if Payment.kinds_on.none?), *%i[privacy data_abroad confirmation_by_email contact_phone issuer].reject { LegalText.published? it }]
@@ -113,11 +110,11 @@ class LessonPack < ApplicationRecord
   def paid(payment)
     change do
       if payment.amount == total && open_to_pay?
-        update! state: "paid", paid_at: payment.received_at, activity: classes_on(payment.received_at)
+        update! state: "paid", paid_at: payment.received_at, activity: GrantYear.standing_at(payment.received_at, "adult_classes")
         messages.create!(kind: "confirmation", payment:)
       else
         # What Stripe keeps of it is a cost of the classes.
-        update! activity: classes_on(payment.received_at) unless activity
+        update! activity: GrantYear.standing_at(payment.received_at, "adult_classes") unless activity
         send_back payment, "not_expected"
       end
     end
@@ -169,17 +166,5 @@ class LessonPack < ApplicationRecord
     cancel by: nil if offered?
     update_columns contact_id: nil, note: nil
     forget_words_of_payments
-  end
-
-  private
-
-  def classes_on(time) = GrantYear.covering(time.to_date).standing_activities.find_by!(purpose: "adult_classes")
-
-  def change
-    transaction do
-      lock!
-      errors.clear
-      !!yield
-    end
   end
 end

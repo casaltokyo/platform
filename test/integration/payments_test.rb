@@ -173,7 +173,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     start_payment(booking:)
     stripe_says "payment_intent.succeeded", Payment.sole
     start_payment(booking: booking.reload)
-    assert_equal [200, {"paid" => true}], [status, response.parsed_body]
+    assert_equal [200, {"paid" => true, "done_url" => payment_check_path}], [status, response.parsed_body]
     assert_equal 1, Payment.count
   end
 

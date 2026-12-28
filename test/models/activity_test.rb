@@ -204,11 +204,11 @@ class ActivityTest < ActiveSupport::TestCase
   end
 
   test "the next activities come nearest first, and leave the list when they finish" do
-    assert_equal activities(:chestnuts, :dinner), Activity.shown_in("ca").upcoming.to_a
-    assert_equal [@activity], Activity.shown_in("ja").upcoming.to_a
+    assert_equal activities(:chestnuts, :castells, :dinner), Activity.shown_in("ca").upcoming.to_a
+    assert_equal activities(:chestnuts, :castells), Activity.shown_in("ja").upcoming.to_a
 
     travel_to @activity.ends_at
-    assert_equal [activities(:dinner)], Activity.shown_in("ca").upcoming.to_a
+    assert_equal activities(:castells, :dinner), Activity.shown_in("ca").upcoming.to_a
     assert_equal @activity, Activity.shown_in("ca").past.first
   end
 

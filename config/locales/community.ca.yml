@@ -1,0 +1,137 @@
+ca:
+  activemodel:
+    attributes:
+      announcement/request:
+        body: Text
+        email_address: e-mail
+        ends_on: Últim dia
+        family_name: Cognom(s)
+        given_name: Nom
+        link: Enllaç
+        organization: Entitat o grup
+        title: Títol
+  activerecord:
+    attributes:
+      announcement:
+        ends_on: Últim dia
+        link: Enllaç
+        organization: Entitat o grup
+  errors:
+    messages:
+      not_a_web_address: "no és una adreça web. Ha de ser com https://example.com"
+      past: ja ha passat
+      too_far: "és massa lluny: com a màxim, d'aquí a un any"
+  open:
+    announcement_requests:
+      message:
+        ends_on: "Últim dia: %{value}"
+        link: "Enllaç: %{value}"
+        organization: "Entitat o grup: %{value}"
+      new:
+        title: "Vols que ho fem córrer?"
+        ends_on_help: "El dia de l'activitat, per exemple. L'endemà l'anunci desapareix de la pàgina."
+        explanation: "Explica'ns què prepara el teu grup. La junta ho llegirà i et respondrà per correu. Si s'aprova, ho publicarem aquí o al butlletí, en català i en japonès."
+        from_contact: "El teu grup prepara alguna cosa i vols que ho fem córrer?"
+        link: "Enllaç (no cal)"
+        submit: Enviar
+      show:
+        title: Hem rebut la petició
+        explanation: "Gràcies per pensar en nosaltres. La junta s'ho mirarà i et respondrem al correu que ens has donat."
+  public:
+    announcements:
+      until: "Fins al %{day}"
+      index:
+        title: Comunitat
+        intro: "Què preparen altres grups i entitats."
+        none: "Ara mateix no hi ha cap anunci. Si el teu grup prepara alguna cosa, ens farà il·lusió saber-ho: explica'ns-ho aquí sota."
+  gestio:
+    announcements:
+      ends_on_help: "L'endemà l'anunci desapareix sol de la pàgina."
+      link_if_any: Enllaç (no cal)
+      not_yet: "Encara no es pot aprovar:"
+      ready: "Quan l'aprovis, es publicaran els dos textos i l'enllaç tal com són ara. Obre l'enllaç abans per veure on porta."
+      above_texts:
+        approve: Aprova'l
+        confirm_taking_off: "Vols treure «%{name}» de la pàgina de la comunitat? Els textos es queden aquí."
+        conversation: Llegeix la conversa amb qui ho demana
+        open: Mira la pàgina
+        part_off: "La part «%{part}» està apagada: l'anunci es veurà quan s'encengui."
+        take_off: Treu-lo de la pàgina
+      approvals:
+        create:
+          changed: "No s'ha aprovat: l'anunci ha canviat mentre el miraves. Torna-te'l a llegir i aprova'l si hi estàs d'acord."
+          done: "Aprovat. A la pàgina es veurà d'aquí a uns segons. Si algú ho havia demanat, respon-li des de la conversa."
+          done_unseen: "Aprovat. Es veurà quan s'encengui la pàgina de la comunitat. Si algú ho havia demanat, respon-li des de la conversa."
+          refused: "No s'ha aprovat. A sota diu què falta."
+        destroy:
+          done: "L'anunci ja no surt a la pàgina."
+      fields:
+        ends_on: Últim dia
+        link: Enllaç
+        organization: Entitat o grup
+      index:
+        title: Anuncis d'altres grups
+        create: Crea l'anunci
+        intro: "El que altres grups ens demanen que fem córrer. Cada petició és també una conversa de la bústia. Els anuncis aprovats surten a la pàgina de la comunitat fins al seu últim dia, i es poden posar al butlletí."
+        new: Un anunci nou
+        none: Encara no hi ha cap anunci.
+      obstacles:
+        ended: "L'últim dia ja ha passat. Canvia'l a sota dels textos."
+        no_last_day: "Falta l'últim dia. Posa'l a sota dels textos."
+        no_text_ca: Falta el text en català. Escriu-lo o demana la traducció a l'assistent.
+        no_text_ja: Falta el text en japonès. Escriu-lo o demana la traducció a l'assistent.
+        not_valid_ca: Al text en català li falta el títol o el text.
+        not_valid_ja: Al text en japonès li falta el títol o el text.
+        outdated_ca: "La traducció al català és d'una versió anterior del text en japonès. Compara'ls i marca-la com a posada al dia."
+        outdated_ja: "La traducció al japonès és d'una versió anterior del text en català. Compara'ls i marca-la com a posada al dia."
+      proposal:
+        title: Ens demanen que ho fem córrer
+        open: Obre l'anunci
+        read: "Llegeix l'anunci i decideix si s'aprova"
+      states:
+        current: "Aprovat, fins al %{day}"
+        ended: "Acabat: l'últim dia era el %{day}"
+        waiting: Per aprovar
+      texts:
+        publications:
+          update:
+            published_sentence: Publicat. A la pàgina de la comunitat es veurà d'aquí a uns segons.
+        settings:
+          confirm_deletion: "Vols esborrar «%{name}» i totes les seves versions? No es podrà recuperar. La conversa amb qui ho demanava es queda a la bústia."
+        states:
+          live: Text a punt
+          none_live: Sense aprovar
+        status:
+          live: "Text aprovat el %{time}."
+          no_text: Falta el text.
+    blocks:
+      add_kind:
+        announcement_card: "Afegeix un anunci d'un altre grup"
+      announcement_card:
+        none: Tria un anunci
+        sentences_help: "D'una a tres frases. Si ho deixes buit, hi surten les primeres de l'anunci. El grup, l'últim dia, el títol i l'enllaç hi surten sols."
+        will_not_show: "Al correu no hi surt. %{reason}"
+        refusals:
+          ended: "L'últim dia de l'anunci ja ha passat."
+          missing: Falta triar un anunci, o el que hi havia s'ha esborrat.
+          not_approved: L'anunci no està aprovat.
+          part_off: La pàgina de la comunitat encara no es veu. Encén abans les parts «Web pública» i «Pàgina de la comunitat», o treu l'anunci d'aquí.
+      fields:
+        announcement: Anunci
+      kinds:
+        announcement_card: "Anunci d'un altre grup"
+    menu:
+      announcements: Anuncis d'altres grups
+      community_page: Comunitat
+    parts:
+      explanations:
+        community_page: "El formulari per demanar un anunci necessita la part «Bústia» encesa i el text legal dels formularis publicat. Per posar la pàgina al menú, afegeix-la a «Menú»."
+    refusals:
+      needed:
+        announcement_approved: "Un anunci aprovat surt en els dos idiomes. Per treure'l, fes servir el botó de dalt de la pàgina."
+    texts:
+      refused:
+        announcement_not_approved: "No s'ha publicat: l'anunci no està aprovat. El text continua en aquesta pantalla. Aprova'l des de dalt de la pàgina."
+      settings:
+        title:
+          announcement: L'anunci

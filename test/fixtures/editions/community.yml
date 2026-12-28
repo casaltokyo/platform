@@ -1,0 +1,13 @@
+<% {ca: "Concert de Nadal", ja: "クリスマスコンサート"}.each do |language, title| %>
+concert_<%= language %>:
+  owner: concert (Announcement)
+  language: <%= language %>
+  state: live
+  version: 1
+  title: <%= title %>
+  published_at: 2026-01-10 12:00
+<% if language == :ja %>
+  source: concert_ca
+  source_version: 1
+<% end %>
+<% end %>

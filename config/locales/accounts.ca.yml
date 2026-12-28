@@ -31,6 +31,7 @@ ca:
             other: "Stripe encara no ha dit la comissió de %{count} pagaments."
           income: Ingressos
           memorandum: Textos i fotos per a la justificació
+          of_donations: Donatius en línia
           of_lesson_packs: Paquets de classes
           of_others: Altres ingressos
           of_sign_ups: Inscripcions

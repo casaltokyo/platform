@@ -111,6 +111,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.integer "fewest"
     t.datetime "goes_ahead_at"
     t.datetime "told_full_at"
+    t.string "term_id"
     t.index ["cancelled_by_id"], name: "index_activities_on_cancelled_by_id"
     t.index ["ends_at"], name: "index_activities_on_ends_at"
     t.index ["grant_year_id", "purpose"], name: "index_activities_on_grant_year_id_and_purpose", unique: true
@@ -119,6 +120,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.index ["second_responsible_id"], name: "index_activities_on_second_responsible_id"
     t.index ["series_id"], name: "index_activities_on_series_id"
     t.index ["starts_at"], name: "index_activities_on_starts_at"
+    t.index ["term_id"], name: "index_activities_on_term_id"
     t.index ["venue_id"], name: "index_activities_on_venue_id"
   end
 
@@ -140,6 +142,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "announcements", id: :string, force: :cascade do |t|
+    t.string "organization", null: false
+    t.string "link"
+    t.date "ends_on"
+    t.datetime "approved_at"
+    t.string "approved_by_id"
+    t.string "conversation_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_announcements_on_approved_by_id"
+    t.index ["conversation_id"], name: "index_announcements_on_conversation_id", unique: true
   end
 
   create_table "archived_files", id: :string, force: :cascade do |t|
@@ -179,7 +195,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "ticket_code_id"
+    t.string "child_id"
     t.index ["booking_id"], name: "index_attendees_on_booking_id"
+    t.index ["child_id"], name: "index_attendees_on_child_id"
     t.index ["ticket_code_id"], name: "index_attendees_on_ticket_code_id"
   end
 
@@ -369,6 +387,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "family_messages_stopped_at"
     t.index ["family_id"], name: "index_contacts_on_family_id"
     t.index ["identity_id"], name: "index_contacts_on_identity_id", unique: true
   end
@@ -467,6 +486,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.index ["member_id"], name: "index_discord_receipts_on_member_id"
     t.index ["outside_id"], name: "index_discord_receipts_on_outside_id", unique: true
     t.index ["state", "due_at"], name: "index_discord_receipts_on_state_and_due_at"
+  end
+
+  create_table "donation_messages", id: :string, force: :cascade do |t|
+    t.string "donation_id", null: false
+    t.string "refund_id"
+    t.string "kind", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["donation_id"], name: "index_donation_messages_on_donation_id"
+    t.index ["refund_id"], name: "index_donation_messages_on_refund_id"
+    t.index ["state", "due_at"], name: "index_donation_messages_on_state_and_due_at"
+  end
+
+  create_table "donations", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.integer "amount", null: false
+    t.text "name"
+    t.string "email_address"
+    t.string "language", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "activity_id"
+    t.index ["activity_id"], name: "index_donations_on_activity_id"
+    t.index ["contact_id"], name: "index_donations_on_contact_id"
   end
 
   create_table "duty_turns", id: :string, force: :cascade do |t|
@@ -657,19 +705,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   create_table "guest_notice_deliveries", id: :string, force: :cascade do |t|
     t.string "guest_notice_id", null: false
     t.string "batch_id", null: false
-    t.string "booking_id", null: false
+    t.string "booking_id"
     t.string "state", default: "waiting", null: false
     t.string "message_id"
     t.integer "refusal"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "contact_id"
     t.index ["batch_id"], name: "index_guest_notice_deliveries_on_batch_id"
     t.index ["booking_id"], name: "index_guest_notice_deliveries_on_booking_id"
+    t.index ["contact_id"], name: "index_guest_notice_deliveries_on_contact_id"
     t.index ["guest_notice_id", "booking_id"], name: "idx_on_guest_notice_id_booking_id_4a8dfa3e03", unique: true
   end
 
   create_table "guest_notices", id: :string, force: :cascade do |t|
-    t.string "activity_id", null: false
+    t.string "activity_id"
     t.string "kind", null: false
     t.text "body_ca"
     t.text "body_ja"
@@ -683,9 +733,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "term_id"
     t.index ["activity_id", "kind"], name: "index_guest_notices_on_what_waits", unique: true, where: "sent_at IS NULL AND dismissed_at IS NULL AND kind != 'message'"
     t.index ["activity_id"], name: "index_guest_notices_on_activity_id"
     t.index ["sent_by_id"], name: "index_guest_notices_on_sent_by_id"
+    t.index ["term_id", "kind"], name: "index_guest_notices_on_what_waits_of_a_term", unique: true, where: "sent_at IS NULL AND dismissed_at IS NULL"
+    t.index ["term_id"], name: "index_guest_notices_on_term_id"
   end
 
   create_table "holiday_lists", id: :string, force: :cascade do |t|
@@ -1086,6 +1139,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.index ["stripe_id"], name: "index_payments_on_stripe_id", unique: true
   end
 
+  create_table "personal_link_openings", id: :string, force: :cascade do |t|
+    t.string "personal_link_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["personal_link_id"], name: "index_personal_link_openings_on_personal_link_id"
+  end
+
   create_table "personal_links", id: :string, force: :cascade do |t|
     t.string "task", null: false
     t.string "subject_type", null: false
@@ -1465,6 +1524,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
     t.index ["subject_type", "subject_id"], name: "index_tasks_on_subject"
   end
 
+  create_table "terms", id: :string, force: :cascade do |t|
+    t.string "season", null: false
+    t.integer "year", null: false
+    t.string "poster_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["poster_id"], name: "index_terms_on_poster_id"
+    t.index ["year", "season"], name: "index_terms_on_year_and_season", unique: true
+  end
+
   create_table "text_readings", id: :string, force: :cascade do |t|
     t.string "owner_type", null: false
     t.string "owner_id", null: false
@@ -1545,8 +1615,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   add_foreign_key "activities", "members", column: "second_responsible_id"
   add_foreign_key "activities", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "activities", "series"
+  add_foreign_key "activities", "terms"
   add_foreign_key "activities", "venues"
+  add_foreign_key "announcements", "conversations"
+  add_foreign_key "announcements", "members", column: "approved_by_id"
   add_foreign_key "attendees", "bookings"
+  add_foreign_key "attendees", "children"
   add_foreign_key "attendees", "ticket_codes"
   add_foreign_key "blocks", "editions"
   add_foreign_key "booking_holds", "bookings"
@@ -1579,6 +1653,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   add_foreign_key "discord_link_codes", "members"
   add_foreign_key "discord_receipts", "expenses", on_delete: :nullify
   add_foreign_key "discord_receipts", "members"
+  add_foreign_key "donation_messages", "donations"
+  add_foreign_key "donation_messages", "refunds"
+  add_foreign_key "donations", "activities"
+  add_foreign_key "donations", "contacts"
   add_foreign_key "duty_turns", "members"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"
@@ -1595,10 +1673,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   add_foreign_key "guest_exports", "members"
   add_foreign_key "guest_notice_batches", "guest_notices"
   add_foreign_key "guest_notice_deliveries", "bookings"
+  add_foreign_key "guest_notice_deliveries", "contacts"
   add_foreign_key "guest_notice_deliveries", "guest_notice_batches", column: "batch_id"
   add_foreign_key "guest_notice_deliveries", "guest_notices"
   add_foreign_key "guest_notices", "activities"
   add_foreign_key "guest_notices", "members", column: "sent_by_id"
+  add_foreign_key "guest_notices", "terms"
   add_foreign_key "last_saves", "members", column: "saved_by_id"
   add_foreign_key "lesson_pack_messages", "lesson_packs"
   add_foreign_key "lesson_pack_messages", "payments"
@@ -1637,6 +1717,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   add_foreign_key "passkeys", "identities"
   add_foreign_key "payment_fees", "payments"
   add_foreign_key "payments", "members", column: "received_by_id"
+  add_foreign_key "personal_link_openings", "personal_links"
   add_foreign_key "personal_links", "members", column: "added_by_id"
   add_foreign_key "personal_links", "members", column: "cancelled_by_id"
   add_foreign_key "photo_checks", "activities"
@@ -1675,6 +1756,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   add_foreign_key "tasks", "members", column: "done_by_id"
   add_foreign_key "tasks", "members", column: "responsible_id"
   add_foreign_key "tasks", "members", column: "second_responsible_id"
+  add_foreign_key "terms", "photos", column: "poster_id", on_delete: :nullify
   add_foreign_key "ticket_codes", "activities"
   add_foreign_key "ticket_codes", "members", column: "added_by_id"
   add_foreign_key "translation_requests", "members", column: "asked_by_id"

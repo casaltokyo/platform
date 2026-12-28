@@ -9,7 +9,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   include SamplePages
 
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
-  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Family, Lesson, LessonPack, LessonPack::Message, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
+  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Donation, Donation::Message, Family, Lesson, LessonPack, LessonPack::Message, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)
@@ -34,7 +34,8 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
     assert_empty Fake::OpenRouterGateway.sent
   end
 
-  test "the log has no name, birth date or allergy, whatever the board does with a child" do
+  test "the log has no name, birth date or allergy, whatever the board or the family does with a child" do
+    LegalText.write_missing
     sign_in members(:anna)
     family = families(:patufet)
 
@@ -45,6 +46,15 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
       post gestio_family_children_path(family), params: {child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles", photos_allowed: ""}}
       patch gestio_family_child_path(family, children(:pau)), params: {child: {name: "", allergies: "Ametlles"}}
       assert_response :unprocessable_content
+      sign_in identities(:merce)
+      get family_path
+      get new_child_path
+      post children_path, params: {consent: css_select("input[name=consent]").sole["value"], child: {name: "Nil Inventat Prova", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      assert_response :see_other
+      get edit_child_path(id: children(:pau))
+      patch child_path(id: children(:pau)), params: {consent: css_select("input[name=consent]").first&.[]("value"), settings_read: css_select("input[name=settings_read]").sole["value"], child: {name: "Nil Inventat", birth_date: "2022-03-04", allergies: "Ametlles"}}
+      assert_response :see_other
+      sign_in members(:anna)
       post gestio_contact_search_path, params: {query: "Nil Inventat"}
       post photo_refusal_path, params: {:photo_refusal => {name: "Nil Inventat", email_address: "nil@example.com"}, "cf-turnstile-response" => Fake::TurnstileGateway::STAND_IN}, headers: {"Origin" => "http://www.example.com"}
     end
@@ -95,7 +105,8 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
 
   test "a public page that reads one of them fails, and is not stored" do
     booking.take_places
-    ready = [Attendee, Booking, Child, Contact, Family, PhotoRefusal]
+    Donation.create! amount: 1000, language: "ca", email_address: "nora@example.com"
+    ready = [Attendee, Booking, Child, Contact, Donation, Family, PhotoRefusal]
 
     with_routing do |routes|
       routes.draw { get "people/:model", to: "sensitive_data_test/children_pages#show" }

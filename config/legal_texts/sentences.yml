@@ -63,3 +63,10 @@ bank_account:
   body:
     ca: '<p>Compte per a la transferència: [banc, sucursal, número de compte i titular]</p>'
     ja: '<p>振込先：[banc, sucursal, número de compte i titular]</p>'
+donation:
+  title:
+    ca: Formulari de donatius
+    ja: 寄付のフォーム
+  body:
+    ca: <p>Faig aquest donatiu perquè el Casal pugui fer les seves activitats, i no espero res a canvi. Entenc que no es torna, tret que m'hagi equivocat d'import o hagi pagat dues vegades.</p>
+    ja: <p>カザルの活動を支えるための寄付であり、見返りがないことを理解しました。金額を間違えた場合と二重に支払った場合を除き、返金されないことに同意します。</p>

@@ -28,7 +28,7 @@ class NewsletterIssueTest < ActiveSupport::TestCase
   test "each activity goes in the issue of the people that its kind is for" do
     activities(:chestnuts).update_columns kind_name: Activity::Kind.names { it.newsletter == :own_list }.first
 
-    assert_equal [[activities(:dinner)], [activities(:dinner)], [activities(:chestnuts)], [activities(:chestnuts)]].map { it.map(&:id) },
+    assert_equal [[activities(:dinner)], [activities(:dinner)], activities(:chestnuts, :castells), activities(:chestnuts, :castells)].map { it.map(&:id) },
       %w[general activities classes patufets].map { |subject| NewsletterIssue.new(subject:).first_blocks("ca").filter_map { it[:activity_id] } }
   end
 

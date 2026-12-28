@@ -4,12 +4,13 @@
 class FirstContent
   FILE = Rails.root.join("config/first_content.yml")
 
-  CONTACT_PATH = "/contacte"
+  # Each has a form of ours.
+  PAGES_WITH_FORM = {"contact" => "/contacte", "donations" => "/donatius"}
 
   def self.create
     Page.transaction do
       new.create unless Page.home.exists?
-      create_contact_page unless Page.contact.exists?
+      PAGES_WITH_FORM.each { |purpose, path| create_page_with_form(purpose, path) unless Page.exists?(purpose:) }
     end
   end
 
@@ -20,15 +21,15 @@ class FirstContent
   def self.page(name, language) = in_language(texts[name], language).deep_symbolize_keys
 
   # One that the board has made at that address becomes the page with the form, with the words that it has.
-  def self.create_contact_page
-    theirs = Address.current.find_by(path: CONTACT_PATH)&.owner
-    return theirs.update!(purpose: "contact", hidden_at: nil) if theirs.is_a?(Page)
+  def self.create_page_with_form(purpose, path)
+    theirs = Address.current.find_by(path:)&.owner
+    return theirs.update!(purpose:, hidden_at: nil) if theirs.is_a?(Page)
 
-    page = Page.create!(purpose: "contact")
-    page.move_to(CONTACT_PATH, take: true) or raise ActiveRecord::RecordInvalid, page
+    page = Page.create!(purpose:)
+    page.move_to(path, take: true) or raise ActiveRecord::RecordInvalid, page
     publish page
   end
-  private_class_method :create_contact_page
+  private_class_method :create_page_with_form
 
   def self.publish(page)
     Edition::LANGUAGES.each do |language|

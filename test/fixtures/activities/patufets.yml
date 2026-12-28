@@ -1,0 +1,14 @@
+# A session of the Patufets with its sign-up open. Adults do not sign up.
+castells:
+  term: autumn_2126
+  kind_name: session
+  phase: details
+  starts_at: 2126-11-17T10:00:00+09:00
+  ends_at: 2126-11-17T12:00:00+09:00
+  announced_at: 2026-01-01T12:00:00+09:00
+  sign_up_opens_at: 2026-01-10T10:00:00+09:00
+  asks: [allergies, children, photos]
+  pay_later: [cash]
+  venue: hall
+  poster: sun
+  test_data: true

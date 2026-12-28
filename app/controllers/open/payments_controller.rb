@@ -1,4 +1,4 @@
-# The page where somebody pays a booking or a pack of lessons, and what its script asks before each try. Its address has
+# The page where somebody pays a booking, a pack of lessons or a donation, and what its script asks before each try. Its address has
 # no secret, so the session says what is paid.
 class Open::PaymentsController < Open::BaseController
   include SpamGuarded
@@ -9,6 +9,8 @@ class Open::PaymentsController < Open::BaseController
   before_action :find_payable
   guarded_against_spam only: :create
   rate_limit to: 15, within: 1.hour, only: :create, by: -> { @payable.id }, name: "paying", with: :too_many_tries
+  # Whoever tries cards that are not theirs can begin as many donations as they like.
+  rate_limit to: 30, within: 1.hour, only: :create, name: "donating", with: :too_many_tries, if: -> { @payable.is_a? Donation }
 
   before_action(only: :new) do
     request.content_security_policy_nonce_generator = ->(_) { SecureRandom.base64(16) }
@@ -29,7 +31,7 @@ class Open::PaymentsController < Open::BaseController
   end
 
   def new
-    return redirect_to(payment_door_url(secret: @payable.generate_token_for(:paying), host: StripeGateway.host), status: :see_other, allow_other_host: true) unless right_host?
+    return redirect_to(door_url(host: StripeGateway.host), status: :see_other, allow_other_host: true) unless right_host?
 
     show_payable unless @payable.ready_to_pay?
   end
@@ -39,11 +41,11 @@ class Open::PaymentsController < Open::BaseController
     return try_again(t(".another_payment")) unless params[:payable] == @payable.id
 
     # Paid in another window. That it is late would send the person to begin again and pay twice.
-    return render(json: {paid: true}) if @payable.paid_already?
+    return render(json: {paid: true, done_url: payment_check_path}) if @payable.paid_already?
 
     payment = @payable.begin_payment(params[:way], seen: params[:seen]) or return try_again(@payable.errors.full_messages.first)
 
-    render json: {client_secret: payment.start, return_url: payment_door_url(secret: @payable.generate_token_for(:paying))}
+    render json: {client_secret: payment.start, return_url: door_url, done_url: door_url(redirect_status: "succeeded")}
     Incident.solve key: "stripe"
   rescue ApplicationGateway::Unavailable => error
     Rails.error.report error, handled: true
@@ -53,7 +55,7 @@ class Open::PaymentsController < Open::BaseController
     try_again t(".unavailable")
   end
 
-  # Only the message of Stripe to the server confirms a booking, some seconds after the person has paid.
+  # Only the message of Stripe to the server says that it was paid, some seconds after the person has paid.
   def show
     @waiting = @payable.paying?
     redirect_to_link if !@waiting && opened_by_link?
@@ -76,6 +78,10 @@ class Open::PaymentsController < Open::BaseController
 
   def show_payable = opened_by_link? ? redirect_to_link : redirect_to(payment_check_path, status: :see_other)
   def redirect_to_link = redirect_to(public_send(:"#{@payable.model_name.singular}_path", secret: @payable.secret), status: :see_other)
+  # Another payment can have begun in another window before this one ends, so the door says which one it was.
+  def door_url(**) = payment_door_url(secret: @payable.generate_token_for(:paying), **)
+  helper_method :door_url
+
   def right_host? = [nil, request.host].include?(StripeGateway.host)
 
   def try_again(problem) = render(json: {problem:}, status: :unprocessable_content)

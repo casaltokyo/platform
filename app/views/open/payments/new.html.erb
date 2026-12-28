@@ -12,7 +12,7 @@
   <%= guarded_form_with url: payment_path, class: "space-y-6", data: {
         controller: "payment",
         action: "submit->payment#pay payment:ready->turnstile#ask payment:tried->turnstile#renew pageshow@window->payment#reload",
-        payment_accepts_value: kinds, payment_amount_value: total, payment_done_value: payment_check_path, payment_key_value: stripe_key,
+        payment_accepts_value: kinds, payment_amount_value: total, payment_key_value: stripe_key,
         payment_language_value: stripe_language, payment_placeholders_value: { expiry: t(".expiry_example") },
         payment_script_value: stripe_script, payment_texts_value: refusals_in_words
       } do |form| %>

@@ -5,13 +5,16 @@ class ClassRequest
   include ActiveModel::Attributes
   include ActiveModel::Attributes::Normalization
 
+  FORM = "class_request"
   LEVELS = %w[none a1 a2 b1 b2 c1 c2]
   KINDS = %w[private group exam other]
   LONGEST_TEXT = 1000
 
   %i[email_address family_name given_name kind language level note phone times].each { attribute it, :string }
 
-  normalizes :email_address, with: -> { Identity.normalize_value_for(:email_address, it).presence }
+  # After the attributes, which it normalizes.
+  include SentByVisitor
+
   normalizes :phone, with: Contact::TIDY
   normalizes :note, :times, with: -> { it.strip.presence }
 
@@ -21,16 +24,14 @@ class ClassRequest
   validates :times, presence: true
   validates :note, :times, length: {maximum: LONGEST_TEXT}
 
-  # known is the contact of whoever is signed in.
-  def send_in(known:, questions:, answer:)
-    message = ContactMessage.new(given_name:, family_name:, email_address:, language:, subject: I18n.t("class_requests.subject"), body: in_words)
-    return true if [valid?, message.valid?].all? && message.send_in(known:, questions:, answer:, phone:, form: "class_request")
+  private
 
-    errors.merge! message.errors
-    false
+  # It waits like any other message until it is in the inbox.
+  def keep_for(contact)
+    ContactMessage.create! contact:, test_data: contact.test_data, given_name:, family_name:, email_address:, language:, subject: I18n.t("class_requests.subject"), body: in_words
   end
 
-  private
+  def more_about_contact = {phone:}
 
   # In the language of the person: it is what they wrote, and the answer comes in the same one.
   def in_words

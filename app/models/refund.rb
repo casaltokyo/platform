@@ -47,6 +47,9 @@ class Refund < ApplicationRecord
   def owed = by_hand? ? amount : 0
   def owed_to = payment.payable.contact
 
+  def given_back? = refunded_at.present?
+  def to_give_by_hand? = by_hand? && !given_back?
+
   # A member sent it, or took that back.
   def money_sent(on:)
     update! refunded_at: on
