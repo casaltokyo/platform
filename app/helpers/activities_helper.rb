@@ -29,6 +29,12 @@ module ActivitiesHelper
     t activity.sign_up_state, scope: "public.activities.sign_up", time: time && l(time, format: :default)
   end
 
+  def course_minimum(activity)
+    state = activity.goes_ahead_state or return
+    state = :to_be_decided_free if state == :to_be_decided && !activity.priced?
+    t state, scope: "public.activities.course", count: activity.fewest, time: l(activity.decided_at, format: :long)
+  end
+
   # For a card among the posts. It is asked only of what has not finished and is not cancelled.
   def activity_state_in_few_words(activity)
     state = activity.save_the_date? ? "save_the_date" : activity.sign_up_state

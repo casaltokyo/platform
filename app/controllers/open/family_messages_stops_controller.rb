@@ -5,7 +5,7 @@ class Open::FamilyMessagesStopsController < Open::BaseController
   # who it is.
   skip_forgery_protection only: :create
 
-  before_action { @contact = Identity.from_newsletter(params[:secret])&.contact }
+  before_action { @contact = Identity.from_family_messages(params[:secret])&.contact }
 
   def show
   end

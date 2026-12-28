@@ -34,13 +34,14 @@ class GuestNotice < ApplicationRecord
 
   class << self
     # By their booking. A change is for those who signed up before it, and a cancellation also for those who wait for a
-    # place or were offered one.
+    # place or were offered one, except the pupils of a course that was called off, who got their own mail.
     def recipients_of(activity, kind)
       all = activity.bookings
       case kind
       when "change" then all.confirmed.where(confirmed_at: ...activity.moved_at)
       when "cancellation"
         all.where(state: %w[confirmed waiting]).or(all.cancelled.where.not(offer_ends_at: nil).where(cancelled_at: activity.cancelled_at..))
+          .where.not(id: Booking::Message.called_off.where(created_at: activity.cancelled_at..).select(:booking_id))
       else all.confirmed
       end
     end
@@ -48,6 +49,9 @@ class GuestNotice < ApplicationRecord
     # Once for each activity that begins in the next days. One that was put off after its reminder gets another.
     def prepare_reminders
       Activity.where(starts_at: Time.current..REMIND_BEFORE.days.from_now.end_of_day).where.not(announced_at: nil).not_cancelled.where(id: Booking.confirmed.select(:activity_id)).find_each do |activity|
+        # A course that can still be called off gets it on the first morning after its decision.
+        next if activity.goes_ahead_state == :to_be_decided
+
         activity.with_lock { activity.prepare_notice "reminder" unless activity.guest_notices.reminder.exists?(created_at: activity.day_before(REMIND_BEFORE).beginning_of_day..) }
       end
     end

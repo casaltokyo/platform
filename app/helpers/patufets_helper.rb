@@ -41,8 +41,14 @@ module PatufetsHelper
     [attendee.name || name_of_piece(attendee), (t("open.families.show.age", count: attendee.age) if attendee.age)].compact.join(", ")
   end
 
-  # Nobody has said it of whoever a member wrote down.
-  def sheet_photos(list, attendee) = list.no_photos?(attendee) ? "refused" : {true => "allowed"}.fetch(attendee.photos_now, "unknown")
+  # Whoever refused with the address of the booking can be any of its people. Nobody has said it of whoever a member wrote
+  # down.
+  def sheet_photos(list, attendee)
+    if list.no_photos?(attendee) then "refused"
+    elsif list.others_without_photos(attendee.booking).any? then "somebody"
+    else attendee.photos_now ? "allowed" : "unknown"
+    end
+  end
 
   # For the workspace.
   def season_in_words(season) = t(season, scope: "gestio.terms.seasons")

@@ -47,6 +47,8 @@ class BoardNotice::Kind
   ALL = {
     "activity_cancelled" => {**about_activity, waits: -> { cancelled? }},
     "calendar_repair" => {page: -> { :gestio_calendars }, details: -> { {count: repaired.size} }},
+    "course_called_off" => {**about_activity, waits: -> { cancelled? }},
+    "course_goes_ahead" => {**about_activity, waits: -> { goes_ahead_at? && !cancelled? }},
     "details" => about_activity,
     "expense_sent" => {page: -> { [:edit_gestio_expense, {id:}] }, waits: -> { sent? }, buttons: -> { DiscordInteraction.decisions_about self }, details: -> { BoardNotice::Kind.about_expense self }},
     "guest_notice" => for_guests,

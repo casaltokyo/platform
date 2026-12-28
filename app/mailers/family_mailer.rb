@@ -12,7 +12,7 @@ class FamilyMailer < ApplicationMailer
 
   def notice
     @notice, contact = params.values_at(:notice, :contact)
-    @way_out = family_messages_stop_url(secret: contact.identity.newsletter_secret)
+    @way_out = family_messages_stop_url(secret: contact.identity.family_messages_secret)
     # The button that a mail program shows next to the sender.
     headers "List-Unsubscribe" => "<#{@way_out}>", "List-Unsubscribe-Post" => "List-Unsubscribe=One-Click"
     mail to: contact.email_address, subject: family_subject(@notice) do |format|

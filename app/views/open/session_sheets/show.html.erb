@@ -19,7 +19,7 @@
             <p class="border-l-4 border-red pl-2 whitespace-pre-line"><strong><%= Child.human_attribute_name(:allergies) %>:</strong> <%= allergies %></p>
           <% end %>
           <% photos = sheet_photos(@list, person) %>
-          <p class="<%= class_names "font-bold text-red-900": photos == "refused" %>"><%= t photos, scope: "open.session_sheets.photos" %></p>
+          <p class="<%= class_names "font-bold text-red-900": photos.in?(%w[refused somebody]) %>"><%= t photos, scope: "open.session_sheets.photos" %></p>
         </li>
       <% end %>
     </ul>

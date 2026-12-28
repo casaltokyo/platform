@@ -14,6 +14,8 @@ module SampleBoardNotices
   SAMPLES = {
     "activity_cancelled" => -> { activities(:chestnuts).tap { it.cancel by: members(:anna) } },
     "calendar_repair" => -> { CalendarRepair.create!(google_calendar: GoogleCalendar.create!(name: "board"), repaired: [{title: "Sopar amb la Mercè", how: "added"}]) },
+    "course_called_off" => -> { activities(:chestnuts).tap { it.update! cancelled_at: Time.current } },
+    "course_goes_ahead" => -> { activities(:chestnuts).tap { it.update! kind_name: "course", goes_ahead_at: Time.current } },
     "details" => -> { activities(:chestnuts) },
     "expense_sent" => -> { sent(note: "Va pagar la Mercè") },
     "guest_notice" => -> { mail_to_guests },

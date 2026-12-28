@@ -150,7 +150,7 @@ ca:
         wait: Apunta'm a la llista d'espera
       gone:
         title: Aquest enllaç ja no serveix
-        why: L'enllaç d'una inscripció serveix fins que s'acaba l'activitat. Obre'l des de l'últim correu que t'hem enviat o escriu-nos a info@casal.tokyo.
+        why: L'enllaç per pagar serveix durant una hora, i el d'una inscripció, fins que s'acaba l'activitat. Obre l'enllaç de l'últim correu que t'hem enviat o escriu-nos a info@casal.tokyo.
       new:
         title: Les teves dades
       show:

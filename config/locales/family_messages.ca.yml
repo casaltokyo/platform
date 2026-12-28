@@ -85,6 +85,7 @@ ca:
       photos:
         allowed: Pot sortir a les fotos.
         refused: No li feu fotos.
+        somebody: Algú d'aquesta inscripció no vol sortir a les fotos. Pregunteu-ho abans.
         unknown: No sabem si pot sortir a les fotos. Pregunteu-ho abans.
       show:
         title: Qui ve

@@ -51,6 +51,15 @@ class SessionSheetsTest < ActionDispatch::IntegrationTest
     assert_equal 2, PersonalLink::Opening.count
   end
 
+  test "it says to ask first when somebody refused photos with the address of the booking" do
+    booking = session_confirmed @pau
+    PhotoRefusal.create!(name: "Una Altra", email_address: booking.email_address, source: "photo_page")
+    open_sheet
+
+    assert_select "#people li", /Algú d'aquesta inscripció no vol sortir a les fotos/
+    assert_no_match(/Una Altra|Pot sortir/, css_select("main").text)
+  end
+
   test "it stops the day after, also when the session moves, and each opening is written down" do
     session_confirmed @pau
     open_sheet

@@ -6,6 +6,7 @@ class Gestio::PaymentsController < Gestio::BaseController
     @given_up = Booking.given_up_unpaid.includes(activity: :current_editions).order(cancelled_at: :desc)
     received = Payment.money_succeeded
     @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment, payable: {activity: :current_editions}).order(received_at: :desc, id: :desc), total: received.count)
+    LessonPack.preload_contacts @received.map(&:payable)
   end
 
   def create
@@ -14,7 +15,7 @@ class Gestio::PaymentsController < Gestio::BaseController
 
     if booking.money_came(way:, received_at:, seen:, by: Current.member, amount: params.fetch(:amount, seen))
       payment = booking.last_payment
-      done = if payment.refunded.positive? then ".done_and_returned"
+      done = if payment.refunded.positive? then booking.activity.called_off? ? ".done_and_called_off" : ".done_and_returned"
       elsif booking.messages.money_received.exists?(payment:) then ".done_and_told"
       else ".done"
       end

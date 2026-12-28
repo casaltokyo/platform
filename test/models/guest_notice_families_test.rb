@@ -44,7 +44,9 @@ class GuestNoticeFamiliesTest < ActiveSupport::TestCase
       assert_equal 1, part.decoded.scan("secret=").size, "only the way to stop these mails is of one person"
       assert_match %r{patufets/correus\?secret=}, part.decoded
     end
-    assert_equal contacts(:merce), Identity.from_newsletter(CGI.unescape(mail.text_part.decoded[/secret=(\S+)/, 1])).contact
+    secret = CGI.unescape(mail.text_part.decoded[/secret=(\S+)/, 1])
+    assert_equal contacts(:merce), Identity.from_family_messages(secret).contact
+    assert_nil Identity.from_newsletter(secret), "whoever gets it from somebody else cannot change what that person reads"
   end
 
   test "the letter of the page is in the details" do

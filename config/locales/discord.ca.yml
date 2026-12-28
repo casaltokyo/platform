@@ -10,6 +10,8 @@ ca:
         calendar_repair:
           one: "La comprovació de la nit ha trobat un canvi fet a mà als calendaris de Google i l'ha desfet."
           other: "La comprovació de la nit ha trobat %{count} canvis fets a mà als calendaris de Google i els ha desfet."
+        course_called_off: "«%{activity}» no es fa, perquè no hi ha prou alumnes. Els apuntats reben un correu. Les devolucions, si n'hi ha, ja estan en marxa, i les que s'han de fer a mà esperen a Reemborsaments."
+        course_goes_ahead: "«%{activity}» es fa: ja hi ha prou alumnes."
         details: "S'han publicat els detalls de «%{activity}»."
         expense_sent:
           zero: "Una despesa espera que algú l'aprovi: %{amount}, %{activity}."

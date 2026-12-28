@@ -32,7 +32,7 @@
       <p class="mt-1 mb-3 text-sm text-quiet"><%= t @notice.to_families_alone? ? ".families_help" : ".families_help_change" %></p>
       <div class="grid gap-4 md:grid-cols-2">
         <% Edition::LANGUAGES.each do |language| %>
-          <div class="flex flex-col items-start gap-2" data-controller="clipboard">
+          <div class="flex min-w-0 flex-col items-start gap-2" data-controller="clipboard">
             <%= text_area_tag nil, text_to_paste(@notice, language), id: nil, readonly: true, rows: 12, lang: language, class: "field field-sizing-content max-h-[70vh]",
                   aria: { label: t(".to_paste", language: language_name(language)) }, data: { clipboard_target: "source" } %>
             <button type="button" hidden class="button-quiet" data-clipboard-target="button" data-action="clipboard#copy"><%= t ".copy", language: language_name(language) %></button>

@@ -1,5 +1,5 @@
 # Whoever paid for an activity that the Casal has cancelled, and what each one gets back. Nothing leaves until a member
-# has read the list and confirms it.
+# has read the list and confirms it, but for a course that is called off (see Activity::Course).
 class Activity::RefundList
   attr_reader :activity, :bookings
 
@@ -25,11 +25,13 @@ class Activity::RefundList
   # What the member has read.
   def mark = Digest::SHA256.hexdigest(bookings.map { "#{it.id}:#{it.owed_for_cancelled}" }.join(" "))
 
+  def give_back_all(by:) = bookings.each { it.give_back_all(by:) }
+
   # False when somebody else paid, cancelled or got money back since the list was read.
   def confirm(by:, seen:)
     activity.with_lock do
       now = self.class.new(activity)
-      now.any? && now.mark == seen && now.bookings.each { it.give_back_all(by:) }.any?
+      now.any? && now.mark == seen && now.give_back_all(by:).any?
     end
   end
 end

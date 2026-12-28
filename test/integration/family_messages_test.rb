@@ -60,7 +60,7 @@ class FamilyMessagesTest < ActionDispatch::IntegrationTest
     assert_select "#mail", /Et tornarem tot el que has pagat/
     refunds = Activity::RefundList.new(@session)
     assert refunds.confirm(by: members(:anna), seen: refunds.mark)
-    assert_equal [1_500, "by_hand"], Refund.sole.then { [it.amount, it.status] }
+    assert_equal [1_500, true], Refund.sole.then { [it.amount, it.by_hand?] }
   end
 
   test "an activity that is no session of the Patufets has neither details nor a list for a teacher" do
