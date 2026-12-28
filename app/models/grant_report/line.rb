@@ -34,7 +34,7 @@ class GrantReport::Line
     income = @report.income_of(self)
     activities.map do |activity|
       brought = income[activity]
-      GrantReport::Settlement.new(activity:, spent: spent_in(expenses.select { it.activity == activity }), participants: euros(brought&.of_participants.to_i), others: euros(brought&.of_others.to_i),
+      GrantReport::Settlement.new(activity:, spent: spent_in(expenses.select { it.activity == activity }), participants: euros(brought&.of_participants.to_i), others: euros(brought&.of_the_rest.to_i),
         income_in: (@report.home_of_income(activity) unless brought))
     end
   end

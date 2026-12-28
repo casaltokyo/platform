@@ -1,7 +1,7 @@
 # What an activity has brought in: what people paid for it, without what went back, and what a member typed in.
 class Activity::Income
   # What people pay for an activity. Each of these has an activity_id.
-  PAID_FOR = [Booking, LessonPack]
+  PAID_FOR = [Booking, Donation, LessonPack]
 
   attr_reader :activity, :others
 
@@ -31,9 +31,12 @@ class Activity::Income
   # A part of those: who cancelled is not in the guest list any more.
   def of_cancelled = paid_for(Booking).select { it.payable.over? }.sum(&:left)
   def of_lesson_packs = paid_for(LessonPack).sum(&:left)
-  def of_participants = @payments.sum(&:left)
+  def of_donations = paid_for(Donation).sum(&:left)
+  def of_participants = of_sign_ups + of_lesson_packs
   def of_others = others.sum(&:amount)
-  def total = of_participants + of_others
+  # What nobody paid to take part.
+  def of_the_rest = of_donations + of_others
+  def total = of_participants + of_the_rest
 
   # What Stripe kept, also of what went back later: it returns no fee.
   def fees = @payments.sum { it.fee&.amount.to_i }

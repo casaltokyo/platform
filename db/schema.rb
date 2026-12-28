@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -502,6 +502,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "activity_id"
+    t.index ["activity_id"], name: "index_donations_on_activity_id"
     t.index ["contact_id"], name: "index_donations_on_contact_id"
   end
 
@@ -1642,6 +1644,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
   add_foreign_key "discord_receipts", "members"
   add_foreign_key "donation_messages", "donations"
   add_foreign_key "donation_messages", "refunds"
+  add_foreign_key "donations", "activities"
   add_foreign_key "donations", "contacts"
   add_foreign_key "duty_turns", "members"
   add_foreign_key "editions", "editions", column: "source_id"

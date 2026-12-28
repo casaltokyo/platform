@@ -15,6 +15,15 @@ class GrantReportTest < ActiveSupport::TestCase
     assert_equal BigDecimal("207.69"), report.line("L2").spent
   end
 
+  test "a donation is other income of the running of the Casal, once" do
+    running = @year.standing_activities.find_by!(purpose: "running")
+    gift = Donation.create!(amount: 3_210, language: "ca", email_address: "donant@example.com", activity: running)
+    Payment.create!(payable: gift, amount: 3_210, accepts: %w[card], way: "card", status: "succeeded", state: "done", due_at: Time.current, received_at: Time.current)
+
+    rows = report.lines.flat_map(&:settlements).select { it.activity == running }
+    assert_equal [["0.0", "0.0"], ["0.0", "20.0"]], rows.map { in_words(it.participants, it.others) }.sort
+  end
+
   test "each concept adds up its rows, however its name is written, and all of them make the total" do
     concepts = report.line("L2").concepts
 

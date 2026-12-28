@@ -184,7 +184,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - `expense.sender` says who sent it. `submitted_by` is a member, or nil for a receipt of an outside entity.
 
 **Accounts.** The money of an activity is added up in one place, and every page and export takes it from there.
-- `Activity::Income.new(activity)`, or `.of(activities)` for many, adds what was paid for the models of `PAID_FOR`, without what went back, and each `OtherIncome`, such as the sales of a stall. Whatever else is paid for an activity goes in `PAID_FOR` and gets a line of its own in `gestio/activities/accounts`. It belongs to the grant year of the activity, whatever day the money came.
+- `Activity::Income.new(activity)`, or `.of(activities)` for many, adds what was paid for the models of `PAID_FOR`, without what went back, and each `OtherIncome`, such as the sales of a stall. A donation belongs to the standing activity `running` of the grant year in which it was paid, as a pack belongs to `adult_classes`, and the report of the grant counts it among the other income, not as paid by participants. Whatever else is paid for an activity goes in `PAID_FOR` and gets a line of its own in `gestio/activities/accounts`. It belongs to the grant year of the activity, whatever day the money came.
 - `Activity::Accounts` puts it next to the approved expenses and what Stripe keeps, which is a cost. It is the money of the Casal only: what an outside entity paid is told apart.
 
 **The report of the grant.** `GrantReport.new(grant_year)` is worked out each time from the approved expenses of the year, also those of outside entities, and nothing of it is stored. An expense with `left_out_because` is in no row and no total, and is shown apart.

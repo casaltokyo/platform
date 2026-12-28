@@ -1,10 +1,12 @@
 require "test_helper"
+require "support/donating"
 require "support/query_count"
 require "support/sample_bookings"
 require "support/sample_expenses"
 require "support/sample_lesson_packs"
 
 class Activity::AccountsTest < ActiveSupport::TestCase
+  include Donating
   include QueryCount
   include SampleBookings
   include SampleExpenses
@@ -40,6 +42,16 @@ class Activity::AccountsTest < ActiveSupport::TestCase
     stripe_says "payment_intent.succeeded", payment
 
     assert_equal [1, 0], accounts(activities(:chestnuts)).then { [it.income.fees_to_come, it.fees] }
+  end
+
+  test "a donation is income of the running of the year in which it was paid, without what went back" do
+    gift = donated(5_000)
+    running = GrantYear.covering(Date.current).standing_activities.find_by!(purpose: "running")
+    assert_equal running, gift.activity
+    gift.payments.sole.return_money "mistake", amount: 1_000, note: "Prova"
+
+    income = accounts(running).income
+    assert_equal [4_000, 0, 4_000, 4_000, 108], [income.of_donations, income.of_participants, income.of_the_rest, income.total, income.fees]
   end
 
   test "a pack of lessons is income of the adult classes of the year in which it was paid" do
