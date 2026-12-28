@@ -36,9 +36,9 @@ class Message < ApplicationRecord
     {subject: conversation.subject, thread: thread.map { {from: it.answer? ? "casal" : "person", text: it.new_text.truncate(LONGEST_ANSWER)} }}
   end
 
-  # Somebody answered before the assistant did.
+  # Somebody answered before the assistant did, or something newer came.
   def proposal_answered(proposal)
-    proposal.discard by: nil unless conversation.reload.waiting?
+    proposal.discard by: nil unless conversation.reload.reading&.id == proposal.id
   end
 
   # Nil until the assistant has read it, and once somebody has decided.

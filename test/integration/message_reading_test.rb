@@ -85,9 +85,37 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     arrive only: CarryOutJob, from: "Nora <nora@example.com>", id: "b@mail.example.com"
     arrive only: CarryOutJob, from: "Pol <pol@example.com>", refers_to: "b@mail.example.com"
     perform_enqueued_jobs
-    assert_equal 1, Proposal.to_decide.count
+    assert_empty Proposal.to_decide.where(record: Conversation.last.messages.to_a)
     get gestio_conversations_path
     assert_select "#needless", 0
+  end
+
+  test "a thank you of the person does not hide what somebody else asked before it, until we answer" do
+    answers READING.merge(needs_answer: false)
+    arrive id: "a@mail.example.com"
+    arrive from: "Pol <pol@example.com>", refers_to: "a@mail.example.com", text: "Hi puc venir jo també?"
+    arrive refers_to: "a@mail.example.com", text: "Gràcies!"
+    conversation = Conversation.sole
+    assert_not conversation.reading.needs_answer?
+    get gestio_conversations_path
+    assert_select "#needless", 0
+    assert_select "#unassigned li", 1
+
+    conversation.answer "I tant.", by: members(:anna), seen: conversation.mark
+    arrive refers_to: "a@mail.example.com", text: "Gràcies a tots!"
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+  end
+
+  test "what the assistant says late of an older message is left when a newer one came" do
+    answers READING
+    arrive only: CarryOutJob, id: "a@mail.example.com"
+    first = Proposal.sole
+    arrive only: CarryOutJob, refers_to: "a@mail.example.com", text: "I el preu?"
+    first.carry_out
+    assert_equal "discarded", first.reload.decision
+    perform_enqueued_jobs { Proposal.where.not(id: first.id).sole.carry_out_later }
+    assert_equal 1, Proposal.to_decide.count
   end
 
   test "one who asks for the answer at another address is read too" do
@@ -179,14 +207,14 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft with an address that is not ours is not shown" do
-    ["Mira https://evil.example.com/a", "Escriu a mallory@example.com", "Entra a evil.example.com/pagament", "Escriu a a@évil.example.com", "Mira #{Addressed.site},https://evil.example.com", "Escriu a #{InboundMail::OURS}.jp", "Mira #{Addressed.site.chomp("/")}.evil.example"].each do |draft|
+    ["Mira https://evil.example.com/a", "Escriu a mallory@example.com", "Entra a evil.example.com/pagament", "Escriu a a@évil.example.com", "Mira #{Addressed.site},https://evil.example.com", "Escriu a #{InboundMail::OURS}.jp", "Escriu a altre#{InboundMail::OURS}", "Escriu a altre.#{InboundMail::OURS}", "Mira #{Addressed.site.chomp("/")}.evil.example"].each do |draft|
       answers READING.merge(draft:)
       arrive
       get gestio_conversation_path(Conversation.last)
       assert_empty css_select("textarea").text.strip, draft
       assert_select "#reading", /Vol saber/
     end
-    answers READING.merge(draft: "Escriu a info@casal.tokyo. O mira #{Addressed.site}ja/activitats, a les 10.30 h.")
+    answers READING.merge(draft: "Escriu a info@casal.tokyo. メールはinfo@casal.tokyoまで。 O mira #{Addressed.site}ja/activitats, a les 10.30 h.")
     arrive
     get gestio_conversation_path(Conversation.last)
     assert_match "info@casal.tokyo", css_select("textarea").text
