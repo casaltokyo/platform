@@ -8,7 +8,7 @@ module SampleCorrections
 
   # The first import publishes its texts.
   def bring(...)
-    ImportedRecord.delete_all
+    [Correction, ImportedRecord].each(&:delete_all)
     import(...)
   end
 

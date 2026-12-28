@@ -138,7 +138,7 @@ class CorrectionsTest < ActionDispatch::IntegrationTest
     6.times { found of("p#{it}"), finding("dinà", "dinar") }
 
     assert_operator queries { get gestio_corrections_path }, :<=, before + 2
-    assert_select "#to-approve article", 7
+    assert_select "#to-approve article", 6
   end
 
   test "whoever is not of the board gets nothing" do

@@ -58,6 +58,14 @@ class Correction::FileLoaderTest < ActiveSupport::TestCase
     assert_equal [one], Correction::List.new.groups.sole.corrections
   end
 
+  test "what is found in the draft of an import takes the place of what waits for the text under it" do
+    found @a, finding("dinà", "dinar")
+    import posts: [old_post("a", "A", paragraph("Un dinà i un berenà")), old_post("b", "B", paragraph("Un dinà i un sopà"))]
+    found @a.reload, finding("berenà", "berenar")
+
+    assert_equal ["berenar"], @a.corrections.waiting.pluck(:new_words)
+  end
+
   test "a record that was not brought, and one in Japanese without a name in English, are said" do
     japanese = posts(:only_japanese)
     assert_equal ["Record 1, there is no such record"], load_file(findings_for(japanese)).problems

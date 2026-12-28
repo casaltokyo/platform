@@ -76,7 +76,7 @@ class Correction::FileLoader
 
     owner.transaction do
       # A member's draft can still be thrown away, and then those of the text under it hold again.
-      still_here = owner.current_editions.select { it.language == language }.map(&:reading)
+      still_here = owner.newest_edition(language).being_written? ? [reading, owner.live_edition(language)&.reading].compact : reading
       owner.corrections.waiting.where(language:).where.not(reading: still_here).destroy_all
       counts, problems = Hash.new(0), @problems.size
       record["corrections"].each.with_index(1) do |finding, place|
