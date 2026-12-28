@@ -76,8 +76,4 @@ class BookingOnAPhoneTest < ApplicationSystemTestCase
     assert_selector "h1", text: I18n.t("open.bookings.show.titles.held", locale: :ca)
     assert_equal 2, Booking.sole.attendees.count
   end
-
-  private
-
-  def assert_no_sideways_scroll = assert(evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 end

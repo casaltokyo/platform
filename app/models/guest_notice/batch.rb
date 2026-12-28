@@ -13,5 +13,5 @@ class GuestNotice::Batch < ApplicationRecord
   private
 
   def for_everybody? = guest_notice.for_everybody?
-  def to_write = deliveries.waiting.includes(:batch, guest_notice: {activity: %i[live_editions venue]}, booking: [:attendees, :products, {activity: %i[live_editions venue]}, {payments: :refunds}])
+  def to_write = deliveries.waiting.includes(:batch, contact: :identity, guest_notice: {activity: %i[live_editions venue]}, booking: [:attendees, :products, {activity: %i[live_editions venue]}, {payments: :refunds}])
 end

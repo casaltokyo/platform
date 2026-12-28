@@ -18,7 +18,7 @@ class VenueTest < ActiveSupport::TestCase
 
   test "a venue with activities stays" do
     assert_not venues(:hall).destroy
-    activities(:chestnuts).update! venue: nil
+    activities(:castells, :chestnuts).each { it.update! venue: nil }
     assert venues(:hall).reload.destroy
   end
 end

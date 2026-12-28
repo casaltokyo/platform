@@ -1,6 +1,6 @@
 <% content_for :title, t(".title") %>
 
-<p class="font-bold wrap-anywhere"><%= @payment.payable.name || t("gestio.refunds.index.forgotten") %></p>
+<p class="font-bold wrap-anywhere"><%= @payment.payable.label || t("gestio.refunds.index.forgotten") %></p>
 <p class="mb-6 text-quiet wrap-anywhere"><%= @payment.payable.name_for_board %> · <%= t @payment.way, scope: "gestio.payments.ways" %> · <%= yens @payment.amount %></p>
 
 <%= form_with model: @refund, url: gestio_payment_refund_path(@payment), class: "flex flex-col gap-5 sm:max-w-md" do |form| %>
@@ -14,7 +14,7 @@
   </div>
   <fieldset>
     <legend class="mb-1 font-bold"><%= t ".reason" %></legend>
-    <% Refund::BY_MEMBER.each do |reason| %>
+    <% @payment.payable.reasons_to_return.each do |reason| %>
       <label class="flex items-center gap-3 py-2"><%= form.radio_button :reason, reason, required: true, id: nil, class: "size-5 shrink-0" %> <%= t reason, scope: "gestio.refunds.reasons" %></label>
     <% end %>
   </fieldset>
@@ -23,6 +23,6 @@
     <%= form.text_area :note, rows: 3, required: true, maxlength: Refund::LONGEST_NOTE, class: "field" %>
     <p class="mt-1 text-sm text-quiet"><%= t ".note_help" %></p>
   </div>
-  <p class="text-sm"><%= t(if @payment.way == Payment::SQUARE then ".square" elsif @payment.by_hand? then ".by_hand" else ".the_same_way" end) %></p>
+  <p class="text-sm"><%= t(if @payment.way == Payment::SQUARE then ".square" elsif @payment.by_hand? then ".by_hand" elsif @payment.payable.is_a?(Donation) then ".donation" else ".the_same_way" end) %></p>
   <%= form.submit t(".save"), class: "button" %>
 <% end %>

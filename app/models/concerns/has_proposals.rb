@@ -56,6 +56,9 @@ module HasProposals
   # False leaves out one that has no answer yet, without an incident.
   def waits_for?(_proposal) = true
 
+  # For a record whose texts are not always of the same kind.
+  def kind_for(task) = task.kind
+
   def task_for(purpose)
     raise ArgumentError, "A #{self.class.name} never goes to the assistant" if Assistant.off_limits? self.class
 
@@ -63,6 +66,6 @@ module HasProposals
     given = given_for(purpose.to_sym)
     # The files of another record would stay when this one is deleted.
     given.slice(*task.files).each_value { raise ArgumentError, "The file is not of this record" unless it.record == self }
-    task.new given
+    task.new given, kind_for(task)
   end
 end

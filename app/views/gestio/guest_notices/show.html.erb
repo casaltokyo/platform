@@ -1,9 +1,10 @@
 <% content_for :title, notice_name(@notice) %>
 <% activity = @notice.activity %>
-<p class="mb-6"><%= link_to t(".back", name: record_name(activity)), gestio_activity_guest_notices_path(activity), class: "underline" %></p>
+<% name = activity ? record_name(activity) : @notice.term.name(:ca) %>
+<p class="mb-6"><%= link_to t(@notice.calendar? ? ".back_to_term" : ".back", name:), notices_of(@notice.about), class: "underline" %></p>
 
 <% unless @notice.decided? %>
-  <% texts = activity.manual&.mail_texts&.in_order.to_a %>
+  <% texts = activity&.manual&.mail_texts&.in_order.to_a %>
   <section id="words" class="mb-10 max-w-2xl">
     <h2 class="text-xl font-bold"><%= t @notice.message? ? ".message" : ".words" %></h2>
     <% unless @notice.message? %><p class="mt-1 text-sm text-quiet"><%= t ".words_help" %></p><% end %>
@@ -25,6 +26,25 @@
 
 <%# What is in the form and not saved would not be in the mail. %>
 <% unless @mail_text || @notice.changed? %>
+  <% if @notice.to_families? %>
+    <section id="families" class="mb-10">
+      <h2 class="text-xl font-bold"><%= t ".families" %></h2>
+      <p class="mt-1 mb-3 text-sm text-quiet"><%= t @notice.to_families_alone? ? ".families_help" : ".families_help_change" %></p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <% Edition::LANGUAGES.each do |language| %>
+          <div class="flex min-w-0 flex-col items-start gap-2" data-controller="clipboard">
+            <%= text_area_tag nil, text_to_paste(@notice, language), id: nil, readonly: true, rows: 12, lang: language, class: "field field-sizing-content max-h-[70vh]",
+                  aria: { label: t(".to_paste", language: language_name(language)) }, data: { clipboard_target: "source" } %>
+            <button type="button" hidden class="button-quiet" data-clipboard-target="button" data-action="clipboard#copy"><%= t ".copy", language: language_name(language) %></button>
+            <span role="status" class="text-sm" data-clipboard-target="done"></span>
+            <template data-clipboard-target="words"><%= t ".copied" %></template>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% unless @notice.to_families_alone? %>
   <section id="mail" class="mb-10">
     <h2 class="text-xl font-bold"><%= t ".mail" %></h2>
     <p class="mt-1 mb-3 text-sm text-quiet"><%= t @notice.reminder? ? ".mail_help_reminder" : ".mail_help" %></p>
@@ -40,6 +60,7 @@
       <% end %>
     </div>
   </section>
+  <% end %>
 
   <section id="sending" class="border-l-4 border-yellow bg-line px-5 py-4">
     <h2 class="text-xl font-bold"><%= t ".sending" %></h2>

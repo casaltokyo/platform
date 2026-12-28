@@ -9,7 +9,7 @@
       <li class="wrap-anywhere">
         <%= [name_of_guest(person), (t("gestio.guests.age", count: person.age) if person.age)].compact.join(", ") %>
         <% if (photos = photos_in_words(list, person)) %><span class="<%= class_names "text-sm", "font-bold text-red-900": list.no_photos?(person) %>">· <%= photos %></span><% end %>
-        <% if person.allergies %><span class="block border-l-4 border-red pl-2 whitespace-pre-line"><strong><%= t "gestio.guests.allergies" %></strong> <%= person.allergies %></span><% end %>
+        <% if (allergies = person.allergies_now) %><span class="block border-l-4 border-red pl-2 whitespace-pre-line"><strong><%= t "gestio.guests.allergies" %></strong> <%= allergies %></span><% end %>
       </li>
     <% end %>
     <% pieces_in_words(list.products_of(booking)).each do |products| %>

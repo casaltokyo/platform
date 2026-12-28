@@ -10,7 +10,7 @@ class Address < ApplicationRecord
 
   # First words that belong to the server or to Cloudflare, that would be read as a language, that wait
   # for a part of the application, or that come before the addresses of one kind of record.
-  RESERVED = %w[activitats assets blog ca cdn-cgi gestio ja]
+  RESERVED = %w[activitats assets blog ca cdn-cgi comunitat gestio ja]
 
   belongs_to :owner, polymorphic: true, optional: true
 

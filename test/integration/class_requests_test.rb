@@ -89,6 +89,7 @@ class ClassRequestsTest < ActionDispatch::IntegrationTest
     assert_select "a[href='mailto:info@casal.tokyo']"
 
     assert_no_difference(%w[ContactMessage.count Contact.count Conversation.count]) { ask consent: "x" }
+    assert_response :unprocessable_content
     assert_select "form", 0
     assert_select "a[href='mailto:info@casal.tokyo']"
   end

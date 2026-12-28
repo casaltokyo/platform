@@ -25,6 +25,10 @@
   <%= render partial: "gestio/conversations/message", collection: @conversation.messages %>
 </ol>
 
+<% if @conversation.announcement %>
+  <%= render "gestio/announcements/proposal", announcement: @conversation.announcement %>
+<% end %>
+
 <% if @conversation.waiting? %>
   <div id="responsible" class="mb-6 flex flex-wrap items-end gap-3 border-t border-line pt-6">
     <% if responsible == Current.member %>

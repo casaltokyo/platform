@@ -1,2 +1,2 @@
 <%# locals: (subject:) -%>
-<%= link_to subject.payment.payable.name || t("gestio.refunds.index.forgotten"), gestio_refunds_path(anchor: dom_id(subject)), class: "underline" %>
+<%= link_to subject.payment.payable.label || t("gestio.refunds.index.forgotten"), gestio_refunds_path(anchor: dom_id(subject)), class: "underline" %>
