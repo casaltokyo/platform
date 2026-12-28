@@ -120,6 +120,27 @@ class ImportMatchTest < ActiveSupport::TestCase
     own.destroy!
   end
 
+  test "one that has its event is not offered another" do
+    own = own_activity
+    import events: %w[a b].map { old_event(it, "Botifarrada #{it}", **EVENT) }
+    first, = ImportMatch.waiting
+    assert_equal 2, own.activity_pairs.waiting.count
+    assert ImportMatch.join(first.key_of(first.candidates.sole))
+    assert_empty ImportMatch.waiting
+  end
+
+  test "a line of the board alone leaves the addresses of a page that is not public yet" do
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    old = here("botifarrada").record
+    old.update_columns announced_at: nil, phase: "tentative"
+    addresses = old.addresses.map(&:path).sort
+    assert_operator addresses.size, :>, 1
+    import_activities calendar(2026, LINE.merge(kind: "internal"))
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    assert_equal ["paid", addresses], old.reload.then { [it.kind_name, it.addresses.map(&:path).sort] }
+  end
+
   test "a line that is another is not asked about again" do
     event = old_event("botifarrada", "Botifarrada 2026", **EVENT)
     import events: [event]

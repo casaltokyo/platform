@@ -47,6 +47,7 @@ ca:
           which: Quines hi surten
           withdraw: Retira la galeria
         update:
+          not_ready: "Desat, però les fotos noves encara no s'han publicat: abans s'ha de mirar qui hi surt, i encara s'estan preparant. Torna-ho a provar d'aquí a un moment."
           saved: Desat.
       plan_nav:
         gallery: Fotos

@@ -122,6 +122,12 @@ class SheetExpensesTest < ActiveSupport::TestCase
     assert_not second.receipt.attached?
   end
 
+  test "a file of the folder can have a long name with a dot in it" do
+    name = "2026-11-20-botifarrada-supermercat.v2.png"
+    bring form: [LATER.merge(receipt: name)], receipts: {name => @picture}
+    assert_equal @picture, imported.sole.receipt.download
+  end
+
   test "a day says which activity it is, and otherwise the nearest one with that name" do
     second = activity_on(Date.new(2026, 9, 12), "Botifarrada")
     bring lists: {"L2" => [LINE, LINE.merge(issued_on: "10/9/2026"), LINE.merge(activity: "12/9/2026")]}

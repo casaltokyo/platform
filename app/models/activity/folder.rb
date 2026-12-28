@@ -33,7 +33,7 @@ class Activity::Folder < ApplicationRecord
     def follow_activities
       coming = Activity.where(kind_name: Activity::Kind.names(&:folder?)).upcoming.not_cancelled
       coming.where.missing(:drive_folder).find_each { of it if name_for it }
-      done.where(activity: coming).includes(:activity).find_each { it.start_again unless it.name == name_for(it.activity) }
+      done.where(activity: coming).includes(:activity).find_each { |folder| folder.start_again unless [nil, folder.name].include? name_for(folder.activity) }
     end
   end
 

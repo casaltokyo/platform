@@ -23,7 +23,7 @@ module GuestNotice::Sending
   def sending_mark
     listed = sessions
     said = listed.map { [GuestNotice::Facts.of(it).to_column, it.name] }
-    said << listed.map { [it.live_editions.map(&:id).sort, it.rates.map { |rate| [rate.name, rate.price] }] } if to_families_alone?
+    said << listed.map { [it.live_editions.map(&:id).sort, it.sign_up_opens_at, it.sign_up_closes_at, it.rates.map { |rate| [rate.category, rate.name, rate.price] }] } if to_families_alone?
     Digest::SHA256.hexdigest [kind, body_ca, body_ja, said, reached_now.map(&:id).sort, PostmarkGateway.reaches_everybody?].to_json
   end
 
