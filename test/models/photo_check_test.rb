@@ -45,8 +45,7 @@ class PhotoCheckTest < ActiveSupport::TestCase
     photos = Array.new(5) { photos(:path).dup.tap { |photo| photo.save!(validate: false) } }
     one = queries { assert_equal 1, missing(Photo.where(id: photos.first).to_a).size }
     all = queries { assert_equal 5, missing(Photo.where(id: photos).to_a).size }
-    # The check of each photo is looked for by itself.
-    assert_operator all - one, :<=, 4
+    assert_equal one, all
   end
 
   test "a text of an activity with a photo or a video waits, and the import does not" do
@@ -62,6 +61,16 @@ class PhotoCheckTest < ActiveSupport::TestCase
       assert Edition.find(edition.id).publish(by: @anna)
     end
     assert draft(@walk, {kind: "picture", photo_id: photos(:sun).id, size: "wide"}).publish(by: nil)
+  end
+
+  test "a video that is somewhere else can be of any day, also when the activity had bookings" do
+    refusal = refuse
+    @activity.update! asks: %w[photos]
+    confirmed(people: [{category: "adult", name: "Mercè", photos_allowed: true}])
+    @activity.update_columns starts_at: 2.days.ago, ends_at: 1.day.ago
+    video = ->(**block) { draft(@activity, {kind: "video", **block}).missing_photo_checks }
+    assert_empty video.call(site_file_id: site_files(:film).tap { it.update_columns created_at: Time.current }.id)
+    assert_equal [refusal], video.call(link: "https://youtu.be/abcdefghijk").sole.missing.map(&:record)
   end
 
   test "what visitors see already is not asked about for a change of the words" do
