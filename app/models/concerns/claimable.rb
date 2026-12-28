@@ -29,7 +29,7 @@ module Claimable
     # For rows whose jobs wait for each other: those behind the one that is being worked on are not late.
     class_attribute :one_at_a_time, default: false
 
-    after_create_commit :carry_out_later, if: -> { due_at <= Time.current }
+    after_create_commit :carry_out_later, if: -> { pending? && due_at <= Time.current }
   end
 
   class_methods do

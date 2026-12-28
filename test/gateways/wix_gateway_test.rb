@@ -78,6 +78,46 @@ class WixGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "the private lists are read page after page, and nothing is changed there" do
+    {
+      contacts: ["contacts/v4/contacts", {contacts: [{id: "a"}], pagingMetadata: {total: 1}}, {"paging.limit" => "1000", "paging.offset" => "0", "fieldsets" => "FULL"}],
+      labels: ["contacts/v4/labels", {labels: [{key: "a"}], pagingMetadata: {total: 1}}, {"paging.limit" => "100", "paging.offset" => "0"}],
+      plan_orders: ["pricing-plans/v2/orders", {orders: [{id: "a"}], pagingMetadata: {total: 1}}, {"limit" => "50", "offset" => "0"}],
+      payments: ["payments/v2/transactions", {transactions: [{transactionId: "a"}], pagination: {total: 1}}, {"limit" => "500", "offset" => "0", "includeRefunds" => "true", "order" => "date:asc"}]
+    }.each do |name, (path, body, query)|
+      asked = stub_request(:get, "https://www.wixapis.com/#{path}").with(query:).to_return(body: body.to_json)
+      assert_equal [1, 1], wix(&name).then { [it.items.size, it.total] }
+      assert_requested asked
+    end
+  end
+
+  test "the orders of the activities come with their tickets" do
+    asked = stub_request(:get, "https://www.wixapis.com/events/v1/orders?fieldset=TICKETS&fieldset=DETAILS&limit=200&offset=0").to_return(body: {total: 1, orders: [{orderNumber: "a"}]}.to_json)
+    assert_equal [1, 1], wix(&:event_orders).then { [it.items.size, it.total] }
+    assert_requested asked
+  end
+
+  test "the subscriptions of all the addresses are asked for" do
+    asked = stub_request(:post, "https://www.wixapis.com/email-marketing/v1/email-subscriptions/query").with(body: {filter: {}, paging: {limit: 100, offset: 0}}).to_return(body: {subscriptions: [{email: "a@example.com"}], metadata: {total: 1}}.to_json)
+    assert_equal 1, wix(&:email_subscriptions).total
+    assert_requested asked
+  end
+
+  test "the orders of the shop come by cursor and have no total" do
+    address = "https://www.wixapis.com/ecom/v1/orders/search"
+    stub_request(:post, address).with(body: {search: {cursorPaging: {limit: 100}}}).to_return(body: {orders: [{id: "a"}], metadata: {cursors: {next: "more"}}}.to_json)
+    stub_request(:post, address).with(body: {search: {cursorPaging: {limit: 100, cursor: "more"}}}).to_return(body: {orders: [{id: "b"}], metadata: {cursors: {}}}.to_json)
+    assert_equal [%w[a b], nil], wix(&:shop_orders).then { [it.items.pluck("id"), it.total] }
+  end
+
+  test "the messages of the forms are counted by form" do
+    address = "https://www.wixapis.com/form-submission-service/v4/submissions"
+    stub_request(:post, "#{address}/namespace/query").with(body: {query: {filter: {namespace: "wix.form_app.form"}, cursorPaging: {limit: 100}}}).to_return(body: {submissions: [{id: "a", formId: "f"}], metadata: {cursors: {next: "more"}}}.to_json)
+    stub_request(:post, "#{address}/namespace/query").with(body: {query: {cursorPaging: {limit: 100, cursor: "more"}}}).to_return(body: {submissions: [{id: "b", formId: "g"}], metadata: {}}.to_json)
+    stub_request(:post, "#{address}/count").with(body: {formIds: %w[f g], namespace: "wix.form_app.form"}).to_return(body: {formsSubmissionsCount: [{formId: "f", totalCount: 1}, {formId: "g", totalCount: 2}]}.to_json)
+    assert_equal [2, 3], wix(&:submissions).then { [it.items.size, it.total] }
+  end
+
   private
 
   def wix = on_the_server(wix_api_key: "key", wix_site_id: "site") { yield WixGateway.current(part: nil) }
