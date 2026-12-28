@@ -267,6 +267,8 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     assert_select "#needless", 0
 
     arrive from: "Nora <nora@example.com>", text: "Bon dia. " * 3_000 + "Hi puc venir?"
+    arrive from: "Pol <pol@example.com>", text: "Gràcies!", files: [["pregunta.pdf", "application/pdf", "%PDF"]]
+    assert_equal [false] * 3, Conversation.all.map { it.reading.needs_answer? }
     get gestio_conversations_path
     assert_select "#needless", 0
   end

@@ -106,13 +106,13 @@ class Conversation < ApplicationRecord
 
   def waits_for_reading_of?(message) = waiting? && newest_received == message
 
-  # The assistant says so, and it saw all that came since our last answer: not what somebody else wrote, nor more than
-  # fits in what it gets.
+  # The assistant says so, and it saw all that came since our last answer: not what somebody else wrote, nor a
+  # file, nor more than fits in what it gets.
   def seems_to_need_no_answer?
     return false unless reading&.needs_answer? == false
 
     unanswered = messages.reverse.take_while { !it.answer? }.select(&:received?)
-    unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address == person && it.fits_in_thread? }
+    unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address == person && it.seen_whole_by_assistant? }
   end
 
   # False when the text is empty or too long. reading is the one whose draft was in the form.

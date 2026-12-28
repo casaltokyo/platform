@@ -43,8 +43,8 @@ class Message < ApplicationRecord
     proposal.discard by: nil unless waits_for? proposal
   end
 
-  # Whether the assistant gets all of it.
-  def fits_in_thread? = new_text.length <= LONGEST_ANSWER
+  # Whether the assistant gets all of it. A file never goes.
+  def seen_whole_by_assistant? = new_text.length <= LONGEST_ANSWER && files.none?
 
   # Nil until the assistant has read it, and once somebody has decided.
   def reading
