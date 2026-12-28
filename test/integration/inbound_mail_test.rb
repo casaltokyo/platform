@@ -186,6 +186,31 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an answer that comes back waits again and says why, unless something was written since" do
+    arrive id: "a@mail.example.com"
+    conversation = Conversation.sole
+    sign_in @anna
+    perform_enqueued_jobs { conversation.answer("Al setembre.", by: @anna, seen: conversation.mark) }
+    left = Fake::PostmarkGateway.sent.last.fetch(:mail).metadata.stringify_keys
+    came_back({"Type" => "SoftBounce", "Metadata" => left})
+    came_back({"Type" => "HardBounce", "Metadata" => {"delivery" => "none"}})
+    assert conversation.reload.answered?
+
+    2.times { came_back({"Type" => "HardBounce", "Metadata" => left}) }
+    assert conversation.reload.waiting?
+    get gestio_conversation_path(conversation)
+    assert_select "#messages li:last-child", /aquesta adreça no existeix/
+    assert_equal [1], Incident.unsolved.pluck(:times)
+
+    conversation.reload.settle "answered", by: @anna, seen: conversation.mark
+    assert_empty Incident.unsolved
+    perform_enqueued_jobs { conversation.tap(&:reopen).answer("Al setembre, dimarts.", by: @anna, seen: conversation.reload.mark) }
+    conversation.reload.settle "no_answer", by: @anna, seen: conversation.mark
+    came_back({"Type" => "HardBounce", "Metadata" => Fake::PostmarkGateway.sent.last.fetch(:mail).metadata.stringify_keys})
+    assert conversation.reload.no_answer?
+    assert_empty Incident.unsolved
+  end
+
   test "a member who wrote as anybody else is answered, not noted" do
     arrive from: "Anna <anna@example.com>", id: "a@mail.example.com"
     arrive from: "Anna <anna@example.com>", refers_to: "a@mail.example.com", text: "I una altra cosa."
@@ -294,5 +319,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
 
   def answered_by_mail(from: "Anna <#{@anna.email_address}>", to: "marta@example.com", cc: "info@casal.tokyo", refers_to: "a@mail.example.com", text: "Al setembre.", **)
     arrive(from:, to:, cc:, refers_to:, text:, **)
+  end
+
+  def came_back(report)
+    with_keys postmark_webhook_password: PASSWORD do
+      perform_enqueued_jobs do
+        post hooks_postmark_path, params: {RecordType: "Bounce", Email: "marta@example.com", ID: SecureRandom.random_number(10**9)}.merge(report).to_json,
+          headers: {"Content-Type" => "application/json", "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("postmark", PASSWORD)}
+      end
+    end
   end
 end

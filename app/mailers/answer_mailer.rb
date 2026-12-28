@@ -10,6 +10,8 @@ class AnswerMailer < ApplicationMailer
     I18n.with_locale(@conversation.language || I18n.default_locale) do
       mail to: @conversation.email_address, subject: ("Re: #{@conversation.subject}" if @conversation.subject), message_id: in_brackets(message.mail_id), **thread_of(message)
     end
+    # Postmark gives it back when the mail does not arrive.
+    self.message.metadata = {"answer" => message.id}
   end
 
   private
