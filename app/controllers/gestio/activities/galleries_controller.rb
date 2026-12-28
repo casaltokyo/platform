@@ -10,8 +10,13 @@ class Gestio::Activities::GalleriesController < Gestio::BaseController
 
   # Its photos can be in an album already.
   def create
-    album = Album.without_activity.find_by(id: params[:album_id]) || Album.new(name: "#{helpers.record_name(@activity).truncate(80)} (#{helpers.l @activity.starts_at.to_date})", test_data: @activity.test_data)
-    @activity.with_lock { album.update! activity: @activity unless @activity.album }
+    @activity.with_lock do
+      next if @activity.album
+
+      # Inside the lock, because another activity can take the album meanwhile.
+      album = Album.without_activity.find_by(id: params[:album_id]) || Album.new(name: "#{helpers.record_name(@activity).truncate(80)} (#{helpers.l @activity.starts_at.to_date})", test_data: @activity.test_data)
+      album.update! activity: @activity
+    end
     redirect_to gestio_activity_gallery_path(@activity), status: :see_other
   end
 
@@ -25,9 +30,11 @@ class Gestio::Activities::GalleriesController < Gestio::BaseController
     return back_to_gallery(notice: t(".saved")) unless params.key?(:publish)
     return back_to_gallery(notice: t("gestio.activities.galleries.publications.create.done")) if @album.publish(photo_ids: picked, by: Current.member)
 
-    # Nothing was new, or somebody has to be looked for first.
-    still_waiting = @album.to_publish.any?
-    back_to_gallery anchor: ("photo-check" if still_waiting), notice: (t(".saved") unless still_waiting)
+    # Nothing was new, or somebody has to be looked for first, which takes a photo that can be seen.
+    checks = @activity.visible? ? PhotoCheck.missing(@album.to_publish.with_web_versions.to_a) : []
+    return back_to_gallery(anchor: "photo-check") if checks.any? { it.photo.ready? }
+
+    back_to_gallery notice: t(checks.any? ? ".not_ready" : ".saved")
   end
 
   private
