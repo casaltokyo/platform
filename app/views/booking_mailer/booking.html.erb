@@ -13,7 +13,7 @@
           <%= link_to "Google Maps", venue.google_maps_url %> · <%= link_to "Apple Maps", venue.apple_maps_url %>
         </p>
       <% end %>
-      <% if @booking.way_to_pay == "transfer" %>
+      <% if @booking.way_to_pay == "transfer" && !@booking.free? %>
         <%= LegalText.words_of("bank_account") %>
       <% end %>
       <%= LegalText.words_of("contact_phone") %>
