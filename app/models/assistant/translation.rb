@@ -23,6 +23,8 @@ class Assistant::Translation < Assistant::Task
 
   Reading = Data.define(:words, :links)
 
+  def self.addresses_in(text, pattern = ADDRESS) = text.scan(pattern).map { it.sub(/[.,:;!?()']+\z/, "") }
+
   # The texts of a proposal's answer, by name.
   def self.texts_in(answer) = answer.fetch("texts").to_h { it.values_at("name", "text") }
 
@@ -75,5 +77,5 @@ class Assistant::Translation < Assistant::Task
       addresses(japanese, WHOLE_ADDRESS).all? { it.match? %r{\A#{Regexp.union(whole)}(?![.:@]?[\w/?#%=&~+-])} }
   end
 
-  def addresses(reading, pattern = ADDRESS) = reading.words.scan(pattern).map { it.sub(/[.,:;!?()']+\z/, "") }.uniq.sort
+  def addresses(reading, pattern = ADDRESS) = self.class.addresses_in(reading.words, pattern).uniq.sort
 end

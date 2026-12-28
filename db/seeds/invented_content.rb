@@ -53,6 +53,7 @@ class InventedContent
       activities
       expenses
       newsletter
+      budget_of_a_past_activity
       receipts_of_others
       # The first ones have a poster.
       Post.order(published_at: :desc).limit(4).zip(@photos) { |record, photo| record.update! poster: photo }
@@ -93,7 +94,8 @@ class InventedContent
       common = {venue:, responsible: members.first, second_responsible: members.second}
       noon = Time.current.change(hour: 12)
 
-      activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago, **common
+      activity "Castanyada", "焼き栗の会", noon + 20.days, "details", rates: {adult: 3000, minor: 1500, infant: 0}, product: ["Davantal", "エプロン", 1200], poster: @photos[2], series:, places: 25, sign_up_opens_at: 2.days.ago,
+        asks: %w[allergies children phone photos], pay_later: %w[cash transfer], **common
       activity "Taller de panellets", "パネレッツ教室", noon + 40.days, "details", rates: {adult: 2000}, poster: @photos[5], sign_up_opens_at: 10.days.from_now, places: 12, **common
       activity "Sopar de Nadal", "クリスマスディナー", noon + 70.days, "save_the_date", rates: {adult: 6000}, **common
       activity "Una sorpresa", nil, noon + 90.days, nil, kind_name: "free"
@@ -101,6 +103,25 @@ class InventedContent
       activity("Sortida al museu", "美術館見学", noon + 15.days, "details", kind_name: "free", needs_sign_up: false).cancel by: nil
       15.times { |number| activity "Passejada número #{15 - number}", "第#{15 - number}回の散歩", noon - (20 + 25 * number).days, "details", kind_name: "free", poster: @photos[number % 8] }
       raise "The standing activities are missing" unless year.standing_activities.many?
+      manual series, members
+    end
+
+    # The one that comes takes what it says, and two of its tasks are late.
+    def manual(series, members)
+      manual = Manual.create!(series:, notes: "El foc s'encén una hora abans.\nL'any passat van faltar guants.")
+      [["Reservar el parc", 60, members.first, nil, "Per telèfon, al matí."], ["Demanar voluntaris", 30, members.last, nil, nil], ["Comprar les castanyes", 18, members.first, nil, "Les més grosses."], ["Encendre el foc", 0, nil, "Voluntaris", nil], ["Donar les gràcies i enviar les fotos", -2, nil, nil, nil]]
+        .each { |name, days_before, responsible, role, details| manual.manual_tasks.create! name:, days_before:, responsible:, role:, details: }
+      [["Parc", 8_000, 1, nil], ["Menjar i beure", 450, 40, "Per persona"], ["Material", nil, 1, nil]].each { |name, price, quantity, note| manual.budget_lines.create! name:, price:, quantity:, note: }
+      [["Castanyes", 6, "kg", 40], ["Moniatos", 4.5, "kg", 40], ["Guants", 3, "parells", nil]].each { |name, quantity, unit, people| manual.shopping_items.create! name:, quantity:, unit:, people: }
+      manual.suppliers.create! name: "Fruiteria de prova", supplies: "Castanyes i moniatos", phone: "03-0000-0000", link: "https://example.com", note: "Cal demanar-ho una setmana abans."
+      manual.mail_texts.create! name: "Recordatori", days_before: 3, body_ca: "Ens veiem diumenge!\nPorta roba que es pugui embrutar.", body_ja: "日曜日にお会いしましょう。\n汚れてもよい服装でお越しください。"
+      coming = series.last_activity
+      coming.take coming.lacking(manual)
+      last_time = activity "Castanyada", nil, 345.days.ago.change(hour: 12), "details", kind_name: "free", series:, responsible: members.first
+      Recap.create! activity: last_time, adults: 31, minors: 9, infants: 4, report: "Vam torrar castanyes al parc i vam cantar cançons de tardor. " * 8, next_time: "Portar més guants.\nEncendre el foc una hora abans."
+      activity "Taller de panellets de prova", nil, 2.days.ago.change(hour: 12), "details", kind_name: "free", responsible: members.first
+      Recap.ask_for_missing
+      Task.create! name: "Renovar el domini de prova", due_on: 3.days.from_now.to_date, test_data: true
     end
 
     def activity(title, title_ja, starts_at, phase, kind_name: "paid", rates: {}, product: nil, **)
@@ -132,6 +153,13 @@ class InventedContent
         expense.approve(by: member, seen: expense.version, **completed) || raise(expense.errors.full_messages.to_sentence) if completed
       end
       Expense.begin_with(receipt("Botiga de prova", "Tovallons", 660, today), by: member).update! test_data: true
+    end
+
+    def budget_of_a_past_activity
+      expense = Expense.approved.where(category: "food").sole
+      expense.activity.budget_lines.create! name: "Menjar", price: 10_000
+      expense.activity.budget_lines.create! name: "Local", price: 5_000
+      expense.correct(by: expense.submitted_by, seen: expense.version, budget_line: "Menjar") || raise(expense.errors.full_messages.to_sentence)
     end
 
     def receipts_of_others
@@ -200,7 +228,7 @@ class InventedContent
       teacher.photo_refusals.create!(name: teacher.name, source: "message", test_data: true)
       PhotoRefusal.create!(name: "Núria Prova", email_address: "nuria@example.com", source: "photo_page", test_data: true)
       questions = Consent.missing(:data_abroad, language: "ca")
-      Consent.give Contact.for("merce@example.com"), questions, answers: questions.to_h { [it.purpose, it.read] }, form: "sign_up"
+      Consent.give Contact.for("merce@example.com"), questions, answer: Consent.read_in(questions), form: "sign_up"
       read = Consent.question(:newsletter, language: "ca").to_consent
       Contact.for("merce@example.com").subscribe %w[general patufets], source: :site, **read
       Contact.for("roger@example.com").tap { |reader| reader.subscribe %w[general classes], source: :site, **read }.leave_newsletter because: :asked, subjects: %w[classes]

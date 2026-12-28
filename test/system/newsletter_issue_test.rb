@@ -31,7 +31,7 @@ class NewsletterIssueSystemTest < ApplicationSystemTestCase
 
     click_on "Torna al text"
     within_language("Català") { click_on "Aprova" }
-    assert_text "Aprovat. Encara no s'ha enviat a ningú."
+    assert_text "Aprovat. S'envia a part, des de dalt de la pàgina."
   end
 
   test "an activity is added to an issue, and one that is not chosen stops the approval" do
@@ -45,6 +45,17 @@ class NewsletterIssueSystemTest < ApplicationSystemTestCase
       within(all("section[data-kind=activity_card]").last) { find("select").find("option", text: "Sopar de germanor").select_option }
       click_on "Aprova"
     end
-    assert_text "Aprovat. Encara no s'ha enviat a ningú."
+    assert_text "Aprovat. S'envia a part, des de dalt de la pàgina."
+  end
+
+  test "a member sends an issue once the question is answered" do
+    contacts(:merce).subscriptions.create! subject: "activities", source: "site"
+    visit gestio_newsletter_issue_text_path(newsletter_issues(:autumn), "ca")
+    dismiss_confirm("Vols enviar «Butlletí de tardor» a 1 persona?") { click_on "Envia'l a 1 persona" }
+    assert_empty NewsletterIssue::Delivery.all
+
+    accept_confirm { click_on "Envia'l a 1 persona" }
+    assert_text "S'està enviant a 1 persona."
+    assert_text "Falta 1 persona."
   end
 end

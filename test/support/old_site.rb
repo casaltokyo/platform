@@ -16,10 +16,12 @@ module OldSite
 
   def brought(record, as:, **) = ImportedRecord.create!(source: "wix", outside_id: as, record:, **)
 
-  def import(posts: [], events: [], files: {}, **)
+  # files are those of the prepared folder, and originals those of the old site.
+  def import(posts: [], events: [], files: {}, originals: {}, galleries: {}, **)
     Fake::WixGateway.old_posts, Fake::WixGateway.old_events = posts, events
+    Fake::WixGateway.originals, Fake::WixGateway.old_galleries = originals, galleries
     Dir.mktmpdir do |folder|
-      files.each { |name, content| Pathname(folder).join(name).tap { it.dirname.mkpath }.write content }
+      files.each { |name, content| Pathname(folder).join(name).tap { it.dirname.mkpath }.binwrite content }
       Wix::Importer.new(gateway: WixGateway.current(part: nil), folder: Wix::Folder.new(folder), **).run
     end
   end

@@ -24,11 +24,10 @@
     <%= render "gestio/texts/errors", id: "series-errors", messages: @record.errors[:series] %>
   </div>
   <div class="grid gap-4 sm:grid-cols-2">
-    <% members = Member.current.order(:name).to_a %>
     <% %i[responsible second_responsible].each do |name| %>
       <div>
         <%= fields.label :"#{name}_id", t("fields.#{name}", scope:), class: "mb-1 block font-bold" %>
-        <%= fields.collection_select :"#{name}_id", (members | [@record.public_send(name)].compact), :id, :name, { include_blank: t("fields.nobody", scope:) }, class: "field" %>
+        <%= fields.collection_select :"#{name}_id", members_to_choose(@record.public_send(name)), :id, :name, { include_blank: t("fields.nobody", scope:) }, class: "field" %>
       </div>
     <% end %>
   </div>
@@ -36,6 +35,9 @@
   <% if @record.kind.sign_up != :never %>
     <fieldset class="flex flex-col gap-4 border border-line p-4">
       <legend class="px-1 font-bold"><%= t "fields.sign_up", scope: %></legend>
+      <% if (missing = missing_for_sign_up(@record)).any? %>
+        <p id="missing" class="border-l-4 border-yellow bg-line px-4 py-3"><%= t "missing.intro", scope: %> <%= safe_join missing, ", " %>.</p>
+      <% end %>
       <label class="flex items-start gap-2"><%= fields.check_box :needs_sign_up, class: "mt-0.5 size-5 shrink-0" %> <%= t "fields.needs_sign_up", scope: %></label>
       <div class="grid gap-4 sm:grid-cols-2">
         <%= render "gestio/activities/moment", fields:, name: :sign_up_opens_at %>
@@ -47,6 +49,20 @@
         <%= render "gestio/texts/errors", id: "places-errors", messages: @record.errors[:places] %>
         <p id="places-help" class="mt-1 text-sm text-quiet"><%= t "help.places", scope: %></p>
       </div>
+      <div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <% %i[most_adults most_minors most_infants].each do |name| %>
+            <div>
+              <%= fields.label name, t(name, scope: "gestio.activities.fields"), class: "mb-1 block font-bold" %>
+              <%= fields.number_field name, min: 0, class: "field", aria: { describedby: "#{name}-errors most-help" } %>
+              <%= render "gestio/texts/errors", id: "#{name}-errors", messages: @record.errors[name] %>
+            </div>
+          <% end %>
+        </div>
+        <p id="most-help" class="mt-1 text-sm text-quiet"><%= t "help.most", scope: %></p>
+      </div>
+      <%= render "gestio/activities/choices", fields:, name: :bands_without_place, choices: Rate::AGE_BANDS.to_h { [it, t(it, scope: "public.activities.rates")] } %>
+      <%= render "gestio/activities/choices", fields:, name: :asks, choices: t("asks", scope:) %>
     </fieldset>
   <% end %>
 
@@ -80,6 +96,11 @@
           </div>
         <% end %>
       <% end %>
+      <div id="pay_later"><%= render "gestio/activities/choices", fields:, name: :pay_later, choices: t("ways_to_pay", scope:) %></div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <%= render "gestio/activities/moment", fields:, name: :pay_until %>
+        <%= render "gestio/activities/moment", fields:, name: :refund_until %>
+      </div>
     </fieldset>
   <% end %>
 

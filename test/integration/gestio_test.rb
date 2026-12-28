@@ -10,7 +10,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
     ["header > div nav", "dialog nav"].each do |menu|
-      assert_equal [["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google"], ["Diners", "Despeses", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts"]],
+      assert_equal [["Missatges", "Bústia", "Torns de guàrdia"], ["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google", "Tasques", "Manuals", "Xarxes socials"], ["Diners", "Despeses", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Incidències", "Parts", "Adreça registrada"]],
         css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
       assert_select "#{menu} [aria-current]", 0
     end
@@ -23,7 +23,7 @@ class GestioTest < ActionDispatch::IntegrationTest
       ["header > div nav", "dialog nav"].each { |menu| assert_equal marked, css_select("#{menu} [aria-current]").map { [it.text.squish, it["aria-current"]] }, path }
     end
     get gestio_root_path
-    assert_select "dialog [data-disclosure-open-value=false]", 5
+    assert_select "dialog [data-disclosure-open-value=false]", 6
     assert_select "dialog [data-disclosure-open-value=true]", 0
     get gestio_posts_path
     assert_select "dialog [data-disclosure-open-value=true] > button", "La web"
@@ -32,7 +32,7 @@ class GestioTest < ActionDispatch::IntegrationTest
   test "the start page shows everything that the menu has" do
     get gestio_root_path
 
-    assert_select "main h2", 5
+    assert_select "main h2", 6
     assert_select "main h2", "Diners"
     assert_select "main a[href='#{gestio_expenses_path}']", "Despeses"
     assert_select "main h2", "Persones"

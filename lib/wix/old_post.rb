@@ -15,6 +15,7 @@ class Wix::OldPost < Wix::OldText
   end
 
   def writer = @data["memberId"]
+  def year = Time.zone.parse(@data.fetch("firstPublishedDate")).year
 
   private
 
@@ -30,7 +31,7 @@ class Wix::OldPost < Wix::OldText
 
     case picture = @data.dig("media", "wixMedia", "image")
     when Hash then picture["id"]
-    when String then picture[%r{\Awix:image://v1/([^/#?]+)}, 1]
+    when String then Wix::RichContent.id_in(picture)
     end
   end
 end

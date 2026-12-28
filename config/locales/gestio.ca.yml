@@ -15,8 +15,10 @@ ca:
         title: Inici
     refusals:
       abandoned: S'ha aturat a mig fer i no se sap si s'ha acabat.
+      holidays_missing: "Falten els festius del Japó de l'any %{year}. Sense ells, els avisos de la bústia i els calendaris els compten com a dies normals."
       key_missing: "Claus que falten: %{keys}."
       not_on_allow_list: "Encara no es pot escriure a %{addresses}: no és a la llista d'adreces permeses."
+      sender_unknown: "Ha arribat un correu a info@ i no se sap qui l'ha enviat: el grup hi ha posat la seva adreça i no diu la d'abans. Busca'l al grup."
       part_off: "«%{part}» està apagada i no pot enviar res."
     parts:
       explanations:

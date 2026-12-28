@@ -1,0 +1,3 @@
+messages:
+  conversations: gestio_conversations_path
+  duty_rota: gestio_duty_rota_path

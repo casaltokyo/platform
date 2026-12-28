@@ -11,7 +11,8 @@ ca:
       in_menu: "No es pot esborrar: el menú o el peu hi porten. Treu-la primer del menú."
       needed:
         legal_text: "Els textos legals no es poden retirar ni esborrar: els formularis i el peu de la web hi porten. Si cal canviar-ne un, publica'n una versió nova."
-        page: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
+        page_contact: "La pàgina de contacte no es pot amagar ni esborrar: hi ha el formulari per escriure al Casal."
+        page_home: "La pàgina d'inici no es pot amagar ni esborrar: la web comença aquí."
       address:
         invalid: "Fes servir només lletres sense accents, xifres i guions, com ara «calcotada-2027»."
         leads_elsewhere: "%{path} ara porta a «%{name}»."
@@ -140,7 +141,8 @@ ca:
         duplicate: Duplica
         hide: Amaga
         needed:
-          page: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
+          page_contact: És la pàgina de contacte. La seva adreça no canvia i no es pot amagar ni esborrar.
+          page_home: És la pàgina d'inici. La seva adreça no canvia i no es pot amagar ni esborrar.
         new_short_address: Una adreça curta nova
         path: Adreça
         path_help: L'adreça anterior continuarà funcionant i portarà a la nova.

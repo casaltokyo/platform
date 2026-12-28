@@ -112,10 +112,15 @@ class Edition < ApplicationRecord
 
   def shown_blocks = blocks_in.select(&:shown?).flat_map { [it, *it.held_and_shown] }
 
+  # Of a sentence, which has only text blocks.
+  def html = shown_blocks.map(&:html).join.html_safe
+
   # The first words of the page, for search engines and social networks.
-  def summary
+  def summary = first_words&.truncate(160, separator: " ")
+
+  def first_words
     load_texts
-    shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first&.truncate(160, separator: " ")
+    shown_blocks.grep(Block::Text).lazy.filter_map { it.words.presence }.first
   end
 
   def first_sentences(count)

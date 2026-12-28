@@ -11,6 +11,9 @@ module Addressed
   # The route that takes every address that is left.
   GENERAL = "public/pages#show"
 
+  # That of the links in mails.
+  def self.site = Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options)
+
   included do
     has_many :addresses, as: :owner, dependent: :destroy
     has_one :current_address, -> { current }, as: :owner, class_name: "Address"
@@ -37,6 +40,9 @@ module Addressed
 
   # The Catalan path. LanguageHelper#address_in gives it in another language.
   def path = current_address&.path
+
+  # For what leaves the site, such as a mail or a calendar.
+  def page_url(language) = URI.join(Addressed.site, Address.in_language(language.to_sym, path)).to_s
 
   # Nil while it is hidden or nothing is published.
   def visible_from = (shown_since if hidden_at.nil? && live_editions.any?)
