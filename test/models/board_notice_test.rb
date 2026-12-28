@@ -68,9 +68,25 @@ class BoardNoticeTest < ActiveSupport::TestCase
     assert_equal ["approve:#{expense.id}:#{expense.version}", "refuse:#{expense.id}:#{expense.version}", nil], DISCORD.posts.sole[:components].sole[:components].pluck(:custom_id)
   end
 
+  test "an expense from outside without an activity says so" do
+    notice_of "expense_sent", sent_from_outside
+    send_notices
+    assert_match(/#{I18n.t "gestio.board_notices.no_activity", locale: :ca}/, DISCORD.posts.sole[:content])
+  end
+
+  test "an approval that a correction takes back is told again" do
+    expense = approved
+    BoardNotice.delete_all
+    assert expense.correct(by: members(:anna), seen: expense.version, description: "Plats")
+    assert_equal ["approved", []], [expense.state, expense.board_notices.pluck(:kind)]
+    assert expense.correct(by: members(:anna), seen: expense.version, total: 900)
+    assert_equal ["sent", ["expense_sent"]], [expense.state, expense.board_notices.pluck(:kind)]
+  end
+
   test "one that somebody has dealt with meanwhile is not sent" do
     {"expense_sent" => -> { it.approve by: members(:bernat), seen: it.version }, "guest_notice" => -> { it.approved = true }, "incident" => :close.to_proc,
-     "message" => -> { it.settle "no_answer", by: members(:anna), seen: it.mark }, "refund_request" => -> { it.grant_all by: members(:anna) }, "task_due" => -> { it.finish by: members(:anna) },
+     "message" => -> { it.settle "no_answer", by: members(:anna), seen: it.mark }, "refund_request" => -> { it.grant_all by: members(:anna) }, "task_due" => -> { it.update! due_on: Date.tomorrow },
+     "activity_cancelled" => :take_up_again.to_proc, "late_message" => -> { it.settle "no_answer", by: members(:anna), seen: it.mark }, "sold_out" => -> { it.update! places: it.places + 1 },
      "refund_list" => ->(activity) { Activity::RefundList.new(activity).then { it.confirm by: members(:anna), seen: it.mark } }}.each do |kind, deal_with|
       subject = subject_of(kind)
       assert BoardNotice::Kind[kind].waits?(subject), kind
@@ -163,6 +179,19 @@ class BoardNoticeTest < ActiveSupport::TestCase
 
     assert_equal %w[failed done], [failed, dealt_with].map { it.reload.state }
     assert_nil Incident.sole.closed_at
+  end
+
+  test "one that failed more than a day ago stays as it is when Discord works again" do
+    old = notice_of("message")
+    DISCORD.fail_with ApplicationGateway::Refused.new("discord.com: 403")
+    send_notices
+    DISCORD.fail_with nil
+    travel 25.hours
+    BoardNotice.create! kind: "message", subject: old.subject
+    2.times { send_notices }
+
+    assert_equal 1, DISCORD.posts.size
+    assert_predicate old.reload, :failed?
   end
 
   test "a failure that passes is tried again" do

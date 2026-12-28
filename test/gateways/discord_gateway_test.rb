@@ -61,21 +61,13 @@ class DiscordGatewayTest < ActiveSupport::TestCase
 
   test "a file that is too large or takes too long is given up" do
     stub_request(:get, FILE).to_return(body: "x" * 11)
-    with_constant(Photo::Arrival, :MOST_BYTES, 10) { assert_raises(ApplicationGateway::Refused) { ask { |discord| discord.copy(FILE) { flunk } } } }
+    stub_const(Photo::Arrival, :MOST_BYTES, 10) { assert_raises(ApplicationGateway::Refused) { ask { |discord| discord.copy(FILE) { flunk } } } }
 
     stub_request(:get, FILE).to_return { sleep 0.2 }
-    with_constant(DiscordGateway, :LONGEST_COPY, 0.05) { assert_raises(ApplicationGateway::Unavailable) { ask { |discord| discord.copy(FILE) { flunk } } } }
+    stub_const(DiscordGateway, :LONGEST_COPY, 0.05) { assert_raises(ApplicationGateway::Unavailable) { ask { |discord| discord.copy(FILE) { flunk } } } }
   end
 
   private
 
   def ask = on_the_server(**KEYS) { yield DiscordGateway.current(part: :discord) }
-
-  def with_constant(owner, name, value)
-    before = owner.const_get(name)
-    silence_warnings { owner.const_set name, value }
-    yield
-  ensure
-    silence_warnings { owner.const_set name, before }
-  end
 end

@@ -45,7 +45,7 @@ class BoardNotice::Kind
   about_activity = {page: -> { BoardNotice::Kind.of_activity self }, details: -> { BoardNotice::Kind.name_of self }}
 
   ALL = {
-    "activity_cancelled" => about_activity,
+    "activity_cancelled" => {**about_activity, waits: -> { cancelled? }},
     "calendar_repair" => {page: -> { :gestio_calendars }, details: -> { {count: repaired.size} }},
     "details" => about_activity,
     "expense_sent" => {page: -> { [:edit_gestio_expense, {id:}] }, waits: -> { sent? }, buttons: -> { DiscordInteraction.decisions_about self }, details: -> { BoardNotice::Kind.about_expense self }},
@@ -59,7 +59,7 @@ class BoardNotice::Kind
     "refund_list" => {page: -> { [:gestio_activity_refunds, {activity_id: id}] }, waits: -> { Activity::RefundList.new(self).any? }, details: -> { BoardNotice::Kind.name_of self }},
     "refund_request" => {page: -> { :gestio_refunds }, waits: -> { waiting? }, details: -> { {amount: BoardNotice::Kind.yens(amount)} }},
     "save_the_date" => about_activity,
-    "sold_out" => about_activity,
-    "task_due" => {page: -> { [:edit_gestio_task, {id:}] }, waits: -> { Task.waiting.exists?(id) }, people: -> { people }, details: -> { {task: name} }}
+    "sold_out" => {**about_activity, waits: -> { told_full_at? }},
+    "task_due" => {page: -> { [:edit_gestio_task, {id:}] }, waits: -> { Task.waiting.exists?(id:, due_on: ..Date.current) }, people: -> { people }, details: -> { {task: name} }}
   }.to_h { |name, asked| [name, new(name, **asked)] }.freeze
 end

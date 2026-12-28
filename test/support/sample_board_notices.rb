@@ -22,7 +22,7 @@ module SampleBoardNotices
   end
 
   SAMPLES = {
-    "activity_cancelled" => -> { activities(:chestnuts) },
+    "activity_cancelled" => -> { activities(:chestnuts).tap { it.cancel by: members(:anna) } },
     "calendar_repair" => -> { CalendarRepair.create!(google_calendar: GoogleCalendar.create!(name: "board"), repaired: [{title: "Sopar amb la Mercè", how: "added"}]) },
     "details" => -> { activities(:chestnuts) },
     "expense_sent" => -> { sent(note: "Va pagar la Mercè") },
@@ -36,7 +36,7 @@ module SampleBoardNotices
     "refund_list" => -> { payment_of_somebody.payable.activity.tap { it.reload.cancel by: members(:anna) } },
     "refund_request" => -> { payment_of_somebody.then { |payment| payment.payable.refund_requests.create!(payment:, amount: 1_000, reason: "Estic malalta") } },
     "save_the_date" => -> { activities(:chestnuts) },
-    "sold_out" => -> { activities(:chestnuts) },
+    "sold_out" => -> { sold_out },
     "task_due" => -> { Task.create!(name: "Comprar castanyes", details: "Pregunta-ho a la Mercè", role: "Pau Inventat", due_on: Date.current) }
   }
 
@@ -48,6 +48,14 @@ module SampleBoardNotices
   def notice_of(kind, subject = subject_of(kind), **)
     BoardNotice.delete_all
     BoardNotice.create!(kind:, subject:, **)
+  end
+
+  def sold_out
+    LegalText.write_missing
+    activity = activities(:chestnuts)
+    activity.update! places: activity.places - Activity::Capacity.of(activity).places_left + 1
+    confirmed
+    activity.reload
   end
 
   def payment_of_somebody

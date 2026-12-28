@@ -64,6 +64,20 @@ class DiscordReceiptTest < ActiveSupport::TestCase
     assert_empty Incident.all
   end
 
+  test "one that is on its way is not taken twice" do
+    receipt = take
+    assert_nil take
+    assert receipt.claim
+    assert_nil take
+    assert_predicate receipt.reload, :in_progress?
+  end
+
+  test "an expense is not kept when what goes with it cannot be saved" do
+    assert_no_difference -> { Expense.count } do
+      assert_raises(RuntimeError) { Expense.begin_with(receipt(60, 40), by: members(:anna)) { raise "x" } }
+    end
+  end
+
   test "an expense that was deleted can be sent again" do
     receipt = carried_out
     receipt.expense.destroy!
