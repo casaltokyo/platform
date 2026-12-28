@@ -186,8 +186,9 @@ class Booking < ApplicationRecord
       next refuse(:not_on_offer) unless on_offer?
       next refuse(:too_many) unless Activity::Capacity.whole(activity).fits?(self)
 
-      # The board can ask something else before the person confirms.
-      attendees.each { it.photos_allowed = (it.photos_answer if activity.asks? :photos) }
+      # The board can stop asking something while the form is open, or ask something else before the person confirms.
+      self.phone = nil unless activity.asks? :phone
+      attendees.each(&:keep_what_is_asked)
       yield
     end
   end

@@ -33,6 +33,15 @@ class Attendee < ApplicationRecord
   def asked? = asked_name? || activity.asks?(:allergies)
   def price = activity.price_of(category)
 
+  def keep_what_is_asked
+    self.name = nil unless asked_name?
+    self.age = nil unless asked_age?
+    self.allergies = nil unless activity.asks?(:allergies)
+    self.photos_allowed = (photos_answer if activity.asks?(:photos))
+  end
+
+  private
+
   # For a child, no answer is a no.
   def photos_answer = child? ? !!photos_allowed : photos_allowed
 end

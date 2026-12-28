@@ -665,6 +665,23 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=wait]", 1
   end
 
+  test "a group that is larger than the whole activity is not offered the list, and can change its numbers" do
+    @activity.update! places: 3
+    get FORM, params: {places: {adult: 2, minor: 2}}
+    too_many = "En aquesta activitat no hi ha lloc per a tantes persones, o no hi ha tants productes."
+    assert_select "main p", too_many
+    assert_select "input[name=wait]", 0
+    assert_select "button[name=update_numbers]", 1
+    assert_select "main input[type=submit].button", 0
+
+    send_answers places: {adult: 2, minor: 2}
+    assert_equal [too_many], css_select("main li, main p").map { it.text.strip } & [too_many]
+    assert_select "[role=alert]", too_many
+    assert_select "main p", {text: too_many, count: 0}
+    get FORM, params: {places: {adult: 2, minor: 1}}
+    assert_select "main input[type=submit].button", 1
+  end
+
   test "when few places are left the number is said, also when a large group still fits" do
     @activity.update! places: 60
     49.times { held }
