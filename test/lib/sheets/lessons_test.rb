@@ -81,6 +81,19 @@ class SheetLessonsTest < ActiveSupport::TestCase
     assert_stops(/the same pack twice, in line 2, 3\./) { bring LINE, LINE.merge(email: "ELNA@example.com", left: "2") }
   end
 
+  test "a line without a pupil is not taken for the pack of somebody who was deleted" do
+    bring LINE
+    travel_to Time.utc(2027, 8, 1)
+    assert contacts(:elna).destroy
+    assert_stops(/used: email in line 2\z/) { bring LINE.merge(email: "ningu@example.com", bought_on: "1/7/2027", expires_on: "1/6/2028") }
+  end
+
+  test "an empty number in the line of a pack that was changed here stops with its place" do
+    bring LINE
+    assert packs.sole.mark_lesson(given_on: Date.new(2026, 12, 18), seen: 4, by: members(:anna))
+    assert_stops(/something in line 2, column left, that cannot be read\z/) { bring LINE.merge(left: nil) }
+  end
+
   test "it stops when the teacher says another number" do
     [{teacher: "roger@example.com", packs: "1", left: "5"}, {teacher: "roger@example.com", packs: "2", left: "4"}, {teacher: "roger@example.com", packs: "1"}].each do |said|
       assert_stops(/for the teacher in line 2 of lessons_totals.tsv/) { bring LINE, totals: [said] }

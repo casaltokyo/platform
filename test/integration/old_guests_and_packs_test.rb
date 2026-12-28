@@ -22,6 +22,13 @@ class OldGuestsAndPacksTest < ActionDispatch::IntegrationTest
     assert_select "#paid-before p", /ja se n'havien fet 6 classes/
     assert_select "#paid-before input[value*='secret=']"
     assert_select "#lessons h2", "Queden 4 classes de 10"
+    travel_to pack.expires_on + 31.days do
+      sign_in members(:anna)
+      get gestio_lesson_pack_path(pack)
+      assert_select "#paid-before p"
+      assert_select "#paid-before input", 0
+    end
+    sign_in members(:anna)
     get new_gestio_lesson_pack_stop_path(pack)
     assert_select "#paid-before", /fes-ho a Square/
     assert_select "select", 0

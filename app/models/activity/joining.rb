@@ -7,7 +7,7 @@ class Activity::Joining
   # The pairs go with the other activity. The rest has a rule of its own below.
   BY_RULE = %i[activity_pairs addresses current_editions editions live_editions pairs_as_old]
   # Those of which a record has one of each, by this column, or by each of these.
-  ONE_OF_EACH = {photo_checks: %i[photo_id video], tasks: :kind, text_readings: :language, translation_requests: :language}
+  ONE_OF_EACH = {photo_checks: %i[photo_id video], text_readings: :language, translation_requests: :language}
 
   def self.moved = Activity.reflect_on_all_associations(:has_many).reject(&:through_reflection?).map(&:name) - BY_RULE
 
@@ -34,6 +34,8 @@ class Activity::Joining
       fill_in
       @kept.prepare_cancellation if expected && @kept.cancelled? && !@kept.finished?
       @other.reload.destroy!
+      # It has its one of the old site now, and no other is offered to it.
+      @kept.activity_pairs.waiting.delete_all
       @kept.reload.follow_bookings
       # Nobody has looked in the photos of one for the guests of the other.
       @kept.album&.hide_those_to_look_at
@@ -89,6 +91,8 @@ class Activity::Joining
   def move_what_belongs_to_it
     # Two that wait to be approved would say the same.
     @other.guest_notices.undecided.where(kind: @kept.guest_notices.undecided.where.not(kind: "message").select(:kind)).destroy_all
+    @other.tasks.undone.where(kind: @kept.tasks.undone.where.not(kind: nil).select(:kind)).destroy_all
+    join_ticket_codes
     self.class.moved.each do |name|
       association = Activity.reflect_on_association(name)
       ours, theirs = [@kept, @other].map { association.klass.where(association.foreign_key => it.id, **(association.type ? {association.type => "Activity"} : {})) }
@@ -101,6 +105,14 @@ class Activity::Joining
     move_folder
     @other.grant_sample&.update_columns activity_id: @kept.id unless @kept.grant_sample
     @kept.reload
+  end
+
+  # Ours says what it costs and how often, and whoever has used the other one has used it.
+  def join_ticket_codes
+    @other.ticket_codes.where(code: @kept.ticket_codes.select(:code)).find_each do |code|
+      code.attendees.update_all ticket_code_id: @kept.ticket_codes.find_by!(code: code.code).id, updated_at: Time.current
+      code.destroy!
+    end
   end
 
   def move_gallery
@@ -124,6 +136,7 @@ class Activity::Joining
     known = [@kept, @other].select(&:announced_at).map { GuestNotice::Facts.of(it) }
     take_hours if whole_day?(@kept) && !whole_day?(@other) && @kept.starts_at.to_date == @other.starts_at.to_date
     @kept.assign_attributes @other.slice(*FILLED_IN).reject { |name, value| value.nil? || !@kept[name].nil? }
+    keep_dates_within_hours
     @kept.kind_name = @other.kind_name if @other.has_page? && !@kept.has_page?
     @kept.hidden_at = @other.hidden_at if @kept.announced_at.nil?
     @kept.announced_at = [@kept, @other].filter_map(&:announced_at).min
@@ -135,6 +148,15 @@ class Activity::Joining
     now = GuestNotice::Facts.of(@kept)
     before = known.find { !it.same_time?(now) || (it.venue_id && !it.same_place?(now)) }
     before ? @kept.changed_from(before) : @kept.update_columns(moved_at:)
+  end
+
+  # The dates of one can be too late for the hours of the other, and its sign-up can close before that of the other opens.
+  def keep_dates_within_hours
+    {pay_until: @kept.starts_at, refund_until: @kept.starts_at, sign_up_closes_at: @kept.ends_at}.each { |name, last| @kept[name] = [@kept[name], last].min if @kept[name] }
+    return unless @kept.sign_up_opens_at&.>=(@kept.sign_up_ends_at)
+
+    only_opened = @kept.sign_up_opens_at_was && !@kept.sign_up_closes_at_was
+    @kept[only_opened ? :sign_up_closes_at : :sign_up_opens_at] = nil
   end
 
   # As the sheet has those whose hours nobody has written.

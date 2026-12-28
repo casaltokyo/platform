@@ -84,7 +84,11 @@ class Wix::Private::People < Wix::Private::Step
   end
 
   def new_contact(person)
-    if gone?(addresses: person.addresses) then left_out person, :contacts_deleted_here
+    if gone?(addresses: person.addresses)
+      # Their orders can have another address, which is also theirs unless somebody here has it.
+      @gone_ids << person.id
+      @gone_addresses.merge person.addresses.reject { known_by([it]) }
+      left_out person, :contacts_deleted_here
     elsif person.addresses.empty? && person.name.nil? then left_out person, :contacts_without_name_or_address
     else
       # An address opens what a contact has here, and nobody there has proved that the others are of the same person.

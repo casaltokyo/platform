@@ -23,7 +23,7 @@ module FamilyMessagesHelper
 
     edition = notice.activity.live_edition(I18n.locale) or return
     edition.load_texts
-    edition.blocks_in.select(&:shown?).grep(Block::Text).filter_map { on_lines(it.html).strip.presence }.join("\n\n").presence
+    edition.shown_blocks.grep(Block::Text).filter_map { on_lines(it.html).strip.presence }.join("\n\n").presence
   end
 
   # The day, the hours and the place of each session of the calendar, with its name. The price is said once when it is the

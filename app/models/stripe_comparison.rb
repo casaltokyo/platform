@@ -83,8 +83,8 @@ class StripeComparison
     end
   end
 
-  # What was given back in another way is not a refund of Stripe.
-  def counted_here?(record) = record.is_a?(Refund) ? !record.by_hand? : !!record&.money_succeeded?
+  # What was given back in another way is not a refund of Stripe, and one that we have not noted as done is not counted yet.
+  def counted_here?(record) = record.is_a?(Refund) ? record.given_back? && !record.by_hand? : !!record&.money_succeeded?
   def time_of(record) = record.is_a?(Refund) ? record.refunded_at : record.received_at
 
   def difference(kind, record, movement, here, at_stripe)
