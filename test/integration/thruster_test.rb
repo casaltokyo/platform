@@ -62,6 +62,20 @@ class ThrusterTest < ActionDispatch::IntegrationTest
     assert_equal 0, @from_ruby.sole.last
   end
 
+  test "an icon can change within minutes, and what has its content in its name is kept for a year" do
+    folder = Rails.public_path.join("assets").tap(&:mkpath)
+    asset = folder.join("thruster_test-#{SecureRandom.hex 4}.txt").tap { it.write "a" }
+    plain = folder.join("thruster_test_#{SecureRandom.hex 4}.txt").tap { it.write "b" }
+    icon, lasting, short, gone = ["/icon.png", "/assets/#{asset.basename}", "/assets/#{plain.basename}", "/assets/gone-01234567.txt"].map { ask it }
+
+    assert_equal ["200", "public, max-age=300", Rails.public_path.join("icon.png").binread], [icon.code, icon["cache-control"], icon.body.b]
+    assert_equal ["200", "public, max-age=#{1.year.to_i}, immutable", "a"], [lasting.code, lasting["cache-control"], lasting.body]
+    assert_equal ["200", "public, max-age=300", "b"], [short.code, short["cache-control"], short.body]
+    assert_equal %w[404 no-store], [gone.code, gone["cache-control"]]
+  ensure
+    [asset, plain].compact.each(&:delete)
+  end
+
   private
 
   # In production the middleware has this from the configuration, which it reads only at the start.
