@@ -43,11 +43,9 @@ class GoogleDriveGateway < GoogleGateway
 
   def rename(id, name) = change(id, name:)
 
-  # To the bin of the drive, which empties itself after 30 days. One that somebody deleted before is gone already.
-  def remove(id)
-    change id, trashed: true
-  rescue NotThere
-  end
+  # To the bin of the drive, which empties itself after 30 days. Drive gives the same answer for one that is gone and
+  # for one that somebody moved where we cannot see it, so that is an error.
+  def remove(id) = change(id, trashed: true)
 
   # A Google document has no content of its own and is read as: another type, such as text/markdown.
   def read(id, as: nil)

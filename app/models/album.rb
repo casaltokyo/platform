@@ -24,7 +24,7 @@ class Album < ApplicationRecord
   def look_through(shown:, refused:)
     transaction do
       Photo.same_picture_as(photos.where(id: refused)).find_each(&:destroy!)
-      photos.held.where(id: shown).find_each(&:release)
+      photos.held.where(id: shown).includes(:photo_upload).find_each(&:release)
     end
   end
 

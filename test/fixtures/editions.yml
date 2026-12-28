@@ -13,6 +13,7 @@
   "issuer (LegalText)" => {ca: "Dades del Casal", ja: "発行者"},
   "places_full (LegalText)" => {ca: "Ja no queden places", ja: "定員に達した後のお支払い"},
   "donation (LegalText)" => {ca: "Donatius", ja: "寄付"},
+  "photo_sending (LegalText)" => {ca: "Fotos enviades", ja: "写真の送信"},
   "later (Post)" => {ca: "Encara no", ja: "これから"},
   **12.times.to_h { |number| ["meeting_#{number} (Post)", {ca: "Trobada #{number}", ja: "集まり #{number}"}] }
 } %>

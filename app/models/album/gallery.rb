@@ -12,7 +12,7 @@ module Album::Gallery
     validates :activity_id, uniqueness: true, allow_nil: true
     validates :photographer, length: {maximum: Album::LONGEST_PHOTOGRAPHER}
 
-    after_save -> { photos.in_gallery.where(photographer: nil).find_each(&:follow_mark) }, if: :saved_change_to_photographer?
+    after_save -> { photos.in_gallery.where(photographer: nil).includes(:photo_upload).find_each(&:follow_mark) }, if: :saved_change_to_photographer?
 
     scope :published, -> { where.not(published_at: nil) }
     scope :without_activity, -> { where(activity_id: nil) }
@@ -24,7 +24,7 @@ module Album::Gallery
     transaction do
       next false unless update(photographer:)
 
-      photos.choosable.where(id: offered).find_each { it.update! in_gallery: !it.in_gallery if it.in_gallery != it.id.in?(picked) }
+      photos.choosable.where(id: offered).includes(:photo_upload).find_each { it.update! in_gallery: !it.in_gallery if it.in_gallery != it.id.in?(picked) }
       true
     end
   end
