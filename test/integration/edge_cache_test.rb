@@ -16,6 +16,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   MANUAL = ActiveRecord::FixtureSet.identify(:winter_dinner, :string)
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
+    "edit_gestio_correction" => {id: ActiveRecord::FixtureSet.identify(:calcotada_title, :string)},
+    "gestio_correction" => {id: ActiveRecord::FixtureSet.identify(:calcotada_title, :string)},
     "edit_gestio_expense" => {id: ActiveRecord::FixtureSet.identify(:cups, :string)},
     "edit_gestio_glossary_entry" => {id: "none"},
     "edit_gestio_series" => {id: ActiveRecord::FixtureSet.identify(:chestnut_party, :string)},
