@@ -34,6 +34,8 @@ module Activity::Phase
       current_editions.reset
       live_editions.reset
       update!(phase:, announced_at: announced_at || Time.current)
+      prepare_social_post
+      true
     end
   end
 

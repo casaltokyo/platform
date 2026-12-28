@@ -4,8 +4,8 @@ class Fake::StripeGateway < StripeGateway
   include Fake::Recorder
 
   class << self
-    # refuses_refunds is the code with which Stripe refuses each new one.
-    attr_accessor :available, :fee, :reason_of_refunds, :refuses_refunds, :status_of_refunds, :way
+    # refuses_refunds is the code with which Stripe refuses each new one. claimed says that the bank has the money.
+    attr_accessor :available, :claimed, :fee, :reason_of_refunds, :refuses_refunds, :status_of_refunds, :way
     attr_reader :lost
 
     def intents = @_intents ||= {}
@@ -21,7 +21,7 @@ class Fake::StripeGateway < StripeGateway
 
     def reset
       super
-      @_intents = @_refunds = @_domains = @lost = @way = @reason_of_refunds = @refuses_refunds = nil
+      @_intents = @_refunds = @_domains = @lost = @way = @reason_of_refunds = @refuses_refunds = @claimed = nil
       @status_of_refunds = "succeeded"
       @fee = 108
       @available = 1_000_000
@@ -52,6 +52,11 @@ class Fake::StripeGateway < StripeGateway
     raise Rejected.new("Stripe: InvalidRequestError 400").tap { it.code = self.class.refuses_refunds } if self.class.refuses_refunds
 
     answer self.class.refunds[refund.id] ||= Answer.new(id: "re_#{refund.id.delete("-")}", status: self.class.status_of_refunds, reason: self.class.reason_of_refunds)
+  end
+
+  def holds_money_of?(refund)
+    record :holds_money_of, refund: refund.id
+    !self.class.claimed
   end
 
   def available

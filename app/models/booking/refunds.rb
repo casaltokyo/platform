@@ -7,16 +7,18 @@ module Booking::Refunds
     has_many :refund_requests, dependent: :destroy, inverse_of: :booking
   end
 
-  # What was paid for them and has not gone back, or 0.
-  def paid_for(pieces) = last_payment ? [pieces.sum(&:amount), last_payment.left].min : 0
+  # What was paid for them and has not gone back, or 0. What went back because the activity was cancelled was for all of
+  # them.
+  def paid_for(pieces) = (last_payment && !refunded_for_cancelled?) ? [pieces.sum(&:amount), last_payment.left].min : 0
 
   def refunded_without_asking? = activity.refund_ends_at.future?
+  def asks_for_money? = paid_for(pieces).positive? && !refunded_without_asking?
 
   # The Casal changed the day, the hour or the place after the person had signed up.
   def moved? = !!(confirmed_at && activity.moved_at&.after?(confirmed_at))
 
   # What the activity that was cancelled still owes to those who were coming.
-  def owed_for_cancelled = refunded_for_cancelled? ? 0 : paid_for(pieces)
+  def owed_for_cancelled = paid_for(pieces)
   def refunded_for_cancelled? = payments.any? { it.refunds.any?(&:because_activity_cancelled?) }
   def give_back_all(by:) = last_payment.return_money("activity_cancelled", amount: owed_for_cancelled, by:)
 

@@ -3,10 +3,13 @@ class Post < ApplicationRecord
   include Editioned
   include Addressed
   include HasPoster
+  include Importable
 
   shown_as "po"
   shown_by "public/posts#show", under: "/blog"
   self.untitled_address = "noticia"
+  has_one :recap, dependent: :nullify
+
   has_settings :path, :published_at, :author, :poster_id
 
   normalizes :author, with: -> { it.squish.presence }

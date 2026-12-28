@@ -9,7 +9,14 @@ namespace :edge do
     next puts "Nothing sent to Cloudflare. Missing keys: #{missing.join ", "}" if missing.any?
 
     changes = Rails.application.config_for(:edge).fetch(:changes)
-    changes.each { |change| CloudflareGateway.current(part: nil).change(change[:path], change[:body], token:, **change.slice(:method)) }
+    failed = changes.filter_map do |change|
+      CloudflareGateway.current(part: nil).change(change[:path], change[:body], token:, **change.slice(:method))
+      nil
+    rescue ApplicationGateway::Failure => error
+      "#{change[:path]}: #{error.message}"
+    end
+    abort "Cloudflare did not take #{failed.size} of #{changes.size} settings.\n#{failed.join "\n"}" if failed.any?
+
     puts "Sent #{changes.size} settings to Cloudflare."
   end
 

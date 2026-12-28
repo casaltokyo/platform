@@ -44,3 +44,4 @@ ca:
       what:
         calendar_check_job: La comprovació de cada nit dels calendaris de Google
         google_calendar: Els canvis d'un calendari de Google
+        holiday_renewal_job: La llista de festius del Japó

@@ -62,6 +62,9 @@
           <h3 class="font-bold wrap-anywhere"><%= refund.payment.payable.name || t(".forgotten") %></h3>
           <p class="text-sm text-quiet wrap-anywhere"><%= refund.payment.payable.activity.name %></p>
           <p class="text-sm"><%= refund_in_words refund %></p>
+          <% if refund.failed? && refund.owed_to %>
+            <%= button_to t(".other_way"), gestio_refund_other_way_path(refund), class: "button-quiet my-2 text-sm", form: { data: { turbo_confirm: t(".other_way_sure") } } %>
+          <% end %>
           <p class="text-sm text-quiet wrap-anywhere"><%= [t(refund.reason, scope: "gestio.refunds.reasons"), refund.decided_by&.name, refund.note].compact.join(" · ") %></p>
         </div>
         <p class="shrink-0 font-bold"><%= yens refund.amount %></p>

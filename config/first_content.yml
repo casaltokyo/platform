@@ -129,7 +129,8 @@ home:
     - kind: band
       title: { ca: Contacta amb el Casal, ja: カザルに連絡する }
       columns:
-        - - kind: text
+        - - &contact_words
+            kind: text
             body:
               ca: |
                 <p>Estarem encantats d'ajudar-vos. Tanmateix, al Casal no podem:</p>
@@ -145,13 +146,19 @@ home:
                 <p>喜んでお手伝いさせていただきます。ただし、Casal では次のことはできません。</p>
                 <ul>
                 <li>ビザに関するアドバイス: <a href="http://www.barcelona.es.emb-japan.go.jp/itprtop_es/index.html">日本総領事館</a>にお問い合わせください。</li>
-                <li>仕事探しをお手伝いします。<a href="https://www.facebook.com/groups/catalansatokyo/">東京のカタルーニャ人</a>コミュニティの壁に書くことができます。</li>
-                <li>観光客の訪問をお勧めします: <a href="https://www.jnto.go.jp/eng/">JNTO</a> のウェブサイトをご覧ください。</li>
+                <li>仕事探しのお手伝い: <a href="https://www.facebook.com/groups/catalansatokyo/">東京のカタルーニャ人</a>コミュニティのページに書き込むことができます。</li>
+                <li>観光地のご案内: <a href="https://www.jnto.go.jp/eng/">JNTO</a> のウェブサイトをご覧ください。</li>
                 <li>学校探しのお手伝い： <a href="http://info.japantimes.co.jp/international-school/">ジャパンタイムズ</a>のディレクトリをチェックしてください。</li>
-                <li>オフィススペースを提供します: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>までお問い合わせください。</li>
+                <li>オフィススペースの提供: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>までお問い合わせください。</li>
                 <li>市場調査の実施: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>にお問い合わせください。</li>
                 </ul>
-          - { kind: button, label: { ca: Contacte, ja: 連絡先 }, link: /contacte, hidden: true }
+          - { kind: button, label: { ca: Contacte, ja: 連絡先 }, link: /contacte }
+
+# Its form comes below these words.
+contact:
+  title: { ca: Contacta amb el Casal, ja: カザルに連絡する }
+  blocks:
+    - *contact_words
 
 menu:
   - { link: /, ca: Inici, ja: ホーム }

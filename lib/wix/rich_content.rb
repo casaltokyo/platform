@@ -12,10 +12,35 @@ class Wix::RichContent
   UNCROPPED = %w[COLLAGE MASONRY]
   COLUMN_COUNTS = Block::Columns::COUNTS.map(&:to_i)
 
-  def self.media_id(address) = address[%r{(?:\A|/)(?:media|video)/([^/?]+)}, 1] || address
+  def self.media_id(address) = address[%r{(?:\A|/)(?:media|video|ugd)/([^/?]+)}, 1] || address
+
+  # In an address such as wix:image://v1/abc~mv2.jpg/name.jpg.
+  def self.id_in(address) = address[%r{\Awix:image://v1/([^/#?]+)}, 1]
 
   # Every node of a document, in the order of reading.
   def self.nodes_in(node) = node.fetch("nodes", []).flat_map { [it, *nodes_in(it)] }
+
+  def self.plain(node) = nodes_in(node).map { it.dig("textData", "text") }.join
+
+  def self.counts(document)
+    nodes = nodes_in(document)
+    galleries = nodes.select { it["type"] == "GALLERY" }
+    {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
+     videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
+  end
+
+  # What a document shows, by the identifiers of the old site. What has none is left to the conversion,
+  # which refuses it, or keeps a video of another site as its link.
+  def self.media_in(document)
+    nodes = nodes_in(document).group_by { it["type"] }
+    {
+      galleries: nodes.fetch("GALLERY", []).map { |gallery| gallery.dig("galleryData", "items").filter_map { old_id it.dig("image", "media") } },
+      pictures: nodes.fetch("IMAGE", []).filter_map { old_id it.dig("imageData", "image") },
+      files: [*nodes.fetch("VIDEO", []).filter_map { it.dig("videoData", "video", "src", "id") }, *nodes.fetch("FILE", []).filter_map { it.dig("fileData", "src", "id") }].map { media_id it }
+    }
+  end
+
+  def self.old_id(picture) = picture.to_h["src"].to_h.values_at("id", "url").compact.first&.then { media_id it }
 
   def initialize(document, name:, photos:, files:, links:)
     @document, @name, @photos, @files = document, name, photos, files
@@ -33,13 +58,7 @@ class Wix::RichContent
   # What a person has to look at, each with its reason.
   def notes = blocks && @text.notes.uniq
 
-  def counts
-    @_counts ||= self.class.nodes_in(@document).then do |nodes|
-      galleries = nodes.select { it["type"] == "GALLERY" }
-      {pictures: nodes.count { it["type"] == "IMAGE" }, galleries: galleries.size, gallery_pictures: galleries.sum { it.dig("galleryData", "items").size },
-       videos: nodes.count { it["type"] == "VIDEO" }, files: nodes.count { it["type"] == "FILE" }}
-    end
-  end
+  def counts = @_counts ||= self.class.counts(@document)
 
   private
 
@@ -105,10 +124,16 @@ class Wix::RichContent
     nothing_inside node
     data = node["buttonData"]
     link = address(data["link"])
-    return [{kind: "button", label: data["text"], link:, colour: button_colour(data)}] if link
+    return [{kind: "button", label: data["text"], link:, colour: button_colour(data), place: button_place(data)}] if link
 
     @text.note :button_without_link, data["text"]
     text("<p><strong>#{ERB::Util.html_escape data["text"]}</strong></p>")
+  end
+
+  def button_place(data)
+    place = data.dig("containerData", "alignment")
+    @text.note :alignment, data["text"] if place == "RIGHT"
+    (place == "CENTER") ? "center" : "left"
   end
 
   def button_colour(data)
@@ -161,12 +186,12 @@ class Wix::RichContent
     nil
   end
 
-  def photo(picture) = brought(@photos, picture.to_h["src"].to_h.values_at("id", "url").compact.first)
+  def photo(picture) = brought(@photos, self.class.old_id(picture))
 
   def brought(ours, old)
     refuse "a picture, video or file without its identifier" unless old
     id = self.class.media_id(old)
-    ours.fetch(id) { refuse "#{id} was not brought from the old site" }
+    ours[id].presence || refuse("#{id} was not brought from the old site")
   end
 
   def size(container)
@@ -188,7 +213,7 @@ class Wix::RichContent
       case node["type"]
       when "TEXT" then node["textData"]["text"]
       when "BUTTON" then node["buttonData"]["text"]
-      when "IMAGE" then node["imageData"]["caption"] if letters([@text.plain(node)]).empty?
+      when "IMAGE" then node["imageData"]["caption"] if letters([self.class.plain(node)]).empty?
       end
     end)
   end

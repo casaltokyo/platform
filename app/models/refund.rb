@@ -15,8 +15,8 @@ class Refund < ApplicationRecord
   LONGEST_NOTE = 1000
   # Stripe has no money of ours to give back now. It can have some later.
   NO_MONEY = %w[balance_insufficient insufficient_funds]
-  # Somebody gave it back in Stripe's own pages, or the bank of the person has claimed it. Another way would pay twice.
-  PAID_ALREADY = %w[charge_already_refunded charge_disputed refund_disputed_payment charge_for_pending_refund_disputed merchant_request]
+  # Somebody stopped it in Stripe's own pages, or the bank of the person has claimed it.
+  NO_OTHER_WAY = %w[charge_for_pending_refund_disputed merchant_request]
 
   # Only members read these.
   def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.refunds.refusals", locale: :ca) }
@@ -58,14 +58,24 @@ class Refund < ApplicationRecord
     super
   end
 
-  # What Stripe tells later. It can say that a refund failed weeks after it said that it was done.
-  def heard_from_stripe(status, reason)
+  # What Stripe tells later, and then it is asked how the refund is. It can fail weeks after Stripe said that it was
+  # done.
+  def heard_from_stripe(status)
     with_lock do
-      if status.in?(%w[failed canceled]) then by_hand? || done_another_way(reason)
-      elsif pending? then update! attempts: 0, due_at: Time.current
-      end
+      undone = status.in?(%w[failed canceled]) && done? && !by_hand?
+      update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone
     end
     carry_out_later if pending?
+  end
+
+  # For a member who has looked at Stripe and knows that the person did not get the money.
+  def pay_another_way
+    with_lock do
+      next false unless failed? && owed_to
+
+      Incident.solve key: incident_key
+      go_by_hand
+    end
   end
 
   private
@@ -90,7 +100,8 @@ class Refund < ApplicationRecord
   end
 
   def end_another_way(reason)
-    raise failure(reason) if owed_to.nil? || PAID_ALREADY.include?(reason)
+    another_way = owed_to && NO_OTHER_WAY.exclude?(reason) && StripeGateway.current(part: nil).holds_money_of?(self)
+    raise ApplicationGateway::Refused.because(:refund_failed, reason:) unless another_way
 
     transaction do
       finish!
@@ -98,20 +109,10 @@ class Refund < ApplicationRecord
     end
   end
 
-  def done_another_way(reason)
-    return go_by_hand unless owed_to.nil? || PAID_ALREADY.include?(reason)
-
-    update! state: "failed", refunded_at: nil
-    Incident.leave failure(reason), key: incident_key, kind: incident_kind, record: self
-  end
-
   def go_by_hand
     update! by_hand: true, state: "done", refunded_at: nil
-    Incident.solve key: incident_key
     payment.payable.refund_by_hand self
   end
-
-  def failure(reason) = ApplicationGateway::Refused.because(:refund_failed, reason:)
 
   # Until there is money in the account, for one, which can take days. The board hears of it, and Stripe is asked again
   # each day.

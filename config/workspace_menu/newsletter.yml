@@ -1,2 +1,4 @@
 people:
   newsletter_issues: gestio_newsletter_issues_path
+settings:
+  registered_address: gestio_registered_address_path

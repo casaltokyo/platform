@@ -1,0 +1,9 @@
+# Mercè asks something, and nobody has taken it.
+question:
+  contact: merce
+  email_address: merce@example.com
+  name: Mercè Prova
+  language: ca
+  state: waiting
+  late_from: 2027-01-20 10:00:00
+  last_message_at: 2027-01-15 10:00:00

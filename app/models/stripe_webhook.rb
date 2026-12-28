@@ -13,7 +13,7 @@ module StripeWebhook
 
   def self.about_refund(told)
     id = told.dig("metadata", "refund")
-    Refund.find(id).heard_from_stripe(told["status"], told["failure_reason"]) unless id.nil? || id.start_with?(TRIAL)
+    Refund.find(id).heard_from_stripe(told["status"]) unless id.nil? || id.start_with?(TRIAL)
   end
 
   def self.about_payment(event, intent)

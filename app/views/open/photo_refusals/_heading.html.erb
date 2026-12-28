@@ -1,7 +1,0 @@
-<%# locals: (title:) -%>
-<% if turbo_frame_request? %>
-  <h2 class="mb-4 text-xl font-bold"><%= title %></h2>
-  <%= render "shared/flash" %>
-<% else %>
-  <%= render "open/shared/heading", title: %>
-<% end %>

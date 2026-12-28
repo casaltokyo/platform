@@ -70,12 +70,18 @@ ca:
         give_part: Torna aquesta part
         moved: El Casal va canviar el dia, l'hora o el lloc.
         no_requests: No hi ha cap petició.
+        other_way: Torna'ls per transferència o en efectiu
+        other_way_sure: Has mirat a Stripe que la persona no hagi rebut ja aquests diners?
         part: Quina part (¥)
         reason: Motiu, que la persona llegirà
         refunds: Devolucions fetes i en marxa
         requests: Peticions
         see_list: Mira la llista (%{amount})
       of_booking: Devolució d'una inscripció
+      other_ways:
+        create:
+          done: Ara és als reemborsaments pendents. La persona rebrà un correu que li pregunta com vol els diners.
+          not_now: Aquesta devolució ja no espera cap decisió.
       reasons:
         activity_cancelled: Activitat anul·lada
         cancelled: Ha cancel·lat abans de la data límit

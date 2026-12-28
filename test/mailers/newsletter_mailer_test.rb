@@ -126,6 +126,33 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     assert_equal "Hola a tothom.", page(mail("ca")).at_css("body > div").text.strip
   end
 
+  test "a button of the text stands where the member chose" do
+    draft Block::Button::PLACES.map { {kind: "button", label: it, link: "/contacte", colour: "black", place: it} }, "ca"
+
+    assert_equal [%w[left left], %w[center center]], page(mail("ca")).css("td.strong-button").first(2).map { [it.text.strip, it.ancestors("div").first["align"]] }
+  end
+
+  test "the button of a mail program leaves the subject at our own address, in the language of the reader" do
+    {%w[ca] => "http://example.com/butlleti/baixa?", %w[ja] => "http://example.com/ja/butlleti/baixa?", %w[ca ja] => "http://example.com/butlleti/baixa?"}.each do |languages, address|
+      mail = mail(*languages)
+      assert_equal ["<#{address}secret=abc&subject=activities>", "List-Unsubscribe=One-Click"], %w[List-Unsubscribe List-Unsubscribe-Post].map { mail[it].value.sub("subject=activities&secret=abc", "secret=abc&subject=activities") }
+    end
+  end
+
+  test "Postmark gets the header whole, also with a long secret" do
+    mail = NewsletterMailer.issue([@issue.newest_edition("ca")], to: "merce@example.com", secret: "a" * 400)
+    header = mail.message.to_postmark_hash["Headers"].find { it["Name"] == "List-Unsubscribe" }["Value"]
+    assert_match(/\A<http\S+a{400}\S*>\z/, header)
+  end
+
+  test "the address of the association is at the foot, in the writing of each language" do
+    latin, japanese = "1-2-3 Reimachi, Mihon-ku, Tokyo", "東京都見本区例町1-2-3"
+    {%w[ca] => [true, false], %w[ja] => [false, true], %w[ca ja] => [true, true]}.each do |languages, shown|
+      mail = mail(*languages)
+      [page(mail).text, plain(mail)].each { |text| assert_equal shown, [latin, japanese].map { text.include? it }, languages }
+    end
+  end
+
   private
 
   def draft(blocks, language) = @issue.save_draft(language, seen: @issue.newest_edition(language).mark, by: @anna, title: "Butlletí", blocks:)

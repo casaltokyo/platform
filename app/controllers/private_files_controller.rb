@@ -12,8 +12,8 @@ class PrivateFilesController < ApplicationController
     attachment = ActiveStorage::Attachment.find_by(id: params[:id])
     raise ActionController::RoutingError, "Not Found" unless attachment && attachment.service_name != StoredFile::PUBLIC && may_open?(attachment)
 
-    # Any other type could run in the browser with the session of whoever opens it.
-    shown = attachment.content_type.in? SHOWN
+    # Any other type could run in the browser with the session of whoever opens it. What came with a mail is of anybody.
+    shown = attachment.content_type.in?(SHOWN) && !attachment.record.is_a?(Message)
     send_from_disk attachment.blob, content_type: shown ? attachment.content_type : "application/octet-stream",
       disposition: ActionDispatch::Http::ContentDisposition.format(disposition: shown ? "inline" : "attachment", filename: attachment.filename.sanitized)
   end

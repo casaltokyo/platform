@@ -1,0 +1,45 @@
+ca:
+  gestio:
+    menu:
+      imported_records: La web antiga
+    imported_records:
+      changed: "Mentrestant això ha canviat. Torna-ho a mirar."
+      index:
+        compare: Compara'ls i tria
+        compare_name: "Compara els dos textos de «%{name}» i tria"
+        intro: "El que ha arribat de la web antiga i algú ha de mirar."
+        looked_at: Ja està mirat
+        looked_at_name: "Ja està mirat: %{name}"
+        none: No hi ha res per mirar.
+        title: La web antiga
+        undecided: "Aquest text ha canviat aquí i també a la web antiga."
+      reasons:
+        address_taken: "L'adreça que li tocava ja la té una altra pàgina, i se n'ha posat una altra:"
+        alignment: "Aquestes paraules no eren a l'esquerra i ara ho són:"
+        anchor: "Un enllaç portava a aquest lloc del mateix text:"
+        button_without_link: "Aquest botó no portava enlloc i ara és text:"
+        cover_not_a_picture: "La portada no era una foto i falta:"
+        ends_with_wix: "Aquest enllaç deixarà de funcionar quan es tanqui la web antiga:"
+        link_dropped: "Aquest enllaç no portava enlloc i s'ha tret:"
+        link_left_out: "Aquest enllaç no hi ha cabut:"
+        settings_changed: "A la web antiga n'han canviat la data, el lloc, la portada, el preu o la inscripció, o s'ha anul·lat. Aquí no s'ha canviat res:"
+        unknown_address: "Aquest enllaç porta a una pàgina que potser no existeix:"
+        unknown_writer: "No se sap qui l'ha escrit. A la web antiga té aquest número:"
+        without_text: "A la web antiga no té cap text:"
+        words_of_picture: "Aquestes paraules anaven amb una foto i no surten:"
+      show:
+        back: Torna a la llista
+        intro: "Compara els dos textos. El de la web antiga, si el tries, queda com a esborrany fins que algú el publiqui."
+        keep_ours: Deixa el nostre
+        ours: El nostre
+        take_theirs: Agafa el de la web antiga
+        theirs: El de la web antiga
+        withdrawn: Aquest text s'ha tret d'aquí.
+      choices:
+        create:
+          done: "El text de la web antiga és l'esborrany. Publica'l quan l'hagis mirat."
+        destroy:
+          done: Es queda el nostre.
+      notes:
+        destroy:
+          done: Fet.

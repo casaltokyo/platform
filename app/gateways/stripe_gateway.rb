@@ -74,6 +74,13 @@ class StripeGateway < ApplicationGateway
     Answer.new(id: answer.id, status: answer.status, reason: answer.try(:failure_reason) || answer.try(:pending_reason))
   end
 
+  # Whether Stripe has the money of a refund that it does not make. Somebody can have given it back in Stripe's own pages,
+  # or the bank of the person can have claimed it.
+  def holds_money_of?(refund)
+    charge = call { it.payment_intents.retrieve(refund.payment.stripe_id, {expand: %w[latest_charge]}) }.latest_charge
+    !charge.disputed && charge.amount - charge.amount_refunded >= refund.amount
+  end
+
   # Yen that can go back now.
   def available = call { it.balance.retrieve }.available.select { it.currency == "jpy" }.sum(&:amount)
 

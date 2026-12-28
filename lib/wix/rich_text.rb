@@ -43,8 +43,6 @@ class Wix::RichText
     "<figure><table><tbody>#{cells.join}</tbody></table></figure>"
   end
 
-  def plain(node) = Wix::RichContent.nodes_in(node).map { it.dig("textData", "text") }.join
-
   # For a place that shows words and nothing else.
   def only_words(node)
     lines = node["nodes"].chunk_while { |*both| both.none? { it["type"] == "PARAGRAPH" } }
@@ -59,7 +57,7 @@ class Wix::RichText
 
   private
 
-  def empty?(node) = plain(node).delete(INVISIBLE).blank?
+  def empty?(node) = Wix::RichContent.plain(node).delete(INVISIBLE).blank?
 
   def paragraph(nodes)
     lines = nodes.map { line it }.compact_blank
@@ -98,7 +96,7 @@ class Wix::RichText
   end
 
   def line(node)
-    note :alignment, plain(node).squish.truncate(40) if node.dig("#{node["type"].downcase}Data", "textStyle", "textAlignment").in?(%w[CENTER RIGHT]) && !empty?(node)
+    note :alignment, Wix::RichContent.plain(node).squish.truncate(40) if node.dig("#{node["type"].downcase}Data", "textStyle", "textAlignment").in?(%w[CENTER RIGHT]) && !empty?(node)
     runs = node["nodes"].map { run it }.reject { it.text.empty? }
     return "" if runs.all? { it.text.blank? }
 

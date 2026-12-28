@@ -13,6 +13,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
   # What a route with a parameter is visited with, by the name of the route.
   ALBUM = ActiveRecord::FixtureSet.identify(:castanyada, :string)
   CONTACT, FAMILY = %i[merce patufet].map { ActiveRecord::FixtureSet.identify(it, :string) }
+  MANUAL = ActiveRecord::FixtureSet.identify(:winter_dinner, :string)
   SAMPLES = {
     "edit_gestio_album_photo" => {album_id: ALBUM, id: "none"},
     "edit_gestio_expense" => {id: ActiveRecord::FixtureSet.identify(:cups, :string)},
@@ -28,12 +29,16 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "new_booking" => {slug: "castanyada-2126"},
     "gestio_album" => {id: ALBUM},
     "gestio_newsletter_issue_preview" => {newsletter_issue_id: ActiveRecord::FixtureSet.identify(:autumn, :string)},
+    "gestio_held_album" => {id: ALBUM},
     "edit_gestio_contact" => {id: CONTACT},
     "edit_gestio_family_child" => {family_id: FAMILY, id: ActiveRecord::FixtureSet.identify(:pau, :string)},
     "gestio_contact" => {id: CONTACT},
     "gestio_family" => {id: FAMILY},
     "new_gestio_contact_merge" => {contact_id: CONTACT},
     "new_gestio_family_child" => {family_id: FAMILY},
+    "gestio_conversation" => {id: ActiveRecord::FixtureSet.identify(:question, :string)},
+    "gestio_conversation_reading" => {conversation_id: ActiveRecord::FixtureSet.identify(:question, :string)},
+    "gestio_imported_record" => {id: ActiveRecord::FixtureSet.identify(:notice, :string)},
     "gestio_expense_reading" => {expense_id: ActiveRecord::FixtureSet.identify(:cups, :string)},
     "gestio_photo_choice" => {id: ALBUM},
     "private_file" => {id: "none"},
@@ -50,6 +55,19 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["gestio_#{kind}_text_editions"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
+    **%w[budget manual recap supplies tasks].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
+    "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
+    "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
+    "gestio_manual" => {id: MANUAL},
+    "gestio_manual_source" => {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
+    "gestio_manual_source_stage" => {manual_id: MANUAL, source_id: ActiveRecord::FixtureSet.identify(:kitchen_sheet, :string)},
+    **{budget_line: :hall, mail_text: :reminder, manual_task: :cook, shopping_item: :pasta, supplier: :kitchen}.to_h { |kind, name| ["edit_gestio_manual_#{kind}", {manual_id: MANUAL, id: ActiveRecord::FixtureSet.identify(name, :string)}] },
+    "gestio_activity_social_post" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
+    "gestio_social_draft" => {id: ActiveRecord::FixtureSet.identify(:chestnuts_x_ca, :string)},
+    "gestio_social_draft_proposal" => {social_draft_id: ActiveRecord::FixtureSet.identify(:chestnuts_x_ca, :string)},
+    "gestio_social_post_picture" => {social_post_id: "none", network: "x"},
+    "edit_gestio_task" => {id: ActiveRecord::FixtureSet.identify(:buy_chestnuts, :string)},
     "edit_gestio_menu_entry" => {id: ActiveRecord::FixtureSet.identify(:inici, :string)}
   }
   RICH_TEXT = ActionText::RichText

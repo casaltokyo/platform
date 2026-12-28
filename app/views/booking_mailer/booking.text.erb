@@ -1,4 +1,4 @@
-<%= t "booking_mailer.#{action_name}.intro", time: @booking.hold&.then { l(it.ends_at, format: :long) } %>
+<%= t "booking_mailer.#{action_name}.intro", time: (l(@booking.offer_end, format: :long) if @booking.offer_ends_at) %>
 
 <%= name_of_activity @booking.activity %>
 <% if @coming_back %><%= t(@coming_back.is_a?(Refund) ? "comes_back" : "asked_for", scope: "booking_mailer.money", amount: yen(@coming_back.amount)) %>
