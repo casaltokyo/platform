@@ -20,16 +20,22 @@ ca:
     payments:
       create:
         done: 'Apuntat: %{amount}.'
+        done_and_returned: 'Apuntat: %{amount}. Com que havia cancel·lat a temps, la devolució ja és a «Devolucions».'
         done_and_told: 'Apuntat: %{amount}. La persona rebrà un correu amb la confirmació en PDF.'
       destroy:
         not_undone: "No s'ha desfet: aquest pagament ja no es pot canviar aquí."
         undone: Desfet. La inscripció torna a constar com a no pagada.
       index:
         title: Pagaments
+        amount: Quant ha arribat (¥)
+        cancelled_at: '%{way}, cancel·lada el %{time}'
         confirm_undoing: Vols desfer-ho? La inscripció tornarà a constar com a no pagada. Si la persona ja ha rebut el correu, explica-li-ho.
+        confirm_undoing_all: Vols desfer-ho? També s'esborrarà la devolució que esperava. Si la persona ja ha rebut algun correu, explica-li-ho.
         forgotten: Persona esborrada
+        given_up: D'inscripcions cancel·lades
+        given_up_help: Aquestes persones van cancel·lar la inscripció abans que ens constés el pagament. Si els diners arriben igualment, apunta-ho aquí. A qui va cancel·lar abans de la data límit se li tornen, i la persona rebrà un correu. Als altres els els pots tornar des de «Rebuts».
         mark: Apunta que s'ha rebut
-        mark_help: Si els diners han arribat abans del dia de l'activitat, la persona rep un correu amb la confirmació en PDF. Es fa una sola vegada.
+        mark_help: Si els diners han arribat abans del dia de l'activitat, la persona rep un correu amb la confirmació en PDF. Es fa una sola vegada. Si n'han arribat més dels que toca, escriu quants, i la diferència es pot tornar després des de «Rebuts».
         marked_by: apuntat per %{name}
         none: No hi ha res per cobrar.
         of_cancelled: D'activitats anul·lades
@@ -39,11 +45,13 @@ ca:
         received: Rebuts
         received_at: Dia en què han arribat els diners
         returned: Aquests diners es tornen, perquè no s'ha pogut acceptar la inscripció.
-        save: Apunta %{amount}
+        save: Apunta-ho
         undo: Desfés
         unpaid: Per cobrar
         unpaid_help: Inscripcions confirmades que es paguen en efectiu o per transferència.
         way: Com s'ha pagat
+      refusals:
+        too_little: Escriu tot el que havia de pagar, o més. Un pagament d'una part no es pot apuntar.
       ways:
         apple_pay: Apple Pay
         card: Targeta

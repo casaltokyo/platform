@@ -111,6 +111,18 @@ class Booking::PaidByHandTest < ActiveSupport::TestCase
     assert_equal ["cash", "cash"], [booking.reload.way_to_pay, booking.last_payment.way]
   end
 
+  test "an online payment that arrives once the activity is cancelled goes back, also of whoever chose to pay later" do
+    payment = paying
+    booking = payment.payable
+    @activity.update! pay_later: %w[cash]
+    assert booking.reload.confirm(way_to_pay: "cash")
+    @activity.reload.cancel by: @anna
+    stripe_says "payment_intent.succeeded", payment
+
+    assert_equal ["not_expected"], payment.reload.refunds.map(&:reason)
+    assert_equal "cash", booking.reload.way_to_pay
+  end
+
   test "an online payment goes back also when cash of the same day was written down first" do
     travel_to Time.current.noon
     booking = confirmed

@@ -23,8 +23,10 @@ class RefundRequest < ApplicationRecord
   # All that can still go back: a member can have given back a part for another reason.
   def to_give = [amount, payment.can_go_back].min
 
+  def owed_whole? = moved? && !booking.perhaps_given_back?(payment)
+
   # Whoever has a right to all of it can only hear no when a member noted money by hand that had never come.
-  def can_be_turned_down? = !moved? || payment.by_hand?
+  def can_be_turned_down? = !owed_whole? || payment.by_hand?
 
   # Each is false when another member answered first, or when something is missing.
   def grant_all(by:)
@@ -33,7 +35,7 @@ class RefundRequest < ApplicationRecord
 
   def grant_part(part, by:, answer:)
     answer_with(state: "granted", by:, answer:) do
-      next refuse(:moved_gets_all) if moved?
+      next refuse(:moved_gets_all) if owed_whole?
       next refuse(:part) unless part.between?(1, amount - 1) && part <= to_give
       next refuse(:no_answer) unless self.answer
 
