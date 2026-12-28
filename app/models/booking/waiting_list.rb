@@ -41,7 +41,10 @@ module Booking::WaitingList
     change do
       next true if confirmed? || (holding? && offer_ends_at)
       next refuse(:offer_ended) unless state.in?(self.class::UNCONFIRMED) && offer_open?
+      next refuse(:not_on_offer) unless on_offer?
       next refuse(obstacle) if obstacle
+      # The amount that is being paid cannot change.
+      next refuse(:payment_ending) if payments.under_way.any?
 
       charge
       update! state: "held"

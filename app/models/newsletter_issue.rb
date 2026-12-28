@@ -31,8 +31,6 @@ class NewsletterIssue < ApplicationRecord
   def block_kinds = %w[activity_card text picture button]
   def gaps(edition) = edition.in_brackets
 
-  def subject_name(locale = I18n.locale) = Subscription.name_of(subject, locale:)
-
   def first_blocks(language)
     announced, with_details = activities_to_tell(language).partition(&:save_the_date?)
     words = -> { I18n.t(it, scope: "newsletter.issue", locale: language) }

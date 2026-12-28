@@ -1,8 +1,10 @@
 require "test_helper"
+require "support/paying"
 require "support/sample_bookings"
 
 class Booking::WaitingListTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include Paying
   include SampleBookings
 
   setup do
@@ -125,6 +127,23 @@ class Booking::WaitingListTest < ActiveSupport::TestCase
     assert first.confirm(way_to_pay: "cash")
     let_go_by 2.days
     assert_equal %w[confirmed waiting], states(first, second)
+  end
+
+  test "an accepted offer is not accepted again, at another price, while it is being paid" do
+    first = waiting
+    @last.cancel
+    assert first.reload.accept
+    payment = first.begin_payment("card").tap(&:start)
+    travel 31.minutes
+    rates(:chestnuts_adult).update! price: 5000
+    assert_not first.reload.accept
+    assert_equal %i[payment_ending], reasons(first)
+    assert_equal 3000, first.reload.total
+
+    assert_not first.go_to_pay(seen: 3000)
+    assert_equal %i[too_late], reasons(first)
+    stripe_says "payment_intent.succeeded", payment, status: "succeeded", amount_received: 3000
+    assert_equal "confirmed", first.reload.state
   end
 
   test "an offer that is accepted one minute before its end leaves that minute, and is not renewed" do

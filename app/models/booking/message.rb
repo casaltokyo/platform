@@ -13,8 +13,8 @@ class Booking::Message < ApplicationRecord
     return cancellation? if booking.activity.cancelled?
 
     case kind
-    when "confirmation" then booking.confirmed?
-    when "change" then !booking.over?
+    when "confirmation" then booking.confirmed? && !booking.activity.finished?
+    when "change" then !booking.over? && !booking.activity.finished?
     when "waiting" then booking.waiting? && booking.activity.sign_up_state == :open
     when "offer" then (booking.offered? || booking.held?) && booking.offer_open?
     when "cancellation" then booking.cancelled?

@@ -28,7 +28,7 @@ class BookingMailer < ApplicationMailer
 
   private
 
-  def what_was_paid = [name_of_activity(@booking.activity), *pieces_by_kind(@booking).map { |label, alike| "#{label} × #{alike.size}" }].join(", ")
+  def what_was_paid = [name_of_activity(@booking.activity), *by_kind(@booking.pieces).map { |label, alike| "#{label} × #{alike.size}" }].join(", ")
 
   # The board looks at the site with invented people for weeks, and their mail must not fill the incidents.
   def write(template_name: "booking")

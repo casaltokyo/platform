@@ -17,8 +17,9 @@ module Booking::Form
       number = -> { it.to_i.clamp(0, MOST_OF_ONE) }
       new(activity:, **).tap do |booking|
         activity.bands_on_offer.each { |category| number[places[category]].times { booking.attendees.build(category:) } }
+        stock = booking.stock_on_offer
         activity.rates.select(&:product?).each do |rate|
-          [number[products[rate.id]], booking.stock_on_offer.stock_left(rate.id)].compact.min.times { booking.products.build(rate:) }
+          [number[products[rate.id]], stock.stock_left(rate.id)].compact.min.times { booking.products.build(rate:) }
         end
       end
     end
@@ -38,8 +39,8 @@ module Booking::Form
     def sentences(priced:) = [:data_abroad, *(:confirmation_by_email if priced)]
 
     # The one that this browser holds and has not confirmed. A place that was offered is not given back by going
-    # through the form again.
-    def begun_in(browser, activity:) = held.find_by(activity:, browser:, offer_ends_at: nil)
+    # through the form again. When its time is over, its places go to those who wait and nobody reads its answers.
+    def begun_in(browser, activity:) = held.eager_load(:hold).where(activity:, browser:, offer_ends_at: nil).order(:created_at, :id).last&.then { it unless it.ended }
   end
 
   # What the form asks, chosen before a contact is found by the address that somebody types.
@@ -47,6 +48,14 @@ module Booking::Form
 
   # For whoever began when it cost nothing, and pays now.
   def mail_question = (Consent.question(:confirmation_by_email) if !agreed_to_mail && price_now&.positive?)
+
+  # The time of what was offered or held is over, before anything has given the places back. Whoever accepted an
+  # offer can do so again while it is open.
+  def ended
+    if offer_ends_at then :offer_ended unless offer_open?
+    elsif held? && hold.over? then :too_late
+    end
+  end
 
   # Why what was offered or held cannot be confirmed now, or nil. The board can take away an age or the ways to pay,
   # or put a price before it publishes the sentence that goes with it.
@@ -59,7 +68,7 @@ module Booking::Form
 
   def numbers = {places: pieces.grep(Attendee).map(&:category).tally, products: pieces.grep(Booking::Product).map(&:rate_id).tally}
 
-  def capacity = Activity::Capacity.of(activity, without: begun_before)
+  def capacity(without: begun_before) = Activity::Capacity.of(activity, without:)
   def fits? = capacity.fits?(self)
 
   # Nobody waits for a place only to get a product. Where the activity sells products alone, people wait when all of
