@@ -18,6 +18,8 @@ class TranslationRequest < ApplicationRecord
   # Without a source it asks for nothing, which is refused.
   def given_for(_purpose) = {into: language, texts: source&.texts || {}}
 
+  def kind_for(_task) = owner.kind_of_texts
+
   # seen is the mark of the text that the answer may take the place of.
   def ask(seen:, by:)
     with_lock do

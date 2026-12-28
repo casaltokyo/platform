@@ -329,6 +329,7 @@ class PrivacyCheckTest < ActiveSupport::TestCase
 
   def remote
     git! "init", "--bare", ".git/remote.git"
+    git! "config", "--file", ".git/remote.git/config", "receive.autogc", "false"
     git! "remote", "add", "origin", File.join(@repo, ".git/remote.git")
   end
 

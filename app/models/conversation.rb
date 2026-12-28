@@ -21,6 +21,8 @@ class Conversation < ApplicationRecord
   belongs_to :settled_by, class_name: "Member", optional: true
   has_many :messages, -> { order(:id) }, dependent: :destroy, inverse_of: :conversation
   has_many :board_notices, as: :subject, dependent: :delete_all
+  # One that was approved is ours by now, and stays on the page without what was written about it.
+  has_one :announcement, dependent: :nullify
 
   # no_answer is for what needs none, such as an advertisement.
   WAYS_TO_SETTLE = %w[answered no_answer]
@@ -28,6 +30,8 @@ class Conversation < ApplicationRecord
   enum :state, ["waiting", *WAYS_TO_SETTLE].index_by(&:itself), validate: true, scopes: false
 
   encrypts :name, :subject
+
+  before_destroy -> { announcement.destroy! if announcement&.editions&.published&.none? }, prepend: true
 
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }

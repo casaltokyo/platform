@@ -4,7 +4,7 @@ CI.run do
   # In GitHub a job of its own does it, on drafts too, and only that one has the private names.
   step "Privacy: personal data and secrets", "bin/privacy_check" unless ENV["GITHUB_ACTIONS"]
 
-  step "Style: Ruby", "bin/standardrb"
+  step "Style: Ruby", "bin/standardrb --parallel"
   # Herb walks the folder it is given and does not read .gitignore.
   step "Style: templates", "bin/herb analyze app"
 

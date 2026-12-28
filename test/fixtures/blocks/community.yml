@@ -1,0 +1,6 @@
+<% %w[concert_ca concert_ja].each do |edition| %>
+<%= edition %>:
+  edition: <%= edition %>
+  type: Block::Text
+  position: 0
+<% end %>
