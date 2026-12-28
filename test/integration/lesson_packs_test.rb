@@ -103,7 +103,7 @@ class LessonPacksTest < ActionDispatch::IntegrationTest
     stripe_says "payment_intent.succeeded", payment
 
     post_guarded payment_path, {way: "card", payable: payment.payable.id, seen: payment.amount}
-    assert_equal [200, {"paid" => true}], [status, response.parsed_body]
+    assert_equal [200, {"paid" => true, "done_url" => payment_check_path}], [status, response.parsed_body]
     assert_equal [payment], Payment.all
   end
 

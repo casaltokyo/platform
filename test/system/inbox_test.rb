@@ -33,7 +33,7 @@ class InboxTest < ApplicationSystemTestCase
     click_on "Núria Inventada"
     click_on "Ho porto jo"
     assert_text "Ara ho portes tu."
-    assert_no_horizontal_scroll
+    assert_no_sideways_scroll
     fill_in "Respon", with: "I tant! Us esperem."
     click_on "Envia la resposta"
     assert_text "Resposta enviada."
@@ -58,21 +58,15 @@ class InboxTest < ApplicationSystemTestCase
 
     visit gestio_conversations_path
     assert_selector "#unassigned li", text: "Urgent"
-    assert_no_horizontal_scroll
+    assert_no_sideways_scroll
     click_on asked.name
     assert_field "Respon", with: "こんにちは。[data]"
     find("summary", text: "Llegeix-lo en català").click
     assert_text "Bon dia. [data]"
-    assert_no_horizontal_scroll
+    assert_no_sideways_scroll
     fill_in "Respon", with: "こんにちは。9月です。"
     click_on "Envia la resposta"
     assert_text "Resposta enviada."
     assert_equal "accepted", Proposal.sole.decision
-  end
-
-  private
-
-  def assert_no_horizontal_scroll
-    assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
   end
 end

@@ -40,6 +40,32 @@
   <p class="mt-10"><%= link_to t(".codes"), gestio_activity_ticket_codes_path(@activity), class: "underline" %></p>
 <% end %>
 
+<% if @activity.for_families? || @activity.sheet_links.usable.exists? %>
+  <section id="sheet" class="mt-10 border-t border-line pt-6">
+    <h2 class="mb-1 text-xl font-bold"><%= t ".sheet" %></h2>
+    <p class="mb-3 text-sm text-quiet"><%= t ".sheet_help" %></p>
+    <%= render "gestio/personal_links/list", links: @activity.sheet_links.usable.includes(:added_by).order(:id), address: ->(link) { session_sheet_url(secret: link.secret, locale: nil) }, cancel: ->(link) { gestio_activity_sheet_link_path(@activity, link) } %>
+    <% if @activity.for_families? && @activity.sheet_ends_at.future? && !@activity.cancelled? %>
+      <%= form_with url: gestio_activity_sheet_links_path(@activity), class: "flex flex-wrap items-end gap-2 sm:max-w-xl" do |form| %>
+        <div class="grow basis-60">
+          <%= form.label :person, t(".teacher"), class: "mb-1 block font-bold" %>
+          <%= form.text_field :person, required: true, maxlength: 100, autocomplete: "off", class: "field" %>
+        </div>
+        <%= form.submit t(".make_sheet"), class: "button-quiet" %>
+      <% end %>
+    <% end %>
+    <% openings = PersonalLink::Opening.where(personal_link: @activity.sheet_links).includes(:personal_link).order(created_at: :desc, id: :desc).limit(10).to_a %>
+    <% if openings.any? %>
+      <h3 class="mt-6 font-bold"><%= t ".openings" %></h3>
+      <ul id="openings" class="text-sm">
+        <% openings.each do |opening| %>
+          <li class="wrap-anywhere"><%= l opening.created_at, format: :short %>: <%= opening.personal_link.person %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>
+
 <section id="export" class="mt-10 border-t border-line pt-6">
   <h2 class="mb-1 text-xl font-bold"><%= t ".export" %></h2>
   <p class="mb-3 text-sm text-quiet"><%= t ".export_help" %></p>

@@ -14,6 +14,8 @@ class Term < ApplicationRecord
 
   has_many :sessions, -> { order(:starts_at, :id) }, class_name: "Activity", dependent: :restrict_with_error, inverse_of: :term
 
+  has_many :guest_notices, dependent: :destroy, inverse_of: :term
+
   enum :season, SEASONS.index_by(&:itself), validate: true
 
   validates :year, numericality: {only_integer: true, in: 2000..2199}

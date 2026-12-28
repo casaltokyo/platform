@@ -30,6 +30,20 @@
   <% end %>
 </section>
 
+<section id="calendar" class="mb-10">
+  <h2 class="mb-2 text-xl font-bold"><%= t ".calendar" %></h2>
+  <p class="mb-4 text-sm"><%= t ".calendar_help", days: GuestNotice::PREPARE_BEFORE %></p>
+  <% notices = @term.guest_notices.newest_first.includes(:sent_by).to_a %>
+  <% if notices.any? %>
+    <ul class="mb-4 text-sm">
+      <% notices.each do |notice| %>
+        <li><%= link_to notice_name(notice), gestio_guest_notice_path(notice), class: "underline" %>: <%= notice_state notice %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= gestio_button_to t(".prepare_calendar"), gestio_term_calendar_notice_path(@term) %>
+</section>
+
 <section class="mb-10 bg-line p-5">
   <h2 class="mb-2 text-xl font-bold"><%= t ".new_session" %></h2>
   <p class="mb-4 text-sm"><%= t ".new_session_help" %></p>

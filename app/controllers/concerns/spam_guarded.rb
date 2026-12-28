@@ -21,6 +21,9 @@ module SpamGuarded
     render :new, status: :unprocessable_content
   end
 
+  # Turbo shows the answer to a form only when it redirects or is an error.
+  def unavailable = render(:unavailable, status: request.post? ? :unprocessable_content : :ok)
+
   def too_many_tries = redirect_to(url_for(action: :new), status: :see_other, alert: t("open.too_many_tries"))
 
   def sent_by_person?
