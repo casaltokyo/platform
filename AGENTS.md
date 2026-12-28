@@ -516,7 +516,7 @@ Member.create! name: "Anna Prova", email_address: "anna@example.com"
 The others are added in the workspace, under "Membres".
 
 **Invented data.** A table that can hold invented people, or bookings and payments made with test keys, has `t.boolean :test_data, null: false, default: false`. Everything with that mark is deleted before the platform opens.
-- What a visitor sends counts as invented while `Part.trying?`: the public site is on and mail does not leave for everybody. `Contact.of_visitor(address, ...)` gives the contact of a form with the mark, and never marks one that was here before, nor that of a member. A form that makes a row of its own marks it too, and `test/integration/trying_the_site_test.rb` sends every form: add yours.
+- What a visitor sends counts as invented while `Part.trying?`: until the public site and the mail to everybody are both on. `Contact.of_visitor(address, ...)` gives the contact of a form with the mark, and never marks one that was here before, nor that of a member. A form that makes a row of its own marks it too, and `test/integration/trying_the_site_test.rb` sends every form: add yours.
 
 **Before the site opens.** `bin/rails "launch:check[host]"` looks at the live address and says what the platform does wrong. `launch:open` adds what waits for a person, and only says yes when nothing does. Both only look, and `LIST=file` adds old addresses that are not in the repository.
 - Each answer is one line for somebody who writes no programs: what is wrong, and what to do.
