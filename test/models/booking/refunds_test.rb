@@ -189,6 +189,14 @@ class Booking::RefundsTest < ActiveSupport::TestCase
       travel_back
     end
     travel_to @activity.reload.starts_at - 84.hours
+    given_up = confirmed
+    assert given_up.cancel
+    travel 1.hour
+    @activity.update! starts_at: @activity.starts_at + 1.hour
+    assert_not_predicate given_up.reload, :moved?
+    assert came_after_all(given_up, amount: 3000)
+    assert_empty given_up.payments.sole.refunds
+
     later = paid
     @activity.update! places: 30
     assert_not_predicate later.reload, :moved?
