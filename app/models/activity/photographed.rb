@@ -2,6 +2,8 @@
 module Activity::Photographed
   extend ActiveSupport::Concern
 
+  LOOK_AT_TEXTS = "look_at_texts"
+
   included do
     has_one :album, -> { listed }
     has_many :photo_checks, dependent: :delete_all
@@ -27,4 +29,13 @@ module Activity::Photographed
 
   # Whoever is in the photos and videos of its texts was there.
   def activity_photographed = self
+
+  # What visitors see in them stays there meanwhile.
+  def live_texts_to_look_at = live_editions.select { it.missing_photo_checks(again: true).any? }
+
+  def ask_to_look_at_texts
+    return if live_texts_to_look_at.none?
+
+    Task.ask I18n.t("gestio.import_matches.look_at_texts", locale: :ca, name:).truncate(PlanPiece::LONGEST_NAME), kind: LOOK_AT_TEXTS, about: self, responsible: current_responsible
+  end
 end
