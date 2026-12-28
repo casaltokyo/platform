@@ -10,6 +10,12 @@ ja:
         link: リンク
         organization: 団体名
         title: タイトル
+  activerecord:
+    attributes:
+      announcement:
+        ends_on: 掲載の最終日
+        link: リンク
+        organization: 団体名
   errors:
     messages:
       not_a_web_address: は https://example.com のように、ウェブサイトのアドレスを入力してください
