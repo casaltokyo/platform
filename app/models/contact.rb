@@ -20,6 +20,8 @@ class Contact < ApplicationRecord
   has_many :photo_refusals
   has_many :access_records
   has_many :bookings
+  has_many :contact_messages, dependent: :destroy
+  has_many :conversations, dependent: :destroy
   has_many :newsletter_deliveries, class_name: "NewsletterIssue::Delivery", dependent: :nullify
   has_many :reimbursements, dependent: :nullify
   has_one :pending_reimbursement, -> { pending }, class_name: "Reimbursement"
@@ -39,6 +41,7 @@ class Contact < ApplicationRecord
   validate -> { errors.add :roles, :inclusion if (roles - ROLES).any? }
   validate -> { errors.add :email_address, :taken if identity&.contact_id && identity.contact_id != id }
 
+  before_destroy -> { Conversation.forget self }, prepend: true
   before_destroy :leave_behind, prepend: true
   before_destroy :stay_with_pending_bookings, prepend: true
   before_destroy :stay_while_owed_money, prepend: true

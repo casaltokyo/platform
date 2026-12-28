@@ -1,0 +1,123 @@
+ca:
+  activerecord:
+    attributes:
+      contact_message:
+        body: Missatge
+        email_address: e-mail
+        family_name: Cognom(s)
+        given_name: Nom
+  answer_mailer:
+    answer:
+      subject: Resposta del Casal Català Tokyo
+      wrote: "El %{time} vas escriure:"
+  open:
+    contact_messages:
+      consent_missing: "Per enviar el missatge cal que llegeixis el text sobre les teves dades i marquis la casella."
+      new:
+        title: Contacta amb el Casal
+        submit: Enviar
+      show:
+        title: Hem rebut el missatge
+        explanation: "Gràcies per escriure'ns. Et respondrem al correu que ens has donat."
+      unavailable:
+        write_html: "Escriu-nos a %{address}."
+  gestio:
+    refusals:
+      address_does_not_exist: "El correu ha tornat: aquesta adreça no existeix."
+    contact_message_mailer:
+      to_board:
+        how_to_answer: Si respons aquest correu, la resposta va a qui ha escrit.
+        intro: "%{name} (%{email_address}) ha escrit això al formulari de contacte:"
+        subject: Missatge del formulari de contacte
+    conversations:
+      conflict: "Mentre tenies la pàgina oberta hi ha hagut canvis en aquesta conversa. Mira com està ara i, si encara cal, torna a prémer el botó."
+      answers:
+        create:
+          not_sent: "Escriu la resposta. Hi caben com a màxim %{most} caràcters."
+          sent: Resposta enviada.
+      destroy:
+        deleted: La conversa s'ha esborrat.
+      index:
+        title: Bústia
+        on_duty: "De guàrdia: %{name}, fins al %{day}."
+        nobody_on_duty: Ara no hi ha ningú de guàrdia, i els missatges nous no són de ningú.
+        see_rota: Mira els torns
+        groups:
+          late: Fan tard
+          mine: Et toquen a tu
+          others: Els porta algú altre
+          unassigned: No són de ningú
+        none:
+          mine: No tens cap missatge pendent.
+          unassigned: Tots els missatges tenen responsable.
+        settled: Ja tancades
+      late: Fa tard
+      message:
+        failed: Aquesta resposta no ha arribat.
+        files: "Fitxers adjunts. Obre'ls només si saps qui els envia:"
+        from_mail: des del seu correu
+        note: nota interna, que la persona no veu
+        on_its_way: S'està enviant.
+        quoted: Mostra el text citat
+        try_again: Torna-ho a provar des de les incidències.
+      no_text: (sense text)
+      responsibilities:
+        update:
+          given: "Ara ho porta %{name}."
+          yours: Ara ho portes tu.
+      settled:
+        answered: "%{name} va marcar que ja estava respost (%{time})."
+        no_answer: "%{name} va marcar que no cal respondre (%{time})."
+      settlements:
+        create:
+          done: Conversa tancada.
+        destroy:
+          reopened: La conversa torna a esperar resposta.
+      show:
+        answer: Respon
+        answer_help: "Surt per correu des d'info@casal.tokyo. A sota hi va el missatge de la persona."
+        back: Torna a la bústia
+        confirm_deletion: "Vols esborrar la conversa i tots els seus missatges? No es podran recuperar."
+        contact: Fitxa del contacte
+        delete: Esborra la conversa
+        give: Passa-ho a algú altre
+        give_it: Passa-ho
+        language: "El correu de resposta surt en: %{language}"
+        of: "Ho porta %{name}."
+        of_nobody: Encara no ho porta ningú.
+        reopen: Torna-la a obrir
+        send: Envia la resposta
+        sending: S'està enviant…
+        settle:
+          answered: Ja està respost
+          no_answer: No cal respondre
+        take: Ho porto jo
+        to_whom: A qui
+        write_again: Escriu una altra resposta
+        yours: Ho portes tu.
+      somebody: El Casal
+    contacts:
+      show:
+        conversations: Missatges
+        no_conversations: No ens ha escrit mai.
+    duty_rota:
+      show:
+        title: Torns de guàrdia
+        by_order: Segons l'ordre
+        intro: "Els missatges nous van a qui està de guàrdia. Tria els primers torns: els altres els omple la plataforma repetint l'ordre, i sempre els pots canviar."
+        now: (ara)
+        save: Desa els torns
+      update:
+        conflict: "Algú ha canviat els torns mentre tenies la pàgina oberta. Aquí hi ha el que havies triat tu: repassa-ho i, si és correcte, torna a desar."
+        saved: Torns desats.
+    incidents:
+      what:
+        duty_rota_job: Els torns de guàrdia de la bústia
+        late_conversations_job: Els recordatoris dels missatges sense resposta
+        contact_message: Un missatge del formulari de contacte
+        message_dispatch: Una resposta de la bústia
+    menu:
+      conversations: Bústia
+      duty_rota: Torns de guàrdia
+      groups:
+        messages: Missatges

@@ -111,7 +111,7 @@ The private list of names is a file outside the repository, one name per line. I
 - The block of a list shows posts, activities, or both in one grid (`activities_and_posts`): the next activities first, each with its state in a few words, and the newest posts in the places that are left. While the part is off it shows posts alone.
 - The part `activities` needs no key. What writes to Google Calendar belongs to the part `calendars`.
 - `activity.duplicate(by:, starts_at:)` copies what `Activity::Duplication::COPIED` names. A part adds its association there, and its record defines `copy_to(activity, days:)`.
-- `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February: run `bin/rails holidays:renew` and commit the file.
+- `Holiday.on(date)` gives the public holiday of Japan of a day, or nil, from `config/holidays.csv`. A year that is not published yet raises `Holiday::UnknownYear`: ask `Holiday.known?(date)` before. The government publishes the next year each February, and `HolidayRenewalJob` looks for it each week and keeps it in `HolidayList`. The board has an incident only if the next year is still missing in December. The file is where a new platform starts: `bin/rails holidays:renew` writes a newer one, to commit it.
 
 **Calendars.** Two calendars of Google are written from the activities, one public and one for the board. Nobody edits them by hand.
 - `GoogleCalendar` has one row for each. Its work compares the whole calendar with `CalendarEvent.wanted_in` and writes what is different, so nothing says what changed. `GoogleCalendar.ask` asks for it, and a model that includes `InGoogleCalendars` does so when it is saved. After `update_all` or `EdgePurge.once_for_everything`, call it: what an import saves does not ask.
@@ -236,6 +236,22 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - A `Family` has adults (`contacts`) and `children`. `child.photos_allowed?` is no without an answer. Names are encrypted, so they are sorted and searched in memory: `Contact.in_order`, `Contact.search`, `Child.oldest_first`.
 - `contact.refuses_photos?` asks for a refusal of that person or of any of their addresses. `PhotoRefusal` holds it with a `source`, and it stays when the contact is deleted.
 
+**The inbox.** A `Conversation` is what somebody from outside and the Casal write to each other, with its `messages`. It is `waiting` while the Casal owes an answer, and then `answered` or `no_answer`.
+- `Conversation.begin_with(text, email_address:, contact:, name:, language:)` opens one, and `conversation.receive(text)` adds what the person writes next, which makes it wait again. Each time that it begins to wait it leaves a `BoardNotice` of the kind `message`, without a word of the text. After an answer that could not leave, the notice is the one of its incident.
+- `answer(text, by:, seen:)` and `settle(as, by:, seen:)` close it, and `reopen` undoes that. `seen` is the `mark` that the member had read: another one by now raises `Conversation::Conflict`. `answer` is false when the text is empty or too long.
+- `conversation.responsible` is who has to answer, or nil: read it instead of `member`, which can have left the board. Whoever answers one of nobody becomes its responsible.
+- It is late after three working days, which `WorkingTime.after` counts without weekends and the holidays of Japan. An answer that could not leave does not begin that time again.
+- The mail of an answer is a `Message::Dispatch`. When it fails for good, or comes back because the address does not exist, the conversation waits again and shows why. Closing it in another way, or with another answer, gives that mail up.
+- A mail to info@ reaches the group, which sends it on to Postmark, and `InboundMail` reads what comes from there. Everything in it can be invented but the signature that Postmark checked. `mail.member` asks for that one: only then is an answer from a member's own mail an answer (`Conversation#take_in`), and only if it also went to the person. One that is not sure is a message like any other, and a member presses "Ja està respost". What a member wrote only to the others is a `note`. What a program answers for a member, or to no conversation, such as one of somebody on holidays after a newsletter, is not kept. A mail to the person takes nothing that is not in `shared_messages`.
+- `conversation.email_address` is where the answers go. A message has an `email_address` of its own when somebody else wrote it.
+- What a mail brings is hostile: its HTML becomes plain text, and its files are never opened here, neither to analyse them nor in the browser. `PrivateFilesController` only lets them be downloaded.
+- `Conversation.of(contact)` also gives those that came before the person was a contact. Use it instead of `contact.conversations`.
+- While the part is off, a mail that arrives is not kept.
+- A new conversation is of `DutyTurn.member`, who is on duty during two months. The board chooses the first turns, and `DutyRota.continue` repeats their order each night. `LateConversationsJob` leaves one `BoardNotice` of the kind `late_message` each time that a conversation waits for too long. Its `subject.responsible` is whom to remind.
+- Texts are plain, also those of the answers. Show them as text, never as HTML.
+- `/contacte` is the `Page` of the purpose `contact`, and its form comes in a frame. A `ContactMessage` holds what was typed until it is in the inbox or, while the part is off, in a mail to info@, and is deleted then. The form shows only that address while the board has not published the sentence `data_abroad`.
+- `RetentionJob` deletes a conversation three years after its last message, and deleting the contact deletes theirs.
+
 **Children and attendees.** Their model includes `Sensitive` and names what is encrypted: `sensitive :name, :birth_date, :allergies`. It then raises in a public page, and `test/integration/sensitive_data_test.rb` tries every other way out: the assistant, the log, incidents, error reports and the subjects of mails. Add the names of its parameters to `filter_parameter_logging.rb`.
 - Reading one of these fields of a child in a request writes an `AccessRecord` with who read it, before the answer leaves. No controller asks for it. One that answers without knowing who asks raises. `pluck` reads without a record and is not seen, and neither are `child[:name]` and `child.attributes`: load the records and call `child.name`.
 - A list that does not need the names does not read them, or each visit to it counts as opening every child: show `children.count`.
@@ -337,6 +353,6 @@ website:
   posts: gestio_posts_path
 ```
 
-The groups, in order, are `WorkspaceMenu::GROUPS`: `activities`, `money`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
+The groups, in order, are `WorkspaceMenu::GROUPS`: `messages`, `activities`, `money`, `people`, `website` and `settings`. One file can add to several. The text of the entry is `gestio.menu.posts` in the translations of the part. The start page of the workspace shows the same groups, and a group with one entry shows as that entry. A page is marked as open under the entry whose address its own begins with. A test fails when a list of the workspace is in no menu.
 
 After a rebase, regenerate `db/schema.rb` with `bin/rails db:migrate` instead of merging it by hand.

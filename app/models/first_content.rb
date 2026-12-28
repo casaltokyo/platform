@@ -1,14 +1,42 @@
-# The home page, the menu and the footer of a new site, from config/first_content.yml. Every deploy
-# asks for them. The home page cannot be deleted, so once it exists nothing is written again, whatever
-# the board has changed since.
+# The pages that a new site begins with, its menu and its footer, from config/first_content.yml. Every deploy
+# asks for them. These pages cannot be deleted, so once one exists it is not written again, whatever the board
+# has changed since.
 class FirstContent
   FILE = Rails.root.join("config/first_content.yml")
 
-  def self.create = Page.transaction { new.create unless Page.home.exists? }
+  CONTACT_PATH = "/contacte"
 
-  def self.texts = YAML.load_file(FILE)
+  def self.create
+    Page.transaction do
+      new.create unless Page.home.exists?
+      create_contact_page unless Page.contact.exists?
+    end
+  end
 
-  def self.home(language) = in_language(texts["home"], language).deep_symbolize_keys
+  def self.texts = YAML.load_file(FILE, aliases: true)
+
+  def self.home(language) = page("home", language)
+
+  def self.page(name, language) = in_language(texts[name], language).deep_symbolize_keys
+
+  # One that the board has made at that address becomes the page with the form, with the words that it has.
+  def self.create_contact_page
+    theirs = Address.current.find_by(path: CONTACT_PATH)&.owner
+    return theirs.update!(purpose: "contact", hidden_at: nil) if theirs.is_a?(Page)
+
+    page = Page.create!(purpose: "contact")
+    page.move_to(CONTACT_PATH, take: true) or raise ActiveRecord::RecordInvalid, page
+    publish page
+  end
+  private_class_method :create_contact_page
+
+  def self.publish(page)
+    Edition::LANGUAGES.each do |language|
+      edition = page.save_draft(language, seen: page.newest_edition(language)&.mark, by: nil, **self.page(page.purpose, language))
+      edition.publish(by: nil) or raise ActiveRecord::RecordInvalid, edition
+    end
+  end
+  private_class_method :publish
 
   # Puts the home page of the file in the place of the one there is, which stays among the earlier editions.
   def self.write_home
@@ -16,10 +44,7 @@ class FirstContent
       page = Page.home.sole
       raise "The home page has a draft: publish it or throw it away first" if page.current_editions.any?(&:draft?)
 
-      Edition::LANGUAGES.each do |language|
-        edition = page.save_draft(language, seen: page.newest_edition(language)&.mark, by: nil, **home(language))
-        edition.publish(by: nil) or raise ActiveRecord::RecordInvalid, edition
-      end
+      publish page
       page.current_editions.select(&:outdated?).each { it.confirm_translation page.newest_edition(it.source.language).reading }
     end
   end
