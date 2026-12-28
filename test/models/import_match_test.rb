@@ -179,6 +179,22 @@ class ImportMatchTest < ActiveSupport::TestCase
     assert_predicate own.reload, :cancelled?
   end
 
+  test "whoever counted on one of the two hears that the other was called off" do
+    [["CANCELED", nil], ["UPCOMING", 1.day.ago]].each do |status, cancelled_at|
+      ApplicationRecord.transaction(requires_new: true) do
+        own = own_activity(starts_at: Time.utc(2126, 3, 15, 2), ends_at: Time.utc(2126, 3, 15, 6), cancelled_at:)
+        import events: [old_event("botifarrada", "Botifarrada 2126", status:, starts: "2126-03-15T02:00:00Z", ends: "2126-03-15T06:00:00Z")]
+        import_private event_orders: [old_order("A1", "botifarrada")], payments: [old_payment("pay-A1")]
+        there(:order, "A1").update_columns(state: "confirmed", cancelled_at: nil, activity_id: own.id) unless cancelled_at
+        assert_difference(-> { GuestNotice.cancellation.count } => 1, -> { Task.where(kind: GuestNotice::TASK).count } => 1) do
+          assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+        end
+        assert_equal [there(:order, "A1")], own.guest_notices.cancellation.sole.recipients.to_a
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   test "one that was called off there is called off here, and an internal one gets the kind of the page" do
     own = own_activity(kind_name: "internal")
     import events: [old_event("botifarrada", "Botifarrada 2026", status: "CANCELED", **EVENT)]

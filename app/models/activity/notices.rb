@@ -25,6 +25,12 @@ module Activity::Notices
     guest_notices.create!(kind:, **).ask_for_approval
   end
 
+  def prepare_cancellation
+    guest_notices.reminder.undecided.destroy_all
+    guest_notices.change.undecided.each { it.tasks.undone.destroy_all }
+    prepare_notice "cancellation"
+  end
+
   private
 
   def facts_before_save
@@ -45,12 +51,6 @@ module Activity::Notices
       prepare_notice "change", facts_before: before.to_column unless before.same?(GuestNotice::Facts.of(self))
     end
     guest_notices.undecided.where.not(kind: "message").find_each(&:tell_board_the_day_before)
-  end
-
-  def prepare_cancellation
-    guest_notices.reminder.undecided.destroy_all
-    guest_notices.change.undecided.each { it.tasks.undone.destroy_all }
-    prepare_notice "cancellation"
   end
 
   def prepare_after_taking_up
