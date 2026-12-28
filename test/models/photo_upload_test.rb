@@ -117,6 +117,33 @@ class PhotoUploadTest < ActiveSupport::TestCase
     assert_empty PhotoSender.all
   end
 
+  test "a photo that goes while its copy is on the way takes the copy with it" do
+    photo = send_photo
+    look_through photo
+    perform_enqueued_jobs { Activity::Folder.carry_out_unfinished }
+    copies = -> { Fake::GoogleDriveGateway.files.select { it[:entry].content_type == "image/jpeg" } }
+    upload = photo.photo_upload.reload
+    upload.define_singleton_method(:copy_to) do |drive|
+      super(drive).tap { Photo.find(photo_id).destroy! }
+    end
+    upload.carry_out
+    assert_equal 1, copies.call.size
+    every_minute
+    assert_empty copies.call
+    assert_empty PhotoUpload.all
+  end
+
+  test "a copy that is asked for again still goes with its photo" do
+    photo = send_photo
+    look_through photo
+    every_minute
+    PhotoUpload.where(photo:).start_again
+    photo.reload.destroy!
+    every_minute
+    assert_equal 1, drive_calls.count(:remove)
+    assert_empty PhotoUpload.all
+  end
+
   test "the board hears once of the photos that arrive together" do
     from = sender
     2.times { |number| send_photo draw(60 + number, 40), from: }

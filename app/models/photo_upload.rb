@@ -65,22 +65,31 @@ class PhotoUpload < ApplicationRecord
 
   # The copy stays in Drive until it has been looked for there.
   def photo_gone
-    return destroy! if attempts.zero?
+    return destroy! if claimed_at.nil?
 
-    self.class.where(id:).start_again photo_id: nil, claimed_at: nil
-    ActiveRecord.after_all_transactions_commit { reload.carry_out_later }
+    update! photo: nil
+    # The worker that is sending the copy now looks again when it ends. Nobody else could see yet what it sends.
+    remove_copy unless in_progress?
   end
 
   def finish!(**)
     transaction do
       super(drive_id:, **)
-      destroy! unless photo_id
+      next if photo_id
+
+      @photo_was_gone ? destroy! : remove_copy
     end
   end
 
   private
 
+  def remove_copy
+    self.class.where(id:).start_again
+    ActiveRecord.after_all_transactions_commit { reload.carry_out_later }
+  end
+
   def work
+    @photo_was_gone = photo.nil?
     drive = GoogleDriveGateway.current(part: nil)
     there = drive_id || drive.find(mark:, folder: folder.drive_id)&.id
     if photo
