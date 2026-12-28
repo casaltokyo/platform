@@ -14,12 +14,13 @@ require "rails/test_unit/railtie"
 Bundler.require(*Rails.groups)
 
 require_relative "../lib/host_as_asked"
+require_relative "../lib/lasting_assets"
 require_relative "../lib/no_store_by_default"
 
 module Casal
   class Application < Rails::Application
     config.load_defaults 8.1
-    config.autoload_lib ignore: %w[active_storage assets host_as_asked.rb no_store_by_default.rb part_routes.rb request_metrics.rb tasks]
+    config.autoload_lib ignore: %w[active_storage assets host_as_asked.rb lasting_assets.rb no_store_by_default.rb part_routes.rb request_metrics.rb tasks]
 
     config.i18n.available_locales = %i[ca ja]
     config.i18n.default_locale = :ca
@@ -30,6 +31,11 @@ module Casal
 
     config.middleware.insert_before 0, NoStoreByDefault
     config.middleware.insert_before 0, HostAsAsked
+
+    # The files of public/, such as the icons. No purge names them, so this is how long a changed one takes
+    # to arrive. Cloudflare answers for the server meanwhile.
+    config.public_file_server.headers = {"cache-control" => "public, max-age=#{5.minutes.to_i}"}
+    config.middleware.insert_before ActionDispatch::Static, LastingAssets
 
     # Set, because a name in config.x that nobody has set is an empty object, which counts as true.
     config.x.live_services = false
