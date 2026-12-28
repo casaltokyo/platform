@@ -140,10 +140,10 @@ class Conversation < ApplicationRecord
   end
 
   # What the person can see of it: what they wrote, and what was answered to them. Somebody else in the thread may not
-  # have written to them.
+  # have written to them. A message without an address came from the one that gets the answers.
   def shared_messages
     person = messages.received.first.email_address
-    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: person))
+    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: [person, nil]))
   end
 
   def assign(member) = update!(member:)

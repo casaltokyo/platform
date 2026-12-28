@@ -31,6 +31,27 @@ class DutyRotaTest < ActiveSupport::TestCase
     assert members_in_turn.each_cons(2).none? { |one, next_one| one == next_one }
   end
 
+  test "whoever is left out of a new rota does not come back, and whoever is in it stays" do
+    choose @clara, @bernat, @anna
+    travel_to Time.zone.parse("2027-06-02 10:00")
+    DutyRotaJob.perform_now
+    choose @bernat, @anna
+    assert_equal [@bernat, @anna] * 3, members_in_turn
+    3.times do
+      travel_to 2.months.from_now
+      DutyRotaJob.perform_now
+    end
+    assert_equal [@anna, @bernat] * 3, members_in_turn
+  end
+
+  test "with more members than turns in a year, each keeps theirs" do
+    all = [@anna, @bernat, @clara] + Array.new(4) { Member.create!(name: "Prova #{it}", email_address: "prova#{it}@example.com") }
+    choose(*all)
+    travel_to 2.months.from_now
+    DutyRotaJob.perform_now
+    assert_equal all.rotate, members_in_turn.first(7)
+  end
+
   test "an empty rota stays empty, and one of a single member is all theirs" do
     DutyRotaJob.perform_now
     assert_empty DutyTurn.all

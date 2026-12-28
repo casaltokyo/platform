@@ -18,10 +18,10 @@ class DutyRota
     end
   end
 
-  # A year, and at least one turn for each member.
+  # A year, and one turn more than there are members: when one ends, the others still name everybody who takes part.
   def beginnings
     first = DutyTurn.beginning_on(Date.current)
-    @_beginnings ||= Array.new([Member.current.count, SHORTEST].max) { first.next_month(it * DutyTurn::MONTHS) }
+    @_beginnings ||= Array.new([Member.current.count + 1, SHORTEST].max) { first.next_month(it * DutyTurn::MONTHS) }
   end
 
   def turns = beginnings.map { |starts_on| saved[starts_on] || DutyTurn.new(starts_on:) }
@@ -43,11 +43,12 @@ class DutyRota
     @_saved = nil
   end
 
-  # With whoever has not had one for longest, and nobody twice in a row if there is another.
+  # With whoever of the rota has not had one for longest, and nobody twice in a row if there is another. Who had turns
+  # before it was chosen has none again.
   def fill(starts_on)
     return if DutyTurn.exists?(starts_on:)
 
-    last_turns = DutyTurn.where(member: Member.current).group(:member_id).maximum(:starts_on)
+    last_turns = DutyTurn.where(member: Member.current, starts_on: beginnings.first..).group(:member_id).maximum(:starts_on)
     neighbours = DutyTurn.where(starts_on: [starts_on.prev_month(DutyTurn::MONTHS), starts_on.next_month(DutyTurn::MONTHS)]).pluck(:member_id)
     member_id, = last_turns.except(*neighbours).min_by(&:last) || last_turns.first
     DutyTurn.create! starts_on:, member_id: member_id if member_id

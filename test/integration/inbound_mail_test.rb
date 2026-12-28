@@ -54,8 +54,14 @@ class InboundMailTest < ActionDispatch::IntegrationTest
   end
 
   test "the answer goes where the person asks for it, and the page still says who wrote" do
-    arrive reply_to: "Oficina <oficina@example.com>"
-    assert_equal ["oficina@example.com", "marta@example.com"], Conversation.sole.then { [it.email_address, it.messages.sole.email_address] }
+    arrive reply_to: "Oficina <oficina@example.com>", id: "a@mail.example.com"
+    conversation = Conversation.sole
+    assert_equal ["oficina@example.com", "marta@example.com"], [conversation.email_address, conversation.messages.sole.email_address]
+    arrive from: "Oficina <oficina@example.com>", id: "b@mail.example.com", refers_to: "a@mail.example.com", text: "I el preu?"
+    perform_enqueued_jobs { conversation.answer "Són 10 euros.", by: @anna, seen: conversation.reload.mark }
+    sent = Fake::PostmarkGateway.sent.last.fetch(:mail)
+    assert_equal "b@mail.example.com", sent.in_reply_to
+    assert_match(/> I el preu\?/, sent.body.decoded.dup.force_encoding("UTF-8"))
 
     Conversation.destroy_all
     arrive reply_to: "Anna <#{@anna.email_address}>"
