@@ -124,6 +124,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
     t.index ["venue_id"], name: "index_activities_on_venue_id"
   end
 
+  create_table "activity_folders", id: :string, force: :cascade do |t|
+    t.string "activity_id"
+    t.string "drive_id"
+    t.string "name"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_activity_folders_on_activity_id", unique: true
+    t.index ["state", "due_at"], name: "index_activity_folders_on_state_and_due_at"
+  end
+
   create_table "addresses", id: :string, force: :cascade do |t|
     t.string "path", null: false
     t.string "kind", null: false
@@ -142,6 +157,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "activity_id"
+    t.string "photographer"
+    t.datetime "published_at"
+    t.string "published_by_id"
+    t.index ["activity_id"], name: "index_albums_on_activity_id", unique: true
+    t.index ["published_by_id"], name: "index_albums_on_published_by_id"
   end
 
   create_table "announcements", id: :string, force: :cascade do |t|
@@ -1154,12 +1175,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
 
   create_table "photo_checks", id: :string, force: :cascade do |t|
     t.string "activity_id", null: false
-    t.string "photo_id", null: false
+    t.string "photo_id"
     t.string "checked_by_id", null: false
     t.json "people", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "video"
     t.index ["activity_id", "photo_id"], name: "index_photo_checks_on_activity_id_and_photo_id", unique: true
+    t.index ["activity_id", "video"], name: "index_photo_checks_on_activity_id_and_video", unique: true
     t.index ["checked_by_id"], name: "index_photo_checks_on_checked_by_id"
     t.index ["photo_id"], name: "index_photo_checks_on_photo_id"
   end
@@ -1181,6 +1204,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
     t.index ["lifted_by_id"], name: "index_photo_refusals_on_lifted_by_id"
   end
 
+  create_table "photo_removals", id: :string, force: :cascade do |t|
+    t.string "album_name", null: false
+    t.string "removed_by_id", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["removed_by_id"], name: "index_photo_removals_on_removed_by_id"
+  end
+
+  create_table "photo_senders", id: :string, force: :cascade do |t|
+    t.string "personal_link_id"
+    t.string "name", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["personal_link_id"], name: "index_photo_senders_on_personal_link_id"
+  end
+
+  create_table "photo_uploads", id: :string, force: :cascade do |t|
+    t.string "photo_sender_id", null: false
+    t.string "photo_id"
+    t.string "folder_id", null: false
+    t.integer "byte_size", null: false
+    t.string "drive_id"
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["folder_id"], name: "index_photo_uploads_on_folder_id"
+    t.index ["photo_id"], name: "index_photo_uploads_on_photo_id", unique: true
+    t.index ["photo_sender_id"], name: "index_photo_uploads_on_photo_sender_id"
+    t.index ["state", "due_at"], name: "index_photo_uploads_on_state_and_due_at"
+  end
+
   create_table "photo_web_versions", id: :string, force: :cascade do |t|
     t.string "photo_id", null: false
     t.string "name", null: false
@@ -1189,7 +1249,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
     t.integer "height", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["photo_id", "name"], name: "index_photo_web_versions_on_photo_id_and_name", unique: true
+    t.boolean "waiting", default: false, null: false
+    t.json "former_keys", default: [], null: false
+    t.index ["photo_id", "name", "waiting"], name: "index_photo_web_versions_on_photo_id_and_name_and_waiting", unique: true
   end
 
   create_table "photos", id: :string, force: :cascade do |t|
@@ -1206,6 +1268,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "in_gallery", default: false, null: false
+    t.string "photographer"
+    t.datetime "published_at"
+    t.string "mark"
     t.index ["album_id"], name: "index_photos_on_album_id"
     t.index ["state", "due_at"], name: "index_photos_on_state_and_due_at"
   end
@@ -1399,7 +1465,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "photo_removal_id"
     t.index ["photo_id"], name: "index_social_drafts_on_photo_id"
+    t.index ["photo_removal_id"], name: "index_social_drafts_on_photo_removal_id"
     t.index ["posted_by_id"], name: "index_social_drafts_on_posted_by_id"
     t.index ["social_post_id", "network", "language"], name: "index_social_drafts_on_social_post_id_and_network_and_language", unique: true
     t.index ["taken_down_by_id"], name: "index_social_drafts_on_taken_down_by_id"
@@ -1607,6 +1675,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "terms"
   add_foreign_key "activities", "venues"
+  add_foreign_key "activity_folders", "activities"
+  add_foreign_key "albums", "activities"
+  add_foreign_key "albums", "members", column: "published_by_id"
   add_foreign_key "announcements", "conversations"
   add_foreign_key "announcements", "members", column: "approved_by_id"
   add_foreign_key "attendees", "bookings"
@@ -1715,6 +1786,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
   add_foreign_key "photo_refusals", "contacts"
   add_foreign_key "photo_refusals", "members", column: "added_by_id"
   add_foreign_key "photo_refusals", "members", column: "lifted_by_id"
+  add_foreign_key "photo_removals", "members", column: "removed_by_id"
+  add_foreign_key "photo_senders", "personal_links"
+  add_foreign_key "photo_uploads", "activity_folders", column: "folder_id"
+  add_foreign_key "photo_uploads", "photo_senders"
+  add_foreign_key "photo_uploads", "photos"
   add_foreign_key "photo_web_versions", "photos"
   add_foreign_key "photos", "albums"
   add_foreign_key "posts", "photos", column: "poster_id", on_delete: :nullify
@@ -1733,6 +1809,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011420) do
   add_foreign_key "sessions", "identities"
   add_foreign_key "social_drafts", "members", column: "posted_by_id"
   add_foreign_key "social_drafts", "members", column: "taken_down_by_id"
+  add_foreign_key "social_drafts", "photo_removals"
   add_foreign_key "social_drafts", "photos"
   add_foreign_key "social_drafts", "social_posts"
   add_foreign_key "social_posts", "activities"

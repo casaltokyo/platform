@@ -22,6 +22,10 @@ class Block::Video < Block
 
   def host = link[YOUTUBE] ? "YouTube" : "Vimeo"
 
-  # The one place that says whether visitors get a video. A rule about who appears in it goes here.
+  # What names it for PhotoCheck, which is asked before the text is published.
+  def source = site_file_id || link
+  def photographed = nothing_to_show? ? [] : [self]
+
+  # The one place that says whether visitors get a video.
   def nothing_to_show? = site_file.nil? && !player
 end

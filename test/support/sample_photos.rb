@@ -38,6 +38,9 @@ module SamplePhotos
 
   def new_photo(path = draw(60, 40), album: albums(:castanyada), **) = album.photos.create!(picture: upload(path), **)
 
+  # Those of the fixtures have only their rows.
+  def with_original(photo) = photo.tap { it.update! picture: upload(draw(60, 40)) }
+
   # With its sizes made and copied.
   def ready_photo(...)
     photo = nil

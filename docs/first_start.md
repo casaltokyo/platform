@@ -242,6 +242,20 @@ bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails 'dis
 
 The part cannot be switched on, and the server does not start with it on, while one of the four keys is missing. In the privacy policy, fill in where Discord keeps its data.
 
+### The folders of the activities in Drive
+
+Each activity gets a folder in the shared drive, with a copy of the photos that people send. It needs `google_service_account`, the same as the calendars, and `google_activities_folder_id`.
+
+1. In the project of the service account, enable the Google Drive API.
+2. In a shared drive, choose the folder that holds those of the activities, and share it with the address of the service account as a content manager. In a folder of somebody's own drive the copies fail, because a service account has no space of its own there.
+3. Its identifier is the last piece of its address. Put it in the credentials:
+
+```sh
+bin/service_key google_activities_folder_id
+```
+
+Within a minute or two of the deploy each activity that is still to come has its folder. A folder that somebody made before by hand is not taken over: move what is in it.
+
 ### Files of Drive for the manuals
 
 The board can begin a manual from a spreadsheet or a document of Google. It needs `google_service_account`, the same as the calendars, and `openrouter_api_key`.

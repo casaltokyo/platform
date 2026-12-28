@@ -111,6 +111,9 @@ class Block < ApplicationRecord
   def photos = photo_ids.filter_map { edition.photos[it] }
   def ready_photos = photos.select(&:ready?)
 
+  # What somebody can appear in, as PhotoCheck takes it.
+  def photographed = photos
+
   def activity_id = nil
   def announcement_id = nil
   def site_file_id = nil

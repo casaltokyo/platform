@@ -1,0 +1,217 @@
+require "test_helper"
+require "support/photo_refusals"
+require "support/sample_photos"
+
+class GalleriesTest < ActionDispatch::IntegrationTest
+  include PhotoRefusals
+  include SamplePhotos
+
+  setup do
+    everybody_allows_photos
+    @walk, @album, @photo = activities(:walk), albums(:passejada), with_original(photos(:path))
+  end
+
+  test "visitors see the gallery in both languages, on the page of the activity and in the list by years" do
+    {"" => "Fotos: Passejada d'hivern", "/ja" => "冬の散歩の写真"}.each do |language, title|
+      get "#{language}/activitats/passejada-2026/fotos"
+      assert_response :success
+      assert_select "title", /\A#{title}/
+      assert_select "main li a[href='#{@photo.address(:full)}'] img[srcset*='400w'][sizes]", 1
+      assert_select "link[rel=alternate]", 2
+      assert_select "meta[property='og:image'][content$='path-social.jpg']", 1
+
+      get "#{language}/activitats/passejada-2026"
+      assert_select "a[href='#{language}/activitats/passejada-2026/fotos']", 1
+
+      get "#{language}/fotos"
+      assert_select "section h2", "2026"
+      assert_select "section a[href='#{language}/activitats/passejada-2026/fotos'] img", 1
+    end
+    get sitemap_path
+    assert_match "/activitats/passejada-2026/fotos", response.body
+  end
+
+  test "nothing of the person who sent a photo or refused is on the page" do
+    @photo.update! description_ca: nil
+    refuse
+    get "/activitats/passejada-2026/fotos"
+    assert_no_match "Dolors", response.body
+  end
+
+  test "a gallery that is not published, or whose activity is hidden, is not found and has no link" do
+    @album.withdraw
+    get "/activitats/passejada-2026/fotos"
+    assert_response :not_found
+    get "/activitats/passejada-2026"
+    assert_select "a[href$='/fotos']", 0
+    get "/fotos"
+    assert_select "main section", 0
+
+    publish
+    @walk.update! hidden_at: Time.current
+    ["/activitats/passejada-2026/fotos", "/ja/activitats/passejada-2026/fotos"].each do |path|
+      get path
+      assert_response :not_found
+    end
+    get "/fotos"
+    assert_select "main section", 0
+  end
+
+  test "a former address of the activity leads to the gallery" do
+    @walk.move_to "/activitats/passejada-al-parc"
+    get "/ja/activitats/passejada-2026/fotos"
+    assert_redirected_to "/ja/activitats/passejada-al-parc/fotos"
+    assert_response :moved_permanently
+  end
+
+  test "the first photos that are published purge the page of the activity and the list" do
+    @album.withdraw
+    tags = %w[/activitats/passejada-2026 /fotos].index_with do |path|
+      get path
+      response.headers["cache-tag"].split(",")
+    end
+    EdgePurge.delete_all
+    publish
+    tags.each { |path, carried| assert carried.intersect?(EdgePurge.pluck(:tag).map { "t-#{it}" }), path }
+  end
+
+  test "a photo that is added to a gallery later purges its page" do
+    get "/activitats/passejada-2026/fotos"
+    carried = response.headers["cache-tag"].split(",")
+    @album.photos.published.each { it.update! published_at: nil }
+    EdgePurge.delete_all
+    publish
+    assert carried.intersect?(EdgePurge.pluck(:tag).map { "t-#{it}" })
+  end
+
+  test "a photo that is removed answers not found in every size" do
+    photo = ready_photo(album: @album)
+    addresses = photo.web_versions.map(&:address)
+    addresses.each { |address| assert_equal 200, get(address) }
+
+    sign_in members(:anna)
+    perform_enqueued_jobs { post gestio_photo_removals_path, params: {photo_id: photo.id} }
+    addresses.each { |address| assert_equal 404, get(address) }
+    get gestio_photo_removals_path
+    assert_select "li", /Tancada.*Passejada de prova.*Anna Prova/m
+  end
+
+  test "the address of a size for social networks goes on working after the credit changes" do
+    photo = ready_photo(album: @album)
+    earlier = photo.address(:social)
+    perform_enqueued_jobs { @album.pick([photo.id], offered: [photo.id], photographer: "Pau") }
+
+    get earlier
+    assert_redirected_to photo.reload.address(:social)
+    assert_equal "no-store", response.headers["cache-control"]
+  end
+
+  test "a request can begin with the address of a photo" do
+    photo = ready_photo(album: @album)
+    sign_in members(:anna)
+    get gestio_photo_removals_path, params: {address: "https://www.example.com#{photo.address(:full)}?x=1"}
+    assert_redirected_to edit_gestio_album_photo_path(@album, photo, anchor: "removal")
+    get gestio_photo_removals_path, params: {address: "https://www.example.com/fitxers-publics/res.webp"}
+    follow_redirect!
+    assert_select "[role=alert]", /no és de cap foto/
+  end
+
+  test "a request stays open in the list while a network still has the photo" do
+    photo, draft = ready_photo, social_drafts(:chestnuts_x_ca)
+    draft.social_post.update! photo_id: photo.id
+    draft.mark_posted photo_id: photo.id, by: members(:anna)
+    sign_in members(:anna)
+
+    post gestio_photo_removals_path, params: {photo_id: photo.id}
+    follow_redirect!
+    assert_select "[role=status]", /la petició queda oberta/
+    assert_select "li", /Oberta.*encara s'ha d'esborrar/m
+  end
+
+  test "a member begins a gallery, picks photos and publishes them at once when nobody has refused" do
+    sign_in members(:anna)
+    dinner = activities(:dinner)
+    get gestio_activity_gallery_path(dinner)
+    post gestio_activity_gallery_path(dinner), params: {album_id: ""}
+    follow_redirect!
+    photos = Array.new(2) { ready_photo(album: dinner.reload.album) }
+
+    get gestio_activity_gallery_path(dinner)
+    assert_select "input[name='picked[]']", 2
+    perform_enqueued_jobs { save dinner, picked: [photos.first.id], offered: photos.map(&:id), album: {photographer: "Pau Inventat"}, publish: "1" }
+    assert_select "[role=status]", /ja són a la web/
+    assert_select "#photo-check", 0
+
+    get gestio_activity_gallery_path(dinner)
+    assert_select "p", /Hi ha 1 foto a la galeria/
+    get "/activitats/sopar-2126/fotos"
+    assert_select "main li img", 1
+    assert_equal "Foto: Pau Inventat", photos.first.reload.mark
+  end
+
+  test "with somebody to look for, the page names them and waits for the member" do
+    @album.withdraw
+    refusal = refuse
+    children(:pau).update! photos_allowed: false
+    sign_in members(:anna)
+
+    save @walk, picked: [@photo.id], offered: [@photo.id], album: {photographer: "Dolors Prova"}, publish: "1"
+    assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
+    assert_select "#photo-check li", /Dolors Prova\s+\(no vol sortir a les fotos\)/
+    assert_nil @photo.reload.published_at
+
+    # Somebody else refuses while the member is looking.
+    form = css_select("#photo-check form input[type=hidden]").map { [it["name"], it["value"]] }
+    late = refuse("Algú altre")
+    post gestio_activity_gallery_publication_path(@walk), params: URI.encode_www_form(form)
+    follow_redirect!
+    assert_select "[role=alert]", /No s'ha publicat res/
+    assert_nil @photo.reload.published_at
+
+    post gestio_activity_gallery_publication_path(@walk), params: {photo_ids: [@photo.id], people: ["PhotoRefusal/#{late.id}"]}
+    assert_not_nil @photo.reload.published_at
+    assert_includes PhotoCheck.sole.people, "PhotoRefusal/#{refusal.id}"
+  end
+
+  test "an album that has photos already becomes the gallery, and is not that of another activity" do
+    sign_in members(:anna)
+    dinner = activities(:dinner)
+    post gestio_activity_gallery_path(dinner), params: {album_id: albums(:dibuixos).id}
+    assert_equal albums(:dibuixos), dinner.reload.album
+    get gestio_activity_gallery_path(activities(:walk_1))
+    assert_select "select option", text: "Passejada de prova", count: 0
+    post gestio_activity_gallery_path(activities(:walk_1)), params: {album_id: @album.id}
+    assert_equal @walk, @album.reload.activity
+  end
+
+  test "publishing a text sends the member to look at its photos, and then it is published" do
+    sign_in members(:anna)
+    refuse
+    with_original photos(:hill)
+    check = gestio_activity_text_photo_check_path(@walk, "ca")
+
+    publish_text
+    assert_redirected_to check
+    get check
+    assert_select "#photo-check a[href$='film.mp4']", 1
+    post check, params: URI.encode_www_form(css_select("#photo-check form input[type=hidden]").map { [it["name"], it["value"]] })
+    follow_redirect!
+    assert_select "[role=status]", /Ara ja pots publicar/
+    publish_text
+    assert_equal "Passejada", @walk.reload.live_edition("ca").title
+  end
+
+  private
+
+  def publish = assert(@album.reload.publish(photo_ids: @album.to_publish.ids, by: members(:anna)))
+
+  def save(activity, **params)
+    patch gestio_activity_gallery_path(activity), params: params
+    follow_redirect!
+  end
+
+  def publish_text
+    blocks = {Block.new_id => {kind: "picture", photo_id: photos(:hill).id, caption: "", link: "", size: "wide"}, Block.new_id => {kind: "video", site_file_id: site_files(:film).id, link: "", caption: ""}}
+    patch gestio_activity_text_publication_path(@walk, "ca"), params: {seen: @walk.reload.newest_edition("ca").mark, title: "Passejada", blocks:}
+  end
+end

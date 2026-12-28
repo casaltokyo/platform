@@ -1,6 +1,10 @@
 class Album < ApplicationRecord
+  # More would not be readable in the smallest size.
+  LONGEST_PHOTOGRAPHER = 40
+
   include PubliclyShown
   include Importable
+  include Gallery
 
   shown_as "al"
 

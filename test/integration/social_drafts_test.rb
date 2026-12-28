@@ -217,6 +217,7 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_select "#photo-check", 1
 
     @post.picture.update_columns state: "pending"
+    @post.picture.web_versions.delete_all
     open_post
     assert_select "#photo-check", 0
     assert_select "img[src*=imatges], a[download]", 0
