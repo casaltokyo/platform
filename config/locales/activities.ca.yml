@@ -216,14 +216,11 @@ ca:
         rate_option: Opció del tipus de canvi
       index:
         title: Anys de subvenció
+        amounts: Tipus de canvi i imports de la resolució
+        amounts_of: "Tipus de canvi i imports de la resolució del %{name}"
         create: "Crea el %{name}"
         from_to: "Del %{from} al %{to}"
-        rate_hint: "Un número amb punt, com ara 182.831843"
-        save: Desa el canvi
-        save_name: "Desa el tipus de canvi del %{name}"
         intro: "L'any de la subvenció va de l'1 d'octubre al 30 de setembre. Cada un té dues activitats sense data, per a les despeses que no són de cap activitat."
-      update:
-        saved: "S'ha desat el tipus de canvi del %{name}."
     texts:
       settings:
         title:

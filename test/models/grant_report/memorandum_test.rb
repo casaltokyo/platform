@@ -33,6 +33,7 @@ class GrantReport::MemorandumTest < ActiveSupport::TestCase
 
   test "the adult classes count their pupils and lessons, and the rest is for a person to write" do
     LegalText.write_missing
+    travel_to Time.zone.local(2026, 12, 1, 12)
     with_given 2
     memorandum = activities(:adult_classes).memorandum
 

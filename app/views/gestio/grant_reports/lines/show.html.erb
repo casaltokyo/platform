@@ -43,7 +43,7 @@
     </section>
 
     <% tables = { ".concepts" => [%w[.spent .charged], @line.concepts.map { [it.name || t(".no_concept"), it.spent, it.charged] }],
-         ".by_activity" => [%w[.spent .participants .others], @line.settlements.map { [record_name(it.activity), it.spent, it.participants, it.others] }] } %>
+         ".by_activity" => [%w[.spent .participants .others], @line.settlements.map { [settlement_name(it), it.spent, it.participants, it.others] }] } %>
     <% tables.each do |title, (heads, rows)| %>
       <table id="<%= title.delete_prefix(".").dasherize %>" class="mt-10 w-full text-left text-sm sm:text-base">
         <caption class="mb-2 text-left text-xl font-bold"><%= t title %></caption>

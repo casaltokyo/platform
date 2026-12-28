@@ -55,6 +55,7 @@ ca:
           no_messages: Encara no hi ha cap text publicat en català.
           no_recap: Encara no hi ha la descripció, que surt de «Com ha anat».
           not_over: L'activitat encara no s'ha fet.
+          not_made: "La imatge «%{name}» no s'ha pogut preparar. Tria'n una altra."
           not_ready: "«%{name}» encara s'està preparant. Torna a obrir la pàgina d'aquí a un moment."
           photos: Mostra de fotos
           photos_help: "Tria unes quantes fotos per enviar-les com a prova, 12 com a màxim. Si hi pot sortir algú que no ho vol, primer s'ha de mirar."
@@ -65,6 +66,8 @@ ca:
       plan_nav:
         accounts: Comptes
     grant_reports:
+      income_in_line: "Els ingressos són a la línia %{line}."
+      income_in_year: "Els ingressos són al %{year}."
       lacking:
         no_concept: "Falta la partida del pressupost, que és el concepte de la sol·licitud."
         no_paid_on: Falta la data de pagament.
@@ -106,7 +109,7 @@ ca:
         spent: Aprovat
         states:
           cut: "%{share} justificat: la subvenció es retalla en proporció."
-          lost: "%{share} justificat: per sota del 60% la línia es perd."
+          lost: "%{share} justificat: per sota del %{limit} la línia es perd."
           whole: "%{share} justificat: es manté tota la subvenció."
         to_justify: Per justificar
         unknown: no se sap
@@ -117,7 +120,7 @@ ca:
         activities_help: Per a la memòria i per a la prova de la comunicació en català.
         amounts: Tipus de canvi i imports de la resolució
         amounts_help: Els imports per línia surten a la resolució de la Generalitat. «Per justificar» és el que s'ha de gastar.
-        help: "Surt de les despeses aprovades, també les d'altres entitats. Per sota del 60% de l'import per justificar es perd la línia, i entre el 60% i el 80% la subvenció es retalla en proporció."
+        help: "Surt de les despeses aprovades, també les d'altres entitats. Per sota del %{lost_below} de l'import per justificar es perd la línia, i entre el %{lost_below} i el %{whole_from} la subvenció es retalla en proporció."
         income_apart: Ingressos que no són a cap línia
         income_apart_help: Aquestes activitats no tenen cap despesa a la relació, i els seus ingressos no se sumen als de cap línia.
         left_out: Despeses que no entren a la subvenció

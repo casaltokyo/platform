@@ -50,7 +50,7 @@
     <% if check.photo.ready? %>
       <%= render "gestio/photo_checks/check", check:, url: gestio_activity_memorandum_photo_check_path(@activity), id: dom_id(check.photo, :check) %>
     <% else %>
-      <p class="mb-4"><%= t ".not_ready", name: photo_name(check.photo) %></p>
+      <p class="mb-4"><%= t check.photo.failed? ? ".not_made" : ".not_ready", name: photo_name(check.photo) %></p>
     <% end %>
   <% end %>
   <% if ready.any? %>

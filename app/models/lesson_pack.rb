@@ -113,9 +113,11 @@ class LessonPack < ApplicationRecord
   def paid(payment)
     change do
       if payment.amount == total && open_to_pay?
-        update! state: "paid", paid_at: payment.received_at, activity: GrantYear.covering(payment.received_at.to_date).standing_activities.find_by!(purpose: "adult_classes")
+        update! state: "paid", paid_at: payment.received_at, activity: classes_on(payment.received_at)
         messages.create!(kind: "confirmation", payment:)
       else
+        # What Stripe keeps of it is a cost of the classes.
+        update! activity: classes_on(payment.received_at) unless activity
         send_back payment, "not_expected"
       end
     end
@@ -170,6 +172,8 @@ class LessonPack < ApplicationRecord
   end
 
   private
+
+  def classes_on(time) = GrantYear.covering(time.to_date).standing_activities.find_by!(purpose: "adult_classes")
 
   def change
     transaction do

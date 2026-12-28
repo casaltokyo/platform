@@ -176,10 +176,10 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - `Activity::Accounts` puts it next to the approved expenses and what Stripe keeps, which is a cost. It is the money of the Casal only: what an outside entity paid is told apart.
 
 **The report of the grant.** `GrantReport.new(grant_year)` is worked out each time from the approved expenses of the year, also those of outside entities, and nothing of it is stored. An expense with `left_out_because` is in no row and no total, and is shown apart.
-- Each amount becomes euros by itself with `grant_year.euros`, rounded to the cent as the official sheet does it, and a total adds those. Never turn a sum of yen into euros.
+- Each amount becomes euros by itself with `grant_year.euros`, rounded to the cent as the official sheet does it, and a total adds those. Never turn a sum of receipts into euros.
 - `line.progress` compares what was spent, `cost_to_activity`, with what a member typed as `to_justify`. The limits of 60% and 80% are in `GrantReport::Progress`, and nowhere else.
 - `line.rows.blocks` is text to paste, in two blocks, because the columns between them are formulas. The platform never writes the file of the Generalitat. A text that a sheet would read as a formula, a date or a number gets an apostrophe in front.
-- The income of an activity is in one line only, that of its kind if it has a row there. The report never shares it out.
+- The income of an activity is in one line only, that of its kind if it has a row there. The report never shares it out, and it turns that one amount into euros whole. Another line, and the report of another year, say where it is.
 - `activity.memorandum` gives the texts and what was said in Catalan. `GrantSample` holds the photos that go with them, each with the same `PhotoCheck` as a post.
 
 **Reimbursements.** A `Reimbursement` is what the Casal owes to one `Contact`, `pending` or `paid`. Everything that is owed to a person waits in the same pending one.

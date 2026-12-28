@@ -6,7 +6,7 @@
   <%= render "gestio/accounts/years", years: @grant_years, chosen: @grant_year, path: :gestio_grant_report_path %>
   <% if @report.rate %>
     <% year = @grant_year.starts_on.year %>
-    <p class="mb-6"><%= t ".help" %></p>
+    <p class="mb-6"><%= t ".help", lost_below: share_in_words(GrantReport::Progress::LOST_BELOW), whole_from: share_in_words(GrantReport::Progress::WHOLE_FROM) %></p>
     <ul id="lines" class="grid gap-4 lg:grid-cols-2">
       <% @report.lines.each do |line| %>
         <li id="<%= line.name %>" class="border border-line p-4">
@@ -75,7 +75,7 @@
         <% @report.activities.each do |activity| %>
           <li class="px-4 py-3">
             <%= link_to record_name(activity), gestio_activity_memorandum_path(activity), class: "font-bold underline wrap-anywhere" %>
-            <p class="text-sm text-quiet"><%= [(l(activity.starts_at.to_date, format: :long) if activity.dated?), memorandum_state(activity), t(".photos", count: activity.grant_sample&.photo_ids.to_a.size)].compact.join(" · ") %></p>
+            <p class="text-sm text-quiet"><%= [(l(activity.starts_at.to_date, format: :long) if activity.dated?), memorandum_state(activity), t(".photos", count: @report.photo_count_of(activity))].compact.join(" · ") %></p>
           </li>
         <% end %>
       </ul>

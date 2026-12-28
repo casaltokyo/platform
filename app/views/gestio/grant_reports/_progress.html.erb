@@ -9,7 +9,7 @@
   <% end %>
 </dl>
 <% if progress.share %>
-  <p data-state="<%= progress.state %>" class="<%= class_names "mt-3 border-l-4 bg-line px-4 py-2 font-bold", { lost: "border-red", cut: "border-yellow", whole: "border-black" }[progress.state] %>"><%= t progress.state, scope: "gestio.grant_reports.progress.states", share: share_in_words(progress.share) %></p>
+  <p data-state="<%= progress.state %>" class="<%= class_names "mt-3 border-l-4 bg-line px-4 py-2 font-bold", { lost: "border-red", cut: "border-yellow", whole: "border-black" }[progress.state] %>"><%= t progress.state, scope: "gestio.grant_reports.progress.states", share: share_in_words(progress.share), limit: share_in_words(GrantReport::Progress::LOST_BELOW) %></p>
   <ul class="mt-2">
     <% GrantReport::Progress::LIMITS.each do |limit| %>
       <% missing = progress.missing_to(limit) %>

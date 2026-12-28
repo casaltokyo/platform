@@ -24,7 +24,7 @@ class GrantReport::Memorandum
 
   # In a classroom, from the packs. A teacher whose contact was deleted has no name.
   def classes
-    packs = activity.lesson_packs.includes(:lessons, :teacher).to_a
+    packs = activity.lesson_packs.where.not(paid_at: nil).includes(:lessons, :teacher).to_a
     return if packs.empty?
 
     {pupils: packs.map { it.contact_id || it.id }.uniq.size, lessons: packs.sum { it.lessons.size }, teachers: packs.filter_map(&:teacher).uniq.map(&:label).sort}

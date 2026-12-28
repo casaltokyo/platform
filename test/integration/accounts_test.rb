@@ -76,18 +76,53 @@ class AccountsTest < ActionDispatch::IntegrationTest
     assert_select "[role=note]", /cal el tipus de canvi/
     assert_select "#rows", 0
 
-    save_amounts rate: "200", granted_l2: "210.63", to_justify_l2: "419.75"
+    save_amounts rate: "200", rate_option: "a) Del dia", granted_l2: "210.63", to_justify_l2: "419.75"
     assert_redirected_to gestio_grant_report_path(any: 2026)
+    assert_equal "a) Del dia", @year.reload.rate_option
     assert_equal [200, BigDecimal("210.63"), BigDecimal("419.75")], @year.reload.then { [it.rate, it.granted("L2"), it.to_justify("L2")] }
   end
 
   test "a grant above what has to be spent is refused, and what was typed stays" do
+    save_amounts rate: "0"
+    assert_response :unprocessable_content
+    assert_select "#rate-errors [role=alert]"
     save_amounts granted_l2: "500"
 
     assert_response :unprocessable_content
     assert_select "#granted_l2-errors", /girats/
     assert_select "input[name='grant_year[granted_l2]'][value='500']"
     assert_select "#L2 dd", "150,00 €"
+  end
+
+  test "the page of the years leads to the amounts of each, and today's year is the one that opens" do
+    travel_to Time.zone.local(2026, 12, 1, 12)
+    GrantYear.beginning_in 2027
+    get gestio_grant_years_path
+    get css_select("##{dom_id @year} a").sole["href"]
+    assert_select "h1", "Justificació del 2026-27"
+    [gestio_grant_report_path, gestio_accounts_path].each do |path|
+      get path
+      assert_select "h1", /2026-27/
+      get path, params: {any: 2027}
+      assert_select "h1", /2027-28/
+    end
+  end
+
+  test "what has no line, and income without any receipt, are shown apart" do
+    @glue.update_columns grant_line: nil
+    walk = activity_on(Date.new(2026, 11, 28), "Passejada de prova")
+    OtherIncome.create! activity: walk, amount: 5_000, way: "cash", received_on: Date.new(2026, 11, 28), description: "Parada", added_by: members(:anna)
+    get gestio_grant_report_path
+
+    assert_select "#without-line li", 1
+    assert_select "#without-line li", /3\.333 ¥/
+    assert_select "#income-apart li", /Passejada de prova\s*5\.000 ¥/
+  end
+
+  test "another line says where the income of its activity is" do
+    @glue.update_columns grant_line: "L1"
+    get gestio_grant_report_line_path("L1")
+    assert_select "#by-activity tbody th", /Castanyada de prova.*Els ingressos són a la línia L2\./m
   end
 
   test "two members who type the amounts at once do not write over each other" do
@@ -151,6 +186,35 @@ class AccountsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "##{dom_id photo, :check}", 0
     assert_select "#ready li", 1
+  end
+
+  test "a sample that somebody changed meanwhile, or with too many photos, is not saved" do
+    walk = activities(:walk)
+    path = gestio_activity_memorandum_sample_path(walk)
+    get gestio_activity_memorandum_path(walk)
+    read = settings_read
+    grant_samples(:walk).update! photo_ids: []
+    patch path, params: {settings_read: read, grant_sample: {photo_ids: ["", photos(:hill).id]}}
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert] dt", "Fotos de la mostra:"
+    assert_empty grant_samples(:walk).reload.photo_ids
+
+    ids = Array.new(GrantSample::MOST + 1) { SecureRandom.uuid }
+    Photo.insert_all ids.map { photos(:hill).attributes.merge("id" => it) }
+    patch path, params: {settings_read:, grant_sample: {photo_ids: ["", *ids]}}
+    assert_response :unprocessable_content
+    assert_select "#photo_ids-errors [role=alert]", "Tria 12 fotos com a màxim."
+  end
+
+  test "a photo that was deleted since is not counted" do
+    activities(:walk).update_columns starts_at: Time.zone.local(2026, 11, 28, 10), ends_at: Time.zone.local(2026, 11, 28, 12), announced_at: Time.current
+    get gestio_grant_report_path
+    assert_select "#activities li", /1 foto/
+    grant_samples(:walk).update_columns photo_ids: [SecureRandom.uuid]
+    get gestio_grant_report_path
+    assert_select "#activities li", {text: /1 foto/, count: 0}
+    assert_select "#activities li", /#{activities(:walk).name}.*sense fotos/m
   end
 
   test "somebody who is not of the board finds none of it" do

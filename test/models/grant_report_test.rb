@@ -65,6 +65,16 @@ class GrantReportTest < ActiveSupport::TestCase
     settlements = report.lines.to_h { |line| [line.name, line.settlements.map { [it.activity, *in_words(it.spent, it.participants, it.others)] }] }
     assert_equal [[@party, "186.92", "200.0", "10.0"]], settlements["L2"]
     assert_includes settlements["L1"], [@party, "20.77", "0.0", "0.0"]
+    assert_equal [nil, "L2"], %w[L2 L1].map { |line| report.line(line).settlements.find { it.activity == @party }.income_in }
+  end
+
+  test "a receipt charged to the year before its activity says which year has the income" do
+    come_in @party, 32_100
+    before = GrantYear.beginning_in(2025).tap { it.update! rate: 160 }
+    @hall.update_columns grant_year_id: before.id
+
+    settlement = GrantReport.new(before).line("L2").settlements.sole
+    assert_equal [@party, 0, @year], [settlement.activity, settlement.participants, settlement.income_in]
   end
 
   test "it goes to the line where the activity has its rows" do

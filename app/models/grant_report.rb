@@ -8,8 +8,9 @@
 #
 # Everything in euros needs the rate of the year.
 class GrantReport
-  # What an activity adds to the income of a line, in euros.
-  Settlement = Data.define(:activity, :spent, :participants, :others)
+  # What an activity adds to the income of a line, in euros. income_in is the other line or the other year that has its
+  # income, and nil when it is here.
+  Settlement = Data.define(:activity, :spent, :participants, :others, :income_in)
 
   attr_reader :grant_year, :left_out, :lines, :without_line
 
@@ -29,6 +30,9 @@ class GrantReport
   # What its activities brought in, each in one line, or the same money would be counted twice.
   def income_of(line) = settled_activities.fetch(line.name, []).index_with { income.fetch(it) }
 
+  # The name of the line, or the year when it is not this one: a receipt can count for the year before its activity.
+  def home_of_income(activity) = settled_activities.find { |_, those| those.include? activity }&.first || activity.counted_in
+
   def income_apart = income.except(*settled_activities.values.flatten).select { |_, brought| brought.total.positive? }
 
   # What the memorandum has to speak of: what was announced for everybody, and what has a row.
@@ -37,8 +41,12 @@ class GrantReport
       .tap { ActiveRecord::Associations::Preloader.new(records: it, associations: %i[grant_sample recap]).call }
   end
 
+  # How many photos go with it, without those that were deleted or held back since.
+  def photo_count_of(activity) = (activity.grant_sample&.photo_ids.to_a & sample_photos).size
+
   private
 
+  def sample_photos = @_sample_photos ||= Photo.choosable.where(id: activities.flat_map { it.grant_sample&.photo_ids.to_a }).ids
   def year_activities = @_year_activities ||= grant_year.activities
   def income = @_income ||= Activity::Income.of(year_activities)
 
