@@ -20,7 +20,7 @@
   </fieldset>
   <div>
     <%= form.label :note, t(".note"), class: "mb-1 block font-bold" %>
-    <%= form.text_area :note, rows: 3, required: true, maxlength: 1000, class: "field" %>
+    <%= form.text_area :note, rows: 3, required: true, maxlength: Refund::LONGEST_NOTE, class: "field" %>
     <p class="mt-1 text-sm text-quiet"><%= t ".note_help" %></p>
   </div>
   <p class="text-sm"><%= t(if @payment.way == Payment::SQUARE then ".square" elsif @payment.by_hand? then ".by_hand" else ".the_same_way" end) %></p>

@@ -60,9 +60,10 @@ class Payment < ApplicationRecord
   def under_way? = status.in?(UNDER_WAY)
   # Stripe is being asked to end it, or was asked and did not answer.
   def ending? = !pending? || !due_at.future?
-  def ways = accepts.flat_map { KINDS[it][:ways] }
+  # The board can switch one off while somebody pays.
+  def ways = (accepts & self.class.kinds_on).flat_map { KINDS[it][:ways] }
   def too_many_cards? = refused_cards >= MOST_REFUSED_CARDS
-  def refunded = refunds.sum(&:amount)
+  def refunded = refunds.select(&:persisted?).sum(&:amount)
   # Nothing of a receipt that was undone.
   def left = money_succeeded? ? amount - refunded : 0
   def goes_back_by_hand? = by_hand? && way != SQUARE
@@ -73,7 +74,7 @@ class Payment < ApplicationRecord
   # Called while the person waits. The answer lets their browser pay this and nothing else. When it was lost, or
   # the person tries again, Stripe gives the same payment.
   def start
-    intent = StripeGateway.current(part: KINDS[accepts.first][:part]).start(self)
+    intent = StripeGateway.current(part: KINDS.values.find { it[:ways].include? way }[:part]).start(self)
     with_lock { update! stripe_id: intent.id, status: "open" if money_starting? }
     raise ApplicationGateway::Unavailable.because(:payment_over) if money_cancelled?
 
@@ -106,8 +107,9 @@ class Payment < ApplicationRecord
     end
   end
 
-  # A member took one booking for another, or the wrong day.
-  def undoable? = by_hand? && money_succeeded? && refunds.none?
+  # A member took one booking for another, or the wrong day. Who asked for that money gets an answer
+  # first.
+  def undoable? = by_hand? && money_succeeded? && refunds.none? && RefundRequest.waiting.where(payment: self).none?
   def undo_receipt = with_lock { undoable? && update!(status: "cancelled") }
 
   def order_details_once(filename:)

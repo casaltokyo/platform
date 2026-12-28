@@ -20,9 +20,10 @@ class Photo::Arrival
     I18n.t(@reason, scope: "photos.refusals", name: @filename, megabytes: MOST_BYTES / 1.megabyte, megapixels: MOST_PIXELS / 1_000_000) if @reason
   end
 
-  # Large enough to see who is in it.
+  # Large enough to see who is in it. A file that is cut short raises, or part of the picture would be missing
+  # without a word.
   def preview
-    picture = Vips::Image.thumbnail(@path, PREVIEW_WIDTH, height: PREVIEW_WIDTH * 2, size: :down)
+    picture = Vips::Image.thumbnail(@path, PREVIEW_WIDTH, height: PREVIEW_WIDTH * 2, size: :down, fail_on: :truncated)
     picture = picture.flatten(background: 255) if picture.has_alpha?
     {io: StringIO.new(picture.jpegsave_buffer(Q: 75, keep: :icc)), filename: "preview.jpg", content_type: "image/jpeg", identify: false, metadata: {analyzed: true}}
   end

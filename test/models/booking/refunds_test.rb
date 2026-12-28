@@ -128,11 +128,33 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     booking = confirmed.tap { |booking| booking.money_came(way: "transfer", received_at: Date.current, seen: booking.total, by: @anna) }.reload
     request = asked_for(booking)
     payment = booking.payments.sole
+    assert_not payment.undo_receipt
+    assert_equal 3000, request.reload.to_give
+
+    assert request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
     assert payment.undo_receipt
-    assert_equal 0, request.reload.to_give
-    assert request.grant_all(by: @anna)
-    assert_not_predicate given_back(payment, seen: 3000), :persisted?
+    assert_not_predicate given_back(payment, seen: 0, amount: 3000), :persisted?
     assert_empty Refund.all
+  end
+
+  test "a receipt noted by mistake can be undone after telling so to whoever has a right to all of it" do
+    booking = confirmed.tap { |booking| booking.money_came(way: "transfer", received_at: Date.current, seen: booking.total, by: @anna) }.reload
+    request = asked_for(booking)
+    request.update! moved: true
+    payment = booking.payments.sole
+    assert_not payment.undo_receipt
+    assert_not request.grant_part(1000, by: @anna, answer: "Una part.")
+    assert request.turn_down(by: @anna, answer: "No ens consta cap pagament.")
+    assert payment.undo_receipt
+    assert_empty Refund.all
+  end
+
+  test "a failure that Stripe tells while its first answer is being written down is heard later" do
+    refund = given_back(paid.payments.sole)
+    refund.claim
+    assert_raises(ApplicationGateway::Unavailable) { refund.reload.heard_from_stripe "failed" }
+    assert_nothing_raised { refund.reload.heard_from_stripe "succeeded" }
+    assert_equal "in_progress", refund.reload.state
   end
 
   test "a refund is still made, and can still fail, after the person and what was written of them are gone" do
@@ -388,7 +410,7 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_equal 1, mails.count { it.subject.start_with? "Com vols" }
 
     other = paid
-    STRIPE.status_of_refunds = "pending"
+    STRIPE.status_of_refunds = "requires_action"
     other.cancel
     carry_out_all
     stripe_says_of other.payments.sole.refunds.sole, "refund.updated", status: "succeeded"
