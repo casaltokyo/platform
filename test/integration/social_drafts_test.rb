@@ -211,6 +211,18 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
   end
 
+  test "nobody is asked to look for people in a picture that does not show yet" do
+    PhotoRefusal.create! name: "Dolors Prova", source: "message"
+    open_post
+    assert_select "#photo-check", 1
+
+    @post.picture.update_columns state: "pending"
+    open_post
+    assert_select "#photo-check", 0
+    assert_select "img[src*=imatges], a[download]", 0
+    assert_select "p", I18n.t("gestio.social_posts.post.picture_waiting", locale: :ca)
+  end
+
   test "two children with one name are two lines of the check, as many as the button answers for" do
     PhotoRefusal.delete_all
     Child.update_all photos_allowed: true
