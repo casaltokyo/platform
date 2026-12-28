@@ -9,6 +9,8 @@ class Gestio::GuestNoticesController < Gestio::BaseController
   def update
     if @notice.save_settings(params.expect(guest_notice: %i[body_ca body_ja]), read: params[:settings_read], by: Current.member)
       redirect_to gestio_guest_notice_path(@notice), status: :see_other, notice: t(".saved")
+    elsif @notice.decided?
+      redirect_to gestio_guest_notice_path(@notice), status: :see_other, alert: t("gestio.guest_notices.obstacles.decided")
     else
       render :show, status: :unprocessable_content
     end
