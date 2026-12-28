@@ -48,6 +48,7 @@ ca:
         sign_ups: Inscripcions
       now:
         back: Hi ha tornat, i el rep
+        elsewhere: No el rep aquí, sinó a %{address}
         gone: No el rep
       refusals:
         in_the_future: ha de ser un moment que ja ha passat

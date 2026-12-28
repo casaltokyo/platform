@@ -119,6 +119,10 @@ class ComparisonTest < ActionDispatch::IntegrationTest
     contact.identities.reload.each { contact.remove_address it } if contact.reload.identity
 
     assert_equal [["abans@example.com", "Es va treure l'adreça", "No el rep"]], take("departures").drop(1).map { it.values_at(1, 4, 5) }
+
+    assert contact.reload.add_address("ara@example.com")
+    contact.reload.subscriptions.create! subject: "general", source: "site"
+    assert_equal ["abans@example.com", "No el rep aquí, sinó a ara@example.com"], take("departures").last.values_at(1, 5)
   end
 
   test "a moment that has not come, or none, gives no file" do
