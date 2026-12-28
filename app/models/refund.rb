@@ -70,6 +70,8 @@ class Refund < ApplicationRecord
       # Its work is writing down an older answer at this moment. The news comes again in a minute.
       raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: status) if status.in?(FAILED) && in_progress?
 
+      # A member sent it another way, or is about to, after Stripe had not answered.
+      Incident.leave ApplicationGateway::Refused.because(:refund_twice), key: incident_key, kind: incident_kind, record: self if by_hand? && status == "succeeded"
       update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone || (failed? && status == "succeeded")
     end
   end
