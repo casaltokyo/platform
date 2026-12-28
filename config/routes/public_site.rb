@@ -49,6 +49,10 @@ namespace :gestio do
     end
   end
 
+  resources :announcements, path: "anuncis", only: %i[index create update destroy], concerns: :texts do
+    resource :duplicate, path: "duplicat", only: :create
+  end
+
   with_options only: %i[index create update destroy], concerns: :with_texts do
     resources :pages, path: "pagines"
     resources :posts, path: "noticies"

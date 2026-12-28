@@ -30,7 +30,7 @@ class Activity::RefusalSearch
   def of_it?(uploaded_at) = !@activity.starts_at.nil? && uploaded_at >= @activity.starts_at
 
   def standing = @_standing ||= PhotoRefusal.standing.newest_first.to_a
-  def came = @_came ||= @activity.bookings.confirmed.includes(:attendees, contact: [:identities, family: [:children, contacts: :identities]]).to_a
+  def came = @_came ||= @activity.bookings.confirmed.includes(attendees: :child, contact: [:identities, family: [:children, contacts: :identities]]).to_a
   def here = @_here ||= came.flat_map { refusals_in it }
 
   def anywhere(before)
@@ -42,7 +42,7 @@ class Activity::RefusalSearch
 
   def elsewhere
     @_elsewhere ||= Booking.confirmed.joins(:activity).where.not(activity: @activity).where.not(activities: {starts_at: nil})
-      .where(id: Attendee.where(photos_allowed: [nil, false]).select(:booking_id)).includes(:activity, :attendees, contact: {family: :children}).to_a
+      .where(id: Attendee.where(photos_allowed: [nil, false]).select(:booking_id)).includes(:activity, attendees: :child, contact: {family: :children}).to_a
   end
 
   def attendees_of(booking) = booking.attendees.reject(&:cancelled_at)
@@ -76,12 +76,14 @@ class Activity::RefusalSearch
 
   # A child of the family has answered already when it was registered, and a guest has not.
   def without_permission(attendees, children)
-    minors, adults = attendees.partition(&:child?)
-    allowed = children.select(&:photos_allowed?)
+    saved, guests = attendees.partition(&:child)
+    minors, adults = guests.partition(&:child?)
+    registered = saved.map(&:child)
+    allowed = children.select(&:photos_allowed?) - registered
     # Each child answers for one of them.
     unanswered = minors.select { it.photos_allowed.nil? }.reject { |minor| allowed.index { named_as?(minor, it) }&.then { allowed.delete_at it } }
 
     adults.select { it.photos_allowed == false }.map { Person.new(it, :refused) } +
-      (unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }
+      (registered.reject(&:photos_allowed?) + unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }
   end
 end

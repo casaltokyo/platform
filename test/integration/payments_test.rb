@@ -155,13 +155,13 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     [first, second].each { get payment_door_path(secret: it.generate_token_for(:paying)) }
 
     start_payment booking: first
-    assert_equal [422, I18n.t("open.payments.create.another_booking", locale: :ca)], [status, response.parsed_body["problem"]]
+    assert_equal [422, I18n.t("open.payments.create.another_payment", locale: :ca)], [status, response.parsed_body["problem"]]
     start_payment booking: second, seen: first.total
     assert_response :unprocessable_content
     assert_empty Payment.all
 
     get new_payment_path
-    assert_select "form input[name=booking][value='#{second.id}']"
+    assert_select "form input[name=payable][value='#{second.id}']"
     assert_select "form input[name=seen][value='#{second.total}']"
     start_payment booking: second
     assert_equal second, Payment.sole.payable
@@ -173,7 +173,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     start_payment(booking:)
     stripe_says "payment_intent.succeeded", Payment.sole
     start_payment(booking: booking.reload)
-    assert_equal [200, {"paid" => true}], [status, response.parsed_body]
+    assert_equal [200, {"paid" => true, "done_url" => payment_check_path}], [status, response.parsed_body]
     assert_equal 1, Payment.count
   end
 
@@ -344,8 +344,8 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     follow_redirect! if response.redirect?
   end
 
-  def start_payment(way = "card", booking: Booking.find(session[:paying]), seen: booking.total, **)
-    post_guarded(payment_path, {way:, booking: booking.id, seen:}, **)
+  def start_payment(way = "card", booking: Payable.named(session[:paying]), seen: booking.total, **)
+    post_guarded(payment_path, {way:, payable: booking.id, seen:}, **)
   end
 
   def hook(payment, secret:)

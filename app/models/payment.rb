@@ -7,7 +7,7 @@
 #   cancelled  Stripe takes no more money for it
 #
 # Its work is to end it at Stripe: from due_at on nobody should pay any more. What it is for, the payable, keeps
-# what it holds until then. The payable defines paid(payment) and payment_cancelled(payment).
+# what it holds until then. The payable includes Payable, and defines paid(payment) and payment_cancelled(payment).
 #
 # Money in cash or by transfer has a row when a member says that it came. It is succeeded from the beginning, and
 # cancelled when that was a mistake.
@@ -21,6 +21,7 @@ class Payment < ApplicationRecord
     "card" => {part: :card_payments, ways: ["card", *WALLETS], amounts: 50..99_999_999},
     "paypay" => {part: :paypay, ways: %w[paypay], amounts: 50..1_000_000}
   }
+  LEAST_ONLINE = KINDS.values.map { it[:amounts].min }.min
   # A card at an event is charged with Square, and a member types it in.
   SQUARE = "square"
   BY_HAND = [*Activity::Places::WAYS_TO_PAY_LATER, SQUARE]
@@ -130,12 +131,14 @@ class Payment < ApplicationRecord
 
   def return_money(reason, amount: left, note: nil, by: nil) = refunds.create!(amount:, reason:, note:, decided_by: by, test_data:)
 
+  def returned_by_member? = refunds.any? { it.reason.in? Refund::BY_MEMBER }
+
   # What a member decides by themselves. seen is what was left when they opened the form. The answer is a refund with
   # errors when it could not be done.
   def refund_by_member(by:, seen:, reason:, amount:, note:)
     with_lock do
       changed = seen.to_i != left
-      refund = refunds.new(amount:, note:, reason: reason.presence_in(Refund::BY_MEMBER), decided_by: by, test_data:)
+      refund = refunds.new(amount:, note:, reason: reason.presence_in(payable.reasons_to_return), decided_by: by, test_data:)
       changed ? refund.errors.add(:base, :changed_meanwhile, message: Refund.refusal(:changed_meanwhile)) : refund.save
       refund
     end

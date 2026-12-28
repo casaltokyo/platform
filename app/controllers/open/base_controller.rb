@@ -35,5 +35,11 @@ class Open::BaseController < ApplicationController
     end
   end
 
+  # From the page that a link opens, so that the payment can lead back to it.
+  def go_to_payment(payable)
+    session[:paying] = session[:paying_by_link] = payable.key_to_pay
+    redirect_to new_payment_path, status: :see_other
+  end
+
   def too_many_tries = redirect_to(sign_in_path, status: :see_other, alert: t("open.too_many_tries"))
 end

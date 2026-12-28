@@ -95,6 +95,7 @@ ca:
         square_sure: Has provat de tornar-los a la web de Square i no ho accepta?
         see_list: Mira la llista (%{amount})
       of_booking: Devolució d'una inscripció
+      of_lesson_pack: Devolució d'un paquet de classes
       other_ways:
         create:
           done: Ara és als reemborsaments pendents. La persona rebrà un correu que li pregunta com vol els diners.

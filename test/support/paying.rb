@@ -19,6 +19,13 @@ module Paying
     carry_out_all
   end
 
+  def stripe_says_of(refund, type, **object)
+    id = "evt_#{SecureRandom.hex 4}"
+    STRIPE.refunds[refund.id] = StripeGateway::Answer.new(id: refund.stripe_id, status: object[:status], reason: object[:failure_reason])
+    WebhookEvent.receive source: "stripe", outside_id: id, payload: {id:, type:, data: {object: {id: refund.stripe_id, metadata: {refund: refund.id}, **object}}}.to_json
+    carry_out_all
+  end
+
   # Also what the jobs themselves ask for.
   def carry_out_all
     perform_enqueued_jobs only: CarryOutJob while enqueued_jobs.any? { it["job_class"] == "CarryOutJob" }

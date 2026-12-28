@@ -22,7 +22,7 @@ class Gestio::Texts::PublicationsController < Gestio::BaseController
   end
 
   def destroy
-    return redirect_to(editor_path, status: :see_other, alert: @record.why_needed) if @record.needed?
+    return redirect_to(editor_path, status: :see_other, alert: @record.why_needed) unless @record.withdrawable?
 
     @record.withdraw(language, seen: params[:live])
     redirect_to editor_path, status: :see_other, notice: helpers.text_words("publications.destroy.withdrawn")

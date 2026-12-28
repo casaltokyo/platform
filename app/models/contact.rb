@@ -3,6 +3,7 @@
 class Contact < ApplicationRecord
   include Sensitive
   include Reader
+  include FamilyMessages
 
   has_settings :name, :email_address, :phone, :language, :roles
 
@@ -22,7 +23,13 @@ class Contact < ApplicationRecord
   has_many :bookings
   has_many :contact_messages, dependent: :destroy
   has_many :conversations, dependent: :destroy
+  has_many :donations
+  has_many :guest_notice_deliveries, class_name: "GuestNotice::Delivery", dependent: :nullify
+  has_many :lesson_packs
   has_many :newsletter_deliveries, class_name: "NewsletterIssue::Delivery", dependent: :nullify
+  has_many :taught_packs, class_name: "LessonPack", foreign_key: :teacher_id, inverse_of: :teacher, dependent: :nullify
+  # Of the tasks that this person does without an account, such as marking the lessons that they give.
+  has_many :links_to_tasks, class_name: "PersonalLink", as: :subject, dependent: :destroy
   has_many :reimbursements, dependent: :nullify
   has_one :pending_reimbursement, -> { pending }, class_name: "Reimbursement"
 
@@ -45,6 +52,7 @@ class Contact < ApplicationRecord
   before_destroy :leave_behind, prepend: true
   before_destroy :stay_with_pending_bookings, prepend: true
   before_destroy :stay_while_owed_money, prepend: true
+  before_destroy :stay_with_lessons_left, prepend: true
   after_destroy :leave_addresses_and_family
   after_save :keep_address
 
@@ -61,6 +69,8 @@ class Contact < ApplicationRecord
       in_order.select { |contact| contact.searched_in.any? { fold(it).include? wanted } }
     end
 
+    def teachers = in_order.select(&:teacher?)
+
     def in_order = includes(:identity, identities: :member).sort_by { [fold(it.label), it.id] }
 
     def fold(text) = text.to_s.unicode_normalize(:nfkd).gsub(/[\u0300-\u036f]/, "").downcase.squish
@@ -74,8 +84,14 @@ class Contact < ApplicationRecord
   end
 
   def label = name || email_address
+  def teacher? = roles.include?("teacher")
 
   def kinds = [*roles, ("family" if family_id), ("board" if identities.any?(&:member))].compact.map { I18n.t(it, scope: "gestio.contacts.roles", locale: :ca) }
+
+  def children = family ? family.children : Child.none
+
+  # The family that this person is in, or a new one.
+  def join_or_begin_family = with_lock { family || update!(family: Family.new(test_data:)) && family }
 
   def last_of_family? = family.present? && family.contacts.excluding(self).none?
 
@@ -145,6 +161,10 @@ class Contact < ApplicationRecord
     refuse_to_leave :booked if bookings.pending.any?
   end
 
+  def stay_with_lessons_left
+    refuse_to_leave :lessons_left if [*lesson_packs.going_on, *taught_packs.going_on].any? { it.left.positive? }
+  end
+
   def stay_while_owed_money
     refuse_to_leave :money_owed if reimbursements.pending.any?
   end
@@ -155,7 +175,7 @@ class Contact < ApplicationRecord
   end
 
   def leave_behind
-    bookings.each(&:forget_person)
+    [*bookings, *donations, *lesson_packs].each(&:forget_person)
     @_addresses = identities.to_a
     access_records.update_all person: nil
     standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)

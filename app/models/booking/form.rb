@@ -13,9 +13,10 @@ module Booking::Form
 
   class_methods do
     # The numbers come as the form sends them, by age and by the id of the product.
-    def asked_for(activity, places:, products:, **)
+    def asked_for(activity, places:, products:, children: [], **)
       number = -> { it.to_i.clamp(0, MOST_OF_ONE) }
       new(activity:, **).tap do |booking|
+        booking.bring children
         activity.bands_on_offer.each { |category| number[places[category]].times { booking.attendees.build(category:) } }
         stock = booking.stock_on_offer
         activity.rates.select(&:product?).each do |rate|
@@ -72,7 +73,7 @@ module Booking::Form
 
   # Whether it has less than somebody asked for: the board can take an age or a product away while they write, and others
   # can take the last ones.
-  def less_than?(asked) = asked.any? { |kind, sent| sent.any? { |key, number| number.to_i > numbers[kind].fetch(key, 0) } }
+  def less_than?(asked) = asked.any? { |kind, sent| sent.any? { |key, number| number.to_i > choices[kind].fetch(key, 0) } }
 
   def capacity(without: begun_before) = Activity::Capacity.of(activity, without:)
   def fits? = capacity.fits?(self)
@@ -87,7 +88,7 @@ module Booking::Form
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)
     self.code = other.ticket_code&.code
-    fill_in_people other.pieces.grep(Attendee).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
+    fill_in_people other.pieces.grep(Attendee).reject(&:child_id).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
   end
 
   # By age, because the numbers can be others than when they answered. False when they are.

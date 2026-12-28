@@ -10,7 +10,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
     assert_select "meta[name=turbo-cache-control][content=no-cache]"
     ["header > div nav", "dialog nav"].each do |menu|
-      assert_equal [["Missatges", "Bústia", "Torns de guàrdia"], ["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google", "Tasques", "Manuals", "Xarxes socials"], ["Diners", "Despeses", "Pagaments", "Devolucions", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fotos retirades", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Discord", "Incidències", "Parts", "Adreça registrada"]],
+      assert_equal [["Missatges", "Anuncis d'altres grups", "Bústia", "Torns de guàrdia"], ["Activitats", "Activitats", "Llocs", "Activitats de cada any", "Anys de subvenció", "Calendaris de Google", "Paquets de classes", "Preus de les classes", "Tasques", "Manuals", "Patufets", "Xarxes socials"], ["Diners", "Despeses", "Pagaments", "Devolucions", "Reemborsaments", "Altres entitats"], ["Persones", "Membres", "Contactes", "Qui no vol sortir a les fotos", "Butlletins"], ["La web", "Pàgines", "Notícies", "Menú", "Correccions", "La web antiga", "Textos legals", "Fotos", "Fotos per mirar", "Fotos retirades", "Fitxers"], ["Configuració", "El meu compte", "Glossari", "Discord", "Incidències", "Parts", "Adreça registrada"]],
         css_select("#{menu} > ul > li").map { |group| group.css("button, a").map { it.text.squish } }
       assert_select "#{menu} [aria-current]", 0
     end
@@ -59,7 +59,7 @@ class GestioTest < ActionDispatch::IntegrationTest
 
   test "the board sees every part and switches one off and on" do
     get gestio_parts_path
-    assert_select "li h2", 13
+    assert_select "li h2", 14
 
     patch gestio_part_path("newsletter"), params: {on: "0"}
     assert_not Part.on?(:newsletter)

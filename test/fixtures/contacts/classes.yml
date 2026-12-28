@@ -1,0 +1,6 @@
+# Elna wants classes, and Roger gives them.
+elna:
+  name: Elna Prova
+  identity: elna
+  language: ca
+  roles: [pupil]

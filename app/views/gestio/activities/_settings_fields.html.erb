@@ -23,6 +23,14 @@
     <%= fields.collection_select :series_id, Series.in_order, :id, :name, { include_blank: t("fields.no_series", scope:) }, class: "field", aria: { describedby: "series-errors" } %>
     <%= render "gestio/texts/errors", id: "series-errors", messages: @record.errors[:series] %>
   </div>
+  <% if @record.kind.in_terms? %>
+    <div>
+      <%= fields.label :term_id, t("fields.term", scope:), class: "mb-1 block font-bold" %>
+      <%= fields.collection_select :term_id, Term.newest_first, :id, :name, { include_blank: t("fields.no_term", scope:) }, class: "field", aria: { describedby: "term-errors term-help" } %>
+      <%= render "gestio/texts/errors", id: "term-errors", messages: @record.errors[:term] %>
+      <p id="term-help" class="mt-1 text-sm text-quiet"><%= t "help.term", scope: %></p>
+    </div>
+  <% end %>
   <div class="grid gap-4 sm:grid-cols-2">
     <% %i[responsible second_responsible].each do |name| %>
       <div>
@@ -49,6 +57,14 @@
         <%= render "gestio/texts/errors", id: "places-errors", messages: @record.errors[:places] %>
         <p id="places-help" class="mt-1 text-sm text-quiet"><%= t "help.places", scope: %></p>
       </div>
+      <% if @record.kind.course? %>
+        <div>
+          <%= fields.label :fewest, t("fields.fewest", scope:), class: "mb-1 block font-bold" %>
+          <%= fields.number_field :fewest, min: 1, class: "field sm:max-w-40", aria: { describedby: "fewest-errors fewest-help" } %>
+          <%= render "gestio/texts/errors", id: "fewest-errors", messages: @record.errors[:fewest] %>
+          <p id="fewest-help" class="mt-1 text-sm text-quiet"><%= t "help.fewest", scope: %></p>
+        </div>
+      <% end %>
       <div>
         <div class="grid gap-4 sm:grid-cols-3">
           <% %i[most_adults most_minors most_infants].each do |name| %>

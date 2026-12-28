@@ -2,7 +2,8 @@
 module Edition::PhotoChecks
   # What visitors see already is not asked again for each change of the words, unless again is given.
   def missing_photo_checks(again: false)
-    seen = again ? [] : owner.live_editions.flat_map(&:photographed).map { PhotoCheck.key_of it }
+    # Through scope, so that the owner does not remember the texts of before this one is published.
+    seen = again ? [] : owner.live_editions.scope.flat_map(&:photographed).map { PhotoCheck.key_of it }
     PhotoCheck.missing(photographed.reject { PhotoCheck.key_of(it).in? seen }, activity: owner.activity_photographed)
   end
 

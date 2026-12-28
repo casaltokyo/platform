@@ -9,7 +9,7 @@ class LegalText < ApplicationRecord
   include Addressed
 
   PAGES = {"privacy" => "privacitat", "legal_notice" => "avis-legal", "refunds" => "devolucions", "photos" => "fotos-de-les-activitats"}
-  SENTENCES = %w[data_abroad confirmation_by_email newsletter contact_phone bank_account issuer places_full]
+  SENTENCES = %w[data_abroad confirmation_by_email newsletter contact_phone bank_account issuer places_full donation]
   ABOUT_PRIVACY = %w[data_abroad newsletter]
   WRITTEN_BY_THE_PROGRAM = {"places_full" => ["mitjà de devolució", "activitat, persones i productes", "import", "data"]}
 

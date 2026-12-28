@@ -1,7 +1,7 @@
 # Makes one contact of two that are the same person. What the kept one says stays, and the other fills in
 # what it lacks. Everything that belongs to the other moves, also what a later part adds with has_many.
 class Contact::Merge
-  FILLED_IN = %w[language name phone]
+  FILLED_IN = %w[family_messages_stopped_at language name phone]
 
   def initialize(kept, other)
     raise ArgumentError, "A contact is not joined with itself" if kept == other

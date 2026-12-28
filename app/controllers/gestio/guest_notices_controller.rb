@@ -16,6 +16,6 @@ class Gestio::GuestNoticesController < Gestio::BaseController
 
   def destroy
     outcome = @notice.dismiss(by: Current.member) ? {notice: t(".done")} : {alert: t("gestio.guest_notices.obstacles.decided")}
-    redirect_to gestio_activity_guest_notices_path(@notice.activity), status: :see_other, **outcome
+    redirect_to helpers.notices_of(@notice.about), status: :see_other, **outcome
   end
 end

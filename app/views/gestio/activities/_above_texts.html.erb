@@ -3,6 +3,9 @@
 <section id="phase" aria-labelledby="phase-title" class="mb-8 border-l-4 border-yellow bg-line px-5 py-4">
   <h2 id="phase-title" class="text-xl font-bold"><%= activity_state @record %></h2>
   <p class="mt-1"><%= activity_state_explained @record %></p>
+  <% if (state = @record.goes_ahead_state) %>
+    <p id="course" class="mt-1"><%= t state, scope: "gestio.activities.course", pupils: @record.pupils, fewest: @record.fewest, time: l(@record.decided_at, format: :long) %></p>
+  <% end %>
 
   <% if @record.next_phases.any? || @record.can_be_cancelled? || @record.cancelled? %>
     <div class="mt-4 flex flex-wrap gap-2">

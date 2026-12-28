@@ -26,7 +26,7 @@
     <% elsif paying && last_step %>
       <p role="status"><%= t ".paying" %></p>
     <% end %>
-    <% @booking.payments.select { it.money_succeeded? && it.order_details.attached? }.each do |payment| %>
+    <% @booking.payments_with_order_details.each do |payment| %>
       <p><%= link_to t(".order_details"), private_file_path(id: payment.order_details.attachment, secret: params[:secret]), target: "_blank", rel: "noopener", class: "underline" %></p>
     <% end %>
     <%= render "open/bookings/money_back", booking: @booking %>

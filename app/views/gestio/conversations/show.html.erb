@@ -7,6 +7,9 @@
   <%= @conversation.email_address %>
   <% if @conversation.contact %>
     · <%= link_to t(".contact"), gestio_contact_path(@conversation.contact), class: "underline" %>
+    <% if @conversation.contact.email_address %>
+      · <%= link_to t(".lesson_pack"), new_gestio_lesson_pack_path(contact_id: @conversation.contact), class: "underline" %>
+    <% end %>
   <% end %>
 </p>
 <% if @conversation.language %>
@@ -21,6 +24,10 @@
 <ol id="messages" class="my-6 space-y-4">
   <%= render partial: "gestio/conversations/message", collection: @conversation.messages %>
 </ol>
+
+<% if @conversation.announcement %>
+  <%= render "gestio/announcements/proposal", announcement: @conversation.announcement %>
+<% end %>
 
 <% if @conversation.waiting? %>
   <div id="responsible" class="mb-6 flex flex-wrap items-end gap-3 border-t border-line pt-6">
