@@ -16,6 +16,7 @@ class SocialDraft < ApplicationRecord
   belongs_to :taken_down_by, class_name: "Member", optional: true
   # The one that it was posted with. It is kept to know where a photo is when it has to go.
   belongs_to :photo, optional: true
+  belongs_to :photo_removal, optional: true
 
   normalizes :text, with: -> { it.gsub("\r\n", "\n").strip.presence }
 

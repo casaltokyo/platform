@@ -11,6 +11,8 @@ class Donation < ApplicationRecord
   LONGEST_NAME = 100
 
   belongs_to :contact, optional: true
+  # The running of the Casal in the grant year in which it was paid.
+  belongs_to :activity, optional: true
   has_many :messages, class_name: "Donation::Message", dependent: :destroy, inverse_of: :donation
 
   # One of AMOUNTS or OTHER, and then what was typed.
@@ -79,6 +81,7 @@ class Donation < ApplicationRecord
   def link_over? = false
 
   def paid(payment)
+    update! activity: GrantYear.standing_at(payment.received_at, "running") unless activity
     messages.create! kind: "thanks"
     payment.board_notices.create! kind: "donation"
   end

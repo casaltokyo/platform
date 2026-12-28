@@ -40,10 +40,29 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
 
   test "a folder is created inside another" do
     request = stub_request(:post, FILES).with(query: hash_including("supportsAllDrives" => "true"),
-      body: {name: "Fotos", mimeType: GoogleDriveGateway::FOLDER, parents: ["f"]}).to_return(body: file("1", "Fotos", GoogleDriveGateway::FOLDER).to_json)
+      body: {name: "Fotos", mimeType: GoogleDriveGateway::FOLDER, parents: ["f"], appProperties: {casal: "m"}}).to_return(body: file("1", "Fotos", GoogleDriveGateway::FOLDER).to_json)
 
-    assert_equal "1", drive { it.create_folder name: "Fotos", parent: "f" }.id
+    assert_equal "1", drive { it.create_folder name: "Fotos", parent: "f", mark: "m" }.id
     assert_requested request
+  end
+
+  test "what was made with a mark is found by it, in its folder" do
+    query = "'f' in parents and appProperties has { key='casal' and value='m' } and trashed = false"
+    stub_request(:get, FILES).with(query: hash_including("q" => query, "includeItemsFromAllDrives" => "true")).to_return({body: {files: [file("1", "Fotos", GoogleDriveGateway::FOLDER)]}.to_json}, {body: {files: []}.to_json})
+
+    assert_equal ["1", nil], drive { |gateway| Array.new(2) { gateway.find(mark: "m", folder: "f")&.id } }
+  end
+
+  test "a folder gets another name, and a file goes to the bin, also when somebody deleted it before" do
+    renamed = stub_request(:patch, "#{FILES}/1").with(query: hash_including("supportsAllDrives" => "true"), body: {name: "Nou"}).to_return(body: file("1", "Nou", GoogleDriveGateway::FOLDER).to_json)
+    removed = stub_request(:patch, "#{FILES}/2").with(query: hash_including({}), body: {trashed: true}).to_return({body: file("2", "a", "image/jpeg").to_json}, {status: 404, body: {error: {code: 404}}.to_json})
+
+    drive do |gateway|
+      gateway.rename "1", "Nou"
+      2.times { gateway.remove "2" }
+    end
+    assert_requested renamed
+    assert_requested removed, times: 2
   end
 
   test "a file is read, and a Google document as another type" do
@@ -73,12 +92,12 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
   test "a file is uploaded in the session that Drive opens" do
     session = "https://www.googleapis.com/upload/session"
     start = stub_request(:post, "https://www.googleapis.com/upload/drive/v3/files").with(query: hash_including("uploadType" => "resumable"),
-      body: {name: "a.png", parents: ["f"]}, headers: {"X-Upload-Content-Type" => "image/png"}).to_return(headers: {"Location" => session})
+      body: {name: "a.png", parents: ["f"], appProperties: {casal: "m"}}, headers: {"X-Upload-Content-Type" => "image/png"}).to_return(headers: {"Location" => session})
     content = file_fixture("picture.png")
     received = stub_request(:put, session).with(headers: {"Content-Length" => content.size.to_s}, body: content.binread)
       .to_return(body: file("1", "a.png", "image/png").to_json)
 
-    assert_equal "1", drive { |gateway| content.open("rb") { it.read && gateway.upload(it, name: "a.png", content_type: "image/png", folder: "f") } }.id
+    assert_equal "1", drive { |gateway| content.open("rb") { it.read && gateway.upload(it, name: "a.png", content_type: "image/png", folder: "f", mark: "m") } }.id
     assert_requested start
     assert_requested received
   end
@@ -88,7 +107,7 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
     stub_request(:post, /upload/).to_return headers: {"Location" => session}
     stub_request(:put, session).to_return status: 308
 
-    assert_raises(ApplicationGateway::Unavailable) { drive { it.upload StringIO.new("bytes"), name: "a", content_type: "text/plain", folder: "f" } }
+    assert_raises(ApplicationGateway::Unavailable) { drive { it.upload StringIO.new("bytes"), name: "a", content_type: "text/plain", folder: "f", mark: "m" } }
   end
 
   test "a rate limit may pass, and another 403 will not" do
@@ -117,8 +136,8 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
 
   test "the fake keeps folders and files" do
     fake = GoogleDriveGateway.current(part: nil)
-    folder = fake.create_folder(name: "Fotos", parent: "root")
-    file = fake.upload(StringIO.new("bytes").tap(&:read), name: "a.png", content_type: "image/png", folder: folder.id)
+    folder = fake.create_folder(name: "Fotos", parent: "root", mark: "m")
+    file = fake.upload(StringIO.new("bytes").tap(&:read), name: "a.png", content_type: "image/png", folder: folder.id, mark: "n")
 
     assert_equal [folder], GoogleDriveGateway.current(part: nil).list(folder: "root")
     assert_equal [file], fake.list(folder: folder.id)
@@ -128,7 +147,7 @@ class GoogleDriveGatewayTest < ActiveSupport::TestCase
 
   private
 
-  def drive(&) = on_the_server(google_service_account: ACCOUNT) { yield GoogleDriveGateway.current(part: nil) }
+  def drive(&) = on_the_server(google_service_account: ACCOUNT, google_activities_folder_id: "f") { yield GoogleDriveGateway.current(part: nil) }
 
   def file(id, name, type) = {id:, name:, mimeType: type}
 end

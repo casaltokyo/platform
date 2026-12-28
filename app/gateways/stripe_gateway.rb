@@ -17,6 +17,14 @@ class StripeGateway < ApplicationGateway
   Intent = Data.define(:id, :status, :client_secret, :received_at)
   Details = Data.define(:way, :fee)
   Answer = Data.define(:id, :status, :reason)
+  # A line of Stripe's own list: a payment, a refund, or something other. about is the identifier that our row has.
+  # What goes out is negative, and undone says that the refund failed afterwards.
+  Movement = Data.define(:id, :kind, :about, :amount, :fee, :at, :undone)
+
+  # A card, and the ways of one country, such as PayPay.
+  PAYMENTS = %w[charge payment]
+  # Between the account at Stripe and the one at the bank. The Casal wins and loses nothing with it.
+  TO_THE_BANK = /\Apayout/
 
   class << self
     # No money moves with test keys, nor with the stand-in.
@@ -84,6 +92,13 @@ class StripeGateway < ApplicationGateway
   # Yen that can go back now.
   def available = call { it.balance.retrieve }.available.select { it.currency == "jpy" }.sum(&:amount)
 
+  # What happened between two moments, the newest first. Stripe gives a hundred at a time.
+  def movements(from, to)
+    call do |stripe|
+      stripe.balance_transactions.list({created: {gte: from.to_i, lte: to.to_i}, limit: 100, expand: %w[data.source]}).auto_paging_each.reject { it.type.match? TO_THE_BANK }.map { movement_from it }
+    end
+  end
+
   # For trying: what the browser of a person does, with the test card of Stripe.
   def pay_with_test_card(id)
     raise "Only with the test keys." unless self.class.test?
@@ -102,6 +117,15 @@ class StripeGateway < ApplicationGateway
   private
 
   def wallet_of(card) = Payment::WALLETS.find { it == card.try(:wallet)&.type } || "card"
+
+  def movement_from(line)
+    source = line.source
+    kind, about, undone = case source.try(:object)
+    when "charge" then [:payment, source.payment_intent || source.id] if line.type.in? PAYMENTS
+    when "refund" then [:refund, source.id, source.status.in?(Refund::FAILED)]
+    end
+    Movement.new(id: line.id, kind: kind || :other, about:, amount: line.amount, fee: line.fee, at: Time.zone.at(line.created), undone: !!undone)
+  end
 
   def intent_from(intent)
     charge = intent.try(:latest_charge)

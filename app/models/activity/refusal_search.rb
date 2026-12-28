@@ -1,6 +1,6 @@
-# Who does not want to appear in a photo that an activity uses. A child without an answer counts as one who does
-# not.
-module Activity::PhotoRefusals
+# Who does not want to appear in a photo or a video that an activity uses. A child without an answer counts as one
+# who does not. It reads each thing once, so that the photos of a gallery are asked about together.
+class Activity::RefusalSearch
   # record is the refusal, the attendee or the child that says so. Its name is read only when a page shows it,
   # because whoever reads that of a child is written down.
   Person = Data.define(:record, :reason) do
@@ -10,33 +10,44 @@ module Activity::PhotoRefusals
     def booked_by = record.booking.name
   end
 
+  def initialize(activity)
+    @activity = activity
+  end
+
   # Only its own bookings say who can be in a photo of the activity. A poster, or a photo of another year, can show
   # anybody, and so can a photo of an activity without bookings.
-  def photo_refusals(photo)
-    standing = PhotoRefusal.standing.newest_first.to_a
-    came = bookings.confirmed.includes(attendees: :child, contact: [:identities, family: [:children, contacts: :identities]]).to_a
-    here = came.flat_map { refusals_in it, standing }
+  def since(uploaded_at)
+    return @_here_alone ||= here.uniq(&:key) if of_it?(uploaded_at) && came.any?
 
-    ((photo_of_it?(photo) && came.any?) ? here : here + refusals_anywhere(photo, standing)).uniq(&:key)
+    before = elsewhere.select { it.activity.starts_at <= uploaded_at }
+    # A later photo has the same bookings before it, or more.
+    (@_anywhere ||= {})[before.size] ||= (here + anywhere(before)).uniq(&:key)
   end
 
   private
 
   # No photo says where it was taken, but one that was uploaded before the activity began is of something else.
-  def photo_of_it?(photo) = !starts_at.nil? && photo.created_at >= starts_at
+  def of_it?(uploaded_at) = !@activity.starts_at.nil? && uploaded_at >= @activity.starts_at
 
-  def refusals_anywhere(photo, standing)
-    before = Booking.confirmed.joins(:activity).where.not(activity: self).where(activities: {starts_at: ..photo.created_at})
-      .where(id: Attendee.where(photos_allowed: [nil, false]).select(:booking_id)).includes(attendees: :child, contact: {family: :children})
+  def standing = @_standing ||= PhotoRefusal.standing.newest_first.to_a
+  def came = @_came ||= @activity.bookings.confirmed.includes(attendees: :child, contact: [:identities, family: [:children, contacts: :identities]]).to_a
+  def here = @_here ||= came.flat_map { refusals_in it }
 
-    standing.map { Person.new(it, :refused) } +
-      Child.where(photos_allowed: [nil, false]).order(:id).map { Person.new(it, :child) } +
+  def anywhere(before)
+    standing.map { Person.new(it, :refused) } + children.map { Person.new(it, :child) } +
       before.flat_map { without_permission(attendees_of(it), it.contact&.family&.children.to_a) }
+  end
+
+  def children = @_children ||= Child.where(photos_allowed: [nil, false]).order(:id).to_a
+
+  def elsewhere
+    @_elsewhere ||= Booking.confirmed.joins(:activity).where.not(activity: @activity).where.not(activities: {starts_at: nil})
+      .where(id: Attendee.where(photos_allowed: [nil, false]).select(:booking_id)).includes(:activity, attendees: :child, contact: {family: :children}).to_a
   end
 
   def attendees_of(booking) = booking.attendees.reject(&:cancelled_at)
 
-  def refusals_in(booking, standing)
+  def refusals_in(booking)
     attendees = attendees_of(booking)
     family = booking.contact&.family
     children = family&.children.to_a

@@ -3,6 +3,7 @@
 # It is written as a draft. Publishing makes it live and archives the one before. What was published
 # never changes again, so an archived edition still says what somebody read.
 class Edition < ApplicationRecord
+  include PhotoChecks
   include PubliclyShown
   include InGoogleCalendars
 
@@ -147,7 +148,7 @@ class Edition < ApplicationRecord
   def load_texts = ActiveRecord::Associations::Preloader.new(records: blocks.to_a, associations: :rich_text_body).call
 
   def publish(by:)
-    return false unless ready_to_publish?
+    return false unless ready_to_publish? && people_looked_for?(by)
     # Nothing was changed, and going live again would only move its date.
     return true if live?
 
@@ -164,7 +165,7 @@ class Edition < ApplicationRecord
   # The draft, if there is one, stays as it is.
   def publish_again(by:)
     raise ArgumentError, "It was never published" unless archived?
-    return false unless ready_to_publish?
+    return false unless ready_to_publish? && people_looked_for?(by)
 
     go_live(published_by: by)
     true

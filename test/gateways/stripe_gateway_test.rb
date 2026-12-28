@@ -113,7 +113,23 @@ class StripeGatewayTest < ActiveSupport::TestCase
     Rails.configuration.x.site_hosts = []
   end
 
+  test "what moved comes page after page, and each line says what it is about" do
+    pages = [[line("txn_9", "payout", -5_000), line("txn_8", "refund_failure", 500, source: refund("re_2", "x", status: "failed")), line("txn_7", "adjustment", -3_000, fee: 1_500, source: {id: "dp_1", object: "dispute"}), line("txn_6b", "charge", 700, source: {id: "ch_9", object: "charge", payment_intent: nil}), line("txn_6", "stripe_fee", -200)],
+      [line("txn_5", "payment_refund", -1_000, source: refund("re_1", "x")), line("txn_4", "payment", 2_000, fee: 72, source: {id: "py_1", object: "charge", payment_intent: "pi_2"}), line("txn_3", "charge", 3_000, fee: 108, source: {id: "ch_1", object: "charge", payment_intent: "pi_1"})]]
+    asked = {created: {gte: 100, lte: 200}, limit: 100, expand: ["data.source"]}
+    stub_request(:get, "#{API}/balance_transactions").with(query: asked).to_return_json(body: list(pages.first, has_more: true))
+    stub_request(:get, "#{API}/balance_transactions").with(query: {**asked, starting_after: "txn_6"}).to_return_json(body: list(pages.second))
+
+    movements = on_stripe { it.movements Time.zone.at(100), Time.zone.at(200) }
+    assert_equal [[:refund, "re_2", 500, 0, true], [:other, nil, -3_000, 1_500, false], [:payment, "ch_9", 700, 0, false], [:other, nil, -200, 0, false], [:refund, "re_1", -1_000, 0, false], [:payment, "pi_2", 2_000, 72, false], [:payment, "pi_1", 3_000, 108, false]],
+      movements.map { [it.kind, it.about, it.amount, it.fee, it.undone] }
+    assert_equal ["txn_8", Time.zone.at(150)], movements.first.then { [it.id, it.at] }
+  end
+
   private
+
+  def line(id, type, amount, fee: 0, source: nil) = {id:, object: "balance_transaction", type:, amount:, fee:, net: amount - fee, currency: "jpy", created: 150, source:}
+  def list(data, has_more: false) = {object: "list", url: "/v1/balance_transactions", has_more:, data:}
 
   def on_stripe(&) = on_the_server(**KEYS) { yield StripeGateway.current(part: nil) }
   def intent(status, **) = {id: "pi_1", object: "payment_intent", status:, **}

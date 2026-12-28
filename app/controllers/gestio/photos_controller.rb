@@ -12,7 +12,8 @@ class Gestio::PhotosController < Gestio::BaseController
     respond_to do |format|
       format.turbo_stream
       format.html do
-        redirect_to gestio_album_path(@album), status: :see_other, notice: (t(".saved", count: @saved.size) if @saved.any?),
+        page = (params[:choosing] == "gallery") ? gestio_activity_gallery_path(@album.activity) : gestio_album_path(@album)
+        redirect_to page, status: :see_other, notice: (t(".saved", count: @saved.size) if @saved.any?),
           alert: @refused.flat_map { it.errors.full_messages }.first(5).join(" ").presence
       end
     end
@@ -22,7 +23,7 @@ class Gestio::PhotosController < Gestio::BaseController
   end
 
   def update
-    if @photo.update(params.expect(photo: %i[description_ca description_ja]))
+    if @photo.update(params.expect(photo: %i[description_ca description_ja photographer]))
       redirect_to gestio_album_path(@album, anchor: helpers.dom_id(@photo)), status: :see_other, notice: t(".saved")
     else
       render :edit, status: :unprocessable_content

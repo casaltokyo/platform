@@ -9,3 +9,15 @@
   due_at: 2025-01-01 12:00
   test_data: true
 <% end %>
+# In the gallery of an activity, with the logo.
+path:
+  album: passejada
+  description_ca: Un camí
+  width: 2400
+  height: 1600
+  state: done
+  due_at: 2026-02-11 12:00
+  in_gallery: true
+  published_at: 2026-02-12T12:00:00+09:00
+  mark: "Foto: Dolors Prova"
+  test_data: true

@@ -30,6 +30,9 @@ class Post < ApplicationRecord
   # Its first text goes out now, unless a date was chosen.
   def edition_published = published_at || update!(published_at: Time.current)
 
+  # The one whose report began it.
+  def activity_photographed = recap&.activity
+
   private
 
   def shown_since = published_at

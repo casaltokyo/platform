@@ -18,6 +18,8 @@
             <%= t obstacle, scope: "gestio.newsletter_issues.obstacles" %>
             <% if obstacle == :no_address %>
               <%= link_to t("gestio.menu.registered_address"), gestio_registered_address_path, class: "underline" %>
+            <% elsif obstacle.start_with?("people_") %>
+              <%= link_to t("gestio.photo_checks.look"), gestio_newsletter_issue_text_photo_check_path(@record, text_language: obstacle.to_s.last(2)), class: "underline" %>
             <% end %>
           </li>
         <% end %>

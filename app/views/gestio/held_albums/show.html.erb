@@ -5,7 +5,7 @@
 <% if @photos.empty? %>
   <p><%= t ".none" %></p>
 <% else %>
-  <p class="mb-6"><%= t ".intro" %></p>
+  <p class="mb-6"><%= t ".intro" %> <%= t ".intro_imported" if @photos.any? { it.photo_upload.nil? } %></p>
 
   <%= form_with url: gestio_held_album_path(@album), method: :patch do |form| %>
     <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -19,6 +19,9 @@
             <%= check_box_tag "refused[]", photo.id, false, id: dom_id(photo, :refused), class: "size-5 shrink-0", aria: { label: t(".refuse_number", number: index + 1) } %>
             <%= t ".refuse" %>
           </label>
+          <% if photo.photo_upload %>
+            <p class="text-sm text-quiet wrap-anywhere"><%= t ".sent_by", name: photo.photo_upload.photo_sender.name %></p>
+          <% end %>
         </li>
       <% end %>
     </ul>

@@ -11,4 +11,5 @@
     <%= fields.text_field :author, maxlength: 100, autocomplete: "off", class: "field" %>
   </div>
   <%= photo_picker fields, :poster_id, label: t("gestio.posts.fields.poster"), multiple: false %>
+  <%= render "gestio/texts/errors", id: "poster-errors", messages: @record.errors[:poster_id] %>
 <% end %>

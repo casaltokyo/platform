@@ -22,8 +22,8 @@ module Contact::Reader
     end
   end
 
-  def leave_newsletter(because:, subjects: Subscription::SUBJECTS)
-    with_lock { subscriptions.current.where(subject: subjects).find_each { it.leave because } }
+  def leave_newsletter(because:, subjects: Subscription::SUBJECTS, **)
+    with_lock { subscriptions.current.where(subject: subjects).find_each { |subscription| subscription.leave(because, **) } }
   end
 
   # `shown` are those that the person had when the page was opened: what was ticked then and still is asks for
@@ -43,10 +43,11 @@ module Contact::Reader
   end
 
   # After two contacts became one: if either of them left a subject, it counts from then on.
-  def keep_last_word
+  # `addresses` says where each subscription was read before.
+  def keep_last_word(addresses)
     subscriptions.current.find_each do |subscription|
       last = subscriptions.where(subject: subscription.subject, left_because: Subscription::DECISIONS, left_at: subscription.created_at..).order(:left_at).last
-      subscription.leave last.left_because, at: last.left_at if last
+      subscription.leave last.left_because, at: last.left_at, address: addresses[subscription.id] if last
     end
   end
 end

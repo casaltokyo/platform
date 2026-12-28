@@ -31,4 +31,6 @@ class Block::ActivityCard < Block
       :no_text
     end
   end
+
+  def photographed = [activity&.poster].compact
 end
