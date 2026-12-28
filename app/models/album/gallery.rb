@@ -67,6 +67,11 @@ module Album::Gallery
     end
   end
 
+  # They wait for a member to look, and for the next publish.
+  def hide_those_to_look_at
+    show PhotoCheck.missing(photos.published.to_a).map(&:photo), since: nil
+  end
+
   # Its photos stay, as those of any album.
   def leave_activity
     transaction do
