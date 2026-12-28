@@ -111,8 +111,10 @@ class PrivateSalesTest < ActiveSupport::TestCase
   test "places that were sold there for an activity to come are taken here" do
     import events: [@event, old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")]
     activity = here("caminada").record
+    activity.update! places: 1, sign_up_closes_at: Time.utc(2126, 1, 8)
     order = old_order("A1", "caminada", at: 1.week.ago.iso8601)
-    sell event_orders: [order], payments: [old_payment("pay-A1", at: 1.week.ago.iso8601)]
+    assert_no_difference(-> { BoardNotice.count }) { sell event_orders: [order], payments: [old_payment("pay-A1", at: 1.week.ago.iso8601)] }
+    assert_equal ["none", true], activity.reload.then { [it.availability, it.told_full_at.present?] }
     assert_equal({"adult" => 1}, Attendee.taking_places_in(activity).group(:category).count)
 
     sell event_orders: [order.merge("status" => "CANCELED")], payments: [old_payment("pay-A1", at: 1.week.ago.iso8601)]
