@@ -63,6 +63,7 @@ module Activity::Places
     return unless takes_sign_ups?
 
     now = Activity::Capacity.of(self).availability
+    tell_when_full now
     return if now == availability
 
     update_columns availability: now
@@ -70,6 +71,15 @@ module Activity::Places
   end
 
   private
+
+  # Once, when every place is somebody's for good: one that is held or offered can still come back.
+  def tell_when_full(now)
+    return update_columns(told_full_at: nil) if told_full_at && now != "none"
+    return if told_full_at || now != "none" || cancelled? || bookings.unconfirmed.any? || bookings.confirmed.none?
+
+    update_columns told_full_at: Time.current
+    board_notices.create! kind: "sold_out"
+  end
 
   def as_stored = self.class.uncached { self.class.find(id) }
 

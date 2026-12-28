@@ -40,7 +40,7 @@ module Activity::Course
       update! goes_ahead_at: Time.current
       tell_about_course "goes_ahead"
     else
-      cancel by: nil
+      mark_cancelled by: nil
       tell_about_course "called_off"
       # What the texts promised for this case. No member has to confirm it.
       Activity::RefundList.new(self).give_back_all by: nil
