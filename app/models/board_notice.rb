@@ -45,7 +45,11 @@ class BoardNotice < ApplicationRecord
   def work_and_finish = (Kind[kind].waits?(subject) && !said_by_a_later_one?) ? super : settle(state: "done")
 
   # What waited, was dealt with and waits again before the first notice could leave.
-  def said_by_a_later_one? = self.class.due.where(kind:, subject:).exists?(["id > ?", id])
+  # The later one can have left already, or be waiting for another try.
+  def said_by_a_later_one?
+    later = self.class.where(kind:, subject:).where("id > ?", id)
+    later.where(due_at: ..Time.current).or(later.where(attempts: 1..)).exists?
+  end
 
   # By the nonce Discord recognises, for some minutes, one whose answer was lost.
   def work

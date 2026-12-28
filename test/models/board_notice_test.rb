@@ -56,6 +56,20 @@ class BoardNoticeTest < ActiveSupport::TestCase
     assert_equal recent.id.delete("-").last(25), DISCORD.posts.sole[:nonce]
   end
 
+  test "one that waits for another try does not follow a later one that has left" do
+    old = notice_of("message")
+    DISCORD.fail_with ApplicationGateway::Unavailable.new("discord.com: 503")
+    send_notices
+    DISCORD.fail_with nil
+    recent = BoardNotice.create!(kind: "message", subject: old.subject)
+    send_notices
+    travel 2.minutes
+    send_notices
+
+    assert_equal %w[done done], [old, recent].map { it.reload.state }
+    assert_equal 1, DISCORD.posts.size
+  end
+
   test "it reminds whoever is responsible of a message that is late" do
     DiscordAccount.link members(:bernat), outside_id: "42", name: "bernat"
     notice_of "late_message", subject_of("late_message").tap { it.assign members(:bernat) }
