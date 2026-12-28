@@ -1,10 +1,12 @@
 require "test_helper"
+require "support/donating"
 require "support/paying"
 require "support/sample_bookings"
 require "support/spreadsheet_texts"
 
 class ComparisonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include Donating
   include Paying
   include SampleBookings
   include SpreadsheetTexts
@@ -79,6 +81,14 @@ class ComparisonTest < ActionDispatch::IntegrationTest
     get gestio_changes_exports_path
     assert_select "#exports li", 3
     assert_select "#exports li", /Anna.*: Inscripcions des del .*, 2 files/
+  end
+
+  test "the list of payments has the donations, also one without a name" do
+    donated 5_000
+    assert_equal [["Donatiu", "donant1@example.com", 5_000]], take("payments").drop(1).map { it.values_at(5, 7, 3) }
+    STRIPE.movements = []
+    compare
+    assert_select "#differences li", /donant1@example\.com · Donatiu/
   end
 
   test "a moment that has not come, or none, gives no file" do

@@ -1,9 +1,11 @@
 require "test_helper"
+require "support/donating"
 require "support/paying"
 require "support/sample_bookings"
 
 class StripeComparisonTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include Donating
   include Paying
   include SampleBookings
 
@@ -87,6 +89,13 @@ class StripeComparisonTest < ActiveSupport::TestCase
 
     assert confirmed.money_came(way: "cash", received_at: Time.current, seen: 3_000, by: members(:anna))
     assert_empty differences
+  end
+
+  test "a donation is compared like any other payment" do
+    gift = donated(5_000).payments.sole
+    at_stripe STRIPE.of_payment(@payment), STRIPE.of_payment(gift).with(amount: 4_999)
+
+    assert_equal [[:payment_amount, gift, 5_000, 4_999]], differences
   end
 
   test "it can be asked for a year at most, in order" do
