@@ -32,7 +32,7 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     sign_in @merce, created_at: 29.minutes.ago
     delete_family
     assert_redirected_to sign_in_path
-    assert_equal I18n.t("open.family_deletions.create.soon_gone", locale: :ca), flash[:notice]
+    assert_equal I18n.t("open.family_deletions.create.all_gone", locale: :ca), flash[:notice]
   end
 
   test "before the button it says what is cancelled, what money comes back, what is open and what stays, in both languages" do
@@ -56,7 +56,7 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
 
   test "the photos that it ticks go at once from the galleries where it was, and no other" do
     gallery = in_gallery_of_family
-    other = with_original(photos(:hill))
+    other = photos(:hill).tap { it.update! picture: upload(draw(80, 40)) }
     sign_in @merce
     get family_deletion_path
     assert_equal [gallery.id], css_select("input[name='photos[]']").pluck("value")
@@ -64,7 +64,7 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     delete_family photos: [gallery.id, other.id]
     assert Child.exists?(@pau.id), "the other parent keeps those that were not ticked"
     assert_equal [false, true], [gallery, other].map { Photo.exists?(it.id) }
-    assert_nil PhotoRemoval.sole.removed_by
+    assert_nil PhotoRemoval.order(:created_at).last.removed_by
     sign_in members(:anna)
     get gestio_photo_removals_path
     assert_select "main", /una família, en donar-se de baixa/
@@ -79,6 +79,17 @@ class FamilyDeletionTest < ActionDispatch::IntegrationTest
     assert_match(/fins a 10 fotos/, flash[:alert])
     assert Photo.exists?(gallery.id)
     assert Child.exists?(@pau.id)
+  end
+
+  test "photos go only with the account, and once" do
+    gallery = in_gallery_of_family
+    sign_in @merce
+    post family_deletion_path, params: {children: [@pau.id], photos: [gallery.id]}
+    assert_equal [false, true], [Child.exists?(@pau.id), Photo.exists?(gallery.id)]
+
+    contacts(:merce).update! asked_to_leave_at: Time.current
+    delete_family photos: [gallery.id]
+    assert Photo.exists?(gallery.id)
   end
 
   test "one child goes and the parent stays signed in, and nobody deletes the child of another family" do

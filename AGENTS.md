@@ -399,7 +399,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - With `openrouter_api_key`, each message that waits is read by the assistant: `conversation.reading` is what it said of the last message of the person, or nil. It is only a proposal: it labels the list and fills the form with a draft, and a person sends the answer or closes the conversation. `Message#given_for` sends what the person wrote, as they wrote it, and our answers, never a note nor what others wrote. A draft with an address that is not ours is not shown.
 - Texts are plain, also those of the answers. Show them as text, never as HTML.
 - `/contacte` is the `Page` of the purpose `contact`, and its form comes in a frame. A `ContactMessage` holds what was typed until it is in the inbox or, while the part is off, in a mail to info@, and is deleted then. The form shows only that address while the board has not published the sentence `data_abroad`.
-- `RetentionJob` deletes a conversation three years after its last message, and deleting the contact deletes theirs.
+- A conversation leaves three years after its last message, and deleting the contact deletes theirs.
 
 **What other groups ask us to spread.** An `Announcement` is on the community page, `/comunitat`, from its approval until the end of its last day (`ends_on`). It is a record with texts and without a page of its own.
 - `Announcement::Request` is the form. It begins a `Conversation` and the announcement with a draft in the language of whoever wrote. The answer is one of the conversation, and approving or deleting sends nothing.
@@ -411,9 +411,33 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - `Block::Card` is what the cards of an issue have in common: a record, a few sentences of its text, and `refusal`, which says why it cannot be in the mail now.
 
 **Children and attendees.** Their model includes `Sensitive` and names what is encrypted: `sensitive :name, :birth_date, :allergies`. It then raises in a public page, and `test/integration/sensitive_data_test.rb` tries every other way out: the assistant, the log, incidents, error reports and the subjects of mails. Add the names of its parameters to `filter_parameter_logging.rb`.
-- Reading one of these fields of a child in a request writes an `AccessRecord` with who read it, before the answer leaves. No controller asks for it. One that answers without knowing who asks raises. `pluck` reads without a record and is not seen, and neither are `child[:name]` and `child.attributes`: load the records and call `child.name`.
+- Reading one of these fields of a child, or the name or allergies of a minor in a booking, writes an `AccessRecord` in that request with who read it, before the answer leaves. No controller asks for it. One that answers without knowing who asks raises, except for whoever has the link of that booking (`own_booking?`). A copy of a saved child counts as the child, and its record shows on the page of the family; that of a guest shows on the list of the activity. Read `attendee[:name]` where nobody gets to see it, such as in a comparison. `test/integration/every_look_at_a_child_test.rb` opens every address as a member, a parent and whoever has a link: a page that shows a child in a new way needs an example in `SAMPLES`, and a new kind of link its secret in `secrets`. `pluck` reads without a record and is not seen, and neither are `child[:name]` and `child.attributes`: load the records and call `child.name`.
 - A list that does not need the names does not read them, or each visit to it counts as opening every child: show `children.count`.
 - The keys are in the credentials, under `active_record_encryption`. Without `config/master.key` nobody can read that data again, not even from a good copy of the database.
+
+**How long things about people stay.** The privacy policy promises these times, so a change here is a change there. `Retention::RULES` is the whole list of what leaves by itself, each a method of its model that says how many it was. `RetentionJob` runs them each night and writes the counts in the log, never who. A rule that fails stops no other.
+
+| What | Holds | Leaves |
+|---|---|---|
+| `Child`, `Family` | Name, birth date, allergies, photos | When the family deletes it, or a member. Not while the child is expected somewhere |
+| `Attendee` | Name, age, allergies, or a copy of a child | Allergies 30 days after the activity, the rest after 3 years or with the child. The number of people stays |
+| `Booking`, `LessonPack` with its notes, `PastSale` | Who, and how to write to them | 3 years after the activity, the pack or the sale, or with the contact. The row stays with its payment |
+| `Donation` | Who, and how to write to them | With its payment, 30 days later when nobody paid it, or with the contact |
+| `Payment`, `Refund`, `Expense`, `Reimbursement`, with their files | Who paid or was paid | 10 years after the end of the financial year. One that is still owed stays |
+| `Conversation`, `Message`, files, `ContactMessage`, `ClassRequest` | What people wrote | 3 years after the last message, or with the contact |
+| `Proposal` | What the assistant got and answered | With the message or the receipt |
+| `WebhookEvent` | What a service sent | When it is worked on, or 30 days after it failed |
+| `Subscription`, `Consent` | Who asked for what, and when | 3 years after the last issue that they got. Without the contact only `left_address` stays |
+| `Contact`, `Identity`, passkeys, sessions | Name, addresses, phone | Once a year those of whom nothing was heard for 3 years (`ContactCleanup`), or when they ask |
+| `PhotoRefusal` | Name and address | When it is lifted, by the person |
+| `GuestExport`, `ChangesExport`, `TicketCode` notes, `PersonalLink`, `PhotoSender`, deliveries of mails | Who took, got or sent something | After 3 years |
+| `AccessRecord` | Who read a child | With the child or the guest |
+| `DiscordReceipt`, `DiscordLinkCode`, `AccessCode`, `SubscriptionRequest`, `PasskeyChallenge` | What was needed for a moment | After minutes or days |
+
+- A new table that holds something about a person needs a rule or an owner whose deletion takes it along, and a row above. `test/integration/nothing_left_behind_test.rb` looks for the words of a deleted message, and of a deleted family, in every column of every table, every file and every job, and finds a new table by itself.
+- The financial year begins in `config.x.financial_year_begins_in`, and `CasalYear.kept_from` is the first day whose accounts must still be here. A payment is asked with `payer` who made it, because the contact can be gone, and `remember_payer` keeps it. A refund can be without its payment (`outlive_payment`).
+- What a contact leaves behind is in `Contact::Leaving`. `contact.unfinished` says what holds somebody: a sign-up, lessons, money or a mail. `contact.leave` deletes at once, or writes `asked_to_leave_at` and the job of each night ends it, unless the person came back.
+- A family deletes itself at `/compte/familia/baixa`, after a code that is at most 15 minutes old: `Family::Deletion`. The page says first what is cancelled, what comes back, what is open and what stays. With the account it can take ten photos along, once, which go for everybody.
 
 **The newsletter.** A `Subscription` is one subject of `Subscription::SUBJECTS` that a contact receives, from when they said so until they left. Coming back is a new row.
 - Send to `contact.subjects`, or to `Subscription.current.where(subject:)` without repeating a contact: after two are joined, one can have the same subject twice. The mail goes to `contact.email_address`, and confirming an address makes it that one.

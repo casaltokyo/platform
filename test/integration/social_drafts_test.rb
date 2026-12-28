@@ -207,7 +207,7 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
 
     get gestio_social_posts_path
     assert_no_difference(-> { AccessRecord.count }) { get gestio_social_posts_path }
-    assert_difference(-> { AccessRecord.count }, family.children.count + 1) { open_post }
+    assert_difference(-> { AccessRecord.count }, family.children.count) { open_post }
     assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
   end
 

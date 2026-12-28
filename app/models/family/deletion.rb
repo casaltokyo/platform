@@ -22,7 +22,8 @@ class Family::Deletion
     @contact = identity.contact
     @account = account
     @chosen = children
-    @photo_ids = photos
+    # Only with the account, so that it happens once.
+    @photo_ids = account ? photos : []
   end
 
   def account? = @account
@@ -35,7 +36,6 @@ class Family::Deletion
   # Without any adult nobody would be left to look after them.
   def children = (@chosen.nil? || (account? && contact&.last_of_family?)) ? saved_children : saved_children.select { it.id.in? @chosen }
 
-  # Photos go along with the rest, and alone it is the board who removes them.
   def nothing_chosen? = !account? && children.empty?
 
   def too_many_photos? = @photo_ids.uniq.size > MOST_PHOTOS
@@ -62,7 +62,7 @@ class Family::Deletion
 
   # The photos that visitors see of the activities where somebody of the family was.
   def galleries
-    return [] unless contact
+    return [] if contact.nil? || contact.asked_to_leave_at
 
     came = Booking.confirmed.where(contact: adults).select(:activity_id)
     Album.published.where(activity: Activity.where(id: came)).includes(activity: :live_editions)

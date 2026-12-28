@@ -54,7 +54,7 @@ ca:
         other_photos: Si surts en una altra foto que vols que traguem, escriu-nos a info@casal.tokyo.
         photo: "Foto %{number}"
         photos: Fotos on sortiu
-        photos_help: "Són les galeries de les activitats on vau venir. Marca les fotos on sortiu i que vols que traguem, fins a %{count}. S'esborraran per sempre i per a tothom."
+        photos_help: "Són les galeries de les activitats on vau venir. Si esborres el teu compte, marca les fotos on sortiu i que vols que traguem, fins a %{count}. S'esborraran per sempre i per a tothom."
         reasons:
           booked: Tens una inscripció en una activitat que encara no s'ha fet.
           cancelling: "Primer t'enviarem el correu de la cancel·lació i, si cal, et tornarem els diners."
