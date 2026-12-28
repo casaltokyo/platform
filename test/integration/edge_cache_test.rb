@@ -52,7 +52,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["gestio_#{kind}_text_editions"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
-    **%w[budget manual supplies tasks].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    **%w[budget manual recap supplies tasks].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
     "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},

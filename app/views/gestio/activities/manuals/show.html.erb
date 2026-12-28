@@ -1,6 +1,7 @@
 <% content_for :title, record_name(@activity) %>
 <%= render "gestio/activities/plan_nav", activity: @activity %>
 
+<%= render "gestio/recaps/lessons", series: @activity.series, except: @activity if @activity.series %>
 <% if @activity.series.nil? %>
   <p><%= t ".no_series" %></p>
 <% elsif @manual.nil? %>

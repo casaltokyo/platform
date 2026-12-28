@@ -117,6 +117,10 @@ class InventedContent
       manual.mail_texts.create! name: "Recordatori", days_before: 3, body_ca: "Ens veiem diumenge!\nPorta roba que es pugui embrutar.", body_ja: "日曜日にお会いしましょう。\n汚れてもよい服装でお越しください。"
       coming = series.last_activity
       coming.take coming.lacking(manual)
+      last_time = activity "Castanyada", nil, 345.days.ago.change(hour: 12), "details", kind_name: "free", series:, responsible: members.first
+      Recap.create! activity: last_time, adults: 31, minors: 9, infants: 4, report: "Vam torrar castanyes al parc i vam cantar cançons de tardor. " * 8, next_time: "Portar més guants.\nEncendre el foc una hora abans."
+      activity "Taller de panellets de prova", nil, 2.days.ago.change(hour: 12), "details", kind_name: "free", responsible: members.first
+      Recap.ask_for_missing
       Task.create! name: "Renovar el domini de prova", due_on: 3.days.from_now.to_date, test_data: true
     end
 
