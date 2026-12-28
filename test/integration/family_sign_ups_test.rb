@@ -66,6 +66,32 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     assert_select "#guests", {text: /Ous/, count: 0}
   end
 
+  test "the file of the guest list says of a saved child what its family says now" do
+    session_confirmed @pau
+    @pau.update! allergies: "Ous", photos_allowed: false
+    row = GuestList::Spreadsheet.new(GuestList.new(@session.reload), allergies: true).rows.sole
+
+    assert_includes row, "Ous"
+    assert_includes row, "Sense fotos"
+    assert_not_includes row, "Cacauets"
+  end
+
+  test "a child that the other parent saves in the same moment is refused" do
+    sign_in identities(:merce)
+    give = Consent.method(:give)
+    Consent.define_singleton_method(:give) do |*args, **options|
+      Contact.find_by!(identity: Identity.find_by!(email_address: "jordi@example.com")).family.children.create!(name: "Ona Inventada", birth_date: "2019-05-01", test_data: true)
+      give.call(*args, **options)
+    end
+    get new_child_path
+    post children_path, params: {consent: css_select("input[name=consent]").first&.[]("value"), child: {name: "ona inventada", birth_date: "2019-05-01", photos_allowed: "true"}}
+
+    assert_response :unprocessable_content
+    assert_select "[role=alert]:not([hidden])", /#{Regexp.escape I18n.t("activerecord.errors.models.child.attributes.base.already_saved", locale: :ca)}/
+  ensure
+    Consent.define_singleton_method(:give, give) if give
+  end
+
   test "typing the address of a family shows none of its children, and changes nothing" do
     get FIRST_STEP
     assert_no_match(/Pau|Laia|Nil/, response.body)

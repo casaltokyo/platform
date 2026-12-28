@@ -14,12 +14,9 @@ class Open::ChildrenController < Open::BaseController
 
   def create
     @child = Child.new(family: Current.identity.contact&.family || Family.new, **child_params)
-    if @child.invalid?(:family) then render :new, status: :unprocessable_content
-    elsif save_new_child then go_back
-    else
-      @child.errors.add :base, :not_accepted
-      render :new, status: :unprocessable_content
-    end
+    return go_back if @child.valid?(:family) && save_new_child
+
+    render :new, status: :unprocessable_content
   end
 
   def edit
@@ -54,15 +51,20 @@ class Open::ChildrenController < Open::BaseController
     end.tap { @child.errors.add :base, :not_accepted unless accepted }
   end
 
+  # The other parent can have saved the same child since the form was checked, so it is checked again with the children
+  # that the family has now.
   def save_new_child
     asked = questions
+    accepted = false
     Child.transaction do
       contact = Current.identity.contact || Contact.for(Current.identity.email_address, language: I18n.locale, test_data: Current.identity.test_data)
-      raise ActiveRecord::Rollback unless Consent.give(contact, asked, answer: params[:consent], form: "family")
+      accepted = Consent.give(contact, asked, answer: params[:consent], form: "family")
+      raise ActiveRecord::Rollback unless accepted
 
-      family = contact.join_or_begin_family
-      @child.update! family:, test_data: family.test_data
-    end
+      family = contact.join_or_begin_family.reload
+      @child.assign_attributes family:, test_data: family.test_data
+      @child.save(context: :family) || raise(ActiveRecord::Rollback)
+    end.tap { @child.errors.add :base, :not_accepted unless accepted }
   end
 
   # The session that is being signed up for, and the children that were ticked there.
