@@ -8,6 +8,7 @@
 #   mail_question     the consent that is still missing, or nil
 #   payment_ends_at   until when a payment that begins now can be tried
 #   online?           whether there is a way to pay it online
+#   paid_already?     whether another window has nothing left to pay
 #   link_over?        whether its link has stopped opening it
 #   name_for_board    what it is, for the workspace
 #   messages, test_data

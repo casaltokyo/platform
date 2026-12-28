@@ -38,6 +38,9 @@ class Open::PaymentsController < Open::BaseController
     # Another window can have changed what the session pays.
     return try_again(t(".another_payment")) unless params[:payable] == @payable.id
 
+    # Paid in another window. That it is late would send the person to begin again and pay twice.
+    return render(json: {paid: true}) if @payable.paid_already?
+
     payment = @payable.begin_payment(params[:way], seen: params[:seen]) or return try_again(@payable.errors.full_messages.first)
 
     render json: {client_secret: payment.start, return_url: payment_door_url(secret: @payable.generate_token_for(:paying))}

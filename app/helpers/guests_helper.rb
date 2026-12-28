@@ -12,7 +12,7 @@ module GuestsHelper
   def payment_of_guest(booking)
     if (payment = booking.last_payment)
       returned = payment.refunded
-      [t("gestio.guests.paid", way: t(payment.way, scope: "gestio.payments.ways")), (t("gestio.payments.index.given_back", amount: yens(returned)) if returned.positive?)].compact.join(". ")
+      [t("gestio.guests.paid", way: t(payment.way, scope: "gestio.payments.ways")), (t("gestio.guests.came", amount: yens(payment.amount)) if payment.left != booking.total), (t("gestio.payments.index.given_back", amount: yens(returned)) if returned.positive?)].compact.join(". ")
     elsif booking.free? then t("gestio.guests.free")
     else
       t("gestio.guests.unpaid", way: t(booking.way_to_pay, scope: "gestio.activities.ways_to_pay"))

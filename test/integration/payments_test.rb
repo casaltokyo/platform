@@ -167,6 +167,16 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_equal second, Payment.sole.payable
   end
 
+  test "a window that is still open once it was paid says so, and asks for no more money" do
+    booking = ready_to_pay
+    get payment_door_path(secret: booking.generate_token_for(:paying))
+    start_payment(booking:)
+    stripe_says "payment_intent.succeeded", Payment.sole
+    start_payment(booking: booking.reload)
+    assert_equal [200, {"paid" => true}], [status, response.parsed_body]
+    assert_equal 1, Payment.count
+  end
+
   test "the page to pay holds neither the link of the booking nor who it is, and its way back leads there" do
     send_answers
     choose_online
