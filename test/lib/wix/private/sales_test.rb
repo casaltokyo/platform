@@ -119,6 +119,56 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_empty Attendee.taking_places_in(activity)
   end
 
+  test "an order without a payment that was cancelled there later is cancelled here" do
+    import events: [@event, old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")]
+    orders = [old_order("free", "caminada", tickets: [old_ticket("Adult 大人", 0)], payment: nil), old_order("cash", "caminada", method: "offline", payment: nil)]
+    sell event_orders: orders
+    assert_equal 2, Attendee.taking_places_in(here("caminada").record).count
+
+    counts = sell event_orders: orders.map { it.merge("status" => "CANCELED") }
+    assert_equal [%w[cancelled cancelled], 0, 2], [%w[free cash].map { there(:order, it).state }, Attendee.taking_places_in(here("caminada").record).count, counts[:orders_same]]
+    # Whether the cash went back is for a member to say.
+    assert_equal 5000, there(:order, "cash").payments.sole.left
+  end
+
+  test "somebody whose ticket says no age is looked for in the photos" do
+    counts = sell event_orders: [old_order("A1", "sopar", tickets: [old_ticket("Entrada general", guest: "Prova Gran"), old_ticket(guest: "Prova Major")])], payments: [old_payment("pay-A1", 10_000)]
+
+    photo = Photo.new(created_at: here("sopar").record.ends_at + 1.hour)
+    assert_equal [["Prova Gran"], 1], [here("sopar").record.photo_refusals(photo).map { it.record.name }, counts[:tickets_without_age]]
+  end
+
+  test "an order of the shop is a sale with the names of what was bought" do
+    orders = [old_shop_order("s1", "Samarreta", "Bossa", contact: "ona"), old_shop_order("s2", "Llibre", status: "NOT_PAID")]
+    counts = nil
+    2.times { counts = sell contacts: [old_contact("ona")], shop_orders: orders, payments: [old_payment("p1", 3000, order: "s1")] }
+
+    assert_equal ["Samarreta, Bossa", "shop", there(:contact, "ona"), 3000], there(:order, "s1").then { [it.title, it.kind, it.contact, it.payments.sole.amount] }
+    assert_equal [1, 1, 3000], counts.values_at(:orders_same, :orders_out_not_paid, :yen_of_2025)
+  end
+
+  test "a sale that was deleted here does not come back, and one without a page or money is left out" do
+    lists = {event_orders: [old_order("gratis", "vell", tickets: [old_ticket("Adult 大人", 0)], payment: nil)], plan_orders: [old_plan("plan")], payments: [old_payment("p1", 9000, order: "wix-plan")], events: [@event, old_event("vell", "Festa vella")]}
+    assert_equal 1, sell(**lists)[:orders_out_without_page_or_money]
+    there(:order, "plan").tap { |sale| sale.payments.sole.delete }.destroy!
+
+    counts = assert_no_difference(-> { PastSale.count + Payment.count }) { sell(**lists) }
+    assert_equal [1, 9000], counts.values_at(:orders_deleted_here, :yen_of_2025)
+  end
+
+  test "a part that went back without an amount stops" do
+    assert_stops_privately(/given back in part and the list does not say how much/) { sell event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1", status: "PARTIAL_REFUND")] }
+  end
+
+  test "a line that somebody writes above another in the refunds repeats none" do
+    lists = {event_orders: [old_order("A1", "sopar")], payments: [old_payment("pay-A1")]}
+    file = ->(*lines) { {"refunds.tsv" => "payment\tday\tamount\n#{lines.map { "pay-A1\t#{it}\n" }.join}"} }
+    sell(**lists, files: file.call("26/11/2025\t500", "26/11/2025\t500"))
+    sell(**lists, files: file.call("20/11/2025\t100", "26/11/2025\t500", "26/11/2025\t500"))
+
+    assert_equal [100, 500, 500], there(:order, "A1").payments.sole.refunds.map(&:amount).sort
+  end
+
   test "a place that an import frees shows in the page, and is offered to nobody by mail" do
     activity = activities(:chestnuts)
     ImportedRecord.create! source: "wix", outside_id: "chestnuts", record: activity, language: "ca"

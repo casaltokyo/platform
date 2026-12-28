@@ -61,6 +61,14 @@ class PrivateFamiliesTest < ActiveSupport::TestCase
     assert_equal [false], children.reload.map(&:photos_allowed).uniq
   end
 
+  test "a no counts also when the name of the child is written in another way" do
+    import_private files: census(ANSWER, ANSWER.merge(when: "13/9/2024 10:00:00", email: "pare@example.com"))
+    without = ANSWER.merge(when: "1/10/2025 9:00:00", email_2: "pare@example.com", photos: "No", child_1: "Gran Prova")
+    import_private files: census(ANSWER, ANSWER.merge(when: "13/9/2024 10:00:00", email: "pare@example.com"), without)
+
+    assert_equal [[false, false], [false]], [ANSWER[:when], "13/9/2024 10:00:00"].map { there(:census, it).children.map(&:photos_allowed) }
+  end
+
   test "a second import changes nothing of what the family has changed here" do
     import_private files: census(ANSWER)
     there(:census, ANSWER[:when]).children.sole.update! allergies: "Cap", photos_allowed: false

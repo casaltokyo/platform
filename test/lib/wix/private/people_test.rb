@@ -88,12 +88,16 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal [contacts(:merce), "Mercè Prova", []], there(:contact, "m").then { [it, it.name, it.subjects] }
   end
 
-  test "two contacts with one address are one, and what one of them left counts" do
-    counts = import_private contacts: [old_contact("a", email: "u@example.com"), old_contact("b", email: "u@example.com", state: "UNSUBSCRIBED")], email_subscriptions: []
-
-    assert_equal there(:contact, "a"), there(:contact, "b")
-    assert_empty there(:contact, "a").subjects
-    assert_equal 2, counts[:contacts]
+  test "two contacts with one address are one, and what one of them left counts, in any order" do
+    stays, left = %w[SUBSCRIBED UNSUBSCRIBED].map { |state| old_contact(state, email: "u@example.com", state:) }
+    [[stays, left], [left, stays]].each do |contacts|
+      counts = import_private(contacts:, email_subscriptions: [])
+      assert_equal there(:contact, "SUBSCRIBED"), there(:contact, "UNSUBSCRIBED")
+      assert_empty there(:contact, "SUBSCRIBED").subjects
+      assert_equal 2, counts[:contacts]
+      ImportedRecord.where(record_type: "Contact").delete_all
+      Contact.find(Identity.find_by!(email_address: "u@example.com").contact_id).destroy!
+    end
   end
 
   test "the label of the photos becomes a refusal, once, and stays lifted" do
@@ -119,6 +123,15 @@ class PrivatePeopleTest < ActiveSupport::TestCase
 
     assert_not Identity.exists?(email_address: "ona@example.com")
     assert_equal [2, 0], counts.values_at(:contacts_deleted_here, :contacts_new)
+  end
+
+  test "a refusal of photos is kept also of whoever was deleted here, once" do
+    import_private contacts: [old_contact("ona")]
+    there(:contact, "ona").destroy!
+    2.times { import_private contacts: [old_contact("ona", labels: %w[custom.no-photos]), old_contact("nova", nil, email: "ona@example.com", others: %w[n@example.com], labels: %w[custom.no-photos])] }
+
+    assert_equal [["n@example.com", "n@example.com", nil], ["ona@example.com", "Prova ona", nil]], PhotoRefusal.where(source: "old_site").order(:email_address).map { [it.email_address, it.name, it.contact] }
+    assert_not Identity.exists?(email_address: %w[ona@example.com n@example.com])
   end
 
   test "a contact that was joined with another one is found in that one" do
