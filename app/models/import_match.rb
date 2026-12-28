@@ -2,6 +2,7 @@
 # here, is one of these. A key names the choice in the form.
 class ImportMatch < Data.define(:subject, :candidates)
   KINDS = {"row" => CalendarRow, "pair" => ActivityPair}.freeze
+  UNDECIDED = {"row" => -> { CalendarRow.all }, "pair" => -> { ActivityPair.waiting }}.freeze
 
   class << self
     def waiting
@@ -12,20 +13,28 @@ class ImportMatch < Data.define(:subject, :candidates)
 
     # Says whether it was done: somebody else can have decided meanwhile.
     def join(key)
-      kind, id, activity_id = key.split("/")
-      subject = KINDS.fetch(kind).find_by(id:) or return false
-      return subject.join if subject.is_a? ActivityPair
+      undecided key do |subject, activity_id|
+        next subject.join if subject.is_a? ActivityPair
 
-      activity = Activity.find_by(id: activity_id)
-      !!activity && subject.join(activity)
+        activity = Activity.find_by(id: activity_id)
+        !!activity && subject.join(activity)
+      end
     end
 
     def keep_apart(key, by:)
-      kind, id = key.split("/")
-      case KINDS.fetch(kind).find_by(id:)
-      in nil then false
-      in CalendarRow => row then !!row.with_lock { row.become_activity }
-      in ActivityPair => pair then pair.keep_apart(by:)
+      undecided key do |subject, _|
+        subject.is_a?(ActivityPair) ? subject.keep_apart(by:) : !!subject.become_activity
+      end
+    end
+
+    private
+
+    # Read inside the transaction, so that of two members who press at once the second finds it decided.
+    def undecided(key)
+      kind, id, activity_id = key.split("/")
+      ApplicationRecord.transaction do
+        subject = UNDECIDED.fetch(kind).call.find_by(id:)
+        subject ? yield(subject, activity_id) : false
       end
     end
   end

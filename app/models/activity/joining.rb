@@ -7,7 +7,7 @@ class Activity::Joining
   # They have a rule of their own below.
   BY_RULE = %i[activity_pairs addresses current_editions editions live_editions pairs_as_old]
   # Those of which a record has one of each, by this column.
-  ONE_OF_EACH = {photo_checks: :photo_id, tasks: :kind, translation_requests: :language}
+  ONE_OF_EACH = {photo_checks: :photo_id, tasks: :kind, text_readings: :language, translation_requests: :language}
 
   def self.moved = Activity.reflect_on_all_associations(:has_many).reject(&:through_reflection?).map(&:name) - BY_RULE
 
@@ -26,6 +26,7 @@ class Activity::Joining
       tags = [@kept, @other].flat_map(&:purge_tags)
       paths = [@kept, @other].filter_map(&:path)
       was_public = !@kept.announced_at.nil?
+      put_hidden_texts_away if was_public && @other.hidden_at
       join_texts
       join_addresses keep_ours: was_public
       move_what_belongs_to_it
@@ -55,6 +56,15 @@ class Activity::Joining
       edition.live? ? edition.update_columns(state: "archived") : edition.discard
     end
     Edition.where(owner: @other).update_all owner_id: @kept.id, updated_at: Time.current
+  end
+
+  # What the board has hidden does not appear because the other one is public. A member can still choose it.
+  def put_hidden_texts_away
+    @other.live_editions.to_a.each do |edition|
+      offer edition
+      edition.update_columns state: "archived"
+    end
+    @other.reload
   end
 
   def offer(edition)

@@ -13,6 +13,7 @@ class SheetActivitiesTest < ActiveSupport::TestCase
     assert_equal ["Botifarrada", "paid", "tentative", Time.zone.local(2027, 3, 14, 11), Time.zone.local(2027, 3, 14, 15), nil], [march.name, march.kind_name, march.phase, march.starts_at, march.ends_at, march.announced_at]
     assert_equal ["/activitats/botifarrada-2027", nil], [march.path, in_calendar("2027-02-03 reunio de prova").record.path]
     assert_equal [march, in_calendar("2027-11-15 botifarrada").record], Series.find_by!(name: "Botifarrada").activities.order(:starts_at)
+    assert_not_includes TextReading.owners, march
     assert_equal [3, 3, 0], counts.values_at(:lines_of_calendars, :activities_new, :waiting_for_a_member)
   end
 

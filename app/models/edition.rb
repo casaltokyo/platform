@@ -54,9 +54,13 @@ class Edition < ApplicationRecord
 
   # What the editor sends back to say which text it was opened with.
   def mark = [id, state, version].join("-")
+  def self.id_in(mark) = mark[/\A(.+)-[a-z]+-\d+\z/, 1]
 
   # What was read by somebody who translates it. Publishing does not change it.
   def reading = [id, version].join("-")
+
+  # By a member, and not by an import, whose drafts nobody has touched.
+  def being_written? = draft? && saved_by_id.present?
 
   def saved_by_attempt?(attempt) = draft? && attempt.present? && save_attempt == attempt
 

@@ -118,6 +118,33 @@ class ImportMatchTest < ActiveSupport::TestCase
     own.destroy!
   end
 
+  test "what was decided meanwhile stays decided" do
+    own_activity
+    import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
+    match = ImportMatch.waiting.sole
+    key = match.key_of(match.candidates.sole)
+    assert ImportMatch.keep_apart(match.key, by: members(:anna))
+
+    assert_no_difference(-> { Activity.count }) { assert_not ImportMatch.join(key) }
+    assert_not ImportMatch.keep_apart(match.key, by: members(:bernat))
+    assert_equal members(:anna), match.subject.reload.apart_by
+  end
+
+  test "a text that is hidden does not become public with ours, and a member can choose it" do
+    own = own_activity
+    own.editions.destroy_all
+    own.save_draft "ja", seen: nil, by: nil, title: "Botifarrada", blocks: [{kind: "text", body: "<p>Nostre</p>"}]
+    own.enter "save_the_date", by: members(:anna)
+    import events: [old_event("botifarrada", "Botifarrada 2026", paragraph("Amagat"), **EVENT)]
+    here("botifarrada").record.update! hidden_at: Time.current
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+
+    own.reload
+    assert_predicate own, :visible?
+    assert_equal ["ja"], own.live_editions.map(&:language)
+    assert_includes here("botifarrada").theirs.to_json, "Amagat"
+  end
+
   test "when both have prices neither is lost" do
     own = own_activity
     import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
@@ -131,6 +158,8 @@ class ImportMatchTest < ActiveSupport::TestCase
     import events: [old_event("botifarrada", "Botifarrada 2026", **EVENT)]
     old = here("botifarrada").record
     [own, old].each { Task.ask "Prova", kind: "recap", about: it }
+    [own, old].each { it.text_readings.create! language: "ca", reading: it.newest_edition("ca").reading }
+    old.update_columns venue_id: Venue.first.id
     old.budget_lines.create! name: "Carn", price: 100
     issue = NewsletterIssue.create!
     issue.save_draft "ca", seen: nil, by: nil, title: "Butlletí", blocks: [{kind: "activity_card", activity_id: old.id}]
@@ -138,13 +167,13 @@ class ImportMatchTest < ActiveSupport::TestCase
     assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
 
     own.reload
-    assert_equal [1, ["Carn"], [expenses(:cups)]], [own.tasks.count, own.budget_lines.map(&:name), own.expenses.to_a]
+    assert_equal [1, 1, ["Carn"], [expenses(:cups)]], [own.tasks.count, own.text_readings.count, own.budget_lines.map(&:name), own.expenses.to_a]
     assert_equal own.id, issue.reload.draft_edition("ca").blocks.sole.activity_id
-    assert_nil own.moved_at
+    assert_equal [Venue.first, nil], [own.venue, own.moved_at]
   end
 
   test "everything that an activity has knows how to move" do
-    assert_equal %i[bookings budget_lines expenses imported_records personal_links photo_checks rates shopping_items social_posts suppliers tasks translation_requests], Activity::Joining.moved.sort
+    assert_equal %i[bookings budget_lines corrections expenses imported_records personal_links photo_checks rates shopping_items social_posts suppliers tasks text_readings translation_requests], Activity::Joining.moved.sort
     assert_equal %i[last_save recap], (Activity.reflect_on_all_associations(:has_one).map(&:name) - %i[current_address]).sort
   end
 
