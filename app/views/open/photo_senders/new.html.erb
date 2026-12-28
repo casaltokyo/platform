@@ -11,7 +11,8 @@
       <%= form.text_field :name, required: true, maxlength: PhotoSender::LONGEST_NAME, autocomplete: "name", class: "field", aria: { describedby: "name-hint" } %>
       <p id="name-hint" class="mt-1 text-sm text-quiet"><%= t ".name_hint" %></p>
     </div>
-    <p class="text-sm"><%= t ".terms" %></p>
+    <% question = Consent.question(:photo_sending) %>
+    <div class="text-sm" lang="<%= question.edition.language %>"><%= question.html %></div>
     <%= form.submit t(".submit"), class: "button w-full sm:w-auto sm:self-start" %>
   <% end %>
 </div>
