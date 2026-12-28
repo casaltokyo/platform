@@ -1,0 +1,4 @@
+money:
+  stripe_comparison: gestio_stripe_comparison_path
+settings:
+  changes_exports: gestio_changes_exports_path

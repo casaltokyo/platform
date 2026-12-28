@@ -1,10 +1,5 @@
-require "axlsx"
-
 # The guest list as a file for Excel and Google Sheets: a row for each person, and one for a booking of products alone.
-# What people wrote is always a text, so a name that begins with "=" is no formula.
 class GuestList::Spreadsheet
-  TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
   delegate :band_name, :booking_name, :payment_of_guest, :photos_in_words, :pieces_in_words, :t, to: "ApplicationController.helpers", private: true
 
   def initialize(list, allergies:)
@@ -26,21 +21,7 @@ class GuestList::Spreadsheet
     names.map { t(it, scope: "gestio.guests.columns") }
   end
 
-  def to_s
-    package = Axlsx::Package.new
-    package.use_shared_strings = true
-    package.workbook.add_worksheet(name: t("gestio.guests.sheet"), escape_formulas: true) do |sheet|
-      sheet.add_row header, style: sheet.styles.add_style(b: true), types: :string
-      rows.each { |row| sheet.add_row row, types: row.map { it.is_a?(Integer) ? :integer : :string } }
-      sheet.sheet_view.pane do |pane|
-        pane.state = :frozen
-        pane.top_left_cell = "A2"
-        pane.y_split = 1
-        pane.active_pane = :bottom_left
-      end
-    end
-    package.to_stream.string
-  end
+  def to_s = SpreadsheetFile.write(name: t("gestio.guests.sheet"), header:, rows:)
 
   private
 

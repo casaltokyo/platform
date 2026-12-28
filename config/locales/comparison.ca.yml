@@ -1,0 +1,99 @@
+ca:
+  gestio:
+    changes_exports:
+      columns:
+        activity: Activitat
+        amount: Import (¥)
+        at: Quan
+        day: Dia de l'activitat
+        email_address: Correu
+        kind: Què és
+        language: Idioma
+        name: Nom
+        now: Ara
+        payment: Pagament
+        people: Persones
+        phone: Telèfon
+        products: Productes
+        state: Estat
+        stripe: Número a Stripe
+        subject: Tema
+        total: Total (¥)
+        way: Com
+        what: De què
+        why: Per què
+      departures:
+        asked: Ho va demanar
+        board: Ho va fer la junta
+        complaint: Va marcar un correu com a brossa
+        dead_address: L'adreça ja no existeix
+        no_address: Es va treure l'adreça
+      index:
+        title: Canvis des d'un moment
+        download: "Baixa la llista: %{list}"
+        exported:
+          one: "%{name}, %{time}: %{list} des del %{since}, 1 fila"
+          other: "%{name}, %{time}: %{list} des del %{since}, %{count} files"
+        exports: Qui les ha baixat
+        help: Per tornar a la web antiga cal saber què ha passat en aquesta. Cada llista és un fitxer per a l'Excel o el Google Sheets.
+        private: Els fitxers tenen noms, correus i telèfons. Esborra'ls quan ja no calguin. Aquí no se'n guarda cap còpia, només qui els ha baixat.
+        since: Des de quin moment
+      kinds:
+        payment: Pagament
+        refund: Devolució
+      lists:
+        departures: Baixes del butlletí
+        payments: Pagaments
+        sign_ups: Inscripcions
+      now:
+        back: Hi ha tornat, i el rep
+        gone: No el rep
+      refusals:
+        in_the_future: ha de ser un moment que ja ha passat
+      states:
+        cancelled: Cancel·lada
+        confirmed: Confirmada
+        done: Fet
+        offered: Té una plaça oferta
+        pending: Encara no s'ha fet
+        waiting: En llista d'espera
+    menu:
+      changes_exports: Canvis des d'un moment
+      stripe_comparison: Comparació amb Stripe
+    stripe_comparisons:
+      show:
+        title: Comparació amb Stripe
+        at_stripe: A Stripe
+        compare: Compara
+        days: Tria un primer dia i un últim dia, amb un any entremig com a màxim.
+        differences:
+          one: Hi ha 1 diferència.
+          other: "Hi ha %{count} diferències."
+        equal: "Tot quadra: %{payments} i %{refunds}, amb les comissions, són iguals aquí i a Stripe."
+        from: Primer dia
+        help: Mira si els pagaments en línia, les devolucions i les comissions que hi ha aquí són els mateixos que té Stripe.
+        here: Aquí
+        kinds:
+          fee: La comissió no és la mateixa
+          other: Un altre moviment de Stripe, que els comptes no saben
+          payment_amount: L'import del pagament no és el mateix
+          payment_missing_at_stripe: Un pagament que només és aquí
+          payment_missing_here: Un pagament que només és a Stripe
+          refund_amount: L'import de la devolució no és el mateix
+          refund_missing_at_stripe: Una devolució que només és aquí
+          refund_missing_here: Una devolució que només és a Stripe
+        missing: no hi és
+        nothing: Aquests dies no hi ha cap pagament ni cap devolució, ni aquí ni a Stripe.
+        payments:
+          one: 1 pagament
+          other: "%{count} pagaments"
+          zero: cap pagament
+        refunds:
+          one: 1 devolució
+          other: "%{count} devolucions"
+          zero: cap devolució
+        refused: "Stripe no ho ha volgut dir: %{reason}"
+        silent: Stripe no ha respost. Torna-ho a provar d'aquí a una estona.
+        test: Són els pagaments de prova, fets amb diners inventats.
+        to: Últim dia
+        unknown: encara no se sap

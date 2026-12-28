@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_011500) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -299,6 +299,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["google_calendar_id"], name: "index_calendar_repairs_on_google_calendar_id"
+  end
+
+  create_table "changes_exports", id: :string, force: :cascade do |t|
+    t.string "member_id", null: false
+    t.string "list", null: false
+    t.datetime "since", null: false
+    t.integer "number", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["member_id"], name: "index_changes_exports_on_member_id"
   end
 
   create_table "children", id: :string, force: :cascade do |t|
@@ -1551,6 +1561,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011410) do
   add_foreign_key "bookings", "members", column: "added_by_id"
   add_foreign_key "bookings", "members", column: "cancelled_by_id"
   add_foreign_key "calendar_repairs", "google_calendars"
+  add_foreign_key "changes_exports", "members"
   add_foreign_key "children", "families"
   add_foreign_key "consents", "contacts"
   add_foreign_key "consents", "editions"
