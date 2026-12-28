@@ -97,6 +97,16 @@ class LessonPacksTest < ActionDispatch::IntegrationTest
     assert_no_match "el-meu-paquet", css_select("main").to_s
   end
 
+  test "a window that is still open once the pack was paid says so, and asks for no more money" do
+    payment = paying_pack
+    get payment_door_path(secret: payment.payable.generate_token_for(:paying))
+    stripe_says "payment_intent.succeeded", payment
+
+    post_guarded payment_path, {way: "card", payable: payment.payable.id, seen: payment.amount}
+    assert_equal [200, {"paid" => true}], [status, response.parsed_body]
+    assert_equal [payment], Payment.all
+  end
+
   test "pupil and teacher see seven of ten, and a lesson that was called off is not there" do
     pack = with_given(3)
 

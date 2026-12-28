@@ -4,11 +4,13 @@ class Activity::Income
 
   def initialize(activity)
     @activity = activity
-    @payments = Payment.money_succeeded.where(payable_type: "Booking", payable_id: activity.bookings.select(:id)).includes(:refunds).to_a
+    @payments = Payment.money_succeeded.where(payable_type: "Booking", payable_id: activity.bookings.select(:id)).includes(:refunds, :payable).to_a
     @others = activity.other_incomes.latest_first.includes(:added_by).to_a
   end
 
   def of_sign_ups = @payments.sum(&:left)
+  # A part of those: who cancelled is not in the guest list any more.
+  def of_cancelled = @payments.select { it.payable.over? }.sum(&:left)
   def of_others = others.sum(&:amount)
   def total = of_sign_ups + of_others
 

@@ -113,6 +113,16 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "#requests form", 1
   end
 
+  test "a request about a place that may have been given back already says so to the member" do
+    sign_in members(:anna)
+    booking = paid(adults: 2)
+    booking.payments.sole.refund_by_member(by: members(:anna), seen: 6000, amount: 3000, reason: "other", note: "Una persona no ve")
+    booking.reload.take_out booking.attendees.first
+    get gestio_refunds_path
+    assert_select "#requests li", /D'aquest pagament ja s'han tornat 3\.000 ¥/
+    assert_select "#requests button[value=nothing]"
+  end
+
   test "a request that has nothing left to give is closed without promising a mail" do
     travel_to @activity.starts_at - 4.days
     sign_in members(:anna)

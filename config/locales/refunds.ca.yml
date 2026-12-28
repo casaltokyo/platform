@@ -79,6 +79,7 @@ ca:
         cancelled: Activitats anul·lades
         forgotten: Persona esborrada
         give_all: Torna %{amount}
+        given_back_before: "D'aquest pagament ja s'han tornat %{amount}. Mira a sota si era pel mateix."
         give_less: Torna'n una part, o res
         give_nothing: No tornis res
         give_part: Torna aquesta part

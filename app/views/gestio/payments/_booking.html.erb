@@ -4,12 +4,12 @@
     <div class="min-w-0">
       <h3 class="font-bold wrap-anywhere"><%= booking_name booking %></h3>
       <p class="text-sm text-quiet wrap-anywhere"><%= booking.activity.name %></p>
-      <p class="text-sm text-quiet"><%= t "gestio.payments.index.pay_by", way: t(booking.way_to_pay, scope: "gestio.activities.ways_to_pay"), time: l(booking.pay_by, format: :short) %></p>
+      <p class="text-sm text-quiet"><%= t "gestio.payments.index.#{booking.cancelled? ? "cancelled_at" : "pay_by"}", way: t(booking.way_to_pay, scope: "gestio.activities.ways_to_pay"), time: l(booking.cancelled_at || booking.pay_by, format: :short) %></p>
     </div>
-    <p class="shrink-0 font-bold"><%= yens booking.total %></p>
+    <% unless booking.cancelled? %><p class="shrink-0 font-bold"><%= yens booking.total %></p><% end %>
   </div>
   <%= render "gestio/payments/receipt", booking: %>
-  <% if booking.late_to_pay? && !booking.activity.cancelled? && !booking.activity.finished? %>
+  <% if booking.overdue? && !booking.activity.cancelled? && !booking.activity.finished? %>
     <%= gestio_button_to t("gestio.payments.index.release"), gestio_booking_path(booking), method: :delete, params: { seen: booking.standing, back: request.fullpath }, form: { class: "mt-2", data: { turbo_confirm: t("gestio.payments.index.confirm_release", name: booking_name(booking)) } } %>
   <% end %>
 </li>

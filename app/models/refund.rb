@@ -60,14 +60,14 @@ class Refund < ApplicationRecord
   end
 
   # What Stripe tells later, and then it is asked how the refund is. It can fail weeks after Stripe said that it was
-  # done.
+  # done, and succeed after we gave up asking.
   def heard_from_stripe(status)
     with_lock do
       undone = status.in?(FAILED) && done? && !by_hand?
       # Its work is writing down an older answer at this moment. The news comes again in a minute.
       raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: status) if status.in?(FAILED) && in_progress?
 
-      update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone
+      update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone || (failed? && status == "succeeded")
     end
   end
 
