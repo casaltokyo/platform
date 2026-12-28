@@ -36,6 +36,21 @@ class PrivateFamiliesTest < ActiveSupport::TestCase
     assert_empty Contact.find(Identity.find_by!(email_address: "mare@example.com").contact_id).subscriptions
   end
 
+  test "a child of two adults who answer different things is in no photo, in either family" do
+    father = ANSWER.merge(when: "13/9/2024 10:00:00", email: "pare@example.com", email_2: "mare@example.com", photos: "No")
+    photos = -> { [ANSWER, father].map { |answer| there(:census, answer[:when]).children.sole.photos_allowed } }
+    import_private files: census(ANSWER)
+    import_private files: census(ANSWER, father)
+    assert_equal [false, false], photos.call
+
+    Child.where(family: there(:census, ANSWER[:when])).find_each { it.update! photos_allowed: true }
+    import_private files: census(ANSWER, father)
+    assert_equal [true, false], photos.call
+
+    import_private files: census(ANSWER.merge(when: "1/1/2025", email: "x@example.com", photos: nil), father.merge(when: "2/1/2025", email: "y@example.com", email_2: "x@example.com", photos: "Sí"))
+    assert_equal [nil, nil], ["1/1/2025", "2/1/2025"].map { there(:census, it).children.sole.photos_allowed }
+  end
+
   test "a later answer adds a child, and can only take the yes away" do
     import_private files: census(ANSWER)
     import_private files: census(ANSWER, ANSWER.merge(when: "1/10/2025 9:00:00", photos: "No", child_2: "Prova Petit", birth_date_2: "30/10/2021"))

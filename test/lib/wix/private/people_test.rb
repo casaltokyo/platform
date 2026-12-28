@@ -39,6 +39,27 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal 2, counts[:contacts_with_more_addresses]
   end
 
+  test "another address can take a permission away, and never give one" do
+    contacts(:merce).subscribe %w[general], source: :site, **Consent.question(:newsletter).to_consent
+    merce = contacts(:merce).email_address
+    entries = [{"email" => "segona@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "VALID"}, {"email" => merce, "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}]
+    people = [old_contact("ona", state: "NOT_SET", others: ["segona@example.com"]), old_contact("pau", others: [merce])]
+    import_private contacts: people, email_subscriptions: entries
+
+    assert_equal [[], [], []], [there(:contact, "ona"), there(:contact, "pau"), contacts(:merce)].map(&:subjects)
+    assert_equal %w[asked], contacts(:merce).subscriptions.map(&:left_because).uniq
+  end
+
+  test "who refuses photos refuses them with every address, until it is lifted" do
+    contacts = [old_contact("ona", labels: %w[custom.no-photos], others: [contacts(:merce).email_address])]
+    import_private(contacts:)
+    assert_predicate contacts(:merce), :refuses_photos?
+
+    PhotoRefusal.where(source: "old_site").find_each { it.update! lifted_at: Time.current }
+    assert_no_difference(-> { PhotoRefusal.count }) { import_private(contacts:) }
+    assert_not contacts(:merce).refuses_photos?
+  end
+
   test "a second import subscribes nobody who left here, and takes out who left there meanwhile" do
     contacts = [old_contact("ona"), old_contact("pau")]
     import_private(contacts:)

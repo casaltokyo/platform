@@ -3,6 +3,8 @@
 class Wix::Private::People < Wix::Private::Step
   # Whoever does not want to be in photos had this label there, in both languages.
   REFUSES_PHOTOS = /No dono permís|写真撮影の不許/
+  # The strongest first.
+  REASONS_TO_LEAVE = %w[complaint asked dead_address]
   EVERYBODY_READS = Subscription::SUBJECTS - %w[patufets]
 
   Person = Data.define(:number, :id, :addresses, :name, :phone, :language, :refuses_photos)
@@ -39,12 +41,15 @@ class Wix::Private::People < Wix::Private::Step
     each_numbered(subscriptions, "Subscription") { |one, _| email_in(one.fetch("email"))&.then { states[it] << state_of(one) } }
     @primary_states.each { |address, state| states[address] << state }
 
-    rows = @people.group_by { row(:contact, it.id).record_id }.flat_map do |id, people|
-      contact = Contact.find(id)
-      addresses = people.flat_map(&:addresses) | contact.identities.map(&:email_address)
-      told_there = addresses.flat_map { states.fetch(it, []) }
-      reason = (%w[complaint asked dead_address] & told_there).first
-      reason ? leave(contact, reason) : read_from_now(contact, told_there)
+    addresses = Hash.new { |all, contact| all[contact] = contact.identities.map(&:email_address) }
+    @people.each { |person| addresses[Contact.find(row(:contact, person.id).record_id)] |= person.addresses }
+    # Whoever left with another address left too, also when it is the one of somebody else by now.
+    states.each { |address, told| known_by([address])&.then { addresses[it] } if told.intersect?(REASONS_TO_LEAVE) }
+
+    rows = addresses.flat_map do |contact, all|
+      reason = (REASONS_TO_LEAVE & all.flat_map { states.fetch(it, []) }).first
+      # Only an address of theirs can say that they want it.
+      reason ? leave(contact, reason) : read_from_now(contact, contact.identities.flat_map { states.fetch(it.email_address, []) })
     end
     # With its callbacks, each of them would tell Postmark something.
     Subscription.insert_all! rows if rows.any?
@@ -74,7 +79,7 @@ class Wix::Private::People < Wix::Private::Step
     contact = known&.record || new_contact(person) or return
     keep :contact, person.id, contact unless known
     @counts[known ? :contacts_same : :contacts_new] += 1
-    refuse_photos contact if person.refuses_photos
+    refuse_photos contact, person if person.refuses_photos
   end
 
   def new_contact(person)
@@ -82,7 +87,7 @@ class Wix::Private::People < Wix::Private::Step
     elsif person.addresses.empty? && person.name.nil? then left_out person, :contacts_without_name_or_address
     else
       # An address opens what a contact has here, and nobody there has proved that the others are of the same person.
-      # Those only count for who has left the newsletter.
+      # Those only count against a permission: who left the newsletter, and who refuses photos.
       main, *others = person.addresses
       @counts[:contacts_with_more_addresses] += 1 if others.any?
       known_by([main]) || Contact.create!(email_address: main, name: person.name, phone: person.phone, language: person.language, test_data: @test_data)
@@ -96,10 +101,12 @@ class Wix::Private::People < Wix::Private::Step
   end
 
   # One that was lifted here stays lifted.
-  def refuse_photos(contact)
+  def refuse_photos(contact, person)
     return if contact.all_photo_refusals.exists?
 
-    PhotoRefusal.create!(contact:, name: contact.label, email_address: contact.email_address, source: "old_site", test_data: @test_data)
+    refusal = {name: contact.label, source: "old_site", test_data: @test_data}
+    PhotoRefusal.create!(contact:, email_address: contact.email_address, **refusal)
+    (person.addresses - contact.identities.map(&:email_address)).each { PhotoRefusal.create!(email_address: it, **refusal) }
     @counts[:photo_refusals] += 1
   end
 

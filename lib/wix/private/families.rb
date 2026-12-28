@@ -8,7 +8,9 @@ class Wix::Private::Families < Wix::Private::Step
   MOST_CHILDREN = 3
 
   Answer = Data.define(:number, :id, :address, :other_address, :name, :phone, :language, :photos_allowed, :children)
-  Kid = Data.define(:name, :birth_date, :allergies)
+  Kid = Data.define(:name, :birth_date, :allergies) do
+    def same?(child) = Contact.fold(name) == Contact.fold(child.name) && (birth_date.nil? || child.birth_date.nil? || birth_date == child.birth_date)
+  end
 
   def bring(rows, people:)
     @people = people
@@ -17,7 +19,9 @@ class Wix::Private::Families < Wix::Private::Step
     raise Stopped, "The census has #{twice} times that are there more than once" if twice > 0
 
     @counts[:census_answers] = answers.size
+    fresh = answers.reject { row(:census, it.id) }
     each_numbered(answers.group_by(&:address).values, "Family") { |family| bring_family family }
+    agree_about_photos answers, fresh
     say_who_is_missing answers
   end
 
@@ -41,6 +45,16 @@ class Wix::Private::Families < Wix::Private::Step
     when /\A(ca\b|catal)/i then "ca"
     when /\A(ja\b|jap|日本)/i then "ja"
     else row.stop "language"
+    end
+  end
+
+  # Two adults who answer about one child have a family each. Without a yes of one of them the child is in no photo.
+  def agree_about_photos(answers, fresh)
+    answers.reject(&:photos_allowed).each do |without|
+      linked = answers.select { it != without && [without, it].intersect?(fresh) && [it.address, it.other_address].compact.intersect?([without.address, without.other_address]) }
+      linked.filter_map { row(:census, it.id)&.record }.uniq.flat_map { it.children.to_a }.each do |child|
+        child.update! photos_allowed: without.photos_allowed if child.photos_allowed && without.children.any? { it.same? child }
+      end
     end
   end
 
@@ -73,7 +87,7 @@ class Wix::Private::Families < Wix::Private::Step
   end
 
   def bring_child(kid, answer, family)
-    child = family.children.to_a.find { Contact.fold(it.name) == Contact.fold(kid.name) && (it.birth_date.nil? || kid.birth_date.nil? || it.birth_date == kid.birth_date) }
+    child = family.children.to_a.find { kid.same? it }
     unless child
       family.children.create! name: kid.name, birth_date: kid.birth_date, allergies: kid.allergies, photos_allowed: answer.photos_allowed, test_data: @test_data
       return @counts[:children_new] += 1
