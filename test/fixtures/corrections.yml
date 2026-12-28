@@ -1,0 +1,12 @@
+calcotada_title:
+  owner: calcotada (Post)
+  language: ca
+  reading: <%= ActiveRecord::FixtureSet.identify(:calcotada_ca, :string) %>-1
+  place: title
+  kind: language
+  old_words: Calçotada
+  new_words: La calçotada
+  reason: The article is missing.
+  state: refused
+  decided_by: anna
+  decided_at: 2026-12-01 10:00:00
