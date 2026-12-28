@@ -1,6 +1,6 @@
 class NewsletterMailer < ApplicationMailer
   self.part = :newsletter
-  helper ActivitiesHelper, NewsletterHelper
+  helper ActivitiesHelper, AnnouncementsHelper, NewsletterHelper
 
   # Anybody can type any address in the box, and must not fill the incidents of the board with those that get
   # no mail.

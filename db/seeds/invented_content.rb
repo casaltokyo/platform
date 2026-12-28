@@ -53,6 +53,7 @@ class InventedContent
       activities
       expenses
       newsletter
+      announcements
       budget_of_a_past_activity
       receipts_of_others
       # The first ones have a poster.
@@ -233,6 +234,19 @@ class InventedContent
       Contact.for("merce@example.com").subscribe %w[general patufets], source: :site, **read
       Contact.for("roger@example.com").tap { |reader| reader.subscribe %w[general classes], source: :site, **read }.leave_newsletter because: :asked, subjects: %w[classes]
       Subscription.update_all test_data: true
+    end
+
+    # Two on the page, and one that waits in the inbox.
+    def announcements
+      [["Cor Inventat", "Concert de primavera", "春のコンサート", 20], ["Llibreters de Prova", "Fira del llibre", "ブックフェア", 45]].each do |organization, title, title_ja, days|
+        record = Announcement.create!(organization:, link: "https://example.com", ends_on: days.days.from_now, test_data: true)
+        {"ca" => [title, LONG], "ja" => [title_ja, LONG_JA]}.each { |language, (name, words)| write record, language, name, "<p>#{words}</p>" }
+        record.update! approved_at: Time.current
+      end
+      request = Announcement::Request.new(given_name: "Roger", family_name: "Prova", email_address: "roger@example.com", organization: "Castellers de Prova", title: "Assaig obert", body: LONG,
+        link: "https://example.com/assaig", ends_on: 30.days.from_now, language: "ca")
+      questions = Consent.missing(:data_abroad, language: "ca")
+      request.send_in(known: nil, questions:, answer: Consent.read_in(questions)) || raise(request.errors.full_messages.to_sentence)
     end
 
     def newsletter

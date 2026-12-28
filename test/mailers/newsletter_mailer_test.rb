@@ -66,6 +66,22 @@ class NewsletterMailerTest < ActiveSupport::TestCase
     assert_equal ["dj., 5 de des.", "Reserva't el dia! Els detalls, més endavant.", "Més informació"], page(mail("ca")).at_css("h3").parent.css("p").map { it.text.squish }
   end
 
+  test "what another group asked us to spread leads to its own address, or to the page that has it" do
+    concert = announcements(:concert)
+    {"ca" => ["Cor Inventat · Fins al 5 de desembre de 2126", "Concert de Nadal", "Cantarem cançons de Nadal. L'entrada és lliure.", "/comunitat"],
+     "ja" => ["Cor Inventat · 2126年12月5日(木)まで", "クリスマスコンサート", "クリスマスの歌を歌います。入場は無料です。", "/ja/comunitat"]}.each do |language, (line, title, sentences, path)|
+      ["https://example.com/concert", nil].each do |link|
+        concert.update_columns(link:)
+        draft [{kind: "announcement_card", announcement_id: concert.id}], language
+        mail = mail(language)
+        card = page(mail).at_css("h3").parent
+        assert_equal [line, sentences], card.css("p").first(2).map { it.text.squish }
+        assert_equal [link || "http://example.com#{path}"], card.css("a").pluck("href").uniq
+        [line, title, sentences, link || "http://example.com#{path}\n"].each { assert_includes plain(mail), it }
+      end
+    end
+  end
+
   test "one of several days says the first and the last, and the hour when it begins" do
     activities(:chestnuts).update_columns ends_at: "2126-11-03 13:00"
 
