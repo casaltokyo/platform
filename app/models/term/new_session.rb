@@ -22,6 +22,15 @@ class Term::NewSession
   validates :price, numericality: {greater_than_or_equal_to: 0}, allow_nil: true
   validates :ends_at, comparison: {greater_than: :starts_at, message: Activity.refusal(:before_start)}, if: -> { starts_at && ends_at }
 
+  # A form sends the time of Tokyo and does not say so.
+  def starts_at=(value)
+    super(value.presence&.in_time_zone)
+  end
+
+  def ends_at=(value)
+    super(value.presence&.in_time_zone)
+  end
+
   def self.last = Activity.of_terms.order(:starts_at, :id).last
 
   # With the price of the last one, to be read before it is sent.
