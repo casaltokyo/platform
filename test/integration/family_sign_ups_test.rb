@@ -116,6 +116,8 @@ class FamilySignUpsTest < ActionDispatch::IntegrationTest
     sign_in identities(:merce)
     get SESSION_FORM, params: {children: [stranger.id]}
     assert_redirected_to FIRST_STEP
+    get SESSION_FORM, params: {children: {"0" => "x"}}
+    assert_response :see_other
     get SESSION_FORM, params: {children: [stranger.id, @pau.id]}
     assert_select "[role=alert]", /ja no es pot demanar/
     assert_no_match(/Ona/, response.body)
