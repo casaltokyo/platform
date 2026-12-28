@@ -32,6 +32,14 @@ class ContactMergeTest < ActiveSupport::TestCase
     assert_equal %w[data_abroad], @kept.consents.map { it.sentence.purpose }
   end
 
+  test "what the old site called a family that is joined with another belongs to the one that stays" do
+    [@kept, @other].each { it.update! family: Family.new }
+    row = ImportedRecord.create!(source: "wix", outside_id: "census x", record: @other.family)
+    join
+
+    assert_equal [@kept.reload.family, nil], [row.reload.record, row.deleted_at]
+  end
+
   test "one without a main address takes that of the other" do
     kept = Contact.create!(name: "Roger")
     Contact::Merge.new(kept, @other).call

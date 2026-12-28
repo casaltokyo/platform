@@ -93,10 +93,9 @@ class Wix::Private::Sales < Wix::Private::Step
 
   def bring_order(order)
     payments = @paid.fetch(order, [])
-    return @counts[:orders_out_not_paid] += 1 unless payments.any? || order.paid
-
     known = row(:order, order.id)
     return bring_again(order, known, payments) if known
+    return @counts[:orders_out_not_paid] += 1 unless payments.any? || order.paid
 
     activity = @activities[order.event_id]&.record
     # No money, and no page to show who came.
@@ -157,7 +156,8 @@ class Wix::Private::Sales < Wix::Private::Step
     @counts[:tickets_without_age] += 1 unless age
     @counts[:people] += 1
     price = ticket["free"] ? 0 : yen(ticket["price"] || {"amount" => "0"})
-    Attendee.new(category: age || "adult", name: (ticket["guestFullName"].to_s.squish.presence unless gone), amount: price, cancelled_at: (order.at if ticket["canceled"]), created_at: order.at)
+    # Of whom the ticket does not say the age, it can be a child, so there is no yes to the photos.
+    Attendee.new(category: age || "adult", photos_allowed: (false unless age), name: (ticket["guestFullName"].to_s.squish.presence unless gone), amount: price, cancelled_at: (order.at if ticket["canceled"]), created_at: order.at)
   end
 
   def cancel(booking, at)
@@ -204,7 +204,10 @@ class Wix::Private::Sales < Wix::Private::Step
 
   def refunds_at_square(payment)
     id = payment.fetch("transactionId")
-    @refunds.select { it[:payment] == id }.each_with_index.map { |refund, number| ["square #{id} #{number}", refund[:amount], refund[:day].in_time_zone] }
+    @refunds.select { it[:payment] == id }.group_by { [it[:day], it[:amount]] }.flat_map do |(day, amount), equal|
+      # By what the line says, because somebody can write another one above it.
+      equal.each_index.map { |number| ["square #{id} #{day.iso8601} #{amount} #{number}", amount, day.in_time_zone] }
+    end
   end
 
   def count_money(order, payments)

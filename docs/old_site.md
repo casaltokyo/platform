@@ -60,12 +60,12 @@ Somebody prepares these files and puts them in `FOLDER`. All of them but the fir
 | File | Columns | What it is |
 |---|---|---|
 | `census.tsv` | `when`, `email`, `parent`, `photos`, `child_1`, `birth_date_1`, and if there are any `email_2`, `phone`, `language`, `allergies_1`, and the same for `_2` and `_3` | The answers to the census. `when` is the moment of the answer, and tells one from another, so it must not change. `photos` is yes or no, or empty |
-| `refunds.tsv` | `payment`, `day`, `amount` | What was given back in the pages of Square, which Wix does not know. `payment` is the number of the transaction in Wix |
+| `refunds.tsv` | `payment`, `day`, `amount` | What was given back in the pages of Square, which Wix does not know. `payment` is the number of the transaction in Wix. Leave out what a member gave back in the workspace, which is here already |
 | `totals.tsv` | `day`, `amount` | What the payments of a year have to add up to until that day. The import stops when they do not |
 | `orders_without_payment.txt` | One number of an order in each line | Paid orders that rightly have no payment in Wix. The import stops at any other |
 | `form_fields.tsv` | `field`, `meaning` | Only if the import asks for it. The meaning is `name`, `family_name`, `email`, `message` or `none` |
 
-A second address in the census gives nobody access to the children by itself. The output says `Census lines with another adult: 4, 9`: look at those lines, and add that adult in the page of the family. In the same way `Contacts with more addresses` counts the contacts of Wix of whom only the main address was taken.
+A second address in the census gives nobody access to the children by itself. The output says `Census lines with another adult: 4, 9`: look at those lines, and add that adult in the page of the family. In the same way `Contacts with more addresses` counts the contacts of Wix of whom only the main address was taken. `Tickets without age` are those whose name does not say it: they came as adults without a yes to the photos.
 
 Bring the census the first time already: who receives the newsletter and has a family also gets the subject of the Patufets then, and not in a later import.
 

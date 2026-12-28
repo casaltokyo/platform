@@ -13,12 +13,13 @@ class Wix::Private::People < Wix::Private::Step
     refusal = labels.select { it.fetch("displayName").match? REFUSES_PHOTOS }.pluck("key")
     raise Stopped, "The old site has no label for those who refuse photos" if refusal.empty? && contacts.any?
 
-    people, @primary_states = [], {}
+    people, @primary_states = [], Hash.new { |all, address| all[address] = [] }
     each_numbered(contacts, "Contact") { |contact, number| people << read(contact, number, refusal) }
     gone, here = people.partition { row(:contact, it.id)&.deleted? }
     @gone_ids, @gone_addresses = gone.to_set(&:id), gone.flat_map(&:addresses).to_set
     @counts[:contacts_deleted_here] = gone.size
     @people = here
+    gone.each { refuse_photos_of_addresses it }
     each_numbered(here, "Contact") { |person| bring_person person }
   end
 
@@ -39,7 +40,7 @@ class Wix::Private::People < Wix::Private::Step
   def subscribe(subscriptions)
     states = Hash.new { |all, address| all[address] = [] }
     each_numbered(subscriptions, "Subscription") { |one, _| email_in(one.fetch("email"))&.then { states[it] << state_of(one) } }
-    @primary_states.each { |address, state| states[address] << state }
+    @primary_states.each { |address, told| states[address].concat told }
 
     addresses = Hash.new { |all, contact| all[contact] = contact.identities.map(&:email_address) }
     @people.each { |person| addresses[Contact.find(row(:contact, person.id).record_id)] |= person.addresses }
@@ -60,7 +61,7 @@ class Wix::Private::People < Wix::Private::Step
   def read(contact, number, refusal)
     info = contact.fetch("info", {})
     primary = email_in(contact.dig("primaryEmail", "email"))
-    @primary_states[primary] = state_of(contact.fetch("primaryEmail")) if primary
+    @primary_states[primary] << state_of(contact.fetch("primaryEmail")) if primary
     listed = info.dig("emails", "items").to_a.sort_by { it["primary"] ? 0 : 1 }.filter_map { email_in it["email"] }
     Person.new(number:, id: contact.fetch("id"), addresses: [primary, *listed].compact.uniq, name: full_name(*info.fetch("name", {}).values_at("first", "last")),
       phone: phone_in(info), language: info["locale"].to_s[/\A(ca|ja)\b/], refuses_photos: (info.dig("labelKeys", "items").to_a & refusal).any?)
@@ -98,18 +99,24 @@ class Wix::Private::People < Wix::Private::Step
   def left_out(person, reason)
     @counts[reason] += 1
     @people -= [person]
+    refuse_photos_of_addresses person
     nil
   end
 
   # One that was lifted here stays lifted, and each address is looked at by itself.
   def refuse_photos(contact, person)
-    refusal = {name: contact.label, source: "old_site", test_data: @test_data}
     unless contact.all_photo_refusals.exists?
-      PhotoRefusal.create!(contact:, email_address: contact.email_address, **refusal)
+      PhotoRefusal.create!(contact:, name: contact.label, email_address: contact.email_address, source: "old_site", test_data: @test_data)
       @counts[:photo_refusals] += 1
     end
-    others = person.addresses - contact.identities.map(&:email_address)
-    others.each { PhotoRefusal.create!(email_address: it, **refusal) unless refused_already?(it) }
+    refuse_photos_of_addresses person, except: contact.identities.map(&:email_address), name: contact.label
+  end
+
+  # A refusal outlives its contact, so it is also written down for whoever has no contact here.
+  def refuse_photos_of_addresses(person, except: [], name: person.name)
+    return unless person.refuses_photos
+
+    (person.addresses - except).each { PhotoRefusal.create!(name: name || it, email_address: it, source: "old_site", test_data: @test_data) unless refused_already?(it) }
   end
 
   # A refusal that belongs to a contact says nothing about whoever else has that address by now.

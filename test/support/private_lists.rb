@@ -26,6 +26,11 @@ module PrivateLists
     {"id" => id, "planName" => title, "wixPayOrderId" => "wix-#{id}", "buyer" => {"contactId" => contact}, "status" => "ACTIVE", "lastPaymentStatus" => status, "planPrice" => price.to_s, "createdDate" => at, **more.stringify_keys}
   end
 
+  def old_shop_order(id, *names, total: 3000, status: "PAID", contact: nil, at: "2025-11-01T01:00:00Z")
+    {"id" => id, "createdDate" => at, "paymentStatus" => status, "status" => "APPROVED", "priceSummary" => {"total" => {"amount" => total.to_s}}, "lineItems" => names.map { {"productName" => {"original" => it}} },
+     "buyerInfo" => {"contactId" => contact, "email" => "#{id}@example.com"}, "billingInfo" => {"contactDetails" => {"firstName" => "Compra", "lastName" => id}}}
+  end
+
   def old_payment(id, amount = 5000, status: "APPROVED", at: "2025-11-20T01:01:00Z", order: "wix-order-of-#{id}", **more)
     {"transactionId" => id, "status" => status, "createdAt" => at, "amount" => in_yen(amount), "order" => order.is_a?(Hash) ? order.deep_stringify_keys : {"id" => order}, **more.deep_stringify_keys}
   end

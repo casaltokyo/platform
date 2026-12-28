@@ -21,7 +21,7 @@ class Wix::Private::Importer
   private
 
   def bring(contacts:, labels:, email_subscriptions:, submissions:, **sales)
-    people, families, sold, messages = %w[People Families Sales Messages].map { Wix::Private.const_get(it).new(rows:, counts: @counts, test_data: @test_data) }
+    people, families, sold, messages = [Wix::Private::People, Wix::Private::Families, Wix::Private::Sales, Wix::Private::Messages].map { it.new(rows:, counts: @counts, test_data: @test_data) }
     people.bring contacts, labels: labels
     families.bring @folder.census, people: people
     people.subscribe email_subscriptions
