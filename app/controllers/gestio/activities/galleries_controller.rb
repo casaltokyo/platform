@@ -10,7 +10,7 @@ class Gestio::Activities::GalleriesController < Gestio::BaseController
 
   # Its photos can be in an album already.
   def create
-    @activity.begin_gallery with: Album.without_activity.find_by(id: params[:album_id])
+    @activity.begin_gallery with: params[:album_id]
     back_to_gallery
   end
 
