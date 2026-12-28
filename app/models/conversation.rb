@@ -88,12 +88,12 @@ class Conversation < ApplicationRecord
     end
   end
 
-  # A mail that belongs here. What a member wrote to the person is an answer, and what a member wrote only to the
-  # others is a note.
+  # A mail that belongs here. What a member wrote to the person is an answer. What a member wrote only to the
+  # others, or a program for them, is a note.
   def take_in(mail)
     # The person can be of the board too.
     member = mail.member unless mail.sender == email_address
-    return mail.to?(email_address) ? answered_by_mail(mail, member) : note_from(mail, member) if member
+    return (mail.to?(email_address) && !mail.automatic_reply?) ? answered_by_mail(mail, member) : note_from(mail, member) if member
 
     receive mail.text, waits: !mail.automatic_reply?, files: mail.keep_files, mail_id: mail.id, email_address: mail.sender, name: mail.name
   end
