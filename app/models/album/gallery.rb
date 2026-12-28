@@ -54,6 +54,19 @@ module Album::Gallery
     end
   end
 
+  # The photos of another gallery, which goes. Those that were in it wait for the next publish, because one picture can
+  # be in both, and there can be more people to look for now.
+  def take_in(other)
+    transaction do
+      keep_credits_apart_from other
+      EdgePurge.ask other.photos.flat_map(&:purge_tags).uniq
+      other.photos.update_all album_id: id, published_at: nil, updated_at: Time.current
+      other.imported_records.update_all record_id: id, updated_at: Time.current
+      other.destroy!
+      photos.reset
+    end
+  end
+
   # Its photos stay, as those of any album.
   def leave_activity
     transaction do
@@ -62,7 +75,25 @@ module Album::Gallery
     end
   end
 
+  protected
+
+  # What the album says of all of them, written in each. Nobody has said who took one that somebody sent.
+  def write_credits
+    photos.where(photographer: nil).where.missing(:photo_upload).find_each { it.update! photographer: } if photographer
+  end
+
   private
+
+  # A photo without a credit of its own would get the one of this album.
+  def keep_credits_apart_from(other)
+    return if photographer == other.photographer
+
+    other.write_credits
+    return if other.photographer
+
+    write_credits
+    update! photographer: nil
+  end
 
   # All at once, because nobody else can write meanwhile.
   def show(photos, since:)

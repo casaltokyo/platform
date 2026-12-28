@@ -292,7 +292,7 @@ class ImportMatchTest < ActiveSupport::TestCase
   test "everything that an activity has knows how to move" do
     assert_equal %i[board_notices bookings budget_lines corrections donations expenses guest_exports guest_notices imported_records lesson_packs other_incomes personal_links photo_checks rates sheet_links shopping_items social_posts suppliers tasks text_readings ticket_codes translation_requests], Activity::Joining.moved.sort
     # Only one of the board can be a course.
-    assert_equal %i[course_decision last_save recap], (Activity.reflect_on_all_associations(:has_one).map(&:name) - %i[current_address]).sort
+    assert_equal %i[album course_decision drive_folder grant_sample last_save recap], (Activity.reflect_on_all_associations(:has_one).map(&:name) - %i[current_address]).sort
   end
 
   private
