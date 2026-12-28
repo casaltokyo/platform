@@ -72,7 +72,7 @@ class Conversation < ApplicationRecord
       end
     end
 
-    def forget_old = where(last_message_at: ...KEPT_FOR.ago).find_each(&:destroy!)
+    def forget_old = where(last_message_at: ...KEPT_FOR.ago).find_each.count(&:destroy!)
 
     private
 

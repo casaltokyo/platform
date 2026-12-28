@@ -38,7 +38,7 @@ class Donation < ApplicationRecord
   # Nobody pays for these any more. The contact stays, as the one of a booking that nobody finished does.
   def self.forget_old
     came_or_can_come = Payment.where(payable_type: name, status: [*Payment::UNDER_WAY, "succeeded"])
-    where(created_at: ..30.days.ago).where.not(id: came_or_can_come.select(:payable_id)).find_each do |donation|
+    where(created_at: ..30.days.ago).where.not(id: came_or_can_come.select(:payable_id)).find_each.count do |donation|
       donation.transaction do
         # One can have begun since the list was read.
         next if donation.payments.any? { it.under_way? || it.money_succeeded? }
@@ -89,8 +89,9 @@ class Donation < ApplicationRecord
   # It holds nothing for anybody.
   def payment_cancelled(_payment) = true
 
-  # The money stays in the accounts, without the person.
+  # The person was deleted. The money stays in the accounts, and says who gave it.
   def forget_person
+    remember_payer
     update_columns contact_id: nil, name: nil, email_address: nil
     forget_words_of_payments
   end

@@ -16,8 +16,9 @@ class ChangesSince
   # noted down after it.
   def payments
     received = Payment.money_succeeded.where(received_at: since).or(Payment.money_succeeded.where(way: Payment::BY_HAND, created_at: since))
+    # One without its payment is years old.
     returned = Refund.where(created_at: since).or(Refund.where(refunded_at: since)).or(Refund.where(by_hand: true, updated_at: since).where.not(refunded_at: nil))
-    received, returned = received.to_a, returned.includes(:payment).to_a
+    received, returned = received.to_a, returned.where.not(payment: nil).includes(:payment).to_a
     Payable.load_for received + returned.map(&:payment)
     in_order received.map { row it, it.received_at, (it.created_at if it.by_hand?) } +
       returned.map { row it, it.created_at, it.refunded_at, (it.updated_at if it.by_hand? && it.refunded_at) }

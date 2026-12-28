@@ -231,7 +231,9 @@ class LessonPackTest < ActiveSupport::TestCase
     travel_to pack.expires_on.next_day.noon
     assert contacts(:elna).reload.destroy
     assert_equal [nil, "paid"], pack.reload.values_at(:contact_id, :state)
-    assert_not pack.payments.sole.order_details.attached?
+    payment = pack.payments.sole
+    assert_predicate payment.order_details, :attached?
+    assert_equal "Elna Prova · elna@example.com", payment.payer
   end
 
   test "whoever is deleted before paying leaves no offer behind" do

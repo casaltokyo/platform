@@ -68,6 +68,12 @@ class Booking < ApplicationRecord
   # With its hold in one query: between two, somebody can confirm it in another tab.
   def self.from_link(secret) = eager_load(:hold).scoping { super }
 
+  # Money that still has to go back needs somebody to go to.
+  def self.forget_old
+    settled.joins(:activity).merge(Activity.where(ends_at: ..Retention::PARTICIPATION.ago)).where.not(id: RefundRequest.waiting.select(:booking_id))
+      .and(%i[contact_id name email_address].map { where.not(it => nil) }.reduce(:or)).find_each.count { it.forget_person || true }
+  end
+
   # False with the error full when there is no place for all of them. The person can then wait.
   def take_places
     answered_change do
@@ -171,12 +177,13 @@ class Booking < ApplicationRecord
   # ends.
   def pay_by = [activity.pay_ends_at, activity.starts_at].find { it.after?(confirmed_at || Time.current) } || activity.ends_at
 
-  # The person was deleted. How many came and what they paid stays, and nobody waits any more: the activity
-  # can get another date.
+  # The person was deleted, or it is long ago. How many came and what they paid stays, and nobody waits any more: the
+  # activity can get another date.
   def forget_person
     give_up pieces, by: nil unless confirmed? || over?
-    update_columns contact_id: nil, name: nil, phone: nil, email_address: nil
-    attendees.update_all name: nil, allergies: nil
+    remember_payer
+    update_columns contact_id: nil, name: nil, phone: nil, email_address: nil, browser: nil
+    attendees.forget
     refund_requests.update_all reason: nil, answer: nil
     forget_words_of_payments
   end

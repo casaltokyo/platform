@@ -23,7 +23,7 @@
         <li class="px-4 py-3">
           <h2 class="font-bold"><%= t difference.kind, scope: "gestio.stripe_comparisons.show.kinds" %></h2>
           <% if (payment = difference.record.is_a?(Refund) ? difference.record.payment : difference.record) %>
-            <p class="wrap-anywhere"><%= [payment.payable.label || t("gestio.refunds.index.forgotten"), payment.payable.name_for_board].join(" · ") %></p>
+            <p class="wrap-anywhere"><%= [payment.payer || t("gestio.refunds.index.forgotten"), payment.payable.name_for_board].join(" · ") %></p>
           <% end %>
           <p class="text-sm text-quiet wrap-anywhere"><%= l difference.at, format: :short %> · <%= difference.id %></p>
           <dl class="mt-2 flex flex-wrap gap-x-8">

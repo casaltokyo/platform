@@ -44,7 +44,7 @@
     <% @received.each do |payment| %>
       <li id="<%= dom_id payment %>" class="flex justify-between gap-4 px-4 py-3">
         <div class="min-w-0">
-          <h3 class="font-bold wrap-anywhere"><%= payment.payable.label || t(".forgotten") %></h3>
+          <h3 class="font-bold wrap-anywhere"><%= payment.payer || t(".forgotten") %></h3>
           <p class="text-sm text-quiet wrap-anywhere"><%= payment.payable.name_for_board %></p>
           <p class="text-sm text-quiet"><%= [t(payment.way, scope: "gestio.payments.ways"), l(payment.received_at.to_date, format: :short), payment.received_by&.then { t(".marked_by", name: it.name) }].compact.join(" · ") %></p>
           <% if payment.not_accepted? %>

@@ -21,10 +21,17 @@ class Refund < ApplicationRecord
   # Only members read these.
   def self.refusal(reason) = ->(*) { I18n.t(reason, scope: "gestio.refunds.refusals", locale: :ca) }
 
-  belongs_to :payment, inverse_of: :refunds
+  # Without one when the payment was of an earlier year and is gone. See outlive_payment.
+  belongs_to :payment, inverse_of: :refunds, optional: true
   belongs_to :decided_by, class_name: "Member", optional: true
 
-  encrypts :note
+  has_many :booking_messages, class_name: "Booking::Message", dependent: :destroy
+  has_many :donation_messages, class_name: "Donation::Message", dependent: :destroy
+  has_many :lesson_pack_messages, class_name: "LessonPack::Message", dependent: :destroy
+
+  encrypts :note, :person, :email_address
+
+  validates :payment, presence: true, on: :create
 
   enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", "lessons_not_given", "old_site", *BY_MEMBER].index_by(&:itself), prefix: :because
 
@@ -44,6 +51,18 @@ class Refund < ApplicationRecord
   after_update_commit -> { carry_out_later }, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
   after_create :ask_for_square, if: :at_square?
+
+  scope :unsettled, -> { where(refunded_at: nil) }
+
+  def self.forget_old = where(payment: nil, refunded_at: ...CasalYear.kept_from.beginning_of_day).find_each.count(&:destroy!)
+
+  # Who gets it, for the board.
+  def payer = payment ? payment.payer : [person, email_address].compact.join(" · ").presence
+
+  def outlive_payment
+    known = payment.payable
+    update_columns person: payment.person || known.try(:name) || known.contact&.name, email_address: payment.email_address || known.try(:email_address) || known.contact&.email_address, payment_id: nil
+  end
 
   def owed = by_hand? ? amount : 0
   def owed_to = payment.payable.contact
@@ -76,7 +95,7 @@ class Refund < ApplicationRecord
   end
 
   # Only a member can do it, in Square's own pages.
-  def at_square? = payment.at_square? && !by_hand? && refunded_at.nil?
+  def at_square? = !!payment&.at_square? && !by_hand? && refunded_at.nil?
 
   def task_done(_task)
     money_sent on: Time.current if at_square?

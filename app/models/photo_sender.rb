@@ -13,7 +13,8 @@ class PhotoSender < ApplicationRecord
 
   normalizes :name, with: -> { it.squish }
 
-  validates :name, presence: true, length: {maximum: LONGEST_NAME}
+  validates :name, presence: true, on: :create
+  validates :name, length: {maximum: LONGEST_NAME}
 
   generates_token_for :sending
 
@@ -23,8 +24,11 @@ class PhotoSender < ApplicationRecord
       sender if sender && PersonalLink.usable.exists?(id: sender.personal_link_id)
     end
 
-    # Those who sent nothing, or whose photos are all gone.
-    def forget_old = where.missing(:photo_uploads).where(created_at: ...KEPT_FOR.ago).destroy_all
+    # Those who sent nothing, or whose photos are all gone. Of the others the photos stay, and the name goes.
+    def forget_old
+      where.missing(:photo_uploads).where(created_at: ...KEPT_FOR.ago).destroy_all.size +
+        where(created_at: ..Retention::PARTICIPATION.ago).where.not(name: nil).update_all(name: nil, updated_at: Time.current)
+    end
   end
 
   def secret = generate_token_for(:sending)

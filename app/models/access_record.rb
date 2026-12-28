@@ -2,7 +2,9 @@
 class AccessRecord < ApplicationRecord
   include Sensitive
 
-  belongs_to :child
+  belongs_to :child, optional: true
+  # A child that no family has saved, such as a guest.
+  belongs_to :attendee, optional: true
   belongs_to :member, optional: true
   belongs_to :identity, optional: true
   belongs_to :personal_link, optional: true

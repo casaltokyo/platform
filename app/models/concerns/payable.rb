@@ -23,7 +23,7 @@ module Payable
   SHOWN_TO_BOARD = {"Booking" => {activity: :current_editions}, "LessonPack" => :contact, "PastSale" => :contact}
 
   included do
-    has_many :payments, as: :payable, dependent: :restrict_with_exception
+    include PaidBySomebody
 
     # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
     # lasts less than the link of what is paid.
@@ -55,7 +55,7 @@ module Payable
     def preload(records, associations) = ActiveRecord::Associations::Preloader.new(records:, associations:).call
   end
 
-  # Who paid, for the board. Nil once the person was deleted.
+  # Who paid, for the board. Nil once the person was deleted: Payment#payer still says it.
   def label = name
 
   # Why a member can give its money back.
@@ -117,11 +117,8 @@ module Payable
 
   def end_payments = payments.under_way.each(&:end_now).any?
 
-  # The name of the person is in the file, and a note can speak of them. The amounts stay in the rows.
-  def forget_words_of_payments
-    payments.each { it.order_details_attachment&.destroy! }
-    Refund.where(payment: payments).update_all note: nil
-  end
+  # A note can speak of the person. The amounts stay in the rows, and the file as long as they do.
+  def forget_words_of_payments = Refund.where(payment: payments).update_all(note: nil)
 
   def refuse(reason, **)
     errors.add(:base, reason, **)

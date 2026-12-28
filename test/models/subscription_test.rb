@@ -110,12 +110,21 @@ class SubscriptionTest < ActiveSupport::TestCase
     assert_equal %w[general], @merce.reload.subjects
   end
 
-  test "a contact that is deleted takes its subscriptions and what it read" do
+  test "a contact that is deleted leaves that it asked for the newsletter, with the text and the address, for three years" do
     subscribe %w[general]
+    other = @merce.consents.create!(form: "sign_up", **Consent.question(:data_abroad).to_consent)
+    @merce.reload.destroy!
 
-    assert_difference -> { Subscription.count } => -1, -> { Consent.count } => -1 do
-      @merce.destroy!
-    end
+    kept = Subscription.sole
+    assert_equal [nil, "deleted", "merce@example.com"], kept.values_at(:contact_id, :left_because, :left_address)
+    assert_equal [kept.consent, nil], Consent.sole.then { [it, it.contact_id] }
+    assert_not Consent.exists?(other.id)
+
+    travel_to 3.years.from_now - 1.day
+    assert_equal 0, Subscription.forget_old
+    travel 2.days
+    assert_equal 1, Subscription.forget_old
+    assert_equal [0, 0], [Subscription.count, Consent.count]
   end
 
   test "requests are forgotten after their link has ended" do

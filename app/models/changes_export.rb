@@ -8,6 +8,8 @@ class ChangesExport < ApplicationRecord
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
+  def self.forget_old = where(created_at: ..Retention::PARTICIPATION.ago).delete_all
+
   # The file, once it is written down who takes it. Nil when there was no such list or moment.
   def take
     return unless valid?

@@ -1,0 +1,11 @@
+ca:
+  gestio:
+    children:
+      booked: Aquesta criatura està apuntada a una sessió que encara no s'ha fet. Cancel·la primer la inscripció.
+    contacts:
+      children_booked: Una criatura de la seva família està apuntada a una sessió que encara no s'ha fet. Cancel·la primer la inscripció.
+    changes_exports:
+      departures:
+        deleted: Es va esborrar dels contactes
+    refunds:
+      of_past_year: Devolució d'un pagament d'un any anterior

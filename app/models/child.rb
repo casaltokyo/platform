@@ -23,6 +23,10 @@ class Child < ApplicationRecord
 
   before_save -> { self.photos_answered_at = (Time.current unless photos_allowed.nil?) }, if: :photos_allowed_changed?
 
+  # What was copied when the child came somewhere goes with it.
+  before_destroy -> { attendees.forget }, prepend: true
+  before_destroy :stay_while_expected, prepend: true
+
   # When the family writes it, and not the board.
   validates :birth_date, presence: true, on: :family
   validate -> { errors.add :base, :already_saved if saved_already? }, on: :family, if: :new_record?
@@ -34,6 +38,9 @@ class Child < ApplicationRecord
     save_settings(attributes, read:, by: nil, context: :family).tap { errors.add :base, :changed_meanwhile if saved_meanwhile }
   end
 
+  # Whoever looks after a session has to know who comes.
+  def self.expected = where(id: Attendee.where(cancelled_at: nil, booking: Booking.pending).select(:child_id))
+
   def photos_allowed? = photos_allowed == true
 
   def age(on: Date.current)
@@ -43,6 +50,13 @@ class Child < ApplicationRecord
   end
 
   private
+
+  def stay_while_expected
+    return if self.class.expected.where(id:).none?
+
+    errors.add :base, :booked, message: I18n.t("gestio.children.booked", locale: :ca)
+    throw :abort
+  end
 
   # Two rows of one child could both be signed up for a session. Read in this way nothing is written down, because
   # nobody gets to see it.

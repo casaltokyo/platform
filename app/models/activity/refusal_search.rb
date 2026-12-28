@@ -40,9 +40,10 @@ class Activity::RefusalSearch
 
   def children = @_children ||= Child.where(photos_allowed: [nil, false]).order(:id).to_a
 
+  # Of a booking whose person is not here any more nobody knows who to look for.
   def elsewhere
     @_elsewhere ||= Booking.confirmed.joins(:activity).where.not(activity: @activity).where.not(activities: {starts_at: nil})
-      .where(id: Attendee.where(photos_allowed: [nil, false]).select(:booking_id)).includes(:activity, attendees: :child, contact: {family: :children}).to_a
+      .where.not(name: nil).where(id: Attendee.where(photos_allowed: [nil, false]).select(:booking_id)).includes(:activity, attendees: :child, contact: {family: :children}).to_a
   end
 
   def attendees_of(booking) = booking.attendees.reject(&:cancelled_at)

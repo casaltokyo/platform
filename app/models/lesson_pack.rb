@@ -61,6 +61,13 @@ class LessonPack < ApplicationRecord
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
   class << self
+    # From the day when it expired, or ended before.
+    def forget_old
+      time = Retention::PARTICIPATION.ago
+      ended = where(stopped_at: ..time).or(where(cancelled_at: ..time)).or(where(expires_on: ...time.to_date))
+      settled.and(ended).and(where.not(contact_id: nil).or(where.not(note: nil))).find_each.count { it.forget_person || true }
+    end
+
     def of(pack_offer, **attributes)
       new(**pack_offer.slice(:name_ca, :name_ja, :lesson_count, :price, :test_data), expires_on: pack_offer.expires_on, **attributes)
     end
@@ -167,9 +174,10 @@ class LessonPack < ApplicationRecord
     end
   end
 
-  # The person was deleted. What was paid and given stays.
+  # The person was deleted, or it is long ago. What was paid and given stays.
   def forget_person
     cancel by: nil if offered?
+    remember_payer
     update_columns contact_id: nil, note: nil
     forget_words_of_payments
   end

@@ -144,7 +144,7 @@ class Booking::PaidByHandTest < ActiveSupport::TestCase
     assert_includes Booking.unpaid, booking
   end
 
-  test "whoever is deleted leaves no file with their name, and what they paid stays" do
+  test "whoever is deleted leaves what they paid, with its file and who it was, for the accounts" do
     payment = paying
     stripe_says "payment_intent.succeeded", payment
     path = payment.reload.order_details.then { it.blob.service.path_for(it.key) }
@@ -153,8 +153,9 @@ class Booking::PaidByHandTest < ActiveSupport::TestCase
 
     perform_enqueued_jobs { payment.payable.contact.destroy! }
 
-    assert_not_predicate payment.reload.order_details, :attached?
-    assert_not File.exist?(path)
+    assert_predicate payment.reload.order_details, :attached?
+    assert_path_exists path
+    assert_equal [nil, "Persona Prova · persona1@example.com"], [payment.payable.label, payment.payer]
     assert_equal [3000, "succeeded"], payment.values_at(:amount, :status)
   end
 

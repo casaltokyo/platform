@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_012000) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -21,7 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
   end
 
   create_table "access_records", id: :string, force: :cascade do |t|
-    t.string "child_id", null: false
+    t.string "child_id"
     t.string "member_id"
     t.string "identity_id"
     t.string "personal_link_id"
@@ -30,6 +30,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "contact_id"
+    t.string "attendee_id"
+    t.index ["attendee_id"], name: "index_access_records_on_attendee_id"
     t.index ["child_id"], name: "index_access_records_on_child_id"
     t.index ["contact_id"], name: "index_access_records_on_contact_id"
     t.index ["identity_id"], name: "index_access_records_on_identity_id"
@@ -393,7 +395,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
   end
 
   create_table "consents", id: :string, force: :cascade do |t|
-    t.string "contact_id", null: false
+    t.string "contact_id"
     t.string "sentence_id", null: false
     t.string "edition_id", null: false
     t.string "policy_edition_id"
@@ -405,6 +407,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
     t.index ["edition_id"], name: "index_consents_on_edition_id"
     t.index ["policy_edition_id"], name: "index_consents_on_policy_edition_id"
     t.index ["sentence_id"], name: "index_consents_on_sentence_id"
+  end
+
+  create_table "contact_cleanups", id: :string, force: :cascade do |t|
+    t.integer "deleted", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "contact_messages", id: :string, force: :cascade do |t|
@@ -437,6 +445,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "family_messages_stopped_at"
+    t.datetime "asked_to_leave_at"
     t.index ["family_id"], name: "index_contacts_on_family_id"
     t.index ["identity_id"], name: "index_contacts_on_identity_id", unique: true
   end
@@ -1194,6 +1203,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "received_by_id"
+    t.string "person"
+    t.string "email_address"
     t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"
     t.index ["received_by_id"], name: "index_payments_on_received_by_id"
     t.index ["state", "due_at"], name: "index_payments_on_state_and_due_at"
@@ -1256,7 +1267,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
 
   create_table "photo_removals", id: :string, force: :cascade do |t|
     t.string "album_name", null: false
-    t.string "removed_by_id", null: false
+    t.string "removed_by_id"
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1265,7 +1276,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
 
   create_table "photo_senders", id: :string, force: :cascade do |t|
     t.string "personal_link_id"
-    t.string "name", null: false
+    t.string "name"
     t.boolean "test_data", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1410,7 +1421,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
   end
 
   create_table "refunds", id: :string, force: :cascade do |t|
-    t.string "payment_id", null: false
+    t.string "payment_id"
     t.integer "amount", null: false
     t.string "reason", null: false
     t.string "stripe_id"
@@ -1426,6 +1437,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
     t.string "decided_by_id"
     t.boolean "by_hand", default: false, null: false
     t.text "note"
+    t.string "person"
+    t.string "email_address"
     t.index ["decided_by_id"], name: "index_refunds_on_decided_by_id"
     t.index ["payment_id"], name: "index_refunds_on_payment_id"
     t.index ["reimbursement_id"], name: "index_refunds_on_reimbursement_id"
@@ -1564,7 +1577,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
   end
 
   create_table "subscriptions", id: :string, force: :cascade do |t|
-    t.string "contact_id", null: false
+    t.string "contact_id"
     t.string "consent_id"
     t.string "subject", null: false
     t.string "source", null: false
@@ -1574,6 +1587,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "left_address"
+    t.datetime "last_sent_at"
     t.index ["consent_id"], name: "index_subscriptions_on_consent_id"
     t.index ["contact_id"], name: "index_subscriptions_on_contact_id"
     t.index ["subject", "left_at"], name: "index_subscriptions_on_subject_and_left_at"
@@ -1711,6 +1725,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_011510) do
   end
 
   add_foreign_key "access_codes", "identities"
+  add_foreign_key "access_records", "attendees", on_delete: :cascade
   add_foreign_key "access_records", "children"
   add_foreign_key "access_records", "contacts", on_delete: :nullify
   add_foreign_key "access_records", "identities", on_delete: :nullify

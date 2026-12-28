@@ -19,8 +19,8 @@ class Gestio::Families::ChildrenController < Gestio::BaseController
   end
 
   def destroy
-    @child.destroy!
-    redirect_to gestio_family_path(@family), status: :see_other, notice: t(".deleted")
+    said = @child.destroy ? {notice: t(".deleted")} : {alert: @child.errors.full_messages.to_sentence}
+    redirect_to gestio_family_path(@family), status: :see_other, **said
   end
 
   private

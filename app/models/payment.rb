@@ -38,10 +38,16 @@ class Payment < ApplicationRecord
   belongs_to :received_by, class_name: "Member", optional: true
   has_one :fee, class_name: "Payment::Fee", dependent: :destroy, inverse_of: :payment
   has_many :refunds, dependent: :restrict_with_exception
+  has_many :refund_requests, dependent: :destroy
+  has_many :booking_messages, class_name: "Booking::Message", dependent: :destroy
+  has_many :lesson_pack_messages, class_name: "LessonPack::Message", dependent: :destroy
   has_many :board_notices, as: :subject, dependent: :delete_all
 
   # What the person got when it was paid. It is never made again: the activity can change later.
   has_one_attached :order_details
+
+  # See remember_payer.
+  encrypts :person, :email_address
 
   enum :status, %w[starting open succeeded cancelled].index_by(&:itself), default: "starting", prefix: :money
 
@@ -57,8 +63,33 @@ class Payment < ApplicationRecord
   after_update_commit :carry_out_later, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
 
   class << self
+    # Those of a year that nobody has to account for any more.
+    def forget_old
+      where.not(status: UNDER_WAY).where.not(id: Refund.unsettled.select(:payment_id))
+        .where("COALESCE(payments.received_at, payments.created_at) < ?", CasalYear.kept_from.beginning_of_day).find_each.count(&:forget)
+    end
+
     def kinds_for(amount) = kinds_on.select { KINDS[it][:amounts].cover? amount }
     def kinds_on = KINDS.keys.select { Part.on? KINDS[it][:part] }
+  end
+
+  # Who paid, for the board, also when that person is not here any more.
+  def payer = payable.label || [person, email_address].compact.join(" · ").presence
+
+  # Kept from when nothing else says it, so that the accounts still do.
+  def remember_payer(name:, email_address:)
+    update_columns person: name, email_address:
+  end
+
+  # A refund of a later year stays for its own time. What was paid would look unpaid without its last payment.
+  def forget
+    transaction do
+      refunds.each(&:outlive_payment)
+      refunds.reset
+      destroy!
+      payable.destroy! if payable.reload.payments.none?
+      true
+    end
   end
 
   def by_hand? = way.in?(BY_HAND)

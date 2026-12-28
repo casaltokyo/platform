@@ -18,6 +18,11 @@ class PersonalLink < ApplicationRecord
 
   def self.open(secret, task:) = usable.where(task:).find_by_token_for(:opening, secret)
 
+  # Who had it. One with which receipts were sent goes after them.
+  def self.forget_old
+    where("COALESCE(cancelled_at, expires_at) <= ?", Retention::PARTICIPATION.ago).where.missing(:expenses).find_each.count(&:destroy!)
+  end
+
   def secret = generate_token_for(:opening)
   # The first one stays, to say who did it.
   def cancel(by:) = with_lock { update! cancelled_at: Time.current, cancelled_by: by unless cancelled_at }

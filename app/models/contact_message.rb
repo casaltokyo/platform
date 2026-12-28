@@ -19,7 +19,7 @@ class ContactMessage < ApplicationRecord
 
   before_validation -> { self.name = full_name }, on: :create
 
-  def self.forget_old = where(created_at: ...Conversation::KEPT_FOR.ago).find_each(&:destroy!)
+  def self.forget_old = where(created_at: ...Conversation::KEPT_FOR.ago).find_each.count(&:destroy!)
 
   def finish!(**)
     transaction do

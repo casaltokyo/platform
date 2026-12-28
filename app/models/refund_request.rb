@@ -8,6 +8,7 @@ class RefundRequest < ApplicationRecord
   belongs_to :payment
   belongs_to :answered_by, class_name: "Member", optional: true
   has_many :board_notices, as: :subject, dependent: :delete_all
+  has_many :messages, class_name: "Booking::Message", dependent: :destroy
 
   encrypts :reason, :answer
 

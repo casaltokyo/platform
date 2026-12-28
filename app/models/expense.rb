@@ -117,6 +117,13 @@ class Expense < ApplicationRecord
   scope :of_the_casal, -> { where(outside_entity_id: nil) }
 
   class << self
+    # Those of a year that nobody has to account for any more, without what is still owed.
+    def forget_old
+      from = CasalYear.kept_from
+      where(issued_on: ...from).or(where(issued_on: nil, created_at: ...from.beginning_of_day))
+        .and(where(reimbursement: nil).or(where(reimbursement: Reimbursement.paid))).find_each.count(&:destroy!)
+    end
+
     # A photo or a PDF that somebody uploads, or nil when there is no receipt. By a member, or with the link of
     # an outside entity. The block runs in the transaction that saves it.
     def begin_with(upload, by: nil, personal_link: nil)

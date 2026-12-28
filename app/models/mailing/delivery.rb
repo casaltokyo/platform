@@ -14,6 +14,9 @@ module Mailing::Delivery
   end
 
   class_methods do
+    # That it was sent stays, and nothing says to whom.
+    def forget_old = where(created_at: ..Retention::PARTICIPATION.ago).where.not(contact_id: nil).update_all(contact_id: nil, updated_at: Time.current)
+
     def batches = reflect_on_association(:batch).klass
   end
 

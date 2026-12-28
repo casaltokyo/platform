@@ -12,7 +12,8 @@
 <p id="amount" class="text-3xl font-bold"><%= yens(@reimbursement.paid? ? @reimbursement.amount : owed) %></p>
 <% if @reimbursement.paid? %>
   <p class="text-quiet"><%= payment_in_words @reimbursement %></p>
-  <% unless owed == @reimbursement.amount %>
+  <%# What it paid can be of a year that is gone. %>
+  <% if items.any? && owed != @reimbursement.amount %>
     <p id="difference" class="mt-3 border-l-4 border-yellow bg-line px-4 py-3"><%= t ".owed_now", amount: yens(owed) %></p>
   <% end %>
 <% end %>
@@ -23,12 +24,12 @@
   <% end %>
 </ul>
 
-<% if @reimbursement.paid? %>
+<% if @reimbursement.can_be_undone? %>
   <div class="mt-10 border-t border-line pt-6">
     <p class="mb-3 text-sm text-quiet"><%= t ".undo_help" %></p>
     <%= gestio_button_to t(".undo"), gestio_reimbursement_payment_path(@reimbursement), method: :delete, form: { data: { turbo_confirm: t(".confirm_undoing", name: @reimbursement.name) } } %>
   </div>
-<% else %>
+<% elsif @reimbursement.pending? %>
   <h2 class="mt-10 mb-3 text-xl font-bold"><%= t ".pay_title" %></h2>
   <p class="mb-4 text-sm text-quiet"><%= t ".pay_help" %></p>
   <%= form_with model: @reimbursement, url: gestio_reimbursement_payment_path(@reimbursement), method: :post, class: "flex flex-col gap-5 sm:max-w-md" do |form| %>

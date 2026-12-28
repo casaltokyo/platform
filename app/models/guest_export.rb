@@ -9,5 +9,7 @@ class GuestExport < ApplicationRecord
     GuestList::Spreadsheet.new(list, allergies:).to_s
   end
 
+  def self.forget_old = joins(:activity).merge(Activity.where(ends_at: ..Retention::PARTICIPATION.ago)).delete_all
+
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 end

@@ -34,7 +34,7 @@ class ChangesSince::Spreadsheet
 
   def of_payment(payment, kind:, state:, **)
     payable = payment.payable
-    {kind: word("kinds", kind), state: word("states", state), way: t(payment.way, scope: "gestio.payments.ways"), what: payable.name_for_board, name: payable.name, email_address: payable.email_address, **}
+    {kind: word("kinds", kind), state: word("states", state), way: t(payment.way, scope: "gestio.payments.ways"), what: payable.name_for_board, name: payable.name || payment.person, email_address: payable.email_address || payment.email_address, **}
   end
 
   def of_sign_ups(booking)

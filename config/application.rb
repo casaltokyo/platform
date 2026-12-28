@@ -42,6 +42,9 @@ module Casal
 
     config.x.site_hosts = []
 
+    # The month in which a financial year of the Casal begins, as its statutes say. The year of the grant is another one.
+    config.x.financial_year_begins_in = 4
+
     # Who can get mail while the public site is not open, and always outside the server: addresses,
     # or @ and a domain for everybody there.
     config.x.mail_allow_list = ENV.fetch("MAIL_ALLOW_LIST", "@example.com").downcase.split(/[\s,]+/)

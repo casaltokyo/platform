@@ -1,10 +1,14 @@
 class RetentionJob < ApplicationJob
+  # The log says how many, never who. One rule that fails must not keep the others from running, so its error comes last.
   def perform
-    WebhookEvent.forget_failed_content
-    [AccessCode, Attendee, ContactMessage, Conversation, Donation, PasskeyChallenge, PhotoSender, Session, SubscriptionRequest].each(&:forget_old)
-    EdgeRequest.forget_finished
-    ManualSource.forget_abandoned
-    # What a deletion left behind when its job was lost.
-    ActiveStorage::Blob.unattached.where(created_at: ..1.day.ago).find_each(&:purge)
+    failed = nil
+    done = Retention::RULES.filter_map do |name, rule|
+      "#{name} #{rule.call}"
+    rescue => error
+      failed ||= error
+      "#{name} failed"
+    end
+    logger.info "Retention: #{done.join ", "}"
+    raise failed if failed
   end
 end

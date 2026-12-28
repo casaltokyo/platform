@@ -8,6 +8,8 @@ class Family < ApplicationRecord
 
   def name = contacts.includes(:identity).map(&:label).sort.to_sentence(locale: :ca)
 
+  def children_booked? = children.expected.exists?
+
   def take_in(other)
     transaction do
       # Without reading the children, which nobody opened.

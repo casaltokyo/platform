@@ -61,11 +61,11 @@ class PastSalesTest < ActionDispatch::IntegrationTest
     assert_select "p", /web antiga/
   end
 
-  test "a deleted contact leaves what was bought without a name" do
+  test "a deleted contact leaves what was bought, and the payment says who made it" do
     there(:contact, "ona").destroy!
     get gestio_payments_path
     sold = "##{dom_id there(:order, "plan").payments.sole}"
     assert_select sold, /5 classes/
-    assert_select "#{sold} h3", I18n.t("gestio.payments.index.forgotten", locale: :ca)
+    assert_select "#{sold} h3", "Prova ona · ona@example.com"
   end
 end

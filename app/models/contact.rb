@@ -3,6 +3,7 @@
 class Contact < ApplicationRecord
   include Importable
   include Sensitive
+  include Leaving
   include Reader
   include FamilyMessages
 
@@ -28,7 +29,7 @@ class Contact < ApplicationRecord
   has_many :guest_notice_deliveries, class_name: "GuestNotice::Delivery", dependent: :nullify
   has_many :lesson_packs
   has_many :newsletter_deliveries, class_name: "NewsletterIssue::Delivery", dependent: :nullify
-  has_many :past_sales, dependent: :nullify
+  has_many :past_sales
   has_many :taught_packs, class_name: "LessonPack", foreign_key: :teacher_id, inverse_of: :teacher, dependent: :nullify
   # Of the tasks that this person does without an account, such as marking the lessons that they give.
   has_many :links_to_tasks, class_name: "PersonalLink", as: :subject, dependent: :destroy
@@ -50,12 +51,6 @@ class Contact < ApplicationRecord
   validate -> { errors.add :roles, :inclusion if (roles - ROLES).any? }
   validate -> { errors.add :email_address, :taken if identity&.contact_id && identity.contact_id != id }
 
-  before_destroy -> { Conversation.forget self }, prepend: true
-  before_destroy :leave_behind, prepend: true
-  before_destroy :stay_with_pending_bookings, prepend: true
-  before_destroy :stay_while_owed_money, prepend: true
-  before_destroy :stay_with_lessons_left, prepend: true
-  after_destroy :leave_addresses_and_family
   after_save :keep_address
 
   class << self
@@ -156,37 +151,5 @@ class Contact < ApplicationRecord
     # Whoever has an address can get mail.
     update! identity: identities.min_by(&:created_at) if identity.nil? && identities.any?
     leave_newsletter because: :no_address, address: left&.email_address if identity.nil?
-  end
-
-  # Somebody who still has to come would be on the list without a name or an address.
-  def stay_with_pending_bookings
-    refuse_to_leave :booked if bookings.pending.any?
-  end
-
-  def stay_with_lessons_left
-    refuse_to_leave :lessons_left if [*lesson_packs.going_on, *taught_packs.going_on].any? { it.left.positive? }
-  end
-
-  def stay_while_owed_money
-    refuse_to_leave :money_owed if reimbursements.pending.any?
-  end
-
-  def refuse_to_leave(reason)
-    errors.add :base, reason, message: I18n.t(reason, scope: "gestio.contacts", locale: :ca)
-    throw :abort
-  end
-
-  def leave_behind
-    [*bookings, *donations, *lesson_packs].each(&:forget_person)
-    @_addresses = identities.to_a
-    access_records.update_all person: nil
-    standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)
-    # The person can come back with any of the addresses.
-    (@_addresses.map(&:email_address) - standing.map(&:email_address)).each { standing.first&.copy email_address: it }
-  end
-
-  def leave_addresses_and_family
-    @_addresses.each(&:leave_contact)
-    family.destroy! if last_of_family?
   end
 end
