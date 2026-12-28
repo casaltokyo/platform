@@ -38,6 +38,9 @@ class Open::PaymentsController < Open::BaseController
     # Another window can have changed which booking the session pays.
     return try_again(t(".another_booking")) unless params[:booking] == @booking.id
 
+    # Paid in another window. That it is late would send the person to sign up and pay again.
+    return render(json: {paid: true}) if @booking.confirmed?
+
     payment = @booking.begin_payment(params[:way], seen: params[:seen]) or return try_again(@booking.errors.full_messages.first)
 
     render json: {client_secret: payment.start, return_url: payment_door_url(secret: @booking.generate_token_for(:paying))}

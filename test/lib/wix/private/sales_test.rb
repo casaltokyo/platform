@@ -131,6 +131,16 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_equal 5000, there(:order, "cash").payments.sole.left
   end
 
+  test "a part that went back there may have been for a place, so a member decides when somebody cancels here" do
+    import events: [@event, old_event("caminada", "Caminada", status: "UPCOMING", starts: "2126-01-09T04:00:00Z", ends: "2126-01-09T07:00:00Z")]
+    back = {refunds: [{refundId: "r1", amount: in_yen(5000), status: "SUCCEEDED", createdAt: "2025-11-25T01:00:00Z"}]}
+    sell event_orders: [old_order("A1", "caminada", tickets: [old_ticket, old_ticket])], payments: [old_payment("pay-A1", 10_000, status: "PARTIAL_REFUND", **back)]
+
+    booking = there(:order, "A1")
+    assert booking.take_out(booking.attendees.first)
+    assert_equal [5000, 5000], [booking.payments.sole.refunded, booking.refund_requests.sole.amount]
+  end
+
   test "somebody whose ticket says no age is looked for in the photos" do
     counts = sell event_orders: [old_order("A1", "sopar", tickets: [old_ticket("Entrada general", guest: "Prova Gran"), old_ticket(guest: "Prova Major")])], payments: [old_payment("pay-A1", 10_000)]
 

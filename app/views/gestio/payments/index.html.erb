@@ -18,6 +18,15 @@
     </ul>
   </details>
 <% end %>
+<% if @given_up.any? %>
+  <details class="mt-4">
+    <summary class="cursor-pointer py-1 underline"><%= t ".given_up" %></summary>
+    <p class="my-2 text-sm text-quiet"><%= t ".given_up_help" %></p>
+    <ul id="given-up" class="divide-y divide-line border border-line">
+      <%= render partial: "gestio/payments/booking", collection: @given_up %>
+    </ul>
+  </details>
+<% end %>
 
 <% if @received.any? %>
   <h2 class="mt-10 mb-3 text-xl font-bold"><%= t ".received" %></h2>
@@ -36,7 +45,7 @@
           <div class="flex flex-wrap items-center gap-x-6 gap-y-2 empty:hidden">
             <%= link_to t(".order_details"), private_file_path(payment.order_details.attachment), target: "_blank", rel: "noopener", class: "py-1 underline" if payment.order_details.attached? %>
             <%= link_to t(".give_back"), new_gestio_payment_refund_path(payment), class: "py-1 underline" if payment.can_give_back? %>
-            <%= button_to t(".undo"), gestio_payment_path(payment), method: :delete, class: "py-1 underline", form: { data: { turbo_confirm: t(".confirm_undoing") } } if payment.undoable? %>
+            <%= button_to t(".undo"), gestio_payment_path(payment), method: :delete, class: "py-1 underline", form: { data: { turbo_confirm: t(payment.refunded.positive? ? ".confirm_undoing_all" : ".confirm_undoing") } } if payment.undoable? %>
           </div>
         </div>
         <p class="shrink-0 font-bold"><%= yens payment.amount %></p>
