@@ -126,7 +126,7 @@ The private list of names is a file outside the repository, one name per line. I
 - What a network accepts is in `SocialDraft::Network`, and nowhere else. A text that is too long is told, not refused, because some accounts can write more.
 - `SocialDraft::Picture` makes the JPEG of a network each time that it is asked for. It never cuts: it adds white around the picture.
 - `post.picture_ready?` is no while a photo has people to look for. `activity.photo_refusals(photo)` says who they are: from the confirmed bookings for a photo that was uploaded after the activity began, and otherwise everybody who ever refused and every child without a yes, registered or in an earlier booking, because it can be of any other day. `PhotoCheck` says that a member has looked for them in one photo. A new refusal asks again. Ask `PhotoCheck.of(activity, photo).needed?` before a photo of an activity goes anywhere else.
-- A photo that is deleted, with a draft that was posted with it, leaves `draft.ask_to_take_down`, the one place for what a member then has to do. It ends with `take_down(by:)`. An activity cannot be deleted while a photo that was posted with one of its drafts is still out there. `update_all` and `delete_all` ask nothing.
+- A photo that is deleted, with a draft that was posted with it, asks for a `Task` with `draft.ask_to_take_down`. Finishing the task and `take_down(by:)` are the same. An activity cannot be deleted while a photo that was posted with one of its drafts is still out there. `update_all` and `delete_all` ask nothing.
 
 **Tasks.** A `Task` is something that a member has to do by a day. Any part asks for one, about any record:
 

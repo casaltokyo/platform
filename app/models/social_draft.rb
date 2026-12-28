@@ -3,9 +3,11 @@
 class SocialDraft < ApplicationRecord
   include HasProposals
   include HasSettings
+  include HasTasks
 
   NETWORKS = Network::ALL
   LONGEST_TEXT = 10_000
+  TAKEDOWN = "photo_takedown"
 
   has_settings :text
 
@@ -14,8 +16,6 @@ class SocialDraft < ApplicationRecord
   belongs_to :taken_down_by, class_name: "Member", optional: true
   # The one that it was posted with. It is kept to know where a photo is when it has to go.
   belongs_to :photo, optional: true
-
-  has_many :board_notices, as: :subject, dependent: :delete_all
 
   normalizes :text, with: -> { it.gsub("\r\n", "\n").strip.presence }
 
@@ -84,15 +84,19 @@ class SocialDraft < ApplicationRecord
     end
   end
 
-  # Its photo is not on the site any more. It stays asked until somebody says that it is done.
+  # Its photo is not on the site any more. It stays asked until somebody says that it is done, here or in the
+  # tasks of the board.
   def ask_to_take_down
     return if takedown_asked_at
 
     update! takedown_asked_at: Time.current
-    board_notices.create! kind: "photo_to_take_down"
+    Task.ask I18n.t("gestio.social_drafts.takedown.task", locale: :ca, network: network_of.label, name: activity.name).truncate(PlanPiece::LONGEST_NAME), kind: TAKEDOWN, about: self
   end
 
-  def take_down(by:) = with_lock { to_take_down? && update!(taken_down_at: Time.current, taken_down_by: by) }
+  def take_down(by:) = with_lock { to_take_down? && tasks.undone.find_by!(kind: TAKEDOWN).finish(by:) }
+
+  def task_done(task) = update!(taken_down_at: task.done_at, taken_down_by: task.done_by)
+  def task_taken_back(_task) = update!(taken_down_at: nil, taken_down_by: nil)
 
   def given_for(_purpose) = Wording.new(self).facts
 
