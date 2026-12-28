@@ -9,8 +9,14 @@ class Message::Dispatch < ApplicationRecord
   def give_back(error)
     transaction do
       super
-      give_up if failed? && !conversation.answer_lost(message)
+      wait_again if failed?
     end
+  end
+
+  def came_back
+    update! state: "failed"
+    Incident.leave ApplicationGateway::Refused.because(:address_does_not_exist), key: incident_key, kind: incident_kind, record: self
+    wait_again
   end
 
   # The conversation is answered from now, so that nobody else answers it while this one is on its way.
@@ -22,6 +28,8 @@ class Message::Dispatch < ApplicationRecord
   def give_up = Incident.solve(key: incident_key)
 
   private
+
+  def wait_again = (give_up unless conversation.answer_lost(message))
 
   def work = AnswerMailer.answer(message).deliver_now
 end
