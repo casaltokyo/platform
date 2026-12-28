@@ -16,7 +16,7 @@ class Activity::RefundList
 
   def any? = bookings.any?
   def total = bookings.sum(&:owed_for_cancelled)
-  def by_hand = bookings.select { it.last_payment.by_hand? }.sum(&:owed_for_cancelled)
+  def by_hand = bookings.select { it.last_payment.then { |payment| payment.by_hand? || payment.at_square? } }.sum(&:owed_for_cancelled)
   def online = total - by_hand
 
   # What has to be added at Stripe, so that all of them leave. It asks Stripe.
