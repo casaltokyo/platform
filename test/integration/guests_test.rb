@@ -47,10 +47,13 @@ class GuestsTest < ActionDispatch::IntegrationTest
 
   test "a list of 100 people asks no more of the database than one of ten" do
     @activity.update! places: 200
+    @in_line = 0
     @many_codes = Array.new(90) { TicketCode.create!(activity: @activity, code: "CODI-#{it}", price: 0, uses: 9, added_by: members(:anna)) }
     sign_up_many 10
+    wait_many 2
     few = queries { get @list }
     sign_up_many 90
+    wait_many 8
     many = queries { get @list }
 
     assert_select "#guests > li", 100
@@ -158,8 +161,18 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_equal ["cancelled", members(:anna)], second.reload.then { [it.state, it.cancelled_by] }
   end
 
+  test "a page that is older than the money cancels nothing" do
+    booking = confirmed people: [{category: "adult", name: "Nora Prova"}]
+    get @list
+    booking.money_came way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna)
+    post_button "#guests form[action='#{gestio_booking_path(booking)}']"
+    assert_equal ["confirmed", []], [booking.reload.state, Refund.all.to_a]
+  end
+
   test "a member types in what a stall sold, and deletes a mistake" do
     path = gestio_activity_other_incomes_path(@activity)
+    assert_no_difference("GrantYear.count") { get path }
+    assert_select "main", /no és dins de cap curs de subvenció/
     post path, params: {other_income: {description: "Parada", amount: 0, way: "square", received_on: Date.current.to_s}}
     assert_response :unprocessable_content
     post gestio_activity_ticket_codes_path(@activity), params: {ticket_code: {price: 0, uses: 0, code: "PARADA"}}
@@ -213,6 +226,13 @@ class GuestsTest < ActionDispatch::IntegrationTest
       booking = Booking.create!(activity: @activity, name: "Persona #{index} Prova", email_address: "p#{index}@example.com", language: "ca", state: "confirmed", confirmed_at: Time.current, way_to_pay: "cash",
         added_by: members(:anna), contact: Contact.create!(name: "Persona #{index} Prova"), attendees_attributes: [{category: "adult", ticket_code: @many_codes[index], name: "Persona #{index} Prova", amount: 3000, allergies: "Cacauets"}], products_attributes: [{rate: rates(:chestnuts_apron), amount: 1200}])
       Payment.create!(payable: booking, amount: 4200, accepts: [], way: "cash", status: "succeeded", state: "done", received_at: Time.current, received_by: members(:anna))
+    end
+  end
+
+  def wait_many(number)
+    number.times do
+      Booking.create!(activity: @activity, name: "Espera Prova", email_address: "e#{@in_line += 1}@example.com", language: "ca", state: "waiting", waiting_since: Time.current,
+        attendees_attributes: [{category: "adult"}], products_attributes: [{rate: Rate.create!(activity: @activity, category: "product", name_ca: "Prova #{@in_line}", name_ja: "テスト#{@in_line}", price: 100)}])
     end
   end
 

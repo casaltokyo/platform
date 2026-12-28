@@ -40,6 +40,7 @@ class Activity < ApplicationRecord
   has_many :other_incomes, dependent: :restrict_with_error, inverse_of: :activity
   has_many :guest_exports, dependent: :delete_all
   has_many :ticket_codes, dependent: :destroy, inverse_of: :activity
+  has_many :board_notices, as: :subject, dependent: :delete_all
   has_many :rates, -> { in_order }, dependent: :destroy, inverse_of: :activity
 
   accepts_nested_attributes_for :rates, allow_destroy: true

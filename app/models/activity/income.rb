@@ -18,5 +18,5 @@ class Activity::Income
     sums.reject { |_, amount| amount.zero? }.sort.to_h
   end
 
-  def grant_year = activity.grant_year || GrantYear.covering(activity.starts_at.to_date)
+  def grant_year = activity.grant_year || GrantYear.of(activity.starts_at.to_date)
 end

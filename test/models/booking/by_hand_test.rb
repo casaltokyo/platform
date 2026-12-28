@@ -39,6 +39,8 @@ class Booking::ByHandTest < ActiveSupport::TestCase
     booking = assert_no_difference("Consent.count") { by_hand(people:) }
 
     assert_equal [nil, false, nil], booking.attendees.order(:id).map(&:photos_allowed)
+    child = by_hand(people: [{category: "minor", name: "Tres Inventat", photos_allowed: true}])
+    assert_equal [false], child.attendees.map(&:photos_allowed)
     assert_equal ["Dos Inventat"], PhotoRefusal.where(contact: booking.contact).map(&:name)
     assert_not booking.agreed_to_mail
   end

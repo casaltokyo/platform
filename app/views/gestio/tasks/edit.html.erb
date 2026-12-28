@@ -6,7 +6,7 @@
 <% end %>
 
 <%= form_with model: @task, url: gestio_task_path(@task), class: "flex flex-col gap-4 sm:max-w-xl" do |form| %>
-  <%= render "gestio/pieces/text", form:, name: :name, required: true, maxlength: PlanPiece::LONGEST_NAME unless @task.asked_by_application? %>
+  <%= render "gestio/pieces/text", form:, name: :name, required: true, maxlength: PlanPiece::LONGEST_NAME, hint: t("gestio.tasks.name_goes_to_discord") unless @task.asked_by_application? %>
   <%= render "gestio/pieces/text", form:, name: :due_on, type: :date_field, look: "field sm:max-w-60", required: true, hint: (t(".moves") if @task.days_before) %>
   <%= render "gestio/tasks/work_fields", form:, record: @task %>
   <%= render "gestio/settings/guard", record: @task, save: t("gestio.pieces.save") %>

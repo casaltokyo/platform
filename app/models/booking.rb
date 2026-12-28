@@ -106,11 +106,14 @@ class Booking < ApplicationRecord
     end
   end
 
-  # seen is the state that the person read: whoever declines an offer in an old page can have confirmed it since. reason
-  # is why somebody who cancels after the date asks for the money.
+  # What a member has read of it. Money that has come since then is not given back by an old page.
+  def standing = "#{state} #{unpaid? ? "unpaid" : "settled"}"
+
+  # seen is the state or the standing that was read: whoever declines an offer in an old page can have confirmed it
+  # since. reason is why somebody who cancels after the date asks for the money.
   def cancel(by: nil, seen: nil, reason: nil)
     change do
-      next refuse(:changed_meanwhile) if given_up? || (seen && seen != state)
+      next refuse(:changed_meanwhile) if given_up? || (seen && !seen.in?([state, standing]))
 
       give_up_and_tell(pieces, by:, reason:)
     end

@@ -33,7 +33,7 @@
           <% if booking.unpaid? %>
             <%= gestio_button_to t("gestio.guests.make_free"), gestio_booking_exemption_path(booking), params: { seen: booking.total }, form: { data: { turbo_confirm: t("gestio.guests.confirm_free", name: booking_name(booking)) } } %>
           <% end %>
-          <%= gestio_button_to t("gestio.guests.cancel"), gestio_booking_path(booking), method: :delete, params: { seen: booking.state }, form: { data: { turbo_confirm: t("gestio.guests.confirm_cancelling", name: booking_name(booking)) } } %>
+          <%= gestio_button_to t("gestio.guests.cancel"), gestio_booking_path(booking), method: :delete, params: { seen: booking.standing }, form: { data: { turbo_confirm: t("gestio.guests.confirm_cancelling", name: booking_name(booking)) } } %>
         </div>
       <% end %>
     </div>
