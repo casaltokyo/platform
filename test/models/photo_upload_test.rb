@@ -207,6 +207,7 @@ class PhotoUploadTest < ActiveSupport::TestCase
     first, again = send_photo(path, from:), send_photo(path, from:)
     assert_predicate again, :persisted?
     assert_equal [first, 1], [again, PhotoUpload.count]
+    stub_const(PhotoUpload, :MOST_PHOTOS, 1) { assert_equal first, send_photo(path, from:) }
 
     look_through first
     assert_equal first, send_photo(path, from:)
