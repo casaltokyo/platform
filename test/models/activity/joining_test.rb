@@ -28,11 +28,25 @@ class Activity::JoiningTest < ActiveSupport::TestCase
         folder = Activity::Folder.of(@walk)
         kept.update_columns test_data: ours
         [@walk, @gallery, folder].each { it.update_columns test_data: theirs }
+        receipt = receipt_of(ours ? kept : @walk)
+        paid = Reimbursement.create!(contact: @anna.contact, state: "paid", paid_on: Date.current, paid_by: @anna, payment_method: "transfer", person: "Anna Prova", amount: 100, test_data: true)
+        receipt.update_columns reimbursement_id: paid.id
         assert Activity::Joining.new(kept.reload, @walk.reload).call
-        assert_equal [false] * 3, [kept.reload, @gallery.reload, folder.reload].map(&:test_data)
+        assert_equal [false] * 5, [kept, @gallery, folder, receipt, paid].map { it.reload.test_data }
         raise ActiveRecord::Rollback
       end
     end
+  end
+
+  test "two that were invented stay invented, and so does the receipt of an invented group" do
+    [@kept, @walk].each { it.update_columns test_data: true }
+    receipt = receipt_of(@walk)
+    join
+    assert_equal [true, true], [@kept, receipt].map { it.reload.test_data }
+
+    receipt.update_columns outside_entity_id: OutsideEntity.create!(name: "Colla inventada", test_data: true).id
+    receipt.reload.keep_for_good
+    assert receipt.test_data
   end
 
   test "a gallery that was hidden with its activity does not appear with the kept one" do
@@ -181,6 +195,8 @@ class Activity::JoiningTest < ActiveSupport::TestCase
   end
 
   private
+
+  def receipt_of(activity) = Expense.create!(submitted_by: @anna, activity:, test_data: true)
 
   def join
     assert Activity::Joining.new(@kept, @walk.reload).call

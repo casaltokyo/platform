@@ -31,8 +31,8 @@ class Activity::Joining
       join_texts
       join_addresses keep_ours: was_public
       move_what_belongs_to_it
-      fill_in
       keep_what_is_real
+      fill_in
       @kept.prepare_cancellation if expected && @kept.cancelled? && !@kept.finished?
       @other.reload.destroy!
       # It has its one of the old site now, and no other is offered to it.
@@ -132,12 +132,13 @@ class Activity::Joining
     end
   end
 
-  # One that was invented and is joined with a real one is real, with the things that it has one of. What each of them
-  # holds keeps its own mark.
+  # One that was invented and is joined with a real one is real, with the things that it has one of and its receipts. The
+  # rest keeps its own mark. Before the notice to the guests is written, which takes the mark of the activity.
   def keep_what_is_real
     return if @kept.test_data && @other.test_data
 
     [@kept, *Activity.find(@kept.id).then { [it.album, it.drive_folder, it.grant_sample] }].compact.each { it.update_columns test_data: false }
+    @kept.expenses.where(test_data: true).find_each(&:keep_for_good)
   end
 
   def fill_in

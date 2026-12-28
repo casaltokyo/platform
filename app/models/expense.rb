@@ -81,7 +81,7 @@ class Expense < ApplicationRecord
   # After the line above, which finds the activity of what has no date.
   before_validation :follow_mark_of_activity, if: :activity_id_changed?
   before_update -> { self.version += 1 }
-  after_update -> { proposals.update_all test_data: }, if: :saved_change_to_test_data?
+  after_update :pass_mark_on, if: :saved_change_to_test_data?
 
   validates :description, :issued_on, :supplier, :total, presence: true, unless: :draft?
   validates :submitted_by, presence: true, unless: :outside?
@@ -272,6 +272,12 @@ class Expense < ApplicationRecord
 
   def warnings = Warnings.of([self]).fetch(self)
 
+  # Its activity turned out to be real.
+  def keep_for_good
+    self.test_data = outside_entity&.test_data || false
+    save! validate: false
+  end
+
   private
 
   # One that was corrected from an invented activity to a real one is real.
@@ -279,6 +285,11 @@ class Expense < ApplicationRecord
     if activity&.test_data then self.test_data = true
     elsif Activity.exists?(id: activity_id_was, test_data: true) then self.test_data = outside_entity&.test_data || false
     end
+  end
+
+  def pass_mark_on
+    proposals.update_all(test_data:)
+    reimbursement&.now_holds(test_data:)
   end
 
   def change(seen:, from:)

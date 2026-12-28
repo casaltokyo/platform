@@ -192,6 +192,15 @@ class ImportMatchTest < ActiveSupport::TestCase
     end
   end
 
+  test "the notice for guests of the old site is real, also when ours was invented" do
+    own_activity(starts_at: Time.utc(2126, 3, 15, 1), ends_at: Time.utc(2126, 3, 15, 6), test_data: true)
+    import events: [old_event("botifarrada", "Botifarrada 2126", status: "UPCOMING", starts: "2126-03-15T02:00:00Z", ends: "2126-03-15T06:00:00Z")]
+    import_private event_orders: [old_order("A1", "botifarrada")], payments: [old_payment("pay-A1")]
+    before = GuestNotice.change.ids
+    assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+    assert_equal [false], GuestNotice.change.where.not(id: before).map(&:test_data)
+  end
+
   test "guests of one that was called off there are not told again" do
     own = own_activity(starts_at: Time.utc(2126, 3, 15, 2), ends_at: Time.utc(2126, 3, 15, 6))
     import events: [old_event("botifarrada", "Botifarrada 2126", status: "CANCELED", starts: "2126-03-15T02:00:00Z", ends: "2126-03-15T06:00:00Z")]
