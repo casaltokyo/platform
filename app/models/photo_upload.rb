@@ -25,7 +25,10 @@ class PhotoUpload < ApplicationRecord
     def receive(picture, from:)
       # The album is begun only for a photo that is accepted.
       photo = Photo.new(album: from.activity.album || Album.new, picture:, held_at: Time.current, test_data: from.activity.test_data)
-      return photo unless photo.valid? && room_for?(photo, from)
+      return photo unless photo.valid?
+
+      kept = sent_before(photo, from)
+      return kept || photo if kept || !room_for?(photo, from)
 
       # Before the transaction, because it takes a second.
       photo.make_preview
@@ -39,16 +42,19 @@ class PhotoUpload < ApplicationRecord
 
     private
 
-    # Gives the photo that is kept. A phone whose answer was lost sends the same one again, and whoever refused one of
-    # the two would delete both.
+    # A phone whose answer was lost sends the same one again, also when the link is full by now. Two of it would not
+    # do: whoever refused one of them would delete both.
+    def sent_before(photo, from) = Photo.same_picture_as_file(photo.original.blob).find_by(id: from.photo_uploads.select(:photo_id))
+
+    # Gives the photo that is kept.
     def save(photo, from)
       transaction do
         # The lock of the link counts those that arrive at once one by one.
         from.personal_link.lock!
-        sent_before = Photo.same_picture_as_file(photo.original.blob).find_by(id: from.photo_uploads.select(:photo_id))
-        if sent_before || !room_for?(photo, from)
+        kept = sent_before(photo, from)
+        if kept || !room_for?(photo, from)
           photo.preview.blob.purge_later
-          next sent_before || photo
+          next kept || photo
         end
 
         photo.update! album: from.activity.begin_gallery
