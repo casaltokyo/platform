@@ -271,21 +271,20 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_equal [["Dolors", :refused], ["Dolors", :refused], ["Jan", :refused], ["Ona", :child], ["Ona", :refused]], refusals.sort
   end
 
-  test "a child without an answer counts, in the family or in the booking, unless all of the family have said yes" do
+  test "a child without an answer counts, in the family or in the booking, unless it is one of the family with a yes" do
     everybody_allows_photos
     taken_there photos(:poster), photos(:hill)
     family = families(:patufet)
     contact = family.contacts.first
     family.children.update_all photos_allowed: true
-    booking = confirmed(people: [{category: "minor", name: "Nil"}], email_address: contact.email_address)
+    booking = confirmed(people: [{category: "minor", name: "Pau"}, {category: "infant", name: "laia  inventada"}], email_address: contact.email_address)
     assert_equal contact, booking.contact
     assert_empty refusals
 
-    guests = (1..family.children.size).map { |number| booking.attendees.first.dup.tap { it.update! name: "Convidat #{number}" } }
-    assert_equal ["Nil", *guests.map(&:name)].map { [it, :child] }.sort, refusals.sort
-    guests.first.destroy!
-    assert_empty refusals
-    child = family.children.first
+    booking.attendees.first.update! name: "Pau Convidat"
+    assert_equal [["Pau Convidat", :child]], refusals
+    booking.attendees.first.update! name: "Pau"
+    child = children(:pau)
     child.update! photos_allowed: nil
     assert_includes refusals, [child.name, :child]
     child.update! photos_allowed: false

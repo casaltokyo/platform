@@ -56,11 +56,18 @@ module Activity::PhotoRefusals
     name.present? && attendees.any? { Contact.fold(it.name) == name }
   end
 
-  # Those of a family have answered already when they were registered.
+  # A booking can have the first name alone. The name of the child is read past what writes it down, because nobody
+  # gets to see it here.
+  def named_as?(attendee, child)
+    words, all = [attendee.name, child[:name]].map { Contact.fold(it).split }
+    words.any? && (words - all).empty?
+  end
+
+  # A child of the family has answered already when it was registered, and a guest has not.
   def without_permission(attendees, children)
     minors, adults = attendees.partition(&:child?)
-    unanswered = minors.select { it.photos_allowed.nil? }
-    unanswered = [] if children.any? && children.all?(&:photos_allowed?) && minors.size <= children.size
+    allowed = children.select(&:photos_allowed?)
+    unanswered = minors.select { |minor| minor.photos_allowed.nil? && allowed.none? { named_as?(minor, it) } }
 
     adults.select { it.photos_allowed == false }.map { Person.new(it, :refused) } +
       (unanswered + minors.select { it.photos_allowed == false }).map { Person.new(it, :child) }

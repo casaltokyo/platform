@@ -115,6 +115,8 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     open_post
     assert_select "#photo-check li", /Pau Inventat/
     assert_select "p", /Proposta de l'assistent/
+    get gestio_social_draft_path(@draft)
+    assert_select "p", /Proposta de l'assistent/
   end
 
   test "a text that somebody else has changed is not saved over, nor marked as posted" do
@@ -178,6 +180,10 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     open_post
     assert_select "img[src*=imatges], a[download]", 0
+    assert_equal [nil], css_select("input[name=photo_id][form]").pluck("value").uniq
+    get gestio_social_draft_path(@draft)
+    assert_nil css_select("input[name=photo_id]").sole["value"]
+    open_post
     assert_select "#photo-check li", /Dolors Prova\s+\(no vol sortir a les fotos\)/
     people = css_select("#photo-check input[name='people[]']").pluck("value")
     PhotoRefusal.create! name: "Pere Prova", source: "message"
@@ -190,6 +196,8 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     get address
     assert_response :success
     assert_equal @anna, PhotoCheck.sole.checked_by
+    get gestio_social_draft_path(@draft)
+    assert_equal photo.id, css_select("input[name=photo_id]").sole["value"]
   end
 
   test "whoever sees the name of a child in the check is written down" do
