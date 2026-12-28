@@ -115,7 +115,7 @@ class InboxTest < ActionDispatch::IntegrationTest
     open_one
     perform_enqueued_jobs { answer "Diumenge." }
     get gestio_conversation_path(@conversation)
-    assert_select "#messages li:last-child", /Aquesta resposta no ha sortit\..*Postmark: 406/m
+    assert_select "#messages li:last-child", /Aquesta resposta no ha arribat\..*Postmark: 406/m
     assert_select "#settle"
 
     post gestio_conversation_settlement_path(@conversation), params: {as: "answered", seen: @conversation.reload.mark}
@@ -136,7 +136,7 @@ class InboxTest < ActionDispatch::IntegrationTest
     get gestio_conversation_path(@conversation)
     assert_response :success
     assert_equal [true, @anna], @conversation.reload.then { [it.answered?, it.settled_by] }
-    assert_select "#messages li:last-child", text: /no ha sortit/, count: 0
+    assert_select "#messages li:last-child", text: /no ha arribat/, count: 0
   end
 
   test "a member takes it, gives it to another and closes it" do
