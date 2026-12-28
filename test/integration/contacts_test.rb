@@ -67,7 +67,7 @@ class ContactsTest < ActionDispatch::IntegrationTest
     assert_equal before, queries { get gestio_contacts_path }
     assert_select "turbo-frame li h2", 50
     get gestio_contacts_path(page: 2)
-    assert_select "turbo-frame li h2", 3
+    assert_select "turbo-frame li h2", 4
   end
 
   test "another address is added and removed" do

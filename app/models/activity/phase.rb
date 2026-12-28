@@ -35,6 +35,7 @@ module Activity::Phase
       live_editions.reset
       update!(phase:, announced_at: announced_at || Time.current)
       prepare_social_post
+      board_notices.create! kind: phase
       true
     end
   end
@@ -48,8 +49,11 @@ module Activity::Phase
 
   def cancel(by:)
     transaction do
-      lock!
-      can_be_cancelled? && update!(cancelled_at: Time.current, cancelled_by: by)
+      next false unless mark_cancelled(by:)
+
+      board_notices.create! kind: "activity_cancelled"
+      board_notices.create! kind: "refund_list" if Activity::RefundList.new(self).any?
+      true
     end
   end
 
@@ -59,6 +63,12 @@ module Activity::Phase
   end
 
   private
+
+  # The board is told by whoever calls it.
+  def mark_cancelled(by:, at: Time.current)
+    lock!
+    can_be_cancelled? && update!(cancelled_at: at, cancelled_by: by)
+  end
 
   def refuse_phase(reason)
     errors.add :phase, reason, message: self.class.refusal(reason)

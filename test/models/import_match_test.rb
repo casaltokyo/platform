@@ -156,6 +156,29 @@ class ImportMatchTest < ActiveSupport::TestCase
     assert_equal [Time.utc(2026, 3, 15, 7), true], own.reload.then { [it.ends_at, it.moved_at.present?] }
   end
 
+  test "whoever signed up there hears of another hour or place, and of nothing that was only missing here" do
+    {{} => 0, {starts_at: Time.utc(2126, 3, 15, 1)} => 1, {venue: Venue.first} => 1}.each do |ours, notices|
+      ApplicationRecord.transaction(requires_new: true) do
+        own_activity(starts_at: Time.utc(2126, 3, 15, 2), ends_at: Time.utc(2126, 3, 15, 6), **ours)
+        import events: [old_event("botifarrada", "Botifarrada 2126", status: "UPCOMING", location: {name: "Sala inventada", address: {formattedAddress: "1-1 Prova"}}, starts: "2126-03-15T02:00:00Z", ends: "2126-03-15T06:00:00Z")]
+        import_private event_orders: [old_order("A1", "botifarrada")], payments: [old_payment("pay-A1")]
+        assert_difference(-> { GuestNotice.change.count } => notices, -> { Task.where(kind: GuestNotice::TASK).count } => notices) do
+          assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) })
+        end
+        assert_equal notices, there(:order, "A1").moved? ? 1 : 0
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
+  test "guests of one that was called off there are not told again" do
+    own = own_activity(starts_at: Time.utc(2126, 3, 15, 2), ends_at: Time.utc(2126, 3, 15, 6))
+    import events: [old_event("botifarrada", "Botifarrada 2126", status: "CANCELED", starts: "2126-03-15T02:00:00Z", ends: "2126-03-15T06:00:00Z")]
+    import_private event_orders: [old_order("A1", "botifarrada")], payments: [old_payment("pay-A1")]
+    assert_no_difference(-> { GuestNotice.count + Task.count }) { assert ImportMatch.join(ImportMatch.waiting.sole.then { it.key_of(it.candidates.sole) }) }
+    assert_predicate own.reload, :cancelled?
+  end
+
   test "one that was called off there is called off here, and an internal one gets the kind of the page" do
     own = own_activity(kind_name: "internal")
     import events: [old_event("botifarrada", "Botifarrada 2026", status: "CANCELED", **EVENT)]
@@ -237,8 +260,9 @@ class ImportMatchTest < ActiveSupport::TestCase
   end
 
   test "everything that an activity has knows how to move" do
-    assert_equal %i[bookings budget_lines corrections expenses imported_records personal_links photo_checks rates shopping_items social_posts suppliers tasks text_readings translation_requests], Activity::Joining.moved.sort
-    assert_equal %i[last_save recap], (Activity.reflect_on_all_associations(:has_one).map(&:name) - %i[current_address]).sort
+    assert_equal %i[board_notices bookings budget_lines corrections expenses guest_exports guest_notices imported_records lesson_packs other_incomes personal_links photo_checks rates shopping_items social_posts suppliers tasks text_readings ticket_codes translation_requests], Activity::Joining.moved.sort
+    # Only one of the board can be a course.
+    assert_equal %i[course_decision last_save recap], (Activity.reflect_on_all_associations(:has_one).map(&:name) - %i[current_address]).sort
   end
 
   private

@@ -15,7 +15,7 @@ module Booking::Refunds
   def asks_for_money? = paid_for(pieces).positive? && !refunded_without_asking?
 
   # A member or the old site gave back a part, and nobody wrote down whether it was for a place that was taken out later.
-  def perhaps_given_back?(payment) = pieces.any? && payment.refunds.any? { it.reason.in? [*Refund::BY_MEMBER, "old_site"] }
+  def perhaps_given_back?(payment) = pieces.any? && payment.returned_by_member?
 
   # The Casal changed the day, the hour or the place after the person had signed up.
   def moved? = !!(confirmed_at && activity.moved_at&.after?(confirmed_at))
@@ -24,10 +24,6 @@ module Booking::Refunds
   def owed_for_cancelled = paid_for(pieces)
   def refunded_for_cancelled? = payments.any? { it.refunds.any?(&:because_activity_cancelled?) }
   def give_back_all(by:) = last_payment.return_money("activity_cancelled", amount: owed_for_cancelled, by:)
-
-  # What Refund calls: the money is on its way, or the person has to say how they want it.
-  def refunded(refund) = messages.create!(kind: "refunded", refund:)
-  def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
 
   # The money of it had never come. The other mails that name it are about the booking, and still leave.
   def refund_withdrawn(refund)

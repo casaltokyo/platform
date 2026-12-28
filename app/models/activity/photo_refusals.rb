@@ -54,10 +54,7 @@ module Activity::PhotoRefusals
 
   # Somebody who came with the booking of another person. An activity that does not ask for the names keeps none, and
   # then it can be anybody.
-  def could_be_among?(refusal, attendees)
-    name = Contact.fold(refusal.name)
-    attendees.any? { it.name.blank? || Contact.fold(it.name) == name }
-  end
+  def could_be_among?(refusal, attendees) = attendees.any? { it.name.blank? || refusal.names?(it.name) }
 
   # A booking can have the first name alone. child.name would write down that a member opened the child, or downloaded
   # its data when the answer is a picture, and nobody gets to see the name here.

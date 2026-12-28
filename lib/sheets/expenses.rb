@@ -43,7 +43,7 @@ class Sheets::Expenses
     Dir.mktmpdir do |place|
       files = entries.to_h { [it.id, fetch(it, Pathname(place))] }
       stop_if_wrong
-      ApplicationRecord.transaction { entries.each { create it, files.fetch(it.id) } }
+      EdgeTags.set(importing: true) { ApplicationRecord.transaction { entries.each { create it, files.fetch(it.id) } } }
     end
     @counts
   end

@@ -82,6 +82,8 @@ class Activity::Joining
 
   # Without callbacks, because nothing has changed for whoever signed up or wrote an expense.
   def move_what_belongs_to_it
+    # Two that wait to be approved would say the same.
+    @other.guest_notices.undecided.where(kind: @kept.guest_notices.undecided.where.not(kind: "message").select(:kind)).destroy_all
     self.class.moved.each do |name|
       association = Activity.reflect_on_association(name)
       ours, theirs = [@kept, @other].map { association.klass.where(association.foreign_key => it.id, **(association.type ? {association.type => "Activity"} : {})) }
@@ -97,18 +99,20 @@ class Activity::Joining
 
   def fill_in
     moved_at = [@kept, @other].filter_map(&:moved_at).max
+    known = [@kept, @other].select(&:announced_at).map { GuestNotice::Facts.of(it) }
     take_hours if whole_day?(@kept) && !whole_day?(@other) && @kept.starts_at.to_date == @other.starts_at.to_date
-    # For whoever had signed up it has another hour now.
-    moved_at = Time.current if @other.announced_at && [@kept, @other].map { [it.starts_at, it.ends_at] }.uniq.many?
     @kept.assign_attributes @other.slice(*FILLED_IN).reject { |name, value| value.nil? || !@kept[name].nil? }
     @kept.kind_name = @other.kind_name if @other.has_page? && !@kept.has_page?
     @kept.hidden_at = @other.hidden_at if @kept.announced_at.nil?
     @kept.announced_at = [@kept, @other].filter_map(&:announced_at).min
     @kept.assign_attributes cancelled_at: @other.cancelled_at, cancelled_by: @other.cancelled_by unless @kept.cancelled?
     @kept.phase = furthest_phase
+    @kept.guests_know = true
     @kept.save!
-    # That a place was missing here is no move.
-    @kept.update_columns moved_at:
+    # That a place was missing is no move.
+    now = GuestNotice::Facts.of(@kept)
+    before = known.find { !it.same_time?(now) || (it.venue_id && !it.same_place?(now)) }
+    before ? @kept.changed_from(before) : @kept.update_columns(moved_at:)
   end
 
   # As the sheet has those whose hours nobody has written.

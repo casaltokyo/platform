@@ -1,8 +1,10 @@
 require "test_helper"
 require "support/private_lists"
+require "support/sample_lesson_packs"
 
 class PastSalesTest < ActionDispatch::IntegrationTest
   include PrivateLists
+  include SampleLessonPacks
 
   setup do
     import events: [old_event("sopar", "Sopar")]
@@ -35,6 +37,16 @@ class PastSalesTest < ActionDispatch::IntegrationTest
     assert_select "form", /Square/
     get new_gestio_payment_refund_path(sold)
     assert_response :not_found
+  end
+
+  test "a pack of here is among what its pupil bought once it is paid, and can give money back" do
+    waiting, pack = offered, bought
+    get gestio_contact_path(contacts(:elna))
+    assert_select "##{dom_id pack}", /Paquet de 10 classes.*40.000/m
+    assert_select "##{dom_id waiting}", count: 0
+
+    get new_gestio_payment_refund_path(pack.payments.sole)
+    assert_response :success
   end
 
   test "money of the old site goes back at Square, with a task" do

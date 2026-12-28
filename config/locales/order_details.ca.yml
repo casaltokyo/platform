@@ -20,6 +20,7 @@ ca:
     payments:
       create:
         done: 'Apuntat: %{amount}.'
+        done_and_called_off: 'Apuntat: %{amount}. Com que el curs no es fa, la devolució ja és a «Devolucions».'
         done_and_returned: 'Apuntat: %{amount}. Com que havia cancel·lat a temps, la devolució ja és a «Devolucions».'
         done_and_told: 'Apuntat: %{amount}. La persona rebrà un correu amb la confirmació en PDF.'
       destroy:
@@ -39,7 +40,7 @@ ca:
         marked_by: apuntat per %{name}
         none: No hi ha res per cobrar.
         of_cancelled: D'activitats anul·lades
-        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí. No s'envia cap correu.
+        of_cancelled_help: Aquestes persones ja no han de pagar. Si els diners arriben igualment, apunta-ho aquí. Els d'un curs que no ha arribat al mínim es tornen de seguida.
         order_details: Confirmació en PDF
         pay_by: '%{way}, fins al %{time}'
         received: Rebuts
@@ -71,7 +72,7 @@ ca:
     file: Confirmació del pagament
     issuer: Emissor
     not_accepted: No hem pogut acceptar la inscripció
-    not_expected: Hem rebut aquest pagament quan la inscripció ja s'havia cancel·lat, havia canviat o ja estava pagada. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
+    not_expected: Hem rebut aquest pagament quan l'activitat o la inscripció ja s'havia cancel·lat, la inscripció havia canviat o ja estava pagada. Et tornem de seguida tot l'import, per %{way}. T'avisarem per correu quan la devolució estigui feta.
     places_full: Quan s'ha acabat el pagament ja no quedaven places i no hem pogut acceptar la inscripció. Us tornem de seguida tot el que heu pagat, per %{way}. Us avisarem per correu quan la devolució estigui feta.
     received: Data en què hem rebut el pagament
     title: Confirmació de la inscripció i del pagament

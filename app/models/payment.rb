@@ -63,7 +63,7 @@ class Payment < ApplicationRecord
   def by_hand? = way.in?(BY_HAND)
   def at_square? = way.in?(AT_SQUARE)
   # The person hears of it, so it has to be about something that writes to them.
-  def can_give_back? = left.positive? && payable.is_a?(Booking)
+  def can_give_back? = left.positive? && payable.is_a?(Payable)
   def under_way? = status.in?(UNDER_WAY)
   # Stripe is being asked to end it, or was asked and did not answer.
   def ending? = !pending? || !due_at.future?
@@ -136,6 +136,9 @@ class Payment < ApplicationRecord
   end
 
   def return_money(reason, amount: left, note: nil, by: nil) = refunds.create!(amount:, reason:, note:, decided_by: by, test_data:)
+
+  # Nor did the old site write down what it was for.
+  def returned_by_member? = refunds.any? { it.reason.in? [*Refund::BY_MEMBER, "old_site"] }
 
   # What a member decides by themselves. seen is what was left when they opened the form. The answer is a refund with
   # errors when it could not be done.
