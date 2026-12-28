@@ -211,6 +211,17 @@ class SocialDraftsTest < ActionDispatch::IntegrationTest
     assert_select "#photo-check li", /Pau Inventat\s+\(menor sense permís\)/
   end
 
+  test "two children with one name are two lines of the check, as many as the button answers for" do
+    PhotoRefusal.delete_all
+    Child.update_all photos_allowed: true
+    confirmed(people: [{category: "minor", name: "Pere"}, {category: "minor", name: "Pere"}, {category: "infant"}])
+    @post.picture.update_columns created_at: @activity.starts_at
+
+    open_post
+    assert_equal ["Algú sense nom", "Pere", "Pere"], css_select("#photo-check li").map { it.text.squish.delete_suffix(" (menor sense permís)") }.sort
+    assert_select "#photo-check input[name='people[]']", 3
+  end
+
   test "a child that is only compared with a booking is not written down as opened or downloaded" do
     PhotoRefusal.delete_all
     Child.update_all photos_allowed: true
