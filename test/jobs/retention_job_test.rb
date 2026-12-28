@@ -148,6 +148,25 @@ class RetentionJobTest < ActiveSupport::TestCase
     assert_not Refund.exists?(refund.id)
   end
 
+  test "a refund that begins while the payments are read keeps its payment" do
+    payment = paying.tap { stripe_says "payment_intent.succeeded", it }.reload
+    payment.return_money "requested", amount: 500
+    assert_not payment.forget
+    assert_equal payment, payment.refunds.sole.reload.payment
+  end
+
+  test "one refund that has outlived its payment hides no other payment" do
+    old, unpaid = paying.tap { stripe_says "payment_intent.succeeded", it }.reload, confirmed
+    old.return_money("places_full", amount: 100).tap { it.update_columns refunded_at: nil, payment_id: nil }
+    paid = confirmed
+    assert paid.money_came(way: "cash", received_at: Time.current, seen: paid.total, by: members(:anna))
+
+    assert_equal [true, false], [unpaid, paid].map { it.in? Booking.without_money }
+    travel_to LAST_DAY_OF_ACCOUNTS + 1.day
+    retain
+    assert_not Payment.exists?(old.id)
+  end
+
   test "the financial year is a setting" do
     original = Rails.configuration.x.financial_year_begins_in
     Rails.configuration.x.financial_year_begins_in = 1

@@ -65,7 +65,7 @@ class Payment < ApplicationRecord
   class << self
     # Those of a year that nobody has to account for any more.
     def forget_old
-      where.not(status: UNDER_WAY).where.not(id: Refund.unsettled.select(:payment_id))
+      where.not(status: UNDER_WAY).where.not(id: Refund.unsettled.with_payment.select(:payment_id))
         .where("COALESCE(payments.received_at, payments.created_at) < ?", CasalYear.kept_from.beginning_of_day).find_each.count(&:forget)
     end
 
@@ -83,7 +83,10 @@ class Payment < ApplicationRecord
 
   # A refund of a later year stays for its own time. What was paid would look unpaid without its last payment.
   def forget
-    transaction do
+    with_lock do
+      # One can have begun since the list was read.
+      next if refunds.unsettled.any?
+
       refunds.each(&:outlive_payment)
       refunds.reset
       destroy!
