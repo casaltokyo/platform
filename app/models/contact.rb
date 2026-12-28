@@ -23,6 +23,7 @@ class Contact < ApplicationRecord
   has_many :bookings
   has_many :contact_messages, dependent: :destroy
   has_many :conversations, dependent: :destroy
+  has_many :donations
   has_many :guest_notice_deliveries, class_name: "GuestNotice::Delivery", dependent: :nullify
   has_many :lesson_packs
   has_many :newsletter_deliveries, class_name: "NewsletterIssue::Delivery", dependent: :nullify
@@ -174,8 +175,7 @@ class Contact < ApplicationRecord
   end
 
   def leave_behind
-    bookings.each(&:forget_person)
-    lesson_packs.each(&:forget_person)
+    [*bookings, *donations, *lesson_packs].each(&:forget_person)
     @_addresses = identities.to_a
     access_records.update_all person: nil
     standing = all_photo_refusals.to_a.each { it.outlive self }.select(&:standing?)

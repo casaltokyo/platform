@@ -144,6 +144,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010900) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "announcements", id: :string, force: :cascade do |t|
+    t.string "organization", null: false
+    t.string "link"
+    t.date "ends_on"
+    t.datetime "approved_at"
+    t.string "approved_by_id"
+    t.string "conversation_id"
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_announcements_on_approved_by_id"
+    t.index ["conversation_id"], name: "index_announcements_on_conversation_id", unique: true
+  end
+
   create_table "archived_files", id: :string, force: :cascade do |t|
     t.string "outside_id", null: false
     t.string "name", null: false
@@ -462,6 +476,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010900) do
     t.index ["member_id"], name: "index_discord_receipts_on_member_id"
     t.index ["outside_id"], name: "index_discord_receipts_on_outside_id", unique: true
     t.index ["state", "due_at"], name: "index_discord_receipts_on_state_and_due_at"
+  end
+
+  create_table "donation_messages", id: :string, force: :cascade do |t|
+    t.string "donation_id", null: false
+    t.string "refund_id"
+    t.string "kind", null: false
+    t.string "state", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "due_at", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["donation_id"], name: "index_donation_messages_on_donation_id"
+    t.index ["refund_id"], name: "index_donation_messages_on_refund_id"
+    t.index ["state", "due_at"], name: "index_donation_messages_on_state_and_due_at"
+  end
+
+  create_table "donations", id: :string, force: :cascade do |t|
+    t.string "contact_id"
+    t.integer "amount", null: false
+    t.text "name"
+    t.string "email_address"
+    t.string "language", null: false
+    t.boolean "test_data", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_donations_on_contact_id"
   end
 
   create_table "duty_turns", id: :string, force: :cascade do |t|
@@ -1547,6 +1588,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010900) do
   add_foreign_key "activities", "series"
   add_foreign_key "activities", "terms"
   add_foreign_key "activities", "venues"
+  add_foreign_key "announcements", "conversations"
+  add_foreign_key "announcements", "members", column: "approved_by_id"
   add_foreign_key "attendees", "bookings"
   add_foreign_key "attendees", "children"
   add_foreign_key "attendees", "ticket_codes"
@@ -1580,6 +1623,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010900) do
   add_foreign_key "discord_link_codes", "members"
   add_foreign_key "discord_receipts", "expenses", on_delete: :nullify
   add_foreign_key "discord_receipts", "members"
+  add_foreign_key "donation_messages", "donations"
+  add_foreign_key "donation_messages", "refunds"
+  add_foreign_key "donations", "contacts"
   add_foreign_key "duty_turns", "members"
   add_foreign_key "editions", "editions", column: "source_id"
   add_foreign_key "editions", "members", column: "published_by_id"

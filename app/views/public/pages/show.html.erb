@@ -20,6 +20,6 @@
     <h1 class="heading mb-8 text-balance wrap-anywhere"><%= @edition.title %></h1>
   <% end %>
 
-  <div class="<%= "mt-10" if @record.home? %>"><%= render "public/editions/edition", edition: @edition %></div>
+  <div class="<%= "mt-10" if @record.home? %>"><%= render "public/editions/edition", edition: @edition, after_first: @record.in_text %></div>
 </article>
 <%= render @record.below_text if @record.below_text %>

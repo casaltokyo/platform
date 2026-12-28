@@ -19,6 +19,9 @@ class SafeText < Rails::HTML::PermitScrubber
   # A link to our own site stays in the language of the page.
   def self.clean(html, locale: I18n.locale) = Rails::HTML5::SafeListSanitizer.new.sanitize(html, scrubber: new(locale)).to_s.html_safe
 
+  # What somebody typed as plain text. Nothing in it is HTML.
+  def self.from_plain(text) = text.split(/\n{2,}/).map { "<p>#{ERB::Util.html_escape(it).gsub("\n", "<br>")}</p>" }.join
+
   def initialize(locale)
     super()
     @locale = locale

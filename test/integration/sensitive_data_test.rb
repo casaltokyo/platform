@@ -9,7 +9,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   include SamplePages
 
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
-  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Family, Lesson, LessonPack, LessonPack::Message, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
+  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Donation, Donation::Message, Family, Lesson, LessonPack, LessonPack::Message, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)
@@ -105,7 +105,8 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
 
   test "a public page that reads one of them fails, and is not stored" do
     booking.take_places
-    ready = [Attendee, Booking, Child, Contact, Family, PhotoRefusal]
+    Donation.create! amount: 1000, language: "ca", email_address: "nora@example.com"
+    ready = [Attendee, Booking, Child, Contact, Donation, Family, PhotoRefusal]
 
     with_routing do |routes|
       routes.draw { get "people/:model", to: "sensitive_data_test/children_pages#show" }

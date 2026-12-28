@@ -3,21 +3,7 @@
 
   <%= guarded_form_with model: @contact_message, url: contact_message_path, method: :post, class: "space-y-4" do |form| %>
     <%= render "shared/errors", record: @contact_message %>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div>
-        <%= form.label :given_name, class: "mb-1 block font-bold" %>
-        <%= form.text_field :given_name, required: true, maxlength: ContactMessage::LONGEST_NAME, autocomplete: "given-name", class: "field" %>
-      </div>
-      <div>
-        <%= form.label :family_name, class: "mb-1 block font-bold" %>
-        <%= form.text_field :family_name, required: true, maxlength: ContactMessage::LONGEST_NAME, autocomplete: "family-name", class: "field" %>
-      </div>
-    </div>
-    <div>
-      <%= form.label :email_address, class: "mb-1 block font-bold" %>
-      <%# Not an email field: the browser would refuse the letters in full width of a Japanese keyboard. %>
-      <%= form.text_field :email_address, required: true, pattern: ".+[@＠].+", maxlength: Identity::LONGEST_ADDRESS, autocomplete: "email", autocapitalize: "none", spellcheck: false, inputmode: "email", class: "field" %>
-    </div>
+    <%= render "open/shared/writer_fields", form: %>
     <div>
       <%= form.label :body, class: "mb-1 block font-bold" %>
       <%= form.text_area :body, required: true, maxlength: ContactMessage::LONGEST, rows: 6, class: "field" %>

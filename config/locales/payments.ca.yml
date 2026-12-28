@@ -70,7 +70,7 @@ ca:
         to_the_link: Per veure la inscripció o canviar-la, obre l'enllaç de l'últim correu que t'hem enviat.
         wallet: Si pagues amb un d'aquests botons, confirmes la inscripció i pagues %{total}.
       create:
-        another_payment: En una altra finestra has obert un altre pagament, i aquí no s'ha cobrat res. Per pagar això, torna a començar des de la inscripció o des de l'enllaç que t'hem enviat.
+        another_payment: En una altra finestra has obert un altre pagament, i aquí no s'ha cobrat res. Per pagar això, torna a començar des de la inscripció, des del formulari de donatius o des de l'enllaç que t'hem enviat.
         unavailable: Ara mateix no es pot pagar en línia. No s'ha cobrat res. Torna-ho a provar d'aquí a una estona.
       new:
         title: Pagament

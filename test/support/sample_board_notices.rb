@@ -17,6 +17,7 @@ module SampleBoardNotices
     "course_called_off" => -> { activities(:chestnuts).tap { it.update! cancelled_at: Time.current } },
     "course_goes_ahead" => -> { activities(:chestnuts).tap { it.update! kind_name: "course", goes_ahead_at: Time.current } },
     "details" => -> { activities(:chestnuts) },
+    "donation" => -> { given_by_somebody },
     "expense_sent" => -> { sent(note: "Va pagar la Mercè") },
     "guest_notice" => -> { mail_to_guests },
     "guest_notice_tomorrow" => -> { mail_to_guests },
@@ -57,6 +58,11 @@ module SampleBoardNotices
     booking = confirmed
     assert booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: members(:anna))
     booking.payments.sole
+  end
+
+  def given_by_somebody
+    donation = Donation.create!(amount: 3000, language: "ca", name: "Persona Prova", email_address: "persona@example.com", contact: contacts(:roger))
+    donation.payments.create!(amount: 3000, accepts: ["card"], way: "card", status: "succeeded", state: "done", received_at: Time.current, due_at: Time.current)
   end
 
   def send_notices = perform_enqueued_jobs(only: [CarryOutJob, UnfinishedWorkJob], except: nil) { UnfinishedWorkJob.perform_later }
