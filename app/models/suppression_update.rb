@@ -11,10 +11,21 @@ class SuppressionUpdate < ApplicationRecord
 
   private
 
-  # What is true now, and not when it was asked: two of these can run in any order.
+  # What is true now, and not when it was asked: two of these can run in any order. Asked again after the request,
+  # because another one can have told Postmark the newer answer before this one arrived.
   def work
-    contact = identity.contact
-    reads = contact&.identity == identity && contact.subjects.include?(subject)
-    PostmarkGateway.current(part: nil).public_send(reads ? :allow : :suppress, identity.email_address, stream: PostmarkGateway.stream_of(subject))
+    loop do
+      told = reads?
+      PostmarkGateway.current(part: nil).public_send(told ? :allow : :suppress, identity.email_address, stream: PostmarkGateway.stream_of(subject))
+      break if told == reads?
+    end
+  end
+
+  # A job remembers what it has read from the database.
+  def reads?
+    self.class.uncached do
+      contact = identity.reload.contact
+      contact&.identity == identity && contact.subjects.include?(subject)
+    end
   end
 end

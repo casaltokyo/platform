@@ -11,9 +11,12 @@ class Fake::PostmarkGateway < PostmarkGateway
     # Its answer says nothing about the last mail of the next batches.
     attr_accessor :omits_an_answer
 
+    # Called once, while Postmark is told that somebody left.
+    attr_accessor :meanwhile
+
     def reset
       super
-      @_refusals = @loses_answers = @omits_an_answer = nil
+      @_refusals = @loses_answers = @omits_an_answer = @meanwhile = nil
     end
   end
 
@@ -23,7 +26,12 @@ class Fake::PostmarkGateway < PostmarkGateway
     self.class.sent.select { it[:mail]&.metadata.to_h["batch"] == id && it[:mail].message_stream == stream }.to_h { [it[:mail].metadata["delivery"], it[:message_id]] }
   end
 
-  def suppress(address, stream:) = record(:suppress, address:, stream:)
+  def suppress(address, stream:)
+    record(:suppress, address:, stream:)
+    self.class.meanwhile&.call
+    self.class.meanwhile = nil
+  end
+
   def allow(address, stream:) = record(:allow, address:, stream:)
   def prepare_stream(id, name:, hook:) = record(:prepare_stream, id:, name:, hook:) && ["webhook updated"]
 
