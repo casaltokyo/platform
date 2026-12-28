@@ -3,6 +3,8 @@
 class Photo < ApplicationRecord
   # Before Claimable, so that the file is on the disk when the work starts.
   has_one_attached :original
+  # What a member sees of one that is held back, instead of an original of many megabytes.
+  has_one_attached :preview
 
   include Claimable
   include PubliclyShown
@@ -12,6 +14,7 @@ class Photo < ApplicationRecord
 
   shown_as "fo"
 
+  before_create :make_preview
   # Holding back does not take away what is public already.
   before_update -> { raise ArgumentError, "Only a new photo can be held back" }, if: -> { held_at_changed? from: nil }
   # One that was uploaded meanwhile must not stop the deletion, so the list is read again.
@@ -35,7 +38,7 @@ class Photo < ApplicationRecord
   scope :in_order, -> { order(:id) }
   scope :with_web_versions, -> { includes(:web_versions) }
   # In the workspace a photo without a description is named by its file.
-  scope :for_workspace, -> { with_web_versions.with_attached_original }
+  scope :for_workspace, -> { with_web_versions.with_attached_original.with_attached_preview }
 
   # Which photos a member may choose, in every part of the platform. The picker offers these, and
   # chosen reads back these and no others. One whose sizes failed is among them: the picker says so, a
@@ -43,24 +46,41 @@ class Photo < ApplicationRecord
   scope :choosable, -> { where(held_at: nil) }
 
   class << self
+    # One picture can have been uploaded more than once.
+    def same_picture_as(photos)
+      joins(:original_blob).where(active_storage_blobs: {checksum: photos.joins(:original_blob).pluck("active_storage_blobs.checksum")})
+    end
+
     # The photos behind the identifiers that the picker gives back, in the same order.
-    def chosen(ids) = choosable.in_order_of(:id, Array(ids))
+    def chosen(ids) = choosable.kept(ids)
+
+    # Also those held back, for what is edited: saving a text must not take away its photos that wait.
+    def kept(ids) = in_order_of(:id, Array(ids))
   end
 
   # Takes an uploaded file. A file that is refused leaves the reason in the errors.
   def picture=(upload)
-    @arrival = Arrival.new(upload.path, upload.original_filename)
-    return if @arrival.refusal
+    arrive(upload.path, upload.original_filename) do
+      {io: upload.tempfile, filename: upload.original_filename, content_type: @arrival.content_type, identify: false, metadata: {analyzed: true}}
+    end
+  end
 
-    assign_attributes width: @arrival.width, height: @arrival.height
-    self.original = {io: upload.tempfile, filename: upload.original_filename, content_type: @arrival.content_type,
-                     identify: false, metadata: {analyzed: true}}
+  # A file that is on the disk already, which others can share.
+  def blob=(blob)
+    arrive(blob.service.path_for(blob.key), blob.filename.to_s) { blob }
+  end
+
+  # Whoever saves a photo in a longer transaction calls it before: it takes a second for a large picture,
+  # and nobody else could write meanwhile. The file is on the disk before the row says that it is.
+  def make_preview
+    self.preview = ActiveStorage::Blob.create_and_upload!(**@arrival.preview) if held_at && @arrival && !@arrival.refusal && !preview.attached?
   end
 
   def carry_out_later = PhotoProcessingJob.perform_later(self)
 
   def release
     update! held_at: nil
+    preview.purge_later
     carry_out_later
   end
 
@@ -91,6 +111,14 @@ class Photo < ApplicationRecord
   end
 
   private
+
+  def arrive(path, name)
+    @arrival = Arrival.new(path, name)
+    return if @arrival.refusal
+
+    assign_attributes width: @arrival.width, height: @arrival.height
+    self.original = yield
+  end
 
   def versions_to_show = ready? ? web_versions : []
 

@@ -29,6 +29,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "new_booking" => {slug: "castanyada-2126"},
     "gestio_album" => {id: ALBUM},
     "gestio_newsletter_issue_preview" => {newsletter_issue_id: ActiveRecord::FixtureSet.identify(:autumn, :string)},
+    "gestio_held_album" => {id: ALBUM},
     "edit_gestio_contact" => {id: CONTACT},
     "edit_gestio_family_child" => {family_id: FAMILY, id: ActiveRecord::FixtureSet.identify(:pau, :string)},
     "gestio_contact" => {id: CONTACT},
