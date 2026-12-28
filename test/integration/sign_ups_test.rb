@@ -249,6 +249,17 @@ class SignUpsTest < ActionDispatch::IntegrationTest
     assert_equal [1, 3], [Booking.count, booked.pieces.size]
   end
 
+  test "the same browser finds no answers once the time is over, also before the places are given back" do
+    send_answers
+    get FORM, params: {places: {adult: 1}}
+    assert_select "input[name='booking[name]'][value='Nora Prova']"
+    travel Booking::HELD_FOR + 1.second
+    get FORM, params: {places: {adult: 1}}
+    assert_select "input[name='booking[name]']"
+    assert_select "input[name='booking[name]'][value]", 0
+    assert_equal "held", booked.state
+  end
+
   test "another browser does not find the answers" do
     send_answers
     reset!
@@ -726,6 +737,18 @@ class SignUpsTest < ActionDispatch::IntegrationTest
         assert_no_match(/\[|buit/, body)
       end
     end
+  end
+
+  test "the mail about a change has no account when nothing is left to pay" do
+    @activity.update! pay_later: %w[transfer]
+    rates(:chestnuts_adult).update! price: 0
+    booking = held(aprons: 1)
+    booking.confirm way_to_pay: "transfer"
+    account = Nokogiri::HTML5.fragment(LegalText.words_of("bank_account")).text.lines.map(&:strip).find(&:present?)
+    texts = -> { BookingMailer.with(booking: booking.reload).change.then { [it.text_part, it.html_part] }.map { CGI.unescapeHTML it.body.decoded } }
+    assert_equal [true, true], texts.call.map { it.include? account }
+    booking.take_out booking.products.sole
+    assert_equal [false, false], texts.call.map { it.include? account }
   end
 
   test "whoever waits when the sign-up closes reads that no place will come" do
