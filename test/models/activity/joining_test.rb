@@ -1,11 +1,14 @@
 require "test_helper"
+require "support/photo_refusals"
 require "support/sent_photos"
 
 # What an activity has only one of, when two become one. The rest is in ImportMatchTest.
 class Activity::JoiningTest < ActiveSupport::TestCase
+  include PhotoRefusals
   include SentPhotos
 
   setup do
+    everybody_allows_photos
     @walk, @anna = activities(:walk), members(:anna)
     @kept = Activity.create!(kind_name: "paid", starts_at: @walk.starts_at, ends_at: @walk.ends_at)
     @kept.save_draft "ca", seen: nil, by: nil, title: "Passejada nostra", blocks: [{kind: "text", body: "<p>Nostre</p>"}]
@@ -26,6 +29,30 @@ class Activity::JoiningTest < ActiveSupport::TestCase
     join
     assert_predicate @kept, :visible?
     assert_equal [@gallery, nil, [], true], @kept.album.then { [it, it.published_at, it.shown_photos.to_a, @path.reload.in_gallery?] }
+  end
+
+  test "a photo that visitors saw waits while a guest of the other activity has to be looked for in it" do
+    looked_at = new_photo(album: @gallery)
+    [@path, looked_at].each { it.update_columns created_at: @walk.ends_at, in_gallery: true, published_at: @gallery.published_at, mark: "Foto: Dolors Prova", state: "done" }
+    guest_of @walk, Contact.create!(name: "Pol Inventat")
+    guest_of @kept, contacts(:merce)
+    refusal = refuse(contact: contacts(:merce))
+    PhotoCheck.create! activity: @walk, photo: looked_at, checked_by: @anna, people: ["PhotoRefusal/#{refusal.id}"]
+    assert_empty PhotoCheck.missing([@path])
+    join
+
+    assert_equal [[looked_at], [@path]], [@kept.album.shown_photos.to_a, @kept.album.to_publish.to_a]
+    assert_not @kept.album.publish(photo_ids: [@path.id], by: @anna)
+  end
+
+  test "neither does the kept gallery go on showing one where a guest of the other has to be looked for" do
+    ours, shown = gallery_of_ours(photographer: nil)
+    guest_of @kept, Contact.create!(name: "Pol Inventat")
+    guest_of @walk, contacts(:merce)
+    refuse contact: contacts(:merce)
+    assert_empty PhotoCheck.missing([shown])
+    join
+    assert_equal [[], [@path, shown].sort_by(&:id)], [ours.shown_photos.to_a, ours.to_publish.to_a]
   end
 
   test "the photos of a second gallery go into the kept one and wait, with the credit and the origin that they had" do
@@ -99,6 +126,10 @@ class Activity::JoiningTest < ActiveSupport::TestCase
   def join
     assert Activity::Joining.new(@kept, @walk.reload).call
     @kept.reload
+  end
+
+  def guest_of(activity, contact)
+    activity.bookings.new(contact:, name: contact.name, state: "confirmed", confirmed_at: 1.day.ago, language: "ca").save! validate: false
   end
 
   def gallery_of_ours(photographer:)
