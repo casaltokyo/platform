@@ -1,4 +1,4 @@
-# What somebody pays online: a booking, or a pack of lessons. The page to pay, the script of Stripe and Payment ask only
+# What somebody pays online: a booking, a pack of lessons or a donation. The page to pay, the script of Stripe and Payment ask only
 # what is here. The model defines
 #
 #   total             in yen
@@ -13,11 +13,14 @@
 #   name_for_board    what it is, for the workspace
 #   messages, test_data
 #   paid, payment_cancelled   what Payment calls
-#   change            one write transaction, false when its block is
+#
+# One that has no page of its own gives nobody its link.
 module Payable
   extend ActiveSupport::Concern
 
-  TYPES = %w[Booking LessonPack]
+  TYPES = %w[Booking Donation LessonPack]
+  # What a list for the board reads of each.
+  SHOWN_TO_BOARD = {"Booking" => {activity: :current_editions}, "LessonPack" => :contact, "PastSale" => :contact}
 
   included do
     has_many :payments, as: :payable, dependent: :restrict_with_exception
@@ -40,7 +43,23 @@ module Payable
       type, id = key.to_s.split("/")
       type.constantize.find_by(id:) if type.in?(TYPES)
     end
+
+    # Before a list for the board shows what each of these payments was for.
+    def load_for(payments)
+      preload payments, :payable
+      payments.map(&:payable).group_by { it.class.name }.each { |type, payables| preload payables, SHOWN_TO_BOARD[type] if SHOWN_TO_BOARD[type] }
+    end
+
+    private
+
+    def preload(records, associations) = ActiveRecord::Associations::Preloader.new(records:, associations:).call
   end
+
+  # Who paid, for the board. Nil once the person was deleted.
+  def label = name
+
+  # Why a member can give its money back.
+  def reasons_to_return = Refund::BY_MEMBER
 
   # What the title of its page says.
   def stage = state
@@ -79,6 +98,15 @@ module Payable
   def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
 
   private
+
+  # One write transaction, which is false when its block is.
+  def change
+    transaction do
+      lock!
+      errors.clear
+      !!yield
+    end
+  end
 
   def new_payment
     payments.new(amount: total, accepts: Payment.kinds_for(total), due_at: payment_ends_at, test_data: test_data || StripeGateway.test?)

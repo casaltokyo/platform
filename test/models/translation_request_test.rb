@@ -1,7 +1,9 @@
 require "test_helper"
+require "support/sample_announcements"
 
 class TranslationRequestTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include SampleAnnouncements
 
   setup { @post, @anna = posts(:calcotada), members(:anna) }
 
@@ -35,6 +37,16 @@ class TranslationRequestTest < ActiveSupport::TestCase
     assert_empty source.blocks.map(&:id) & draft.blocks.map(&:id)
   end
 
+  test "what the record says about its texts decides which companies may get them" do
+    keeps_nothing = [@post, requested, approved].map do |record|
+      @post = record
+      answered ask
+      assert_predicate request.latest, :done?
+      Fake::OpenRouterGateway.sent.last.dig(:question, :provider, :zdr)
+    end
+    assert_equal [nil, true, nil], keeps_nothing
+  end
+
   test "an issue of the newsletter keeps its activities, and the sentences that somebody wrote are translated" do
     @post, card = newsletter_issues(:autumn), {kind: "activity_card", activity_id: activities(:chestnuts).id}
     write_catalan "Butlletí", [card.merge(sentences: "Vine!"), card]
@@ -55,7 +67,7 @@ class TranslationRequestTest < ActiveSupport::TestCase
   end
 
   test "each kind of block says which of its fields hold words" do
-    worded = {"text" => %i[body], "picture" => %i[caption], "gallery" => [], "video" => %i[caption], "file" => %i[label], "button" => %i[label], "list" => [], "classes" => [], "columns" => [], "band" => %i[title], "activity_card" => %i[sentences]}
+    worded = {"text" => %i[body], "picture" => %i[caption], "gallery" => [], "video" => %i[caption], "file" => %i[label], "button" => %i[label], "list" => [], "classes" => [], "columns" => [], "band" => %i[title], "activity_card" => %i[sentences], "announcement_card" => %i[sentences]}
     assert_equal worded, Block::KINDS.index_with { Block.of_kind(it).worded }
   end
 

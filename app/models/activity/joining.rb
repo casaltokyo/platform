@@ -26,7 +26,7 @@ class Activity::Joining
       tags = [@kept, @other].flat_map(&:purge_tags)
       paths = [@kept, @other].filter_map(&:path)
       was_public = !@kept.announced_at.nil?
-      expected = [@kept, @other].reject(&:cancelled?).any? { it.bookings.where(state: %w[confirmed waiting]).exists? }
+      expected = [@kept, @other].reject(&:cancelled?).any? { it.bookings.where(state: %w[confirmed waiting]).exists? || GuestNotice.families_hear?(it, "cancellation") }
       put_hidden_texts_away if was_public && @other.hidden_at
       join_texts
       join_addresses keep_ours: was_public

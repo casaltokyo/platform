@@ -28,6 +28,9 @@
     <h2 class="mb-3 mt-10 text-xl font-bold"><%= t ".past" %></h2>
     <%= render "bookings", bookings: @past %>
   <% end %>
+  <% if @contact && @children.any? %>
+    <p class="mt-8"><%= link_to t(".messages"), family_messages_stop_path(secret: Current.identity.family_messages_secret), class: "underline" %></p>
+  <% end %>
   <% if part_on?(:public_site) && part_on?(:activities) %>
     <p class="mt-8"><%= link_to t(".programme"), programme_path, class: "underline" %></p>
   <% end %>

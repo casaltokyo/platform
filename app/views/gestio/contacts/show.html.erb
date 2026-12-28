@@ -35,6 +35,9 @@
   <h2 class="mb-4 text-xl font-bold"><%= t ".family" %></h2>
   <% if @contact.family %>
     <p class="mb-4"><%= t ".children", count: @contact.family.children.count %></p>
+    <% if @contact.family_messages_stopped_at %>
+      <p class="mb-4"><%= t ".no_family_messages", day: l(@contact.family_messages_stopped_at.to_date, format: :long) %></p>
+    <% end %>
     <%= link_to t(".open_family"), gestio_family_path(@contact.family), class: "button-quiet inline-block" %>
   <% else %>
     <p class="mb-4"><%= t ".family_help" %></p>

@@ -5,8 +5,8 @@ class Gestio::PaymentsController < Gestio::BaseController
     @overdue, @unpaid = unpaid.partition(&:late_to_pay?)
     @given_up = Booking.given_up_unpaid.includes(activity: :current_editions).order(cancelled_at: :desc)
     received = Payment.money_succeeded
-    @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment, payable: {activity: :current_editions}).order(received_at: :desc, id: :desc), total: received.count)
-    LessonPack.preload_contacts @received.map(&:payable)
+    @received = one_page(received.includes(:refunds, :received_by, :order_details_attachment).order(received_at: :desc, id: :desc), total: received.count)
+    Payable.load_for @received
   end
 
   def create

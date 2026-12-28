@@ -52,7 +52,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "page" => {path: "qui-som"},
     "post" => {slug: "calcotada"},
     "posts_page" => {page: 2},
-    **[["activity", :chestnuts], ["legal_text", :privacy], ["newsletter_issue", :autumn], ["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
+    **[["activity", :chestnuts], ["announcement", :concert], ["legal_text", :privacy], ["newsletter_issue", :autumn], ["page", :about], ["post", :calcotada]].each_with_object({}) { |(kind, name), samples|
       text = {"#{kind}_id": ActiveRecord::FixtureSet.identify(name, :string), text_language: "ca"}
       samples["#{kind}_preview"] = text.except(:text_language)
       samples["gestio_#{kind}_text"] = {**text.except(:text_language), language: "ca"}

@@ -15,8 +15,8 @@ class LessonPack::Message < ApplicationRecord
     when "offer" then lesson_pack.open_to_pay?
     when "confirmation" then lesson_pack.paid?
     when "payment_returned", "stopped" then true
-    when "refunded" then refund.refunded_at.present?
-    when "refund_by_hand" then refund.by_hand? && refund.refunded_at.nil?
+    when "refunded" then refund.given_back?
+    when "refund_by_hand" then refund.to_give_by_hand?
     end
   end
 

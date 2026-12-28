@@ -28,7 +28,7 @@ class NewsletterIssue < ApplicationRecord
   def previewable? = true
   def needed? = welcome? || sent?
   def needed_because = sent? ? "newsletter_issue_sent" : super
-  def block_kinds = %w[activity_card text picture button]
+  def block_kinds = %w[activity_card announcement_card text picture button]
   def gaps(edition) = edition.in_brackets
 
   def first_blocks(language)
