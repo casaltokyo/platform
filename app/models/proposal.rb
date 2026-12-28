@@ -65,8 +65,10 @@ class Proposal < ApplicationRecord
 
   def give_way = @received = {decision: "discarded", decided_at: Time.current}
 
-  # Asked again after this one left: a new try would pay for the same answer twice.
-  def superseded? = self.class.where(record_type:, record_id:, purpose:).where("id > ?", id).exists?
+  # Asked again after this one left, or not needed any more: a new try would pay for an answer that nobody reads.
+  def superseded?
+    self.class.where(record_type:, record_id:, purpose:).where("id > ?", id).exists? || !record.waits_for?(self)
+  end
 
   def decide(decision, member)
     with_lock do

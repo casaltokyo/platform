@@ -32,7 +32,7 @@ class Conversation < ApplicationRecord
   scope :waiting, -> { where(state: "waiting").order(:late_from, :id) }
   scope :settled, -> { where.not(state: "waiting").order(last_message_at: :desc, id: :desc) }
   scope :late, -> { where(state: "waiting", late_from: ..Time.current, reminded_at: nil) }
-  scope :for_list, -> { includes(:member, messages: :proposals) }
+  scope :for_list, -> { includes(:member, messages: [:proposals, :dispatch, :files_attachments]) }
   scope :for_page, -> { includes(messages: [:member, :proposals, dispatch: :incidents, files_attachments: :blob]) }
 
   class << self
@@ -46,6 +46,8 @@ class Conversation < ApplicationRecord
 
       transaction do
         conversation = answered_by(mail)
+        # Of somebody on holidays, for example after an issue of the newsletter. Nobody has to answer it.
+        next if mail.automatic_reply? && (conversation.nil? || mail.member)
         next conversation.take_in(mail) if conversation
 
         contact = Identity.find_by(email_address: mail.answer_to)&.contact
@@ -74,7 +76,7 @@ class Conversation < ApplicationRecord
       return unless mail.reply?
 
       Message.of_mails(mail.references).last&.conversation ||
-        joins(:messages).where(email_address: mail.answer_to, messages: {kind: "answer"}).order(last_message_at: :desc).first
+        Message.answer.joins(:conversation).where(conversations: {email_address: mail.answer_to}).order(:id).last&.conversation
     end
   end
 
@@ -103,6 +105,18 @@ class Conversation < ApplicationRecord
   # that of somebody else: what it said of an older one would hide it.
   def reading = (newest_received&.reading if waiting?)
   def being_read? = waiting? && newest_received&.being_read?
+
+  def waits_for_reading_of?(message) = waiting? && newest_received == message
+
+  # The assistant says so, and it saw all that came since our last answer: not what somebody else wrote, nor a
+  # file, nor more than fits in what it gets. It can have taken an answer that never arrived for one that did.
+  def seems_to_need_no_answer?
+    return false unless reading&.needs_answer? == false
+
+    since_answer = messages.reverse.take_while { !it.answer? || it.lost? }
+    unanswered = since_answer.select(&:received?)
+    since_answer.none?(&:lost?) && unanswered.size <= Message::MOST_IN_THREAD && unanswered.all? { it.email_address.in?(addresses_of_person) && it.seen_whole_by_assistant? }
+  end
 
   # False when the text is empty or too long. reading is the one whose draft was in the form.
   def answer(text, by:, seen:, reading: nil)
@@ -147,13 +161,13 @@ class Conversation < ApplicationRecord
   end
 
   # What the person can see of it: what they wrote, and what was answered to them. Somebody else in the thread may not
-  # have written to them.
+  # have written to them. A message without an address came from the one that gets the answers.
   def shared_messages
-    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: person))
+    messages.where(kind: "answer").or(messages.where(kind: "received", email_address: addresses_of_person))
   end
 
-  # Nil for the one that the conversation is with.
-  def person = messages.find(&:received?).email_address
+  # Nil stands for the one that gets the answers.
+  def addresses_of_person = [messages.find(&:received?).email_address, nil]
 
   def assign(member) = update!(member:)
 
@@ -183,17 +197,16 @@ class Conversation < ApplicationRecord
 
   def ask_assistant_about(message)
     leave_readings by: nil
-    return unless message.email_address == person && message.new_text.present? && OpenRouterGateway.ready?(part: :inbox)
+    return unless message.email_address.in?(addresses_of_person) && message.new_text.present? && OpenRouterGateway.ready?(part: :inbox)
 
     # Read again: one that has files cannot be locked in the transaction that brings them.
     Message.find(message.id).propose :message_reading
   end
 
   def leave_readings(by:)
-    messages.received.each do
-      it.discard_undecided_proposals(by:)
-      it.close_incidents_of_failed_proposals
-    end
+    received = messages.received.to_a
+    Proposal.to_decide.where(record: received).find_each { it.discard by: }
+    Incident.unsolved.where(record: Proposal.failed.where(record: received)).find_each(&:close)
   end
 
   def change(seen)
