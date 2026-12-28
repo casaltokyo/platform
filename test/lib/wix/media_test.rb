@@ -239,13 +239,15 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_equal ["GIF89a", FILM], [ArchivedFile.find_by!(outside_id: "a~mv2.gif").file.download, SiteFile.find(ours("film")).file.download]
   end
 
-  test "a picture of a gallery that ends after its head stops with its name" do
-    whole = Vips::Image.gaussnoise(600, 400).cast(:uchar).pngsave_buffer
-    site = {posts: [old_post("una", "Una", gallery("a.png"))], originals: {"a.png" => whole.byteslice(0, 700)}}
+  test "a picture of a gallery that is cut short stops with its name" do
+    whole = Vips::Image.gaussnoise(600, 400).cast(:uchar).then { {"a.jpg" => it.jpegsave_buffer, "b.png" => it.pngsave_buffer} }
+    site = {posts: [old_post("una", "Una", gallery("a.jpg", "b.png"))], originals: whole.transform_values { it.byteslice(0, it.bytesize / 2) }}
+    files = whole.transform_keys { "files/#{it}" }
 
-    assert_match(%r{\AUna: a.png cannot be used\. pngload: .*[^.]\. Put another one in the folder, as files/a with}, assert_raises(Wix::Importer::Stopped) { import(**site) }.message)
-    bring_all(**site, files: {"files/a.png" => whole})
-    assert here("a.png").record.held_at
+    assert_match(%r{\AUna: a.jpg cannot be used\. .+[^.]\. Put another one in the folder, as files/a with}, assert_raises(Wix::Importer::Stopped) { import(**site) }.message)
+    assert_match(/\AUna: b.png cannot be used/, assert_raises(Wix::Importer::Stopped) { import(**site, files: files.slice("files/a.jpg")) }.message)
+    bring_all(**site, files:)
+    assert_equal [true, true], %w[a.jpg b.png].map { here(it).record.held_at? }
   end
 
   test "what never came from the old site stops with its name, and the one of the folder takes its place" do
