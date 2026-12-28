@@ -275,6 +275,23 @@ class MessageReadingTest < ActionDispatch::IntegrationTest
     assert_select "#needless", 0
   end
 
+  test "an answer that never arrived is not taken for one" do
+    threads = []
+    answers ->(fields) { READING.merge(needs_answer: false).tap { threads << fields["thread"].pluck("from") } }
+    arrive id: "a@mail.example.com"
+    conversation = Conversation.sole
+    conversation.answer "Al setembre.", by: @anna, seen: conversation.mark
+    Message::Dispatch.sole.came_back
+    arrive refers_to: "a@mail.example.com", text: "Gràcies!"
+    assert_equal %w[person person], threads.last
+    get gestio_conversations_path
+    assert_select "#needless", 0
+
+    Message::Dispatch.sole.update! state: "done"
+    get gestio_conversations_path
+    assert_select "#needless li", 1
+  end
+
   test "a reading that nobody waits for any more asks nothing and leaves no incident" do
     answers READING
     arrive only: CarryOutJob

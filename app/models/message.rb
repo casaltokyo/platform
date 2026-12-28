@@ -32,7 +32,7 @@ class Message < ApplicationRecord
   # The person wrote it, so the assistant gets it as it is. Nothing that others wrote goes with it, or it would stay
   # there when they ask to be forgotten.
   def given_for(_purpose)
-    thread = conversation.shared_messages.where(id: ..id).last(MOST_IN_THREAD)
+    thread = conversation.shared_messages.includes(:dispatch).where(id: ..id).reject(&:lost?).last(MOST_IN_THREAD)
     {subject: conversation.subject, thread: thread.map { {from: it.answer? ? "casal" : "person", text: it.new_text.truncate(LONGEST_ANSWER)} }}
   end
 
@@ -57,6 +57,9 @@ class Message < ApplicationRecord
   # The name that mail programs know the answer by. It is the same on each try, so that a mail that leaves twice
   # is one message for most of them.
   def mail_id = super || ("#{id}@casal.tokyo" if answer?)
+
+  # An answer of ours that never arrived.
+  def lost? = !!dispatch&.failed?
 
   # Not written in the workspace.
   def from_mail? = self[:mail_id].present?
