@@ -1,0 +1,21 @@
+ja:
+  activerecord:
+    attributes:
+      booking:
+        code: 割引コード（お持ちの方のみ）
+        received_at: お支払い日
+    errors:
+      models:
+        booking:
+          attributes:
+            base:
+              code_saves_nothing: この割引コードで割引になるチケットが選ばれていません。続けるには、コードを消してください。
+              code_unknown: このイベントでは使えない割引コードです。入力内容をご確認いただくか、コードを消してお進みください。
+              code_used_up: この割引コードは、使用できる回数に達しました。続けるには、コードを消してください。
+  bookings:
+    details:
+      code: 割引コード
+  open:
+    bookings:
+      form:
+        code_help: チケット1枚が割引になります。

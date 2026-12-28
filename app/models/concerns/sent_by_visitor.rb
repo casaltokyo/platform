@@ -25,7 +25,7 @@ module SentByVisitor
     return false if invalid?
 
     ApplicationRecord.transaction do
-      contact = known || Contact.for(email_address, name: full_name, language:)
+      contact = known || Contact.for(email_address, name: full_name, language:, **more_about_contact)
       next true if Consent.give(contact, questions, answer:, form: self.class::FORM, proven: known.present?) && keep_for(contact)
 
       errors.add :base, :consent, message: I18n.t("open.consents.missing")
@@ -39,4 +39,9 @@ module SentByVisitor
     names.reverse! if language == "ja" && names.none?(/\p{Latin}/)
     names.join(" ")
   end
+
+  private
+
+  # What else the form tells about somebody new.
+  def more_about_contact = {}
 end

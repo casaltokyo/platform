@@ -599,11 +599,4 @@ class Booking::RefundsTest < ActiveSupport::TestCase
   def given_back(payment, seen: payment.reload.left, reason: "faulty", note: "El davantal era trencat.", amount: seen)
     payment.refund_by_member(by: @anna, seen:, reason:, note:, amount:)
   end
-
-  def stripe_says_of(refund, type, **object)
-    id = "evt_#{SecureRandom.hex 4}"
-    STRIPE.refunds[refund.id] = StripeGateway::Answer.new(id: refund.stripe_id, status: object[:status], reason: object[:failure_reason])
-    WebhookEvent.receive source: "stripe", outside_id: id, payload: {id:, type:, data: {object: {id: refund.stripe_id, metadata: {refund: refund.id}, **object}}}.to_json
-    carry_out_all
-  end
 end

@@ -19,6 +19,9 @@ class PostmarkGateway < ApplicationGateway
   # Postmark takes at most 500 in one request.
   LARGEST_BATCH = 100
 
+  # Where a mail leaves that names no other one.
+  ORDINARY_STREAM = "outbound"
+
   def self.stream_of(subject) = "newsletter-#{subject}"
 
   # Two switches: the board looks at the public site on the server, with invented people, for weeks

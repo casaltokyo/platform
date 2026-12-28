@@ -1,0 +1,22 @@
+ja:
+  booking_mailer:
+    buttons:
+      goes_ahead: 申し込み内容を見る
+    called_off:
+      subject: コース中止のお知らせ：%{activity}
+      intro: 最少催行人数に達しなかったため、このコースは中止となりました。申し訳ございません。
+      money: お支払いいただいた金額は全額返金いたします。返金の手続きが済みましたら、メールでお知らせします。
+    goes_ahead:
+      subject: コース開催決定のお知らせ：%{activity}
+      intro: 最少催行人数に達し、コースの開催が決まりました。お待ちしております。
+  bookings:
+    details:
+      minimum: 最少催行人数
+  public:
+    activities:
+      course:
+        goes_ahead: 最少催行人数に達しました。コースは開催します。
+        to_be_decided:
+          other: "最少催行人数は%{count}名です。%{time}の時点で達していない場合は中止とし、全額返金します。"
+        to_be_decided_free:
+          other: "最少催行人数は%{count}名です。%{time}の時点で達していない場合は中止とし、メールでお知らせします。"

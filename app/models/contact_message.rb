@@ -11,7 +11,7 @@ class ContactMessage < ApplicationRecord
   # The form asks for it, and the database too.
   belongs_to :contact, optional: true
 
-  encrypts :name, :body
+  encrypts :name, :subject, :body
 
   normalizes :body, with: Message::TIDY
 
@@ -36,7 +36,7 @@ class ContactMessage < ApplicationRecord
     return super unless Part.on?(:inbox)
 
     transaction do
-      Conversation.begin_with body, contact:, email_address:, name:, language:, test_data:
+      Conversation.begin_with body, subject:, contact:, email_address:, name:, language:, test_data:
       finish!
     end
   end

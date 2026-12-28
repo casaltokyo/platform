@@ -7,6 +7,9 @@
   <%= @conversation.email_address %>
   <% if @conversation.contact %>
     · <%= link_to t(".contact"), gestio_contact_path(@conversation.contact), class: "underline" %>
+    <% if @conversation.contact.email_address %>
+      · <%= link_to t(".lesson_pack"), new_gestio_lesson_pack_path(contact_id: @conversation.contact), class: "underline" %>
+    <% end %>
   <% end %>
 </p>
 <% if @conversation.language %>

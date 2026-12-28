@@ -9,7 +9,7 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
   include SamplePages
 
   SECRETS = ["Pau Inventat", "Cacauets", "2021-02-28", "Nil Inventat", "Ametlles", "2022-03-04"]
-  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Family, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
+  MODELS = [AccessRecord, Attendee, Booking, Booking::Message, Booking::Product, Child, Consent, Contact, ContactMessage, Family, Lesson, LessonPack, LessonPack::Message, Payment, Payment::Fee, PhotoRefusal, Refund, RefundRequest, Reimbursement, Subscription, SubscriptionRequest]
 
   class ChildrenPagesController < Public::BaseController
     def show = render(plain: params[:model].constantize.first.id)
@@ -58,6 +58,11 @@ class SensitiveDataTest < ActionDispatch::IntegrationTest
 
     assert_equal({"attendees" => "[FILTERED]", "family_name" => "[FILTERED]", "allergies" => "[FILTERED]"},
       filter.filter({"attendees" => [{"name" => "Nil"}], "family_name" => "x", "allergies" => "x"}))
+  end
+
+  test "what a member types about money, codes and guests is hidden from the log" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    %w[guest_notice other_income ticket_code].each { assert_equal({it => "[FILTERED]"}, filter.filter({it => {"note" => "x"}})) }
   end
 
   test "the words of a correction are hidden from the log" do

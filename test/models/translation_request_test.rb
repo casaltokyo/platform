@@ -67,7 +67,7 @@ class TranslationRequestTest < ActiveSupport::TestCase
   end
 
   test "each kind of block says which of its fields hold words" do
-    worded = {"text" => %i[body], "picture" => %i[caption], "gallery" => [], "video" => %i[caption], "file" => %i[label], "button" => %i[label], "list" => [], "columns" => [], "band" => %i[title], "activity_card" => %i[sentences], "announcement_card" => %i[sentences]}
+    worded = {"text" => %i[body], "picture" => %i[caption], "gallery" => [], "video" => %i[caption], "file" => %i[label], "button" => %i[label], "list" => [], "classes" => [], "columns" => [], "band" => %i[title], "activity_card" => %i[sentences], "announcement_card" => %i[sentences]}
     assert_equal worded, Block::KINDS.index_with { Block.of_kind(it).worded }
   end
 
