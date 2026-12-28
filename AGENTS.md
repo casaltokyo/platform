@@ -297,6 +297,15 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - `/contacte` is the `Page` of the purpose `contact`, and its form comes in a frame. A `ContactMessage` holds what was typed until it is in the inbox or, while the part is off, in a mail to info@, and is deleted then. The form shows only that address while the board has not published the sentence `data_abroad`.
 - `RetentionJob` deletes a conversation three years after its last message, and deleting the contact deletes theirs.
 
+**What other groups ask us to spread.** An `Announcement` is on the community page, `/comunitat`, from its approval until the end of its last day (`ends_on`). It is a record with texts and without a page of its own.
+- `Announcement::Request` is the form. It begins a `Conversation` and the announcement with a draft in the language of whoever wrote. The answer is one of the conversation, and approving or deleting sends nothing.
+- `announcement.approve(by:, seen: announcement.mark)` publishes both texts at once, and is false while `obstacles` names something or when it is not what the member had read. `take_off` undoes it. The texts of one that is not approved cannot be published in another way.
+- Members approve the address that they see whole. `Announcement::Details::LINK` refuses one that hides where it leads: do not make it wider, and show it with `link_of_group`.
+- One that nobody ever approved goes with its conversation. One that was approved stays, also after `take_off`.
+- The form needs the part `inbox` and the published sentence `data_abroad`. Without them it gives an email address.
+- A form of a visitor with a name, an address and the box includes `SentByVisitor` and its controller `SentByVisitors`. It shows `open/shared/_writer_fields`, and comes into its page with `open/shared/_form_in_page`.
+- `Block::Card` is what the cards of an issue have in common: a record, a few sentences of its text, and `refusal`, which says why it cannot be in the mail now.
+
 **Children and attendees.** Their model includes `Sensitive` and names what is encrypted: `sensitive :name, :birth_date, :allergies`. It then raises in a public page, and `test/integration/sensitive_data_test.rb` tries every other way out: the assistant, the log, incidents, error reports and the subjects of mails. Add the names of its parameters to `filter_parameter_logging.rb`.
 - Reading one of these fields of a child in a request writes an `AccessRecord` with who read it, before the answer leaves. No controller asks for it. One that answers without knowing who asks raises. `pluck` reads without a record and is not seen, and neither are `child[:name]` and `child.attributes`: load the records and call `child.name`.
 - A list that does not need the names does not read them, or each visit to it counts as opening every child: show `children.count`.
@@ -365,6 +374,7 @@ Task.ask "Retorna 3.000 ¥ a Square", kind: "square_refund", about: refund, due_
 - The answer goes into the draft by itself, on behalf of whoever asked, and publishing the draft is what approves it. The blocks are those of the source, with other words.
 - Nothing is written when the source changed meanwhile, which leaves the answer outdated, nor when somebody wrote in the draft: then the answer waits, and a member decides in the editor.
 - An answer whose links or addresses are not those of the source is refused, with an incident.
+- The assistant gets the texts as `record.kind_of_texts`, which is `:public` unless the record says otherwise. An announcement that is not approved is `:private`, because it is what somebody sent us.
 - The button is only in the language that is translated. The text that a translation comes from cannot be asked for from that translation, or each would be behind the other.
 
 **Secrets.** The code, the secret of every link and the cookie come from the row's id and the server's key, so the database holds none of them. Changing `secret_key_base` cancels them all.
