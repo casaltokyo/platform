@@ -15,10 +15,11 @@ function load (address) {
 // confirms nothing: it tells the server itself.
 export default class extends Controller {
   static targets = ['busy', 'button', 'cvc', 'expiry', 'number', 'problem', 'wallet', 'walletButtons', 'wallets']
-  static values = { accepts: Array, amount: Number, done: String, key: String, language: String, placeholders: Object, script: String, texts: Object }
+  static values = { accepts: Array, amount: Number, key: String, language: String, placeholders: Object, script: String, texts: Object }
 
   #busy = false
   #card
+  #done
   #elements
   #stripe
   #walletEvent
@@ -66,7 +67,7 @@ export default class extends Controller {
     } catch {
       problem = this.textsValue.general
     }
-    if (!problem) return window.location.assign(this.doneValue)
+    if (!problem) return window.location.assign(this.#done)
 
     walletEvent?.paymentFailed({ reason: 'fail' })
     this.#say(problem)
@@ -87,6 +88,8 @@ export default class extends Controller {
 
     const answer = await this.#ask(form)
     if (answer.problem) return answer.problem
+
+    this.#done = answer.done_url
     if (answer.paid) return
 
     const { error } = await this.#confirm(way, answer)

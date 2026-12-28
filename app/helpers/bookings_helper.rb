@@ -15,6 +15,12 @@ module BookingsHelper
 
   def slug_of(activity) = activity.path.delete_prefix("#{Activity.folder}/")
 
+  # A family that is signed in ticks its children instead of counting them, unless it had counted some before.
+  def bands_to_count(booking, numbers)
+    bands = booking.activity.bands_on_offer
+    booking.picks_children? ? bands.select { it == "adult" || numbers[:places][it].to_i.positive? } : bands
+  end
+
   def places_to_choose(left) = 0..[left, Booking::MOST_OF_ONE].compact.min
 
   def name_of_activity(activity) = (activity.edition_for(I18n.locale) || activity).name
@@ -40,6 +46,12 @@ module BookingsHelper
   end
 
   def name_of_guest(piece) = [name_of_piece(piece), (piece.name if piece.is_a?(Attendee))].compact_blank.join(": ")
+
+  # Only for the page of the booking: neither a mail nor the page to pay names a child.
+  def who_is_coming(booking)
+    children = booking.pieces.grep(Attendee).select(&:child_id).map(&:name)
+    {t("bookings.details.who") => [booking.name, booking.email_address, booking.phone].compact, t("bookings.details.children") => children}.compact_blank
+  end
 
   # What the law wants on the screen whose button completes the order, and what the mail repeats. Each row is a
   # label with its lines. ways are those that the person can still choose.

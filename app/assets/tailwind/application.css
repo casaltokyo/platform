@@ -179,6 +179,61 @@
   z-index: -1;
 }
 
+/* The programme of the Patufets: a dark colour for the name of each term and a light one for its sessions, both from
+   side to side. White can only be read on the dark one. */
+.season-autumn {
+  --season-dark: #9f2747;
+  --season-light: #ff6161;
+}
+
+.season-spring {
+  --season-dark: #3f7652;
+  --season-light: #83ad73;
+}
+
+.season-summer {
+  --season-dark: #1f6382;
+  --season-light: #f6c95b;
+}
+
+.season-winter {
+  --season-dark: #5f6b75;
+  --season-light: #a2d9f7;
+}
+
+.season-bar,
+.season-session,
+.season-calendar {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+}
+
+.season-bar {
+  background-color: var(--season-dark);
+  color: white;
+}
+
+.season-session {
+  background-color: var(--season-light);
+  position: relative;
+
+  & .rich-text :is(a, mark) {
+    color: inherit;
+  }
+
+  &::after {
+    background: radial-gradient(circle at 50% 0, var(--season-light) 0.875rem, var(--season-dark) 0.9375rem) center / 2.5rem 100%;
+    content: "";
+    height: 1.25rem;
+    inset: auto 0 0;
+    position: absolute;
+  }
+}
+
+.season-calendar {
+  background-color: var(--color-line);
+}
+
 @utility rich-text {
   line-height: 1.6;
   overflow-wrap: break-word;

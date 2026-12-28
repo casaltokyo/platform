@@ -5,7 +5,7 @@ module SentByVisitors
   include SpamGuarded
 
   included do
-    before_action(only: %i[new create]) { render :unavailable unless open_for_writing? }
+    before_action(only: %i[new create]) { unavailable unless open_for_writing? }
     before_action(only: %i[new create]) { @questions = Consent.missing(:data_abroad, contact: known) }
     guarded_against_spam only: :create
   end

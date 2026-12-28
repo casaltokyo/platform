@@ -133,7 +133,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
 
   test "the list has the next ones, and then those that have finished, a dozen on each page" do
     get "/activitats"
-    assert_equal [["Castanyada", "Sopar de germanor"], 12], [titles("upcoming"), titles("past").size]
+    assert_equal [["Castanyada", "El cos i els castells", "Sopar de germanor"], 12], [titles("upcoming"), titles("past").size]
     assert_equal "Passejada d'hivern", titles("past").first
 
     get "/activitats/pagina/2"
@@ -143,7 +143,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     get "/ja/activitats"
-    assert_equal ["焼き栗の会"], titles("upcoming")
+    assert_equal ["焼き栗の会", "体と人間の塔"], titles("upcoming")
   end
 
   test "a cancelled activity stays among the next ones and says so, and is not among the past ones" do
@@ -241,13 +241,13 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
   test "the posters of a new home page are the next activities, and then the newest posts" do
     FirstContent.write_home
     get "/"
-    assert_equal ["Castanyada", "Sopar de germanor", "Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10", "Trobada 9", "Trobada 8"], posters
+    assert_equal ["Castanyada", "El cos i els castells", "Sopar de germanor", "Calçotada", "Taller de cuina", "Trobada 11", "Trobada 10", "Trobada 9"], posters
     get "/ja"
-    assert_equal ["焼き栗の会", "カルソッツパーティー"], posters.first(2)
+    assert_equal ["焼き栗の会", "体と人間の塔", "カルソッツパーティー"], posters.first(3)
 
     activities(:dinner).cancel by: members(:anna)
     get "/"
-    assert_equal ["Castanyada", "Calçotada", 8], [*posters.first(2), posters.size]
+    assert_equal ["Castanyada", "El cos i els castells", "Calçotada", 8], [*posters.first(3), posters.size]
 
     parts(:activities).switch_off
     get "/"

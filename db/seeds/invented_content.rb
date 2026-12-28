@@ -52,6 +52,7 @@ class InventedContent
       post nil, "冬の映画の夕べ、カタルーニャの短編映画をみんなで観て感想を話し合う会のお知らせ", 20.days.ago, ja: "<p>#{LONG_JA}</p>"
       post "Una notícia que encara no toca", "これからのお知らせ", 30.days.from_now, ca: "<p>#{LONG}</p>", ja: "<p>#{LONG_JA}</p>"
       activities
+      patufets
       expenses
       classes
       newsletter
@@ -108,6 +109,16 @@ class InventedContent
       15.times { |number| activity "Passejada número #{15 - number}", "第#{15 - number}回の散歩", noon - (20 + 25 * number).days, "details", kind_name: "free", poster: @photos[number % 8] }
       raise "The standing activities are missing" unless year.standing_activities.many?
       manual series, members
+    end
+
+    # The term that goes on, with sessions of the past and of the future, and the one before.
+    def patufets
+      common = {kind_name: "session", asks: %w[allergies children phone photos], pay_later: %w[cash], venue: Venue.first, responsible: Member.current.first}
+      now, before = [Date.current, 3.months.ago.to_date].map { |day| Term.create!(season: Term::SEASONS[(day.month - 1) / 3], year: day.year, test_data: true) }
+      now.update! poster: @photos[3]
+      [[now, "El cos i els castells", "体と人間の塔", 27, 4], [now, "L'escola", "学校", 55, 6], [now, "Un Nadal de colors", "色いろいろのクリスマス", -10, 7], [before, "Els animals", "どうぶつ", -80, 1]].each do |term, title, title_ja, days, photo|
+        activity title, title_ja, (Time.current + days.days).change(hour: 10), "details", rates: {minor: 1500, infant: 1500}, term:, poster: @photos[photo], sign_up_opens_at: 90.days.ago, **common
+      end
     end
 
     # The one that comes takes what it says, and two of its tasks are late.

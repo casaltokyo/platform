@@ -51,6 +51,8 @@ module Addressed
 
   # What visitors can do below the text: a partial, or nil.
   def below_text = nil
+  # Between what opens the text and what explains it.
+  def in_text = nil
 
   # The photo that stands for it in a list or in a social network, if somebody chose one.
   def picture = nil

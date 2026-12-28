@@ -27,5 +27,5 @@
   <% end %>
 <% end %>
 <% if part_on?(:sign_ups) && booking.in_the_form? && booking.activity.path %>
-  <p><%= link_to t("open.bookings.show.back"), new_booking_path(slug: slug_of(booking.activity), **booking.numbers), class: "underline" %></p>
+  <p><%= link_to t("open.bookings.show.back"), new_booking_path(slug: slug_of(booking.activity), **booking.choices), class: "underline" %></p>
 <% end %>

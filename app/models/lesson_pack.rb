@@ -63,9 +63,6 @@ class LessonPack < ApplicationRecord
     def teacher_links_end_at = 6.months.from_now.end_of_day
     def links_of(teacher) = teacher.links_to_tasks.usable.where(task: LINK_TASK).includes(:added_by).order(:id)
 
-    # A list of money has bookings too, which keep the name themselves.
-    def preload_contacts(payables) = ActiveRecord::Associations::Preloader.new(records: payables.grep(self), associations: :contact).call
-
     # What the board has to do before a pack can be paid: a way to pay, and texts to publish.
     def missing
       [*(:way_to_pay if Payment.kinds_on.none?), *%i[privacy data_abroad confirmation_by_email contact_phone issuer].reject { LegalText.published? it }]
@@ -167,15 +164,5 @@ class LessonPack < ApplicationRecord
     cancel by: nil if offered?
     update_columns contact_id: nil, note: nil
     forget_words_of_payments
-  end
-
-  private
-
-  def change
-    transaction do
-      lock!
-      errors.clear
-      !!yield
-    end
   end
 end

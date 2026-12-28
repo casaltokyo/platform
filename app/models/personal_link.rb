@@ -7,6 +7,7 @@ class PersonalLink < ApplicationRecord
 
   has_many :expenses, dependent: :restrict_with_exception
   has_many :lessons, dependent: :nullify
+  has_many :openings, class_name: "PersonalLink::Opening", dependent: :delete_all
 
   validates :expires_at, :person, :task, presence: true
 

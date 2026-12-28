@@ -15,4 +15,12 @@ module SignsUp
     @activity = found if found.is_a?(Activity) && Activity.on_site? && found.visible?
     not_found unless @activity
   end
+
+  # The children of the family that is signed in, of those that were ticked. What is sent proves nothing.
+  def ticked_children
+    contact = Current.identity&.contact if @activity.for_families?
+    contact ? contact.children.where(id: sent_children).oldest_first : []
+  end
+
+  def sent_children = Array(params[:children]).grep(String).uniq
 end

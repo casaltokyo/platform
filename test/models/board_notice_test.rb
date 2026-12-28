@@ -166,14 +166,14 @@ class BoardNoticeTest < ActiveSupport::TestCase
     BoardNotice.delete_all
     BoardNotice.create! [{kind: "guest_notice", subject: mail}, {kind: "guest_notice_tomorrow", subject: mail, due_at: starts - 1.day}]
     send_notices
-    assert_equal ["Un correu per als convidats de «Castanyada» espera que algú l'aprovi."], DISCORD.posts.pluck(:content)
+    assert_equal ["Un correu sobre «Castanyada» espera que algú l'aprovi."], DISCORD.posts.pluck(:content)
 
     travel_to starts - 1.day - 1.minute
     send_notices
     assert_equal 1, DISCORD.posts.size
     travel 1.minute
     send_notices
-    assert_equal "Falta un dia per a «Castanyada», i un correu per als convidats encara espera que algú l'aprovi.", DISCORD.posts.last[:content]
+    assert_equal "Falta un dia per a «Castanyada», i un correu per a la gent encara espera que algú l'aprovi.", DISCORD.posts.last[:content]
   end
 
   test "many leave little by little, the oldest first" do
