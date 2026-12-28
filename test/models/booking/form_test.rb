@@ -17,6 +17,21 @@ class Booking::FormTest < ActiveSupport::TestCase
     assert_equal({glove.id => 1, apron.id => 2}, asked.numbers[:products])
   end
 
+  test "whoever goes to the list after the activity got a price is asked about the mail" do
+    @activity.rates.update_all price: 0
+    @activity.update! places: 1
+    held
+    late = booking
+    assert_not late.take_places
+    assert_equal [:full], reasons(late)
+
+    @activity.rates.update_all price: 3000
+    assert_not late.wait
+    assert_equal [:not_accepted], reasons(late)
+    late.consent = Consent.read_in(late.questions)
+    assert late.wait
+  end
+
   test "the same browser holds one booking, and another person's stays" do
     @activity.update! places: 2
     held browser: "one"

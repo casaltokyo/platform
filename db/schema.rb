@@ -380,6 +380,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
     t.index ["state", "member_id"], name: "index_conversations_on_state_and_member_id"
   end
 
+  create_table "corrections", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "language", null: false
+    t.string "reading", null: false
+    t.string "place", null: false
+    t.string "kind", null: false
+    t.text "old_words", null: false
+    t.text "new_words", null: false
+    t.text "old_meaning"
+    t.text "new_meaning"
+    t.text "reason", null: false
+    t.string "state", default: "waiting", null: false
+    t.string "decided_by_id"
+    t.datetime "decided_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_corrections_on_decided_by_id"
+    t.index ["owner_type", "owner_id"], name: "index_corrections_on_owner"
+    t.index ["state", "decided_at"], name: "index_corrections_on_state_and_decided_at"
+  end
+
   create_table "discord_accounts", id: :string, force: :cascade do |t|
     t.string "member_id", null: false
     t.string "outside_id", null: false
@@ -1251,6 +1274,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
     t.index ["subject_type", "subject_id"], name: "index_tasks_on_subject"
   end
 
+  create_table "text_readings", id: :string, force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.string "owner_id", null: false
+    t.string "language", null: false
+    t.string "reading", null: false
+    t.string "english_title"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id", "language"], name: "index_text_readings_on_owner_type_and_owner_id_and_language", unique: true
+  end
+
   create_table "translation_requests", id: :string, force: :cascade do |t|
     t.string "owner_type", null: false
     t.string "owner_id", null: false
@@ -1330,6 +1364,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010550) do
   add_foreign_key "conversations", "contacts"
   add_foreign_key "conversations", "members"
   add_foreign_key "conversations", "members", column: "settled_by_id"
+  add_foreign_key "corrections", "members", column: "decided_by_id"
   add_foreign_key "discord_accounts", "members"
   add_foreign_key "discord_link_codes", "members"
   add_foreign_key "discord_receipts", "expenses", on_delete: :nullify

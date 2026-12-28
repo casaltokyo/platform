@@ -123,6 +123,30 @@ class Payment::OrderDetailsTest < ActiveSupport::TestCase
     assert_equal 1, mails.last.attachments.size
   end
 
+  test "whoever paid gets the details also when the mail could not leave before the activity was over" do
+    payment = paying
+    LegalText.where(purpose: "issuer").flat_map(&:editions).each { it.update_columns state: "archived" }
+    stripe_says "payment_intent.succeeded", payment
+    travel_to @activity.ends_at + 1.hour
+    LegalText.where(purpose: "issuer").flat_map(&:editions).each { it.update_columns state: "live" }
+    look_for_unfinished_work
+
+    assert_equal [1, true], [mails.last.attachments.size, payment.reload.order_details.attached?]
+    [mails.last.text_part, mails.last.html_part].each do |part|
+      words = part.body.decoded
+      assert_includes words, "Hem rebut el teu pagament"
+      assert_no_match(/esperem|la-meva-inscripcio/, words)
+    end
+  end
+
+  test "a cancellation that leaves after the activity still speaks of the cancellation" do
+    booking = confirmed
+    assert booking.cancel
+    travel_to @activity.ends_at + 1.hour
+    carry_out_all
+    assert_includes mails.last.text_part.body.decoded, I18n.t("booking_mailer.cancellation.intro", locale: :ca)
+  end
+
   test "what is only confirmed, and not paid, has no PDF" do
     confirmed
     carry_out_all

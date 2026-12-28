@@ -18,7 +18,8 @@ class Booking::Message < ApplicationRecord
     return cancellation? if booking.activity.cancelled?
 
     case kind
-    when "confirmation" then booking.confirmed? && !booking.activity.finished?
+    # The law asks for the details of what was paid, also once it is over.
+    when "confirmation" then booking.confirmed? && (payment || !booking.activity.finished?)
     when "money_received" then booking.confirmed? && payment.money_succeeded?
     when "change" then !booking.over? && !booking.activity.finished?
     when "waiting" then booking.waiting? && booking.activity.sign_up_state == :open

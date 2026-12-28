@@ -2,8 +2,8 @@
 # it is asked for it, however late the next try is. What came by hand, or what Stripe can no longer give back, waits
 # for a member among the reimbursements, and what was charged with Square is a task.
 #
-# The payable has a contact, who is owed what goes back by hand, and defines refunded(refund), for when the money is on its way, and refund_by_hand(refund), for when the
-# person has to say how they want it.
+# The payable has a contact, who is owed what goes back by hand, and defines refunded(refund), for when the money is on
+# its way, and refund_by_hand(refund), for when the person has to say how they want it.
 class Refund < ApplicationRecord
   include Claimable
   include HasTasks
@@ -14,6 +14,7 @@ class Refund < ApplicationRecord
   NOT_ACCEPTED = %w[places_full not_expected]
   BY_MEMBER = %w[faulty double mistake other]
   LONGEST_NOTE = 1000
+  FAILED = %w[failed canceled]
   # Stripe has no money of ours to give back now. It can have some later.
   NO_MONEY = %w[balance_insufficient insufficient_funds]
   # Somebody stopped it in Stripe's own pages, or the bank of the person has claimed it.
@@ -36,16 +37,16 @@ class Refund < ApplicationRecord
   # It is deleted with the person, and the refund goes on.
   validates :note, presence: true, on: :create, if: -> { reason.in? BY_MEMBER }
   validates :note, length: {maximum: LONGEST_NOTE}
-  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.amount if payment.refunds.excluding(self).sum(&:amount) + amount.to_i > payment.amount }, on: :create
+  validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.left if amount.to_i > payment.left }, on: :create
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
   before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? }
   after_create_commit :carry_out_later, if: :pending?
+  after_update_commit -> { carry_out_later }, if: -> { pending? && saved_change_to_due_at? && !due_at.future? }
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
-  after_create -> { Task.ask I18n.t("gestio.refunds.square_task", amount: amount.to_fs(:delimited, delimiter: "."), locale: :ca), kind: "square_refund", about: self, due_on: 3.days.from_now.to_date }, if: :at_square?
+  after_create :ask_for_square, if: :at_square?
 
-  # What Reimbursement asks.
   def owed = by_hand? ? amount : 0
   def owed_to = payment.payable.contact
 
@@ -65,10 +66,12 @@ class Refund < ApplicationRecord
   # done.
   def heard_from_stripe(status)
     with_lock do
-      undone = status.in?(%w[failed canceled]) && done? && !by_hand?
+      undone = status.in?(FAILED) && done? && !by_hand?
+      # Its work is writing down an older answer at this moment. The news comes again in a minute.
+      raise ApplicationGateway::Unavailable.because(:refund_waiting, reason: status) if status.in?(FAILED) && in_progress?
+
       update! state: "pending", attempts: 0, due_at: Time.current, refunded_at: nil if pending? || undone
     end
-    carry_out_later if pending?
   end
 
   # Only a member can do it, in Square's own pages.
@@ -96,12 +99,17 @@ class Refund < ApplicationRecord
 
   private
 
+  def ask_for_square
+    Task.ask I18n.t("gestio.refunds.square_task", amount: amount.to_fs(:delimited, delimiter: "."), locale: :ca),
+      kind: "square_refund", about: self, due_on: 3.days.from_now.to_date
+  end
+
   def work_and_finish
     answer = StripeGateway.current(part: nil).refund(self)
     update! stripe_id: answer.id
     case answer.status
     when "succeeded" then finish_and_tell
-    when "pending" then wait_for answer.reason
+    when "pending", "requires_action" then wait_for answer.reason
     else end_another_way answer.reason
     end
   rescue StripeGateway::Rejected => error

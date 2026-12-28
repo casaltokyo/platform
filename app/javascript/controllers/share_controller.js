@@ -10,6 +10,7 @@ export default class extends Controller {
 
   #file
   #observer
+  #request
 
   // The picture is here before the click, because a phone shares only at once. It is made for each request, so
   // only one that somebody gets to see is asked for.
@@ -30,6 +31,7 @@ export default class extends Controller {
 
     this.buttonTarget.hidden = true
     this.#file = null
+    this.#request = null
     this.#observer.observe(this.element)
   }
 
@@ -40,10 +42,15 @@ export default class extends Controller {
 
   async #fetch () {
     this.#observer.disconnect()
+    const request = this.#request = Symbol('request')
     const response = await fetch(this.urlValue).catch(() => null)
     if (response?.headers.get('Content-Type') !== JPEG) return
 
-    this.#file = new File([await response.blob()], this.filenameValue, { type: JPEG })
+    const picture = await response.blob()
+    // A slow answer from before a refusal would bring the picture back.
+    if (request !== this.#request) return
+
+    this.#file = new File([picture], this.filenameValue, { type: JPEG })
     this.buttonTarget.hidden = false
   }
 }
