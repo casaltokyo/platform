@@ -22,5 +22,5 @@ module SignsUp
     contact ? contact.children.where(id: sent_children).oldest_first : []
   end
 
-  def sent_children = Array(params[:children]).uniq
+  def sent_children = Array(params[:children]).grep(String).uniq
 end
