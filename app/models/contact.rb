@@ -63,7 +63,7 @@ class Contact < ApplicationRecord
 
     # Somebody who writes in a form of the site. The contact of a member is for good, also when it begins like this.
     def of_visitor(email_address, test_data: false, **)
-      member = Member.current.joins(:identity).find_by(identities: {email_address: Identity.normalize_value_for(:email_address, email_address)})
+      member = Member.with_address(email_address)
       self.for(email_address, test_data: member ? member.test_data : test_data || Part.trying?, **)
     end
 
@@ -95,6 +95,9 @@ class Contact < ApplicationRecord
   def children = family ? family.children : Child.none
 
   # The family that this person is in, or a new one.
+  # Whether what they send now is only a trial. The contact itself can be one that was here before.
+  def trying? = test_data || Part.trying?
+
   def join_or_begin_family = with_lock { family || update!(family: Family.new(test_data:)) && family }
 
   def last_of_family? = family.present? && family.contacts.excluding(self).none?

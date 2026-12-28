@@ -23,7 +23,7 @@ class Launch::Check
   def parts
     [
       ("The part \"#{Part[:public_site].label}\" is off, so the pages of visitors were not looked at. Switch it on under \"Parts\" in the workspace." unless Part.on?(:public_site)),
-      *Part.switched_on.select { it.missing_keys.any? }.map { "The part \"#{it.label}\" is on without its keys (#{it.missing_keys.join ", "}). Put them in with bin/service_key, or switch it off." }
+      *Part.without_keys.map { "The part \"#{it.label}\" is on without its keys (#{it.missing_keys.join ", "}). Put them in with bin/service_key, or switch it off." }
     ].compact
   end
 

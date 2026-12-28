@@ -7,6 +7,7 @@ class Launch::HomeWeight
   DENSITY = 3
   ROOT_FONT = 16
   DEEPEST = 3
+  ADDRESS_IN_STYLE = /url\(\s*["']?([^"')]+)/
 
   def initialize(host) = @host = host
 
@@ -44,7 +45,7 @@ class Launch::HomeWeight
   def needed_by(response)
     found = case response.content_type
     when "text/html" then in_page(Nokogiri::HTML5(text_of(response)))
-    when "text/css" then text_of(response).scan(/url\(\s*["']?([^"')]+)/).flatten
+    when "text/css" then text_of(response).scan(ADDRESS_IN_STYLE).flatten
     end
     found.to_a.filter_map { own_path it }
   end
@@ -60,7 +61,7 @@ class Launch::HomeWeight
       *page.css("script[src], turbo-frame[src], video[poster]").map { it["src"] || it["poster"] },
       *page.css("img").map { picture it },
       # The browser takes the first kind that it can show, and only that one.
-      *page.css("[style*='url(']").flat_map { it["style"].scan(/url\(\s*["']?([^"')]+)/).flatten }
+      *page.css("[style*='url(']").flat_map { it["style"].scan(ADDRESS_IN_STYLE).flatten }
     ].compact
   end
 

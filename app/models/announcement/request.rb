@@ -35,7 +35,7 @@ class Announcement::Request
 
   # The answer goes to the address that was typed, also when somebody else is signed in.
   def keep_for(contact)
-    test_data = trial_by?(contact)
+    test_data = contact.trying?
     conversation = Conversation.begin_with(message_to_board, contact:, email_address:, name: full_name, subject: title, language:, test_data:)
     announcement = Announcement.create!(organization:, link:, ends_on:, conversation:, test_data:)
     announcement.save_draft language, seen: nil, by: nil, title:, blocks: [{kind: "text", body: SafeText.from_plain(body)}]

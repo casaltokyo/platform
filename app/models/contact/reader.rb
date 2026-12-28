@@ -18,7 +18,8 @@ module Contact::Reader
       next if added.empty?
 
       consent = consents.create!(form: "newsletter", **consented)
-      added.each { subscriptions.create! subject: it, source:, consent:, test_data: test_data || Part.trying? }
+      mark = trying?
+      added.each { subscriptions.create! subject: it, source:, consent:, test_data: mark }
     end
   end
 

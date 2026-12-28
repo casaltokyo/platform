@@ -42,9 +42,6 @@ module SentByVisitor
 
   private
 
-  # The contact can be one that was here before.
-  def trial_by?(contact) = contact.test_data || Part.trying?
-
   # What else the form tells about somebody new.
   def more_about_contact = {}
 end

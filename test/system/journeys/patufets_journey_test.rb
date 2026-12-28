@@ -65,13 +65,7 @@ class PatufetsJourneyTest < ApplicationSystemTestCase
   end
 
   def pay
-    choose I18n.t("bookings.details.ways.online", ways: nil, locale: :ca).delete_suffix("）").strip, exact: false
-    find("form[action$='/confirmacio'] input[type=submit]").click
-    find("#card-number input").set "4242 4242 4242 4242"
-    find("button[value=card]:enabled").click
-    assert_selector "h1", text: I18n.t("open.payments.show.title", locale: :ca)
-    stripe_says "payment_intent.succeeded", Payment.sole
-    assert_selector "h1", text: I18n.t("open.bookings.show.titles.confirmed", locale: :ca), wait: 10
+    pay_by_card
     assert_equal ["Nil Inventat", "Pau Inventat"], Payment.sole.payable.attendees.map(&:name).sort
   end
 

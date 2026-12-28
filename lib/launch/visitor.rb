@@ -2,7 +2,6 @@ require "net/http"
 
 # Asks a site for its addresses, over one connection, as the browser of a phone.
 class Launch::Visitor
-  # Without it, the application answers old browsers with another page.
   BROWSER = {"User-Agent" => "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1"}
 
   attr_reader :host

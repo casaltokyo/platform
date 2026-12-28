@@ -10,11 +10,13 @@ class Launch::OldAddresses
 
   # Each one in both languages, except those that existed only in Japanese.
   def list
-    from_us = [*LegacyAddresses.new.lines.keys, *Address.where(kind: %w[wix short]).pluck(:path)]
+    from_us = [*legacy.lines.keys, *Address.where(kind: %w[wix short]).pluck(:path)]
     [*from_us.flat_map { it.match?(%r{\A/ja(/|\z)}) ? it : [it, Address.in_language(:ja, it)] }, *@others].map { it.sub("/*", "/something") }.uniq
   end
 
   private
+
+  def legacy = @_legacy ||= LegacyAddresses.new
 
   def problem(visitor, path)
     first = visitor.get(path)
@@ -35,7 +37,7 @@ class Launch::OldAddresses
     on_the_way = ", which leads to #{target}," if target
     return "#{link path}#{on_the_way} fails (#{response.code}). Look at the incidents of the workspace, and try again." unless response.is_a? Net::HTTPNotFound
 
-    new_path = target || LegacyAddresses.new.new_path(path)
+    new_path = target || legacy.new_path(path)
     todo = new_path ? "Publish the page #{Address.catalan(new_path)}, or let the old address lead to another one in config/legacy_addresses.tsv" : "Say where it leads in config/legacy_addresses.tsv"
     "#{link path}#{on_the_way} answers \"not found\". #{todo}."
   end

@@ -51,8 +51,10 @@ class Part < ApplicationRecord
     def open_to_everybody? = switched_on.where(name: OPEN_THE_SITE).count == OPEN_THE_SITE.size
     def trying? = !open_to_everybody?
 
+    def without_keys = switched_on.select { it.missing_keys.any? }
+
     def check_keys!
-      broken = switched_on.select { it.missing_keys.any? }
+      broken = without_keys
       wrong = switched_on.filter_map(&:wrong_keys).uniq
       raise "The keys of Stripe cannot be used here: #{wrong.join ", "}" if wrong.any?
       raise "Parts that are on without their keys: #{broken.map { "#{it.name} (#{it.missing_keys.join ", "})" }.join("; ")}" if broken.any?

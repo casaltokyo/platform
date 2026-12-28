@@ -49,6 +49,15 @@ module Journey
 
   def words_of(mail) = (mail.text_part || mail).body.decoded
 
-  # The field of a browser takes its parts in the order of its own language.
-  def moment(field, time) = execute_script("document.querySelector('[id$=#{field}]').value = arguments[0]", time.strftime("%Y-%m-%dT%H:%M"))
+  # From the last step of a sign-up to its confirmation, which only what Stripe says brings.
+  def pay_by_card
+    choose I18n.t("bookings.details.ways.online", ways: nil, locale: :ca).delete_suffix("）").strip, exact: false
+    find("form[action$='/confirmacio'] input[type=submit]").click
+    assert_selector "h1", text: I18n.t("open.payments.new.title", locale: :ca)
+    find("#card-number input").set "4242 4242 4242 4242"
+    find("button[value=card]:enabled").click
+    assert_selector "h1", text: I18n.t("open.payments.show.title", locale: :ca)
+    stripe_says "payment_intent.succeeded", Payment.sole
+    assert_selector "h1", text: I18n.t("open.bookings.show.titles.confirmed", locale: :ca), wait: 10
+  end
 end

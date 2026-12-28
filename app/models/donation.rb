@@ -55,7 +55,7 @@ class Donation < ApplicationRecord
 
     transaction do
       self.contact = known || Contact.of_visitor(email_address, name:, language:)
-      self.test_data = contact.test_data || Part.trying?
+      self.test_data = contact.trying?
       next true if Consent.give(contact, questions, answer:, form: "donation", proven: known.present?) && save
 
       errors.add :base, :consent

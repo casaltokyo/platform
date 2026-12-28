@@ -54,6 +54,15 @@ class TryingTheSiteTest < ActionDispatch::IntegrationTest
     assert_empty marks_of_new_rows { use_every_form }.select { |_, some| some.include? true }
   end
 
+  test "whoever tried the site and becomes a member stays, with their contact" do
+    Part[:mail_to_everybody].switch_off
+    contact = Contact.of_visitor("dolors@example.com", name: "Dolors Prova")
+    assert_equal [true, true], [contact, contact.identity].map(&:test_data)
+
+    Member.create! name: "Dolors Prova", email_address: "Dolors@example.com"
+    assert_equal [false, false], [contact, contact.identity].map { it.reload.test_data }
+  end
+
   private
 
   # Every form of a visitor. Each one has to leave something, or this test would see nothing of it.

@@ -36,14 +36,7 @@ class SignUpJourneyTest < ApplicationSystemTestCase
   def pay
     click_on I18n.t("open.bookings.form.next", locale: :ca)
     assert_selector "h1", text: I18n.t("open.bookings.show.titles.held", locale: :ca)
-    choose I18n.t("bookings.details.ways.online", ways: nil, locale: :ca).delete_suffix("）").strip, exact: false
-    find("form[action$='/confirmacio'] input[type=submit]").click
-    assert_selector "h1", text: I18n.t("open.payments.new.title", locale: :ca)
-    find("#card-number input").set "4242 4242 4242 4242"
-    find("button[value=card]:enabled").click
-    assert_selector "h1", text: I18n.t("open.payments.show.title", locale: :ca)
-    stripe_says "payment_intent.succeeded", Payment.sole
-    assert_selector "h1", text: I18n.t("open.bookings.show.titles.confirmed", locale: :ca), wait: 10
+    pay_by_card
     let_the_platform_work
     assert_equal ["confirmed", 6_000], Payment.sole.then { [it.payable.state, it.amount] }
   end

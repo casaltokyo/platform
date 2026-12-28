@@ -26,7 +26,7 @@ class LaunchWaitingTest < ActiveSupport::TestCase
   end
 
   test "each part that the opening needs is named while it is off" do
-    %i[public_site activities sign_ups mail_to_everybody].each do |name|
+    %i[activities sign_ups mail_to_everybody].each do |name|
       Part[name].switch_off
       assert_includes waiting, "The part \"#{Part[name].label}\" is off. Switch it on under \"Parts\" in the workspace."
       Part[name].switch_on

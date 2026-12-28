@@ -23,7 +23,7 @@ class ActivityJourneyTest < ApplicationSystemTestCase
   def duplicate_last_year
     page.current_window.resize_to 1400, 900
     visit gestio_activity_text_path(activities(:walk), "ca")
-    fill_in_moment "duplicate-starts-at", Time.zone.local(2027, 2, 14, 10)
+    moment "duplicate-starts-at", Time.zone.local(2027, 2, 14, 10)
     click_on "Duplica"
     assert_selector "#phase h2", text: "Provisional"
     @activity = Activity.order(:created_at).last
@@ -110,6 +110,4 @@ class ActivityJourneyTest < ApplicationSystemTestCase
     assert_selector "main li img", count: 1
     assert_equal ["recap", 12], [@activity.reload.phase, @activity.recap.adults]
   end
-
-  def fill_in_moment(id, time) = execute_script("document.getElementById(arguments[0]).value = arguments[1]", id, time.strftime("%Y-%m-%dT%H:%M"))
 end

@@ -45,6 +45,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   def assert_no_sideways_scroll = assert(evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
+  # The field of a browser takes its parts in the order of its own language.
+  def moment(field, time) = execute_script("document.querySelector('[id$=#{field}]').value = arguments[0]", time.strftime("%Y-%m-%dT%H:%M"))
+
   # In the menu of the workspace.
   def open_from_menu(group, entry)
     within "header" do

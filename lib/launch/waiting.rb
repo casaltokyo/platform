@@ -2,7 +2,7 @@
 class Launch::Waiting
   POSTMARK_TEST_TOKEN = "POSTMARK_API_TEST"
   LANGUAGES = {"ca" => "Catalan", "ja" => "Japanese"}
-  NEEDED = %i[public_site activities sign_ups mail_to_everybody]
+  NEEDED = %i[activities sign_ups mail_to_everybody]
 
   def initialize(mail_records: Launch::MailRecords.new) = @mail_records = mail_records
 
@@ -28,14 +28,14 @@ class Launch::Waiting
   def delivered_outside? = PostmarkGateway.current(part: nil).delivered_outside?(@mail_records.domain)
 
   def payments
-    return unless ServiceKeys.missing(StripeGateway.keys).empty? && StripeGateway.test?
+    return unless StripeGateway.ready?(part: nil) && StripeGateway.test?
 
     ["The keys of Stripe are those for trying, so no payment is real. Put in the real ones as docs/first_start.md says under \"Paying online, with Stripe\"."]
   end
 
   def texts
     legal = LegalText.in_order.flat_map do |text|
-      LANGUAGES.filter_map { |language, name| "The legal text \"#{text.label}\" is not published in #{name}. Fill in what is in square brackets and publish it, under \"Textos legals\"." unless text.editions.live.exists?(language:) }
+      LANGUAGES.filter_map { |language, name| "The legal text \"#{text.label}\" is not published in #{name}. Fill in what is in square brackets and publish it, under \"Textos legals\"." unless text.live_edition(language) }
     end
     [*legal, ("The address of the association is missing. Write it under \"Adreça registrada\"." unless RegisteredAddress.known?)]
   end
@@ -53,8 +53,7 @@ class Launch::Waiting
   end
 
   def photos
-    held = Photo.where.not(held_at: nil)
-    counted(held.count, "photo waits", "photos wait", "Somebody who knows who does not want to appear looks through them under \"Fotos per mirar\".")
+    counted(Photo.held.count, "photo waits", "photos wait", "Somebody who knows who does not want to appear looks through them under \"Fotos per mirar\".")
   end
 
   def open_work
@@ -66,7 +65,7 @@ class Launch::Waiting
   end
 
   def assistant
-    return unless ServiceKeys.find(:openrouter_api_key)
+    return unless OpenRouterGateway.ready?(part: nil)
     return if OpenRouterGateway.current(part: nil).keeps_nothing?
 
     ["The service that reads the messages and receipts is not among those that keep nothing any more. Switch the inbox off and take the key of OpenRouter out until another one is chosen."]

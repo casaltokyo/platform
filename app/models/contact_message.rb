@@ -30,7 +30,7 @@ class ContactMessage < ApplicationRecord
 
   private
 
-  def keep_for(contact) = update(contact:, test_data: trial_by?(contact))
+  def keep_for(contact) = update(contact:, test_data: contact.trying?)
 
   def work_and_finish
     return super unless Part.on?(:inbox)
