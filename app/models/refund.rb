@@ -53,6 +53,8 @@ class Refund < ApplicationRecord
   after_create :ask_for_square, if: :at_square?
 
   scope :unsettled, -> { where(refunded_at: nil) }
+  # For a "not in" of payments: one NULL among them, and it finds nothing.
+  scope :with_payment, -> { where.not(payment_id: nil) }
 
   def self.forget_old = where(payment: nil, refunded_at: ...CasalYear.kept_from.beginning_of_day).find_each.count(&:destroy!)
 

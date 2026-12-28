@@ -9,9 +9,10 @@ module GuestNoticesHelper
     end
   end
 
-  # What it is now, and before when that is something else. Each row is a label with its lines.
+  # What it is now, or was when the notice was sent, and before when that is something else. Each row is a label with its
+  # lines.
   def changed_rows(notice)
-    before, now = notice.before, GuestNotice::Facts.of(notice.activity)
+    before, now = notice.before, notice.sent? ? GuestNotice::Facts.from(notice.facts_sent) : GuestNotice::Facts.of(notice.activity)
     place = ->(facts) { [facts.name, facts.address].compact.join(", ").presence }
     was = ->(words) { t("guest_mailer.before", words:) if words }
 

@@ -70,9 +70,11 @@
   <section id="access" class="mt-10 border-t border-line pt-6">
     <h2 class="mb-1 text-xl font-bold"><%= t "gestio.families.show.access" %></h2>
     <p class="mb-3 text-sm text-quiet"><%= t ".access_help" %></p>
+    <%# Whoever is not on the list goes without a name, or this visit would open them too. %>
+    <% listed = @list.people.map(&:id) %>
     <ul class="text-sm">
       <% @access_records.each do |record| %>
-        <li class="wrap-anywhere"><%= t record.exported ? "exported" : "opened", scope: "gestio.families.show", who: record.who || t("gestio.families.show.the_family"), child: record.attendee.name || name_of_piece(record.attendee), time: l(record.created_at, format: :long) %></li>
+        <li class="wrap-anywhere"><%= t record.exported ? "exported" : "opened", scope: "gestio.families.show", who: record.who || t("gestio.families.show.the_family"), child: (record.attendee.name if record.attendee_id.in?(listed)) || name_of_piece(record.attendee), time: l(record.created_at, format: :long) %></li>
       <% end %>
     </ul>
   </section>

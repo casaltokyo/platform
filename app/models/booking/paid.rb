@@ -9,7 +9,7 @@ module Booking::Paid
     scope :unpaid, -> { without_money.confirmed }
     # A transfer that was on its way can still come.
     scope :given_up_unpaid, -> { without_money.cancelled.where(cancelled_at: 90.days.ago..).where.not(confirmed_at: nil).where.not(contact_id: nil) }
-    scope :without_money, -> { where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
+    scope :without_money, -> { where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.with_payment.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
   end
 
   class_methods do
@@ -67,9 +67,10 @@ module Booking::Paid
       end
 
       messages.create!(kind: "money_received", payment:) if order_details_due?(payment)
-      if activity.called_off? then payment.return_money "activity_cancelled"
-      elsif cancelled? && (moved? || cancelled_at.before?(activity.refund_ends_at)) then payment.return_money "cancelled"
+      reason = if activity.called_off? then "activity_cancelled"
+      elsif cancelled? && (moved? || cancelled_at.before?(activity.refund_ends_at)) then "cancelled"
       end
+      payment.return_money reason if reason && payment.can_go_back.positive?
       true
     end
   end

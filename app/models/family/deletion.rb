@@ -57,7 +57,9 @@ class Family::Deletion
   def unfinished
     return [] unless contact
 
-    contact.unfinished.reject { it == :booked && pending_bookings.any? }
+    # An activity that was called off can be taken up again, so its sign-ups stay.
+    others = contact.bookings.pending.where.not(id: pending_bookings)
+    contact.unfinished.reject { it == :booked && pending_bookings.any? && others.none? }
   end
 
   # The photos that visitors see of the activities where somebody of the family was.

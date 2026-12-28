@@ -33,15 +33,15 @@ module Booking::ByHand
       activity.follow_bookings
       next refuse_by_hand(:no_places) unless capacity(without: nil).fits?(self)
 
-      attendees.each do |person|
-        person.photos_allowed = nil if person.photos_allowed
-        person.keep_what_is_asked
-      end
       charge
       forgive if way == FREE
       money = new_money(way:, received_at:, by:) if way.in?(Payment::BY_HAND) && !free?
       next false if money && !valid_money?(money)
 
+      attendees.each do |person|
+        person.photos_allowed = nil if person.photos_allowed
+        person.keep_what_is_asked
+      end
       self.added_by = by
       self.contact = contact_by_hand
       update! state: "confirmed"
