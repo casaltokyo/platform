@@ -202,6 +202,8 @@ class Booking < ApplicationRecord
 
   def answered_change
     change do
+      # The board can have put a price since the last try.
+      @_questions = nil
       next refuse(:changed_meanwhile) unless new_record?
       next refuse(:closed) unless Booking.open_for?(activity)
       next false unless valid?(:answers)

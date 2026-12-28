@@ -123,6 +123,17 @@ class Payment::OrderDetailsTest < ActiveSupport::TestCase
     assert_equal 1, mails.last.attachments.size
   end
 
+  test "whoever paid gets the details also when the mail could not leave before the activity was over" do
+    payment = paying
+    LegalText.where(purpose: "issuer").flat_map(&:editions).each { it.update_columns state: "archived" }
+    stripe_says "payment_intent.succeeded", payment
+    travel_to @activity.ends_at + 1.hour
+    LegalText.where(purpose: "issuer").flat_map(&:editions).each { it.update_columns state: "live" }
+    look_for_unfinished_work
+
+    assert_equal [1, true], [mails.last.attachments.size, payment.reload.order_details.attached?]
+  end
+
   test "what is only confirmed, and not paid, has no PDF" do
     confirmed
     carry_out_all
