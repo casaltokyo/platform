@@ -44,6 +44,15 @@ class Booking::UnpaidPlacesTest < ActiveSupport::TestCase
     assert tasks.sole.done?
   end
 
+  test "an old page does not release the place of somebody who has more time to pay by now" do
+    booking = confirmed
+    travel_to @activity.pay_until + 1.day
+    seen = booking.reload.standing
+    @activity.reload.update! pay_until: 5.days.from_now
+    assert_not booking.reload.cancel(by: members(:anna), seen:)
+    assert_predicate booking.reload, :confirmed?
+  end
+
   test "whoever signs up after the date gets no reminder, and is on the list at once" do
     travel_to @activity.starts_at - 3.days
     @activity.update! sign_up_closes_at: @activity.starts_at
