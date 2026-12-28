@@ -62,7 +62,7 @@ class PaymentsTaskTest < ActiveSupport::TestCase
       answer.call(intents[id] = intents[id].merge(status: (action == "confirm") ? "succeeded" : "canceled"))
     end
     stub_request(:get, %r{payment_intents/pi_\d+}).to_return do |request|
-      charge = {id: "ch_1", object: "charge", created: 1, payment_method_details: {type: "card", card: {}}, balance_transaction: {id: "txn_1", object: "balance_transaction", fee: 18}}
+      charge = {id: "ch_1", object: "charge", created: 1, amount: 500, amount_refunded: 500 * refunds.size, disputed: false, payment_method_details: {type: "card", card: {}}, balance_transaction: {id: "txn_1", object: "balance_transaction", fee: 18}}
       answer.call(intents[request.uri.path.split("/").last].merge(latest_charge: charge))
     end
     stub_request(:get, "#{API}/balance").to_return { answer.call({object: "balance", available: [{amount: 0, currency: "jpy"}], pending: []}) }

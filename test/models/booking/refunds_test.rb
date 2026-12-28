@@ -203,6 +203,38 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_equal 1, asked(:refund).size
   end
 
+  test "a refund that is refused, when Stripe does not have the money any more, waits for a member to look and decide" do
+    booking = paid
+    STRIPE.refuses_refunds = "charge_already_refunded"
+    STRIPE.claimed = true
+    assert booking.cancel
+    carry_out_all
+    refund = Refund.sole
+    assert_equal ["failed", false], refund.values_at(:state, :by_hand)
+    assert_nil refund.reimbursement
+    assert_nil Incident.sole.closed_at
+
+    assert refund.pay_another_way
+    assert_not refund.reload.pay_another_way
+    assert_equal [refund], booking.contact.pending_reimbursement.items
+    assert Incident.sole.closed_at
+    carry_out_all
+    assert_includes mails.last(2).map(&:subject), "Com vols rebre els diners?: Castanyada"
+  end
+
+  test "once an activity is cancelled nobody gives up a place alone, and what went back for it never goes back again" do
+    booking = paid(adults: 2)
+    booking.take_out booking.attendees.first, reason: nil
+    given = paid(adults: 2)
+    travel_to(@activity.starts_at - 4.days) { assert given.take_out(given.attendees.first) }
+    @activity.reload.cancel by: @anna
+    list = Activity::RefundList.new(@activity)
+    [-> { given.reload.cancel }, -> { given.reload.take_out(*given.pieces) }].each { assert_not it.call }
+    assert list.confirm(by: @anna, seen: list.mark)
+    assert_equal 0, given.reload.paid_for(given.pieces)
+    assert_equal 3000, given.payments.sole.refunded
+  end
+
   test "a refund that finds no money waits with an incident, and is not given another way" do
     booking = paid
     STRIPE.refuses_refunds = "balance_insufficient"
@@ -273,8 +305,6 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     STRIPE.status_of_refunds = "pending"
     other.cancel
     carry_out_all
-    STRIPE.refunds.clear
-    STRIPE.status_of_refunds = "succeeded"
     stripe_says_of other.payments.sole.refunds.sole, "refund.updated", status: "succeeded"
     assert other.payments.sole.refunds.sole.refunded_at
   end
@@ -352,6 +382,7 @@ class Booking::RefundsTest < ActiveSupport::TestCase
 
   def stripe_says_of(refund, type, **object)
     id = "evt_#{SecureRandom.hex 4}"
+    STRIPE.refunds[refund.id] = StripeGateway::Answer.new(id: refund.stripe_id, status: object[:status], reason: object[:failure_reason])
     WebhookEvent.receive source: "stripe", outside_id: id, payload: {id:, type:, data: {object: {id: refund.stripe_id, metadata: {refund: refund.id}, **object}}}.to_json
     carry_out_all
   end

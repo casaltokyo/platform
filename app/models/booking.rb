@@ -179,7 +179,7 @@ class Booking < ApplicationRecord
 
   # One that was never saved holds nothing to give up. What was paid for an activity that is cancelled goes back to all
   # of them together.
-  def given_up? = new_record? || over? || activity.cancelled?
+  def given_up? = new_record? || over? || (confirmed? && activity.cancelled?)
 
   def change
     transaction do

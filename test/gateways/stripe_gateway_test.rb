@@ -60,6 +60,13 @@ class StripeGatewayTest < ActiveSupport::TestCase
     assert_requested create, times: 1
   end
 
+  test "Stripe has the money of a refund unless it went back or the bank has claimed it" do
+    {{amount_refunded: 0, disputed: false} => true, {amount_refunded: 2000, disputed: false} => true, {amount_refunded: 2001, disputed: false} => false, {amount_refunded: 0, disputed: true} => false}.each do |charge, has|
+      stub_request(:get, "#{API}/payment_intents/pi_1").with(query: {expand: ["latest_charge"]}).to_return_json(body: intent("succeeded", latest_charge: {id: "ch_1", object: "charge", amount: 3000, **charge}))
+      assert_equal has, on_stripe { it.holds_money_of? REFUND }, charge.to_s
+    end
+  end
+
   test "what can go back now is in yen" do
     stub_request(:get, "#{API}/balance").to_return_json(body: {object: "balance", available: [{amount: 4_000, currency: "jpy"}, {amount: 99, currency: "eur"}], pending: [{amount: 7_000, currency: "jpy"}]})
     assert_equal 4_000, on_stripe(&:available)

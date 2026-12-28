@@ -23,11 +23,39 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "#money-back p", "Et tornem 3.000 ¥. T'avisarem per correu quan estigui fet."
     assert_select "h1", "Inscripció confirmada"
 
-    patch booking_change_path, params: {secret: booking.secret, all: "x"}
+    patch booking_change_path, params: {secret: booking.secret, all: "x", state: "confirmed"}
     carry_out_all
     get booking_path(secret: booking.secret)
     assert_select "h1", "Inscripció cancel·lada"
     assert_select "#money-back p", {text: /\AEt vam tornar 3\.000 ¥ el/, count: 2}
+  end
+
+  test "a page from before the date does not cancel after it without saying that the money no longer comes back" do
+    booking = paid
+    travel_to @activity.starts_at - 4.days
+    patch booking_change_path, params: {secret: booking.secret, all: "x", state: "confirmed"}
+    follow_redirect!
+    assert_select "[role=alert]", /ha canviat mentrestant/
+    assert_select "textarea[name=reason]"
+    assert_predicate booking.reload, :confirmed?
+  end
+
+  test "a member who has looked at Stripe sends a refund that failed another way" do
+    booking = paid
+    STRIPE.refuses_refunds = "charge_already_refunded"
+    STRIPE.claimed = true
+    booking.cancel
+    carry_out_all
+    sign_in members(:anna)
+    get gestio_refunds_path
+    form = css_select("#refunds form").sole
+    post form["action"]
+    follow_redirect!
+    assert_select "[role=status]", /reemborsaments pendents/
+    assert_select "#refunds form", 0
+    post form["action"]
+    follow_redirect!
+    assert_select "[role=alert]", /ja no espera/
   end
 
   test "after the date it warns, takes the reason in both languages, and a member grants it with one click" do
@@ -38,7 +66,7 @@ class RefundsTest < ActionDispatch::IntegrationTest
       get booking_path(secret: booking.secret, locale:)
       assert_select "section p", /#{warning}/
       assert_select "textarea[name=reason]"
-      patch booking_change_path(locale:), params: {secret: booking.secret, all: "x", reason: "<b>Estic malalta</b>"}
+      patch booking_change_path(locale:), params: {secret: booking.secret, all: "x", state: "confirmed", late: "true", reason: "<b>Estic malalta</b>"}
       follow_redirect!
       assert_select "#money-back", /#{waiting}/
       travel_back
@@ -68,7 +96,7 @@ class RefundsTest < ActionDispatch::IntegrationTest
     get booking_path(secret: booking.secret)
     assert_select "section p", /et tornarem tot el que has pagat/
     assert_select "textarea", 0
-    patch booking_change_path, params: {secret: booking.secret, all: "x"}
+    patch booking_change_path, params: {secret: booking.secret, all: "x", state: "confirmed", late: "true"}
 
     sign_in members(:anna)
     get gestio_refunds_path
