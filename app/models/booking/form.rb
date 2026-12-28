@@ -80,6 +80,7 @@ module Booking::Form
 
   def repeat_answers(other)
     assign_attributes other.slice(:name, :email_address, :phone, :language)
+    self.code = other.ticket_code&.code
     fill_in_people other.pieces.grep(Attendee).map { it.slice(:category, :name, :age, :allergies, :photos_allowed) }
   end
 

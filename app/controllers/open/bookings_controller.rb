@@ -54,7 +54,7 @@ class Open::BookingsController < Open::BaseController
   end
 
   def answers
-    sent = params.expect(booking: [:email_address, :language, :name, :phone, attendees_attributes: [%i[age allergies category name photos_allowed]]])
+    sent = params.expect(booking: [:code, :email_address, :language, :name, :phone, attendees_attributes: [%i[age allergies category name photos_allowed]]])
     people = sent.delete(:attendees_attributes)&.values || []
     @everybody_answered = @booking.fill_in_people(people)
     sent

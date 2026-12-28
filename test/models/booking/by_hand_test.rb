@@ -1,0 +1,122 @@
+require "test_helper"
+require "support/paying"
+require "support/query_count"
+require "support/sample_bookings"
+
+class Booking::ByHandTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+  include Paying
+  include QueryCount
+  include SampleBookings
+
+  setup do
+    LegalText.write_missing
+    @anna = members(:anna)
+    @activity = activities(:chestnuts)
+    @activity.update! pay_later: %w[cash transfer]
+  end
+
+  test "somebody who has paid with Square has a place, and the money counts as income of the activity" do
+    booking = by_hand(adults: 2, way: "square")
+    assert_equal ["confirmed", 6000, @anna], [booking.state, booking.total, booking.added_by]
+    assert_equal ["square", 6000, @anna], booking.last_payment.then { [it.way, it.amount, it.received_by] }
+    assert_not booking.unpaid?
+
+    income = Activity::Income.new(@activity)
+    assert_equal [6000, 6000, {"square" => 6000}], [income.of_sign_ups, income.total, income.by_way]
+    assert_equal 23, Activity::Capacity.of(@activity).places_left
+  end
+
+  test "somebody who will pay owes it, and somebody who does not have to pay owes nothing" do
+    assert_equal ["transfer", 3000, true], by_hand(way: "later_transfer").then { [it.way_to_pay, it.total, it.unpaid?] }
+    assert_equal [nil, 0, false], by_hand(way: "free").then { [it.way_to_pay, it.total, it.unpaid?] }
+    assert_equal 0, Activity::Income.new(@activity).total
+  end
+
+  test "nobody who is added by hand has a consent, and an answer that allows photos is not kept" do
+    @activity.update! asks: %w[photos]
+    people = [{category: "adult", name: "U Inventat", photos_allowed: true}, {category: "adult", name: "Dos Inventat", photos_allowed: false}, {category: "adult"}]
+    booking = assert_no_difference("Consent.count") { by_hand(people:) }
+
+    assert_equal [nil, false, nil], booking.attendees.order(:id).map(&:photos_allowed)
+    assert_equal ["Dos Inventat"], PhotoRefusal.where(contact: booking.contact).map(&:name)
+    assert_not booking.agreed_to_mail
+  end
+
+  test "somebody without an address gets no mail, and is a contact" do
+    booking = by_hand(email_address: "")
+    assert_equal ["Persona Prova", nil], [booking.contact.name, booking.contact.email_address]
+    carry_out_all
+    assert_empty mails
+
+    by_hand(email_address: "nora@example.com")
+    carry_out_all
+    assert_equal ["nora@example.com"], mails.flat_map(&:to)
+  end
+
+  test "there are never more than there are places, and whoever waits comes first" do
+    @activity.update! places: 1
+    taken = by_hand
+    first = waiting
+    assert_not by_hand_or_not(booking)
+
+    taken.cancel
+    assert_equal "offered", first.reload.state
+    refused = booking
+    assert_not by_hand_or_not(refused)
+    assert_equal %i[no_places], reasons(refused)
+    assert_equal "No queden prou places. Si vols que hi càpiga més gent, puja el número de places de l'activitat. Qui ja s'espera a la llista va primer.", refused.errors.full_messages.sole
+  end
+
+  test "somebody can be added after the sign-up has closed, and when the activity is over" do
+    @activity.update! sign_up_closes_at: 1.minute.from_now
+    travel 1.hour
+    assert_equal "confirmed", by_hand.state
+    travel_to @activity.ends_at + 1.day
+    assert_equal "confirmed", by_hand(way: "cash", received_at: @activity.starts_at).state
+    carry_out_all
+    assert_empty mails
+  end
+
+  test "the same form that is sent twice adds one person, and what is not valid adds nobody" do
+    by_hand browser: "one"
+    [[booking(browser: "one"), "free", nil], [booking(name: ""), "free", nil], [booking, "card", nil], [booking, "cash", 2.days.from_now], [booking, "later_square", nil]].each do |refused, way, received_at|
+      assert_not refused.put_on_list(way:, received_at:, by: @anna)
+      assert_predicate refused.errors, :any?
+    end
+    assert_equal [1, 0], [Booking.count, Payment.count]
+  end
+
+  test "somebody who signed up can be left without having to pay" do
+    booking = confirmed(adults: 2)
+    assert_not booking.make_free(seen: 1)
+    assert booking.make_free(seen: 6000)
+    assert_equal [0, false, "confirmed", nil], [booking.total, booking.unpaid?, booking.state, booking.way_to_pay]
+
+    paid = by_hand(way: "cash")
+    assert_not paid.make_free(seen: paid.total)
+    assert_equal 3000, paid.reload.total
+  end
+
+  test "of a booking with a free ticket each one gets back what they paid, also after the price has changed" do
+    TicketCode.create!(activity: @activity, code: "VOLUNTARIS", price: 0, uses: 1, added_by: @anna)
+    booking = confirmed(adults: 2, code: "VOLUNTARIS")
+    assert booking.money_came(way: "transfer", received_at: Date.current, seen: 3000, by: @anna), booking.errors.full_messages.to_s
+    rates(:chestnuts_adult).update! price: 5000
+    free, paid = booking.reload.attendees.partition(&:ticket_code).map(&:sole)
+
+    assert booking.take_out(free)
+    assert_empty Refund.all
+    assert booking.cancel
+    assert_equal [3000], Refund.all.map(&:amount)
+    assert_equal 3000, paid.reload.amount
+  end
+
+  private
+
+  def by_hand_or_not(booking, way: "free", received_at: Date.current) = booking.put_on_list(way:, received_at:, by: @anna)
+
+  def by_hand(way: "free", received_at: Date.current, **)
+    booking(**).tap { assert by_hand_or_not(it, way:, received_at:), it.errors.full_messages.to_s }
+  end
+end

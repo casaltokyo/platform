@@ -66,7 +66,7 @@ module Booking::Paid
       next refuse(:changed_meanwhile) unless unpaid? && seen.to_i == total
       next refuse(:way_to_pay) unless way.in?(Payment::BY_HAND)
 
-      payment = payments.new(amount: total, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data:)
+      payment = new_money(way:, received_at:, by:)
       unless payment.save
         errors.merge! payment.errors
         next false
@@ -98,6 +98,8 @@ module Booking::Paid
 
   # The law asks for them when somebody pays for what is still to come.
   def order_details_due?(payment) = payment.received_at.to_date < activity.starts_at.to_date && !activity.cancelled? && email_address
+
+  def new_money(way:, received_at:, by:) = payments.new(amount: total, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data: test_data || activity.test_data)
 
   def new_payment
     payments.new(amount: total, accepts: Payment.kinds_for(total), due_at: hold.ends_at, test_data: test_data || StripeGateway.test?)

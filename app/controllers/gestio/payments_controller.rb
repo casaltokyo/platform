@@ -29,5 +29,5 @@ class Gestio::PaymentsController < Gestio::BaseController
 
   private
 
-  def back_to_list(**) = redirect_to(gestio_payments_path, status: :see_other, **)
+  def back_to_list(**) = redirect_to(url_from(params[:back]) || gestio_payments_path, status: :see_other, **)
 end

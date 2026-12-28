@@ -29,6 +29,9 @@ gem "icalendar"
 # The confirmation of a payment, as a PDF.
 gem "prawn", require: false
 
+# The guest list, for Excel and Google Sheets.
+gem "caxlsx", require: false
+
 # Outside services. aws-sigv4 signs the requests to R2, which speaks the language of S3.
 gem "aws-sigv4"
 gem "postmark"
