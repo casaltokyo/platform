@@ -203,6 +203,18 @@ class PrivateSalesTest < ActiveSupport::TestCase
     assert_equal [nil, nil, nil, [nil], 5000], there(:order, "A1").then { [it.contact, it.name, it.email_address, it.attendees.map(&:name), it.payments.sole.amount] }
   end
 
+  test "nor does an order give back the other address or another contact of somebody who was deleted here" do
+    import_private contacts: [old_contact("ona"), old_contact("pau")]
+    there(:contact, "ona").destroy!
+    again = old_contact("nova", email: "ona@example.com", others: ["segona@example.com", "pau@example.com"])
+    orders = [old_order("A1", "sopar", contact: "nova", email: "tercera@example.com"), old_order("A2", "sopar", email: "segona@example.com"), old_order("A3", "sopar", email: "pau@example.com")]
+    sell contacts: [old_contact("ona"), again, old_contact("pau")], event_orders: orders, payments: %w[A1 A2 A3].map { old_payment("pay-#{it}") }
+
+    assert_equal [nil, nil, there(:contact, "pau")], %w[A1 A2 A3].map { there(:order, it).contact }
+    assert_equal [nil, nil], there(:order, "A1").then { [it.name, it.email_address] }
+    assert_not Identity.exists?(email_address: %w[segona@example.com tercera@example.com])
+  end
+
   test "it stops at another currency, at a part of a yen and before the texts" do
     assert_stops_privately(/not in yen/) { sell payments: [old_payment("x").merge("amount" => {"amount" => "5", "currency" => "EUR"})] }
     assert_stops_privately(/not in whole yen/) { sell payments: [old_payment("x", "5.5")] }

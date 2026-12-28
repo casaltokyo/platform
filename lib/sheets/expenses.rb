@@ -201,7 +201,7 @@ class Sheets::Expenses
   def files_in(row)
     return unless row["receipt"]
 
-    row["receipt"].split(/[,\s]+(?=https?:)|\s*,\s*/).map { it[/[-\w]{25,}/] || it } - ["-"]
+    row["receipt"].split(/[,\s]+(?=https?:)|\s*,\s*/).map { (it[/[-\w]{25,}/] if it.match?(/\Ahttps?:/)) || it } - ["-"]
   end
 
   def entry(id, row, files, **fields) = Entry.new(id:, digest: digest_of(row), table: row.table, number: row.number, files:, fields:)

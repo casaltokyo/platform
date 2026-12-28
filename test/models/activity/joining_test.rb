@@ -121,6 +121,52 @@ class Activity::JoiningTest < ActiveSupport::TestCase
     assert_equal 1, @kept.photo_checks.where(video: "youtube:prova").count
   end
 
+  test "a code that both have is one, with the uses of both, and the others move" do
+    ours, theirs = [@kept, @walk].map do |activity|
+      activity.ticket_codes.new(code: "VOLUNTARIS", price: 0, uses: 5, added_by: @anna).tap { it.save! validate: false }
+    end
+    other = @walk.ticket_codes.new(code: "MÚSICS", price: 0, uses: 5, added_by: @anna).tap { it.save! validate: false }
+    guest_of @walk, contacts(:merce)
+    attendee = @walk.bookings.sole.attendees.new(category: "adult", amount: 0, ticket_code: theirs).tap { it.save! validate: false }
+    join
+
+    assert_equal [ours, other].sort_by(&:id), @kept.ticket_codes.sort_by(&:id)
+    assert_equal ours, attendee.reload.ticket_code
+  end
+
+  test "what is still to do stays, also when the other has done one of the kind" do
+    done = Task.ask("Prova", kind: "recap", about: @kept)
+    done.finish by: @anna
+    undone = Task.ask("Prova", kind: "recap", about: @walk)
+    join
+    assert_equal [done, undone].sort_by(&:id), @kept.tasks.where(kind: "recap").sort_by(&:id)
+  end
+
+  test "the dates of one never end after the hours of the other" do
+    day = Time.zone.local(2126, 3, 15)
+    @kept.update! starts_at: day, ends_at: day.end_of_day, sign_up_closes_at: day + 20.hours
+    @walk.update_columns phase: "save_the_date", starts_at: day + 10.hours, ends_at: day + 13.hours, sign_up_opens_at: day + 21.hours, pay_until: day + 10.hours, refund_until: day - 1.day
+    join
+    assert_equal [day + 10.hours, day + 13.hours, day + 13.hours, nil], [@kept.starts_at, @kept.ends_at, @kept.sign_up_closes_at, @kept.sign_up_opens_at]
+    assert_equal [day + 10.hours, day - 1.day], [@kept.pay_until, @kept.refund_until]
+  end
+
+  test "dates of the other that are too late for ours are brought forward, or left out" do
+    day = Time.zone.local(2126, 3, 15)
+    @kept.update! starts_at: day + 10.hours, ends_at: day + 13.hours
+    @walk.update_columns phase: "save_the_date", starts_at: day + 5.days, ends_at: day + 6.days, sign_up_opens_at: day + 2.days, sign_up_closes_at: day + 4.days, pay_until: day + 4.days
+    join
+    assert_equal [day + 13.hours, nil, day + 10.hours], [@kept.sign_up_closes_at, @kept.sign_up_opens_at, @kept.pay_until]
+  end
+
+  test "of a sign-up that would close before it opens, what ours says stays" do
+    day = Time.zone.local(2126, 3, 15)
+    @kept.update! starts_at: day + 10.hours, ends_at: day + 13.hours, sign_up_opens_at: day - 2.days
+    @walk.update_columns phase: "save_the_date", starts_at: day + 10.hours, ends_at: day + 13.hours, sign_up_closes_at: day - 4.days
+    join
+    assert_equal [day - 2.days, nil], [@kept.sign_up_opens_at, @kept.sign_up_closes_at]
+  end
+
   private
 
   def join

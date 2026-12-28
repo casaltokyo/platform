@@ -116,7 +116,7 @@ class ComparisonTest < ActionDispatch::IntegrationTest
     contact = Contact.for("abans@example.com", name: "Nora Prova", language: "ca")
     contact.subscriptions.create! subject: "general", source: "site"
     assert contact.update(email_address: ""), contact.errors.full_messages.to_s
-    contact.identities.reload.each { contact.remove_address it } if contact.reload.identity
+    assert_empty contact.reload.identities
 
     assert_equal [["abans@example.com", "Es va treure l'adreça", "No el rep"]], take("departures").drop(1).map { it.values_at(1, 4, 5) }
 

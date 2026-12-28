@@ -74,8 +74,16 @@ class PhotoUploadTest < ActiveSupport::TestCase
     assert_empty PhotoUpload.all
   end
 
+  test "an album is begun for the first photo that is accepted, and for none that is refused" do
+    dinner = activities(:dinner)
+    from = sender(activity: dinner)
+    assert_no_difference(-> { Album.count }) { send_photo(with_ending(".jpg", "%PDF-1.4"), from:) }
+    assert_equal send_photo(from:).album, dinner.reload.album
+  end
+
   test "without the key of Google the photo works and its copy waits, and leaves when there is one" do
     photo = send_photo
+    on_the_server(google_service_account: "{}") { assert_not PhotoUpload.waiting_for_keys?(@walk.reload) }
     look_through photo
     photo.photo_upload.folder.update_columns drive_id: "folder"
     on_the_server(google_service_account: "{}") do
