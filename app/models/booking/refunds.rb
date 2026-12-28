@@ -1,4 +1,4 @@
-# What goes back to somebody who gives up places that are paid. Until the date of the activity it goes back without
+# What goes back to somebody who gives up places that are paid. Until activity.refund_ends_at it goes back without
 # anybody approving it, and after it they can ask.
 module Booking::Refunds
   extend ActiveSupport::Concern
@@ -9,7 +9,7 @@ module Booking::Refunds
 
   # What was paid for them and has not gone back, or 0. What went back because the activity was cancelled was for all of
   # them.
-  def paid_for(pieces) = (last_payment && !refunded_for_cancelled?) ? [pieces.sum(&:amount), last_payment.left].min : 0
+  def paid_for(pieces) = (last_payment && !refunded_for_cancelled?) ? [pieces.sum(&:amount), last_payment.can_go_back].min : 0
 
   def refunded_without_asking? = activity.refund_ends_at.future?
   def asks_for_money? = paid_for(pieces).positive? && !refunded_without_asking?
@@ -22,7 +22,7 @@ module Booking::Refunds
   def refunded_for_cancelled? = payments.any? { it.refunds.any?(&:because_activity_cancelled?) }
   def give_back_all(by:) = last_payment.return_money("activity_cancelled", amount: owed_for_cancelled, by:)
 
-  # What Payment calls: the money is on its way, or the person has to say how they want it.
+  # What Refund calls: the money is on its way, or the person has to say how they want it.
   def refunded(refund) = messages.create!(kind: "refunded", refund:)
   def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
 

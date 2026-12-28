@@ -1,4 +1,8 @@
 ja:
+  bookings:
+    details:
+      paid_with:
+        square: カード（Square）
   booking_mailer:
     money:
       asked_for: "%{amount}の返金のご希望を受け付けました。確認のうえ、メールでお返事します。"
@@ -9,6 +13,9 @@ ja:
     refund_refused:
       subject: 返金のご希望についてのお返事：%{activity}
       intro: 返金のご希望について確認しましたが、返金はいたしかねます。
+    payment_returned:
+      ways:
+        square: ご利用の同じカード
     refunded:
       subject: 返金手続き完了のお知らせ：%{activity}
       intro: "%{way}で、返金の手続きを行いました。口座や明細に反映されるまでの日数は、カード会社または決済サービスによって異なります。"
@@ -24,6 +31,7 @@ ja:
       money_back:
         title: 返金について
         by_hand: "%{amount}の返金があります。お送りしたメールをご確認ください。"
+        delayed: "%{amount}の返金の手続きがまだ完了していません。確認のうえ、メールでご連絡します。"
         done: "%{time}に%{amount}を返金しました。"
         on_its_way: "%{amount}を返金します。手続きが終わったら、メールでお知らせします。"
         refused: "%{amount}の返金はいたしかねます。"

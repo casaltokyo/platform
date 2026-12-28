@@ -23,6 +23,6 @@
     <%= form.text_area :note, rows: 3, required: true, maxlength: 1000, class: "field" %>
     <p class="mt-1 text-sm text-quiet"><%= t ".note_help" %></p>
   </div>
-  <p class="text-sm"><%= t @payment.by_hand? ? ".by_hand" : ".the_same_way" %></p>
+  <p class="text-sm"><%= t(if @payment.way == Payment::SQUARE then ".square" elsif @payment.by_hand? then ".by_hand" else ".the_same_way" end) %></p>
   <%= form.submit t(".save"), class: "button" %>
 <% end %>

@@ -21,7 +21,9 @@ class Payment < ApplicationRecord
     "card" => {part: :card_payments, ways: ["card", *WALLETS], amounts: 50..99_999_999},
     "paypay" => {part: :paypay, ways: %w[paypay], amounts: 50..1_000_000}
   }
-  BY_HAND = Activity::Places::WAYS_TO_PAY_LATER
+  # A card at an event is charged with Square, and a member types it in.
+  SQUARE = "square"
+  BY_HAND = [*Activity::Places::WAYS_TO_PAY_LATER, SQUARE]
   UNDER_WAY = %w[starting open]
   WAYS = KINDS.values.flat_map { it[:ways] }
   # Whoever tries cards that are not theirs needs many tries.
@@ -61,7 +63,11 @@ class Payment < ApplicationRecord
   def ways = accepts.flat_map { KINDS[it][:ways] }
   def too_many_cards? = refused_cards >= MOST_REFUSED_CARDS
   def refunded = refunds.sum(&:amount)
-  def left = amount - refunded
+  # Nothing of a receipt that was undone.
+  def left = money_succeeded? ? amount - refunded : 0
+  def goes_back_by_hand? = by_hand? && way != SQUARE
+  # Nobody knows who to give cash back to once that person was deleted.
+  def can_go_back = (goes_back_by_hand? && payable.contact.nil?) ? 0 : left
   def not_accepted? = refunds.any? { it.reason.in? Refund::NOT_ACCEPTED }
 
   # Called while the person waits. The answer lets their browser pay this and nothing else. When it was lost, or

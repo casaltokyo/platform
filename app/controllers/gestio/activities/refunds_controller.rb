@@ -11,6 +11,8 @@ class Gestio::Activities::RefundsController < Gestio::BaseController
   def create
     if @list.confirm(by: Current.member, seen: params.expect(:seen))
       redirect_to gestio_refunds_path, status: :see_other, notice: t(".done")
+    elsif Activity::RefundList.new(@list.activity.reload).bookings.empty?
+      redirect_to gestio_refunds_path, status: :see_other, notice: t(".nothing_left")
     else
       redirect_to gestio_activity_refunds_path(@list.activity), status: :see_other, alert: t(".changed")
     end

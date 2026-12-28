@@ -46,6 +46,8 @@ class RefundsTest < ActionDispatch::IntegrationTest
     STRIPE.claimed = true
     booking.cancel
     carry_out_all
+    get booking_path(secret: booking.secret)
+    assert_select "#money-back", /no s'ha pogut fer encara/
     sign_in members(:anna)
     get gestio_refunds_path
     form = css_select("#refunds form").sole
@@ -104,6 +106,19 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "#requests form", 1
   end
 
+  test "a request that has nothing left to give is closed without promising a mail" do
+    travel_to @activity.starts_at - 4.days
+    sign_in members(:anna)
+    booking = paid.tap { it.cancel reason: "No puc" }
+    booking.payments.sole.refund_by_member(by: members(:anna), seen: 3000, amount: 3000, reason: "double", note: "Pagat dues vegades")
+    get gestio_refunds_path
+    form = css_select("#requests form").first
+    assert_match(/Tanca la petició/, form.text)
+    patch form["action"], params: {decision: "all"}
+    follow_redirect!
+    assert_select "[role=status]", /no s'ha enviat cap correu/
+  end
+
   test "a member gives a part, or nothing, with the reason" do
     travel_to @activity.starts_at - 4.days
     sign_in members(:anna)
@@ -141,6 +156,9 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_empty Refund.all
     post gestio_activity_refunds_path(@activity), params: {seen:}
     assert_equal [6000], Refund.pluck(:amount)
+    post gestio_activity_refunds_path(@activity), params: {seen:}
+    assert_equal [6000], Refund.pluck(:amount)
+    assert_equal "No queda res per tornar. Les devolucions ja estaven en marxa.", flash[:notice]
     get gestio_activity_refunds_path(@activity)
     assert_select "main", /No hi ha res per tornar/
 
@@ -187,6 +205,22 @@ class RefundsTest < ActionDispatch::IntegrationTest
     assert_select "li", /Devolució d'una inscripció\s+Castanyada/
     get booking_path(secret: booking.secret)
     assert_select "#money-back p", "T'hem de tornar 3.000 ¥. Mira el correu que t'hem enviat."
+  end
+
+  test "a refund for Square is among the tasks, which lead to it" do
+    booking = confirmed
+    sign_in members(:anna)
+    post gestio_payments_path, params: {booking_id: booking.id, way: "square", received_at: Date.current, seen: booking.total}
+    get new_gestio_payment_refund_path(booking.reload.payments.sole)
+    assert_select "form p", /cobrar amb Square/
+    booking.cancel
+    get gestio_tasks_path(de: "tothom")
+    assert_select "main li", /Retorna 3\.000 ¥ a Square/
+    get css_select("main li a[href*=devolucions]").sole["href"]
+    assert_select "#refunds li", /Pendent de fer a Square/
+    post css_select("#refunds form").sole["action"]
+    follow_redirect!
+    assert_select "#refunds li", /als reemborsaments/
   end
 
   test "what a member writes about a refund stays out of the log" do

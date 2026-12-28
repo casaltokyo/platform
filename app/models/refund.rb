@@ -1,11 +1,12 @@
 # Money of a payment that goes back. Stripe gives back what it took: it is asked whether it has made this refund before
 # it is asked for it, however late the next try is. What came by hand, or what Stripe can no longer give back, waits
-# for a member among the reimbursements.
+# for a member among the reimbursements, and what was charged with Square is a task.
 #
-# The payable defines refunded(refund), for when the money is on its way, and refund_by_hand(refund), for when the
+# The payable has a contact, who is owed what goes back by hand, and defines refunded(refund), for when the money is on its way, and refund_by_hand(refund), for when the
 # person has to say how they want it.
 class Refund < ApplicationRecord
   include Claimable
+  include HasTasks
   include Reimbursable
   include Sensitive
 
@@ -28,19 +29,21 @@ class Refund < ApplicationRecord
 
   enum :reason, [*NOT_ACCEPTED, "cancelled", "requested", "activity_cancelled", *BY_MEMBER].index_by(&:itself), prefix: :because
 
-  normalizes :note, with: -> { it.strip.presence }
+  normalizes :note, with: -> { it.gsub("\r\n", "\n").strip.presence }
 
   validates :amount, numericality: {only_integer: true, greater_than: 0}
   validates :reason, presence: true
-  validates :note, presence: true, if: -> { reason.in? BY_MEMBER }
+  # It is deleted with the person, and the refund goes on.
+  validates :note, presence: true, on: :create, if: -> { reason.in? BY_MEMBER }
   validates :note, length: {maximum: LONGEST_NOTE}
   validate -> { errors.add :amount, :less_than_or_equal_to, count: payment.amount if payment.refunds.excluding(self).sum(&:amount) + amount.to_i > payment.amount }, on: :create
 
   validate -> { errors.add :base, :nobody_to_pay, message: self.class.refusal(:nobody_to_pay) if by_hand? && owed_to.nil? }, on: :create
 
-  before_validation -> { assign_attributes by_hand: true, state: "done" }, on: :create, if: -> { payment.by_hand? }
+  before_validation -> { assign_attributes by_hand: payment.goes_back_by_hand?, state: "done" }, on: :create, if: -> { payment.by_hand? }
   after_create_commit :carry_out_later, if: :pending?
   after_create -> { payment.payable.refund_by_hand self }, if: :by_hand?
+  after_create -> { Task.ask I18n.t("gestio.refunds.square_task", amount: amount.to_fs(:delimited, delimiter: "."), locale: :ca), kind: "square_refund", about: self, due_on: 3.days.from_now.to_date }, if: :at_square?
 
   # What Reimbursement asks.
   def owed = by_hand? ? amount : 0
@@ -68,13 +71,26 @@ class Refund < ApplicationRecord
     carry_out_later if pending?
   end
 
-  # For a member who has looked at Stripe and knows that the person did not get the money.
-  def pay_another_way
+  # Only a member can do it, in Square's own pages.
+  def at_square? = payment.way == Payment::SQUARE && !by_hand? && refunded_at.nil?
+
+  def task_done(_task)
+    money_sent on: Time.current if at_square?
+  end
+
+  def task_taken_back(_task) = !by_hand? && update!(refunded_at: nil)
+
+  # For a member who has looked at Stripe or Square and knows that the person did not get the money.
+  def another_way? = (failed? || at_square?) && !!owed_to
+
+  def pay_another_way(by:)
     with_lock do
-      next false unless failed? && owed_to
+      next false unless another_way?
 
       Incident.solve key: incident_key
       go_by_hand
+      tasks.undone.each { it.finish by: }
+      true
     end
   end
 

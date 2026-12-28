@@ -98,6 +98,57 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_equal 3, Refund.count
   end
 
+  test "a reason of the longest is kept, also with the two characters of each line that a browser sends" do
+    booking = paid
+    travel_to @activity.starts_at - 4.days
+    lines = (["línia"] * 160).join("\r\n") + "a" * 41
+    assert_equal Refund::LONGEST_NOTE, lines.gsub("\r\n", "\n").size
+    assert booking.cancel(reason: lines)
+    assert booking.refund_requests.sole.turn_down(by: @anna, answer: lines)
+    assert_predicate given_back(booking.payments.sole, amount: 1, note: lines), :persisted?
+  end
+
+  test "cash of somebody who was deleted goes to nobody, and stops nobody else's money" do
+    in_cash, late = Array.new(2) { confirmed.tap { |booking| booking.money_came(way: "cash", received_at: Date.current, seen: booking.total, by: @anna) }.reload }
+    by_card = paid
+    request = asked_for(late)
+    @activity.reload.cancel by: @anna
+    travel_to @activity.ends_at + 1.day
+    [in_cash, late].each { it.reload.contact.destroy! }
+
+    list = Activity::RefundList.new(@activity.reload)
+    assert_equal [by_card], list.bookings
+    assert list.confirm(by: @anna, seen: list.mark)
+    assert request.reload.grant_all(by: @anna)
+    assert_equal [by_card.payments.sole], Refund.all.map(&:payment)
+    assert_not_predicate given_back(in_cash.payments.sole), :persisted?
+  end
+
+  test "money of a receipt that was undone goes back to nobody" do
+    booking = confirmed.tap { |booking| booking.money_came(way: "transfer", received_at: Date.current, seen: booking.total, by: @anna) }.reload
+    request = asked_for(booking)
+    payment = booking.payments.sole
+    assert payment.undo_receipt
+    assert_equal 0, request.reload.to_give
+    assert request.grant_all(by: @anna)
+    assert_not_predicate given_back(payment, seen: 3000), :persisted?
+    assert_empty Refund.all
+  end
+
+  test "a refund is still made, and can still fail, after the person and what was written of them are gone" do
+    booking = paid
+    refund = given_back(booking.payments.sole)
+    travel_to @activity.ends_at + 1.day
+    booking.reload.contact.destroy!
+    assert_nil refund.reload.note
+    carry_out_all
+    assert_equal "done", refund.reload.state
+    assert_predicate refund, :refunded_at?
+    stripe_says_of refund, "refund.failed", status: "failed", failure_reason: "expired_or_canceled_card"
+    carry_out_all
+    assert_equal [false, nil, "failed"], refund.reload.values_at(:by_hand, :refunded_at, :state)
+  end
+
   test "after a change of the day or the place, everything goes back also after the date, without a reason" do
     [{starts_at: @activity.starts_at + 1.hour}, {venue: venues(:hall).dup.tap { it.update! name_ca: "Un altre", name_ja: "別の会場" }}].each do |change|
       @activity.reload.update_columns moved_at: nil
@@ -180,6 +231,41 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_equal [refund], booking.contact.reload.pending_reimbursement.items
   end
 
+  test "a card that was charged with Square goes back there: a task, and the person is told once it is done" do
+    booking = by_square
+    assert booking.cancel
+    carry_out_all
+    refund, task = Refund.sole, Task.where(kind: "square_refund").sole
+    assert_equal ["Retorna 3.000 ¥ a Square", refund, 3.days.from_now.to_date], [task.name, task.subject, task.due_on]
+    assert_equal [false, nil, nil], refund.values_at(:by_hand, :refunded_at, :reimbursement)
+    assert_empty STRIPE.sent.select { it[:call] == :refund }
+    assert_equal ["Inscripció cancel·lada: Castanyada"], mails.last(1).map(&:subject)
+
+    assert task.finish(by: @anna)
+    carry_out_all
+    assert refund.reload.refunded_at
+    assert_equal "Devolució feta: Castanyada", mails.last.subject
+    assert_includes mails.last.text_part.body.decoded, "per la mateixa targeta"
+    assert_not refund.pay_another_way(by: @anna)
+
+    assert task.take_back
+    assert_nil refund.reload.refunded_at
+  end
+
+  test "what Square refuses waits once among the reimbursements, and its task is over" do
+    booking = by_square
+    assert booking.cancel
+    refund, task = Refund.sole, Task.where(kind: "square_refund").sole
+    assert refund.pay_another_way(by: @anna)
+    assert_not refund.reload.pay_another_way(by: @anna)
+    assert_equal [@anna, nil], [task.reload.done_by, refund.refunded_at]
+    assert_equal [refund], booking.contact.pending_reimbursement.items
+    assert_not task.take_back
+    carry_out_all
+    assert_includes mails.map(&:subject), "Com vols rebre els diners?: Castanyada"
+    assert_not_includes mails.map(&:subject), "Devolució feta: Castanyada"
+  end
+
   test "what was never paid gives nothing back" do
     booking = confirmed
     assert booking.cancel
@@ -214,8 +300,8 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     assert_nil refund.reimbursement
     assert_nil Incident.sole.closed_at
 
-    assert refund.pay_another_way
-    assert_not refund.reload.pay_another_way
+    assert refund.pay_another_way(by: @anna)
+    assert_not refund.reload.pay_another_way(by: @anna)
     assert_equal [refund], booking.contact.pending_reimbursement.items
     assert Incident.sole.closed_at
     carry_out_all
@@ -367,6 +453,10 @@ class Booking::RefundsTest < ActiveSupport::TestCase
     payment = paying(...)
     stripe_says "payment_intent.succeeded", payment
     payment.payable.reload
+  end
+
+  def by_square
+    confirmed.tap { assert it.money_came(way: "square", received_at: Date.current, seen: it.total, by: @anna) }.reload
   end
 
   def asked_for(booking)

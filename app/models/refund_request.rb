@@ -13,7 +13,7 @@ class RefundRequest < ApplicationRecord
 
   enum :state, %w[waiting granted refused].index_by(&:itself), default: "waiting"
 
-  normalizes :reason, :answer, with: -> { it.strip.presence }
+  normalizes :reason, :answer, with: -> { it.gsub("\r\n", "\n").strip.presence }
 
   validates :amount, numericality: {only_integer: true, greater_than: 0}
   validates :reason, :answer, length: {maximum: Refund::LONGEST_NOTE}
@@ -21,7 +21,7 @@ class RefundRequest < ApplicationRecord
   after_create { board_notices.create! kind: "refund_request" }
 
   # All that can still go back: a member can have given back a part for another reason.
-  def to_give = [amount, payment.left].min
+  def to_give = [amount, payment.can_go_back].min
 
   # Each is false when another member answered first, or when something is missing.
   def grant_all(by:)
