@@ -14,6 +14,9 @@ module Booking::Refunds
   def refunded_without_asking? = activity.refund_ends_at.future?
   def asks_for_money? = paid_for(pieces).positive? && !refunded_without_asking?
 
+  # A member gave back a part, and nobody wrote down whether it was for a place that was taken out later.
+  def perhaps_given_back?(payment) = pieces.any? && payment.refunds.any? { it.reason.in? Refund::BY_MEMBER }
+
   # The Casal changed the day, the hour or the place after the person had signed up.
   def moved? = !!(confirmed_at && activity.moved_at&.after?(confirmed_at))
 
@@ -26,14 +29,21 @@ module Booking::Refunds
   def refunded(refund) = messages.create!(kind: "refunded", refund:)
   def refund_by_hand(refund) = messages.create!(kind: "refund_by_hand", refund:)
 
+  # The money of it had never come. The other mails that name it are about the booking, and still leave.
+  def refund_withdrawn(refund)
+    about = messages.where(refund:)
+    about.refund_by_hand.or(about.refunded).destroy_all
+    about.update_all refund_id: nil
+  end
+
   private
 
   def return_money_for(gone, reason:)
     amount = paid_for(gone)
     return if amount.zero?
 
-    if refunded_without_asking? then last_payment.return_money("cancelled", amount:)
-    elsif reason.present? || moved? then refund_requests.create!(payment: last_payment, amount:, reason:, moved: moved?, test_data:)
+    if refunded_without_asking? && !perhaps_given_back?(last_payment) then last_payment.return_money("cancelled", amount:)
+    elsif refunded_without_asking? || reason.present? || moved? then refund_requests.create!(payment: last_payment, amount:, reason:, moved: moved?, test_data:)
     end
   end
 end

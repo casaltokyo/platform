@@ -161,6 +161,25 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_equal ["cancelled", members(:anna)], second.reload.then { [it.state, it.cancelled_by] }
   end
 
+  test "the list and the income say how much came when it is not the total, and what somebody who cancelled left" do
+    more, late = %w[Nora Zoè].map { confirmed name: "#{it} Prova", people: [{category: "adult", name: "#{it} Prova"}] }
+    get @list
+    form = css_select("##{dom_id more} form[action='#{gestio_payments_path}']").sole
+    post form["action"], params: {**hidden_in(form), way: "cash", received_at: Date.current.to_s, amount: 5000}
+    assert_redirected_to @list
+    travel_to @activity.starts_at - 2.days
+    assert late.reload.cancel
+    assert late.money_came way: "transfer", received_at: Date.current, seen: 0, amount: 3000, by: members(:anna)
+
+    sign_in members(:anna)
+    get @list
+    assert_select "#guests > li", 1
+    assert_select "##{dom_id more}", /3\.000 ¥.*Pagat \(Efectiu\)\. Han arribat 5\.000 ¥/m
+    get gestio_activity_other_incomes_path(@activity)
+    assert_select "#income", /Inscripcions.*8\.000 ¥/m
+    assert_select "#of-cancelled", /inclouen 3\.000 ¥/
+  end
+
   test "a page that is older than the money cancels nothing" do
     booking = confirmed people: [{category: "adult", name: "Nora Prova"}]
     get @list

@@ -6,7 +6,10 @@ module Booking::Paid
   included do
     has_many :payments, as: :payable, dependent: :restrict_with_exception
 
-    scope :unpaid, -> { confirmed.where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
+    scope :unpaid, -> { without_money.confirmed }
+    # A transfer that was on its way can still come.
+    scope :given_up_unpaid, -> { without_money.cancelled.where(cancelled_at: 90.days.ago..).where.not(confirmed_at: nil).where.not(contact_id: nil) }
+    scope :without_money, -> { where(way_to_pay: Activity::Places::WAYS_TO_PAY_LATER).where.not(id: Payment.money_succeeded.where.not(id: Refund.where(reason: Refund::NOT_ACCEPTED).select(:payment_id)).where(payable_type: name).select(:payable_id)) }
 
     # Opens the page to pay. It goes through Stripe when somebody comes back from PayPay or from their bank, so it
     # lasts less than the link of the booking.
@@ -61,18 +64,26 @@ module Booking::Paid
   end
 
   # Money that a member was given, or saw in the account. Whoever paid before the activity gets the order details.
-  def money_came(way:, received_at:, seen:, by:)
+  # Whoever had cancelled in time gets it back. Somebody can have sent more than the total, before taking out a place.
+  def money_came(way:, received_at:, seen:, by:, amount: total)
     change do
-      next refuse(:changed_meanwhile) unless unpaid? && seen.to_i == total
+      next refuse(:changed_meanwhile) if seen.to_i != total || (!unpaid? && !given_up_unpaid?)
       next refuse(:way_to_pay) unless way.in?(Payment::BY_HAND)
 
-      payment = new_money(way:, received_at:, by:)
+      amount = amount.to_i
+      if amount < [total, 1].max
+        errors.add :total, :too_little, message: I18n.t("gestio.payments.refusals.too_little", locale: :ca)
+        next false
+      end
+
+      payment = new_money(way:, received_at:, by:, amount:)
       unless payment.save
         errors.merge! payment.errors
         next false
       end
 
       messages.create!(kind: "money_received", payment:) if order_details_due?(payment)
+      payment.return_money "cancelled" if cancelled? && (moved? || cancelled_at.before?(activity.refund_ends_at))
       true
     end
   end
@@ -87,6 +98,8 @@ module Booking::Paid
 
   def unpaid? = confirmed? && !free? && way_to_pay != Activity::Places::ONLINE && last_payment.nil?
 
+  def given_up_unpaid? = cancelled? && !!confirmed_at && !!contact && way_to_pay.in?(Activity::Places::WAYS_TO_PAY_LATER) && last_payment.nil?
+
   # Also those that were taken out after it was paid.
   def pieces_of(payment) = [*attendees, *products].select { it.cancelled_at.nil? || it.cancelled_at.after?(payment.created_at) }
 
@@ -97,9 +110,9 @@ module Booking::Paid
   private
 
   # The law asks for them when somebody pays for what is still to come.
-  def order_details_due?(payment) = payment.received_at.to_date < activity.starts_at.to_date && !activity.cancelled? && email_address
+  def order_details_due?(payment) = confirmed? && payment.received_at.to_date < activity.starts_at.to_date && !activity.cancelled? && email_address
 
-  def new_money(way:, received_at:, by:) = payments.new(amount: total, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data: test_data || activity.test_data)
+  def new_money(way:, received_at:, by:, amount: total) = payments.new(amount:, accepts: [], way:, received_at:, received_by: by, status: "succeeded", state: "done", test_data: test_data || activity.test_data)
 
   def new_payment
     payments.new(amount: total, accepts: Payment.kinds_for(total), due_at: hold.ends_at, test_data: test_data || StripeGateway.test?)
@@ -109,7 +122,7 @@ module Booking::Paid
   def mark_as_test = [self, *attendees, *products].each { it.update! test_data: true }
 
   # Whoever chose to pay later can have finished paying online too.
-  def expects_payment?(payment) = held? || offered? || (confirmed? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
+  def expects_payment?(payment) = held? || offered? || (confirmed? && !activity.cancelled? && way_to_pay != Activity::Places::ONLINE && kept_payments.excluding(payment).none?)
 
   # Those who wait have been offered what was free already.
   def takes_place_after_all? = missed_the_places? && contact.present? && code_left? && Activity::Capacity.of(activity).fits?(self)

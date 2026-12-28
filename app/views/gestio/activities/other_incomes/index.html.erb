@@ -8,6 +8,9 @@
     <div class="<%= class_names "flex justify-between gap-4 py-2", "font-bold": label == ".total" %>"><dt><%= t label %></dt><dd><%= yens amount %></dd></div>
   <% end %>
 </dl>
+<% if @income.of_cancelled.positive? %>
+  <p id="of-cancelled" class="mt-2 text-sm"><%= t ".of_cancelled", amount: yens(@income.of_cancelled) %></p>
+<% end %>
 <% if @income.by_way.any? %>
   <p id="by-way" class="mt-2 text-sm"><%= @income.by_way.map { |way, amount| "#{t way, scope: "gestio.payments.ways"}: #{yens amount}" }.join(" · ") %></p>
 <% end %>
