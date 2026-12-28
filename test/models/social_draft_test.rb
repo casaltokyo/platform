@@ -1,8 +1,10 @@
 require "test_helper"
+require "support/photo_refusals"
 require "support/sample_bookings"
 require "support/sample_photos"
 
 class SocialDraftTest < ActiveSupport::TestCase
+  include PhotoRefusals
   include SampleBookings
   include SamplePhotos
 
@@ -73,7 +75,7 @@ class SocialDraftTest < ActiveSupport::TestCase
     assert_no_match(/Preu|inscripció/, words)
 
     activities(:walk).prepare_social_post
-    assert_equal "Passejada d'hivern\n\n#{activities(:walk).page_url("ca")}", activities(:walk).social_post.drafts.find { it.language == "ca" }.words
+    assert_equal "Passejada d'hivern\n\nVam caminar pel parc.\n\n#{activities(:walk).page_url("ca")}", activities(:walk).social_post.drafts.find { it.language == "ca" }.words
 
     activities(:dinner).update! phase: "details"
     activities(:dinner).prepare_social_post
@@ -198,6 +200,7 @@ class SocialDraftTest < ActiveSupport::TestCase
   end
 
   test "the picture is the one that was chosen, or else the poster, or the first photo of a recap" do
+    everybody_allows_photos
     assert_equal photos(:poster), @post.picture
     @post.update! photo_id: photos(:sun).id
     assert_equal photos(:sun), @post.picture
@@ -370,11 +373,6 @@ class SocialDraftTest < ActiveSupport::TestCase
   def draft(network, language) = SocialDraft.find_by!(social_post: @post, network:, language:)
   def fresh_check = SocialPost.find(@post.id).photo_check
   def refusals(photo = photos(:poster)) = Activity.find(@activity.id).photo_refusals(photo).map { [it.name, it.reason] }
-
-  def everybody_allows_photos
-    PhotoRefusal.delete_all
-    Child.update_all photos_allowed: true
-  end
 
   # As far as a photo can say.
   def taken_there(*photos) = photos.each { it.update_columns created_at: @activity.starts_at }

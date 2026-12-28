@@ -1,5 +1,6 @@
 <%# locals: (album:, list:, choosing:) -%>
-<%# list is the id of the list that gets the new photos. choosing says that it is the picker's. %>
+<%# list is the id of the list that gets the new photos. choosing is true in the picker, and "gallery" in the
+    gallery of an activity. %>
 <%= form_with url: gestio_album_photos_path(album), multipart: true, class: "mb-6 border border-line bg-white p-4",
       data: { controller: "photo-upload", action: "photo-upload#send:prevent:stop", photo_upload_progress_text_value: t("gestio.photos.upload.progress") } do |form| %>
   <%= hidden_field_tag :list, list, id: nil %>

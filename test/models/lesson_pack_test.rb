@@ -143,7 +143,7 @@ class LessonPackTest < ActiveSupport::TestCase
     travel_to payment.payable.expires_on.next_day.noon
     stripe_says "payment_intent.succeeded", payment
 
-    assert_equal ["offered", nil], payment.payable.reload.values_at(:state, :activity_id)
+    assert_equal ["offered", nil], payment.payable.reload.values_at(:state, :paid_at)
     assert_equal [[payment.amount, "not_expected"]], payment.refunds.map { [it.amount, it.reason] }
   end
 
@@ -152,9 +152,12 @@ class LessonPackTest < ActiveSupport::TestCase
     payment.payable.cancel by: members(:anna)
     stripe_says "payment_intent.succeeded", payment
 
-    assert_equal ["cancelled", nil], payment.payable.reload.values_at(:state, :activity_id)
+    assert_equal ["cancelled", nil], payment.payable.reload.values_at(:state, :paid_at)
     assert_equal [payment.amount], payment.refunds.map(&:amount)
     carry_out_all
+    classes = payment.payable.activity
+    assert_equal [0, STRIPE.fee], Activity::Income.new(classes).then { [it.total, it.fees] }
+    assert_nil classes.memorandum.classes
     assert_equal ["Devolució feta: Paquet de 10 classes particulars", "No hem pogut acceptar el pagament del paquet de classes"], mails.map(&:subject).sort
     assert_equal [payment], BoardNotice.where(kind: "payment_returned").map(&:subject)
   end

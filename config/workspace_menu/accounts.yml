@@ -1,0 +1,3 @@
+money:
+  accounts: gestio_accounts_path
+  grant_report: gestio_grant_report_path

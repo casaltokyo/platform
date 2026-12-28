@@ -10,14 +10,18 @@ class Expense::Totals
 
   def initialize(expenses)
     @approved = expenses.approved.for_list.latest_first.to_a
-    @waiting = sum_of(nil, expenses.sent.to_a)
+    @sent = expenses.sent.includes(:activity).to_a
+    @waiting = sum_of(nil, @sent)
   end
 
   def whole = @_whole ||= sum_of(nil, approved)
   def by_line = GrantLine::ALL.map { |line| sum_of(line, approved.select { it.grant_line == line }) }
-  def by_activity = approved.group_by(&:activity).map { |activity, expenses| sum_of(activity, expenses) }.sort_by { -it.spent }
+  def by_activity = sums_by_activity(approved)
+  def waiting_by_activity = sums_by_activity(@sent)
 
   private
+
+  def sums_by_activity(expenses) = expenses.group_by(&:activity).map { |activity, those| sum_of(activity, those) }.sort_by { -it.spent }
 
   def sum_of(name, expenses)
     outside, ours = expenses.partition(&:outside?)

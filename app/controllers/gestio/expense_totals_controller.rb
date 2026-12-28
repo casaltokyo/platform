@@ -18,7 +18,7 @@ class Gestio::ExpenseTotalsController < Gestio::BaseController
     elsif params[:subvencio]
       @grant_years.find { it.starts_on.year.to_s == params[:subvencio] }
     else
-      @grant_years.find { Date.current.between?(it.starts_on, it.ends_on) } || @casal_years.first
+      @grant_years.find { it.covers?(Date.current) } || @casal_years.first
     end
   end
 end

@@ -7,6 +7,11 @@ class Fake::StripeGateway < StripeGateway
     # refuses_refunds is the code with which Stripe refuses each new one. claimed says that the bank has the money.
     attr_accessor :available, :claimed, :fee, :reason_of_refunds, :refuses_refunds, :status_of_refunds, :way
     attr_reader :lost
+    # Its list of what happened. Until a test writes one it has what our rows say, because it forgets its own payments
+    # when the server starts again.
+    attr_writer :movements
+
+    def movements = @movements || [*Payment.where.not(stripe_id: nil).money_succeeded.includes(:fee).map { of_payment it }, *Refund.where.not(stripe_id: nil).where.not(refunded_at: nil).map { of_refund it }]
 
     def intents = @_intents ||= {}
     def refunds = @_refunds ||= {}
@@ -19,9 +24,19 @@ class Fake::StripeGateway < StripeGateway
       @lost = error
     end
 
+    def of_payment(payment, **)
+      movement(kind: :payment, about: payment.stripe_id, amount: payment.amount, fee: payment.fee&.amount || fee, at: payment.received_at, **)
+    end
+
+    def of_refund(refund, **)
+      movement(kind: :refund, about: refund.stripe_id, amount: -refund.amount, fee: 0, at: refund.refunded_at, **)
+    end
+
+    def movement(about:, **) = StripeGateway::Movement.new(id: "txn_#{about}", about:, undone: false, **)
+
     def reset
       super
-      @_intents = @_refunds = @_domains = @lost = @way = @reason_of_refunds = @refuses_refunds = @claimed = nil
+      @movements = @_intents = @_refunds = @_domains = @lost = @way = @reason_of_refunds = @refuses_refunds = @claimed = nil
       @status_of_refunds = "succeeded"
       @fee = 108
       @available = 1_000_000
@@ -62,6 +77,11 @@ class Fake::StripeGateway < StripeGateway
   def available
     record :available
     self.class.available
+  end
+
+  def movements(from, to)
+    record(:movements, from:, to:)
+    self.class.movements.select { it.at.between? from, to }.sort_by(&:at).reverse
   end
 
   def register(host)

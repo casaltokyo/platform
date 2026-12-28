@@ -31,6 +31,8 @@
 
     <div lang="<%= @edition.language %>" class="empty:hidden"><%= render "public/editions/edition", edition: @edition %></div>
 
+    <%= render "public/activities/photos", activity: @record %>
+
     <% unless @record.finished? || @record.cancelled? %>
       <%= render "public/activities/prices", activity: @record %>
       <%= render "public/activities/sign_up", activity: @record %>

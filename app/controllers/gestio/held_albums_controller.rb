@@ -6,7 +6,7 @@ class Gestio::HeldAlbumsController < Gestio::BaseController
   end
 
   def show
-    @photos = @album.photos.held.in_order.for_workspace
+    @photos = @album.photos.held.in_order.for_workspace.includes(photo_upload: :photo_sender)
   end
 
   def update

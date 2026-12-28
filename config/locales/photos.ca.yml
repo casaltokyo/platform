@@ -36,14 +36,12 @@ ca:
         deleted: "L'àlbum «%{name}» està esborrat."
     held_albums:
       index:
-        intro: "Han arribat de la web antiga i no es veuen a la nova fins que algú les hagi mirat. Ho ha de fer qui sap quines persones no volen sortir a les fotos."
         none: No hi ha cap foto per mirar.
         title: Fotos per mirar
       show:
         back: Torna a la llista
         confirm: "Les fotos marcades s'esborraran i no es podran recuperar des d'aquí. Les altres podran sortir a la web. Vols continuar?"
         done: "Ja està mirat: publica les altres"
-        intro: "Marca les fotos on surt algú que no ho vol. S'esborraran, també d'on surti la mateixa foto, i no tornaran, encara que es torni a copiar la web antiga. L'original es queda a l'arxiu, que no és públic."
         larger: "Obre la foto %{number} més gran"
         none: Aquest àlbum ja està mirat.
         refuse: No la publiquis

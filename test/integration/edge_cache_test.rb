@@ -26,6 +26,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "edit_gestio_venue" => {id: ActiveRecord::FixtureSet.identify(:hall, :string)},
     "activities_page" => {page: 2},
     "activity" => {slug: "castanyada-2126"},
+    "gallery" => {slug: "passejada-2026"},
     "edit_gestio_pack_offer" => {id: ActiveRecord::FixtureSet.identify(:private_5, :string)},
     "gestio_lesson_pack" => {id: ActiveRecord::FixtureSet.identify(:offered, :string)},
     "gestio_outside_entity" => {id: ActiveRecord::FixtureSet.identify(:friends, :string)},
@@ -59,9 +60,10 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
       samples["new_gestio_#{kind}_text_block"] = {**text, kind: "text"}
       samples["gestio_#{kind}_text_translation"] = {**text, "#{kind}_id": "none"}
       samples["gestio_#{kind}_text_editions"] = text
+      samples["gestio_#{kind}_text_photo_check"] = text
       samples["gestio_#{kind}_text_edition"] = {**text, id: ActiveRecord::FixtureSet.identify("#{name}_ca", :string)}
     },
-    **%w[budget guest_list guest_notices manual other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
+    **%w[accounts budget gallery guest_list guest_notices manual memorandum other_incomes recap supplies tasks ticket_codes].to_h { ["gestio_activity_#{it}", {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)}] },
     "edit_gestio_activity_budget_line" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "edit_gestio_activity_shopping_item" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
     "edit_gestio_activity_supplier" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string), id: "none"},
@@ -74,6 +76,7 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
     "gestio_activity_refunds" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "new_gestio_lesson_pack_stop" => {lesson_pack_id: "none"},
     "new_gestio_payment_refund" => {payment_id: "none"},
+    "gestio_grant_report_line" => {name: "L2"},
     "gestio_activity_social_post" => {activity_id: ActiveRecord::FixtureSet.identify(:chestnuts, :string)},
     "gestio_social_draft" => {id: ActiveRecord::FixtureSet.identify(:chestnuts_x_ca, :string)},
     "gestio_social_draft_proposal" => {social_draft_id: ActiveRecord::FixtureSet.identify(:chestnuts_x_ca, :string)},

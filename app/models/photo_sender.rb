@@ -1,0 +1,32 @@
+# Somebody who sends photos of an activity with its link. The name is for members alone. Whoever has the secret can
+# send photos in this name while the link is open.
+class PhotoSender < ApplicationRecord
+  LONGEST_NAME = 100
+  KEPT_FOR = 7.days
+
+  include Sensitive
+
+  sensitive :name
+
+  belongs_to :personal_link, optional: true
+  has_many :photo_uploads, dependent: :restrict_with_exception
+
+  normalizes :name, with: -> { it.squish }
+
+  validates :name, presence: true, length: {maximum: LONGEST_NAME}
+
+  generates_token_for :sending
+
+  class << self
+    def open(secret)
+      sender = find_by_token_for(:sending, secret)
+      sender if sender && PersonalLink.usable.exists?(id: sender.personal_link_id)
+    end
+
+    # Those who sent nothing, or whose photos are all gone.
+    def forget_old = where.missing(:photo_uploads).where(created_at: ...KEPT_FOR.ago).destroy_all
+  end
+
+  def secret = generate_token_for(:sending)
+  def activity = personal_link.subject
+end

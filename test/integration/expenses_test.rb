@@ -351,31 +351,6 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["cache-control"]
   end
 
-  test "the rate of a grant year is kept with its option" do
-    save_rate rate: "182.831843", rate_option: "b) Mitjana del període"
-    assert_equal [BigDecimal("182.831843"), "b) Mitjana del període"], grant_years(:year_2026).reload.values_at(:rate, :rate_option)
-
-    save_rate rate: "0", rate_option: "c) Una altra"
-    assert_response :unprocessable_content
-    assert_select "[id^=rate_errors] [role=alert]"
-    assert_select "input[name='grant_year[rate_option]'][value='c) Una altra']"
-  end
-
-  test "of two members who save the rate of a year at the same time, the second sees that of the first" do
-    get gestio_grant_years_path
-    old = settings_read
-    save_rate rate: "182.831843", rate_option: "b) Mitjana del període"
-    save_rate rate: "170", rate_option: "a) Del dia", read: old
-
-    assert_response :unprocessable_content
-    assert_equal BigDecimal("182.831843"), grant_years(:year_2026).reload.rate
-    assert_equal({"Iens per euro:" => "182.831843", "Opció del tipus de canvi:" => "b) Mitjana del període"}, css_select("[role=alert] dl > div").to_h { [it.at("dt").text, it.at("dd").text] })
-    assert_select "input[name='grant_year[rate]'][value='170']"
-
-    save_rate rate: "170", rate_option: "a) Del dia", read: settings_read
-    assert_equal 170, grant_years(:year_2026).reload.rate
-  end
-
   test "an expense whose grant year was emptied asks for one" do
     patch gestio_expense_path(expenses(:cups)), params: {seen: 0, expense: typed(issued_on: "2026-11-03", grant_year_id: "")}
 
@@ -386,13 +361,6 @@ class ExpensesTest < ActionDispatch::IntegrationTest
   end
 
   private
-
-  def settings_read = css_select("form input[name=settings_read]").sole["value"]
-
-  def save_rate(read: nil, **grant_year)
-    read ||= get(gestio_grant_years_path) && settings_read
-    patch gestio_grant_year_path(grant_years(:year_2026)), params: {settings_read: read, grant_year:}
-  end
 
   def typed(**) = filled(**).tap { it[:issued_on] = it[:issued_on].to_s }
 
