@@ -39,7 +39,7 @@ class TestDataTest < ActiveSupport::TestCase
     correction = corrections(:calcotada_title)
     watching_files do
       invent_a_family
-      assert_equal ["files", "identities.email_address", "second copy"], kept(*WORDS) & ["files", "identities.email_address", "second copy"]
+      assert_equal ["identities.email_address", "files", "second copy"], kept(*WORDS) & ["identities.email_address", "files", "second copy"]
       real = -> { [Member, Post, Edition, Correction, Activity, Address, Block].map(&:count) }
       before = real.call
       merce = contacts(:merce).attributes
