@@ -242,12 +242,13 @@ class InboundMailTest < ActionDispatch::IntegrationTest
     assert_empty Incident.unsolved
   end
 
-  test "what the program of a member on holidays writes to the person answers nothing" do
+  test "what a program writes for a member, or about nothing that is here, is not kept" do
+    program = {"Auto-Submitted" => "auto-replied (vacation)"}
     arrive id: "a@mail.example.com"
-    answered_by_mail text: "Soc de vacances.", headers: {"Auto-Submitted" => "auto-replied (vacation)"}
-    assert_equal ["waiting", %w[received note]], Conversation.sole.then { [it.state, it.messages.map(&:kind)] }
-    answered_by_mail
-    assert Conversation.sole.answered?
+    answered_by_mail text: "Soc de vacances.", headers: program
+    arrive from: "Nora <nora@example.com>", text: "Soc de vacances.", headers: program
+    assert_equal ["waiting", %w[received]], Conversation.sole.then { [it.state, it.messages.map(&:kind)] }
+    assert_equal 1, BoardNotice.where(kind: "message", subject: Conversation.sole).count
   end
 
   test "a member who wrote as anybody else is answered, not noted" do
