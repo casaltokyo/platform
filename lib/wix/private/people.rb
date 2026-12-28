@@ -137,6 +137,8 @@ class Wix::Private::People < Wix::Private::Step
   # Nobody is written to without a current one. Whoever has none keeps that they left, for when two contacts become one.
   def leave(contact, reason)
     @counts[:"readers_out_#{reason}"] += 1
+    # What the families are told came with the newsletter there.
+    contact.stop_family_messages if contact.family_id
     left = {left_at: Time.current, left_because: reason}
     contact.subscriptions.current.update_all(updated_at: Time.current, **left)
     contact.subscriptions.none? ? subjects_of(contact).map { subscription(contact, it, **left) } : []

@@ -71,7 +71,7 @@ Bring the census the first time already: who receives the newsletter and has a f
 
 ### What it does
 
-- **The newsletter:** whoever receives it in Wix receives every subject here, but the one of the Patufets only with a family. Whoever left it, complained, or has an address that does not work receives nothing, whichever side it happened on. A later import never brings a subject back.
+- **The newsletter:** whoever receives it in Wix receives every subject here, but the one of the Patufets only with a family. Whoever left it, complained, or has an address that does not work receives nothing, whichever side it happened on, also not what the families of the Patufets are told about each session. A later import never brings a subject back.
 - **Photos:** the label of those who do not want to be in photos becomes a refusal. A child whose family did not say yes is in none.
 - **Sales:** each payment counts once. The order says what it was for. Those of an activity that is here become its bookings, and the others are listed with the contact.
 - **Messages:** those that nobody opened in Wix wait in the inbox without a responsible. The others are closed. Those older than three years stay there, because the platform deletes them at that age.
