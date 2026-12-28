@@ -17,7 +17,8 @@ module HasSettings
   # read is what the form got from settings_read. typed holds the settings that are no attributes, and the
   # block saves them. False when it was refused, or when something is not valid.
   def save_settings(attributes, read:, by:, typed: {})
-    transaction do
+    refused_by_block = false
+    saved = transaction do
       # What can be changed can depend on what somebody else has just done.
       lock!
       @stored = self.class.find(id)
@@ -27,12 +28,14 @@ module HasSettings
       @saved_meanwhile = (@stored if @stored.changed_since?(read) && settings_unlike(@stored).any?)
       # Refused, it says too what is not valid: the next click would save what is left in the form.
       validate if @saved_meanwhile
-      saved = !@saved_meanwhile && save && (block_given? ? yield : true)
-      raise ActiveRecord::Rollback unless saved
+      raise ActiveRecord::Rollback if @saved_meanwhile || !save
+      raise ActiveRecord::Rollback if (refused_by_block = block_given? && !yield)
 
       keep_last_save by, read
       true
     end || false
+    fill_in_again attributes if refused_by_block
+    saved
   end
 
   # For the form: what it shows, and which form it is. One that is shown again was compared with what is
@@ -70,6 +73,13 @@ module HasSettings
   end
 
   private
+
+  # The save took the rows that the form emptied out of memory, and undoing it brought them back only in the
+  # database. The form would no longer show them, and so the next save would leave them there.
+  def fill_in_again(attributes)
+    settings.each { association(it).reset if self.class.reflect_on_association(it)&.collection? }
+    assign_attributes attributes
+  end
 
   # A save that changed nothing leaves the settings to whoever changed them. The form is kept only when what
   # it changed is what is there now: a contact without its address gets the next one, and the same form sent

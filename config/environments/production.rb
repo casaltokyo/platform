@@ -5,7 +5,6 @@ Rails.application.configure do
   config.eager_load = true
   config.consider_all_requests_local = false
   config.action_controller.perform_caching = true
-  config.public_file_server.headers = {"cache-control" => "public, max-age=#{1.year.to_i}"}
   config.active_storage.service = :local
   # Thruster asks for it in a request header, which Rack does not believe.
   config.action_dispatch.x_sendfile_header = "X-Sendfile"

@@ -513,6 +513,7 @@ DEPENDENCIES
   importmap-rails
   kamal
   lexxy
+  matrix
   pdf-reader
   postmark
   prawn
