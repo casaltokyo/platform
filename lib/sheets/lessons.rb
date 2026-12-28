@@ -50,7 +50,7 @@ class Sheets::Lessons
     # One that is here can have ended since. Any other day that is over is a mistake.
     pack.errors.delete :expires_on if known && pack.expires_on == known.record.expires_on
     # Its day or address was corrected, and this would be the same pack again.
-    %w[bought_on email].each { wrong row, it } if known.nil? && @missing.any? { it.contact == pack.contact }
+    %w[bought_on email].each { wrong row, it } if known.nil? && pack.contact && @missing.any? { it.contact == pack.contact }
     {"email" => :contact_id, "expires_on" => :expires_on, "left" => :given_before, "lessons" => :lesson_count, "price" => :price, "teacher" => :teacher_id}
       .each { |column, name| wrong row, column if offer && pack.errors.include?(name) }
     pack
@@ -82,7 +82,7 @@ class Sheets::Lessons
 
     said.each do |teacher, (row)|
       theirs = rows.select { contact(it, "teacher") == teacher }
-      {"packs" => theirs.size, "left" => theirs.sum { number it, "left" }}.each do |column, ours|
+      {"packs" => theirs.size, "left" => theirs.sum { number(it, "left") || it.stop("left") }}.each do |column, ours|
         raise Stopped, "lessons.tsv has #{ours} #{column} for the teacher in line #{row.number} of lessons_totals.tsv, which says #{number(row, column) || "nothing"}" unless number(row, column) == ours
       end
     end
