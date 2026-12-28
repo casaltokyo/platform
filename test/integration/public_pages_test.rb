@@ -71,6 +71,13 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_equal [%w[red bg-red!], %w[yellow bg-yellow!]], css_select("main article a.button").filter_map { |link| link["class"][/bg-\w+!/]&.then { [link.text, it] } }.sort
   end
 
+  test "a button is on the left, or in the middle when that was chosen" do
+    show({kind: "button", label: "Un", link: "/blog"}, {kind: "button", label: "Dos", link: "/blog", place: "center"})
+
+    assert_select "main article a.button", 2
+    assert_equal %w[Dos], css_select("main article .text-center > a.button").map(&:text)
+  end
+
   test "a gallery is squares, or whole pictures when that was chosen" do
     ids = [photos(:sun).id, photos(:hill).id]
     show({kind: "gallery", photo_ids: ids})

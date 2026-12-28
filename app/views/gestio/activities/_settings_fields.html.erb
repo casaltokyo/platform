@@ -24,11 +24,10 @@
     <%= render "gestio/texts/errors", id: "series-errors", messages: @record.errors[:series] %>
   </div>
   <div class="grid gap-4 sm:grid-cols-2">
-    <% members = Member.current.order(:name).to_a %>
     <% %i[responsible second_responsible].each do |name| %>
       <div>
         <%= fields.label :"#{name}_id", t("fields.#{name}", scope:), class: "mb-1 block font-bold" %>
-        <%= fields.collection_select :"#{name}_id", (members | [@record.public_send(name)].compact), :id, :name, { include_blank: t("fields.nobody", scope:) }, class: "field" %>
+        <%= fields.collection_select :"#{name}_id", members_to_choose(@record.public_send(name)), :id, :name, { include_blank: t("fields.nobody", scope:) }, class: "field" %>
       </div>
     <% end %>
   </div>

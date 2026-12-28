@@ -1,0 +1,242 @@
+ca:
+  gestio:
+    menu:
+      manuals: Manuals
+      tasks: Tasques
+    activities:
+      index:
+        takes_manual: "Si té manual, l'activitat n'agafa les tasques, el pressupost, les compres i els proveïdors."
+      plan_nav:
+        title: Parts de l'activitat
+        budget: Pressupost
+        late:
+          one: 1 fora de termini
+          other: "%{count} fora de termini"
+        manual: Manual
+        supplies: Compres i proveïdors
+        tasks: Tasques
+        text: Text i dates
+      budgets:
+        show:
+          title: Previst i gastat
+          line: Partida
+          line_of: "Partida de la despesa de %{name}"
+          none: "Encara no hi ha cap partida ni cap despesa aprovada."
+          not_planned: No estava prevista
+          over: "%{amount} de més"
+          place: Desa
+          planned: Previst
+          see_expenses: Mira les despeses
+          spent: Gastat
+          to_place: Despeses sense partida
+          to_place_help: Tria a quina partida va cada una.
+          total: Total
+          unplaced: Sense partida
+          unpriced: Hi ha partides sense preu, que no són al total previst.
+          waiting:
+            one: "Falta aprovar una despesa de %{amount}, que encara no és a la taula."
+            other: "Falta aprovar %{count} despeses, que sumen %{amount} i encara no són a la taula."
+      manuals:
+        create:
+          done: El manual ja ho té.
+        pieces:
+          budget_line: "Partida: %{name}"
+          shopping_item: "Compra: %{name}"
+          supplier: "Proveïdor: %{name}"
+          task: "Tasca: %{name}"
+        show:
+          begin: Comença el manual amb aquesta activitat
+          no_manual: "«%{name}» encara no té manual. Pot començar amb les tasques, el pressupost, les compres i els proveïdors d'aquesta activitat."
+          no_series: "Aquesta activitat no és de cap activitat de cada any. Tria-la a «Text i dates» i podràs fer servir el seu manual."
+          open: "Obre el manual: %{name}"
+          from_manual:
+            title: El manual ho té i l'activitat no
+            none: L'activitat té tot el que hi ha al manual.
+            take: Afegeix-ho a l'activitat
+          to_manual:
+            title: L'activitat ho té i el manual no
+            none: El manual té tot el que hi ha a l'activitat.
+            take: Afegeix-ho al manual
+        update:
+          activity_has_it: L'activitat ja ho té.
+          gone: "Algú ha esborrat el manual mentre tenies la pàgina oberta. No s'ha desat res."
+          manual_has_it: El manual ja ho té.
+      supplies:
+        show:
+          for_people:
+            one: "Les quantitats que depenen de la gent són per a una persona."
+            other: "Les quantitats que depenen de la gent són per a %{count} persones."
+          nobody_knows: "Quan l'activitat tingui un nombre de places o es tanqui la inscripció, les quantitats s'hi ajustaran."
+      tasks:
+        index:
+          cancelled: "L'activitat està anul·lada: aquestes tasques no surten a la llista de tasques de la junta."
+          in_the_manual_html: "El manual té tasques per a aquesta activitat. %{link}"
+          none: Encara no hi ha cap tasca.
+          see_manual: Mira-les i afegeix-les
+    budget_lines:
+      title: Pressupost
+      add: Afegeix una partida
+      fields:
+        name: Partida
+        note: Comentaris
+        price: Preu (¥)
+        quantity: Quantitat
+      name_hint: "Les despeses que tenen aquest nom a «Partida» compten aquí."
+      price_hint: "D'una unitat. Deixa-ho buit si encara no se sap."
+    expenses:
+      budget_lines:
+        update:
+          placed: "La despesa ja és a «%{name}»."
+    mail_texts:
+      title: Textos de correu
+      add: Afegeix un text
+      copied: Copiat
+      copy: Copia el text
+      fields:
+        body_ca: Text en català
+        body_ja: Text en japonès
+        days_before: Quan s'envia
+        name: Nom
+    manual_tasks:
+      title: Tasques
+      add: Afegeix una tasca
+      days:
+        negative:
+          one: L'endemà
+          other: "%{count} dies després"
+        zero: El mateix dia
+        positive:
+          one: El dia abans
+          other: "%{count} dies abans"
+      fields:
+        days_before: Quan
+        details: Detalls
+        name: Tasca
+        responsible: Responsable
+        role: Algú altre
+        second_responsible: Segona persona responsable
+    manuals:
+      destroy:
+        deleted: "El manual de «%{name}» s'ha esborrat."
+      fields:
+        notes: El que convé saber
+      index:
+        title: Manuals
+        begin: Comença el manual
+        begin_name: "Comença el manual de «%{name}»"
+        intro: "Què cal fer cada any, quan i amb qui. Si l'última activitat té tasques o pressupost, el manual comença amb això."
+        none: Encara no hi ha cap activitat de cada any.
+        series: Afegeix una activitat de cada any
+      show:
+        back: Tots els manuals
+        confirm_deletion: "Vols esborrar el manual de «%{name}»? Les activitats que ja existeixen conserven les seves tasques."
+        create: Crea l'activitat
+        create_first: Crea la primera
+        delete: Esborra el manual
+        first_activity_html: "Encara no n'hi ha cap. %{link}, i agafarà tot el que hi ha aquí."
+        new_activity: L'activitat d'enguany
+        new_activity_help_html: "És una còpia de l'última (%{last}), amb les tasques del manual en les dates que toquen. Només la veu la junta."
+        save_notes: Desa
+        starts_at: Quan comença
+      activities:
+        create:
+          created: "Ja tens l'activitat, amb les seves tasques. De moment només la veu la junta."
+      update:
+        saved: S'ha desat.
+    pieces:
+      add: Afegeix
+      back: "Torna a %{name}"
+      confirm_deletion: "Vols esborrar «%{name}»?"
+      days: Dies
+      delete: Esborra
+      deleted: "«%{name}» s'ha esborrat."
+      edit: Canvia
+      edit_name: "Canvia «%{name}»"
+      save: Desa
+      saved: "«%{name}» s'ha desat."
+      side: Abans o després
+      sides:
+        after: dies després de l'activitat
+        before: dies abans de l'activitat
+    series:
+      destroy:
+        has_manual: "No es pot esborrar: té un manual. Esborra primer el manual."
+    shopping_items:
+      title: Compres
+      add: Afegeix una compra
+      enough_for:
+        one: "%{amount} per a una persona"
+        other: "%{amount} per a %{count} persones"
+      fields:
+        name: Què
+        note: Comentaris
+        people: Per a quantes persones
+        quantity: Quantitat
+        unit: Unitat
+      people_hint: "Amb aquest número, la quantitat s'ajusta a la gent que ve. Deixa-ho buit si no en depèn."
+    suppliers:
+      title: Proveïdors
+      add: Afegeix un proveïdor
+      fields:
+        email_address: Correu
+        link: Web
+        name: Nom
+        note: Comentaris
+        phone: Telèfon
+        supplies: Què ens dona
+    tasks:
+      done_by: "feta per %{name}"
+      done_by_application: feta per la plataforma
+      due:
+        negative:
+          one: "Era per ahir, %{day}"
+          other: "Fa %{count} dies que ha vençut, %{day}"
+        zero: "Avui, %{day}"
+        positive:
+          one: "Demà, %{day}"
+          other: "D'aquí a %{count} dies, %{day}"
+      finish: Fet
+      finish_name: "Marca com a feta: %{name}"
+      groups:
+        done: Fetes
+        late: Fora de termini
+        later: Més endavant
+        soon: Els propers 7 dies
+      nobody: Ningú
+      role_hint: "Per a qui no és de la junta, com ara «Voluntaris»."
+      take: Me la quedo
+      take_name: "Me la quedo: %{name}"
+      undo: Desfés
+      undo_name: "Encara no està feta: %{name}"
+      assignments:
+        create:
+          somebody_has_it: Algú altre ja se l'ha quedada.
+          yours: "«%{name}» és teva."
+      completions:
+        create:
+          done: "Feta: «%{name}»."
+        destroy:
+          cannot_go_back: "Aquesta tasca no es pot desfer: el que en depenia ja s'ha fet."
+          taken_back: "«%{name}» torna a estar pendent."
+      destroy:
+        asked_by_application: "Aquesta tasca l'ha creada la plataforma i no es pot esborrar. Marca-la com a feta quan ho estigui."
+      edit:
+        back: Torna a les tasques
+        back_to_activity: Torna a les tasques de l'activitat
+        moves: Si l'activitat canvia de dia, aquesta data es mou amb ella.
+      fields:
+        details: Detalls
+        due_on: Per a quin dia
+        name: Tasca
+        responsible: Responsable
+        role: Algú altre
+        second_responsible: Segona persona responsable
+      index:
+        title: Tasques
+        another: Afegeix una tasca
+        everybody: De tothom
+        mine: Meves i de ningú
+        none: No hi ha res pendent.
+      new:
+        add: Afegeix
+        name: Què s'ha de fer

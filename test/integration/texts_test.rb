@@ -225,6 +225,17 @@ class TextsTest < ActionDispatch::IntegrationTest
     assert_redirected_to gestio_posts_path
   end
 
+  test "an earlier text of an activity that lost its page does not come back" do
+    dinner = activities(:dinner)
+    earlier = dinner.live_edition("ca")
+    dinner.save_draft("ca", seen: earlier.mark, by: members(:anna), title: "Nou", blocks: []).publish(by: members(:anna))
+    dinner.update_columns kind_name: "internal"
+    post gestio_activity_text_edition_return_path(dinner, "ca", earlier)
+
+    assert_equal "Aquella versió ja no es pot publicar, i no ha canviat res.", flash[:alert]
+    assert_predicate earlier.reload, :archived?
+  end
+
   test "the text of the home page is not withdrawn" do
     delete gestio_page_text_publication_path(pages(:home), "ca")
     follow_redirect!
@@ -369,7 +380,7 @@ class TextsTest < ActionDispatch::IntegrationTest
     patch gestio_post_text_path(@post, "ca"), params: {seen: seen_in_editor, title: "Calçotada", blocks: {
       columns => {kind: "columns", count: "2"},
       "#{columns}-0" => {opens: columns}, "#{columns}-0-end" => {closes: columns},
-      "#{columns}-1" => {opens: columns}, inside => {kind: "button", label: "Vine", link: "/contacte", colour: "yellow"}, "#{columns}-1-end" => {closes: columns},
+      "#{columns}-1" => {opens: columns}, inside => {kind: "button", label: "Vine", link: "/contacte", colour: "yellow", place: "left"}, "#{columns}-1-end" => {closes: columns},
       after => {kind: "gallery", layout: "squares", photo_ids: ["", photos(:sun).id, photos(:hill).id]}
     }}
 
@@ -395,12 +406,12 @@ class TextsTest < ActionDispatch::IntegrationTest
 
   test "Publica says next to a block what it misses" do
     button = Block.new_id
-    patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Calçotada", blocks: {button => {kind: "button", label: "", link: "contacte", colour: "black"}}}
+    patch gestio_post_text_publication_path(@post, "ca"), params: {seen: seen_in_editor, title: "Calçotada", blocks: {button => {kind: "button", label: "", link: "contacte", colour: "black", place: "left"}}}
 
     assert_response :unprocessable_content
     assert_select "turbo-stream[target=errors-#{button}] [role=alert]", 2
     assert_select "turbo-stream[target=status-ca] [role=alert]", /No s'ha publicat/
-    patch gestio_post_text_path(@post, "ca"), params: {seen: @post.reload.draft_edition("ca").mark, title: "Calçotada", blocks: {button => {kind: "button", label: "Vine", link: "/contacte", colour: "black"}}}
+    patch gestio_post_text_path(@post, "ca"), params: {seen: @post.reload.draft_edition("ca").mark, title: "Calçotada", blocks: {button => {kind: "button", label: "Vine", link: "/contacte", colour: "black", place: "left"}}}
     assert_select "turbo-stream[target=errors-#{button}]"
     assert_select "[role=alert]", count: 0
   end

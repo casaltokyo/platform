@@ -30,6 +30,15 @@ class LegacyAddressesTest < ActiveSupport::TestCase
     assert_equal page, Address.leading_from("/p").owner
   end
 
+  test "the same list finds a page that was made after it was read" do
+    list = nil
+    write("/p\t/patufets") { list = it }
+    Page.create!.move_to "/patufets"
+
+    assert_empty list.write
+    assert Address.leading_from("/p").owner
+  end
+
   test "one that leads to a page of the application needs no record, also while its part is off" do
     parts(:activities).switch_off
     assert_empty write("/news\t/blog", "/calendari\t/activitats", "/schedule\t/")
@@ -86,7 +95,7 @@ class LegacyAddressesTest < ActiveSupport::TestCase
     Tempfile.create do |file|
       file.write "# A comment\n", lines.join("\n")
       file.flush
-      LegacyAddresses.new(Pathname(file.path)).write
+      LegacyAddresses.new(Pathname(file.path)).tap { yield it if block_given? }.write
     end
   end
 

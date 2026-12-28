@@ -28,7 +28,7 @@ class Address < ApplicationRecord
 
   class << self
     # The path, and then the same with 2, 3 and so on.
-    def numbered(path) = [path].chain((2..999).lazy.map { "#{path}-#{it}" })
+    def numbered(path) = (1..999).lazy.map { (it == 1) ? path : "#{path}-#{it}" }
 
     # The address that a visitor asked for, as the browser sends it. Nil when it leads nowhere.
     def leading_from(request_path)

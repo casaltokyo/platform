@@ -11,6 +11,7 @@ class SiteFile < ApplicationRecord
   MOST_BYTES = 95.megabytes
 
   include PubliclyShown
+  include Importable
 
   shown_as "sf"
 

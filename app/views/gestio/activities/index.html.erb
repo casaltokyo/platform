@@ -13,6 +13,11 @@
       <%= fields.label :kind_name, t("gestio.activities.fields.kind_name"), class: "mb-1 block font-bold" %>
       <%= fields.select :kind_name, kinds_to_choose(@record), {}, class: "field" %>
     </div>
+    <div>
+      <%= fields.label :series_id, t("gestio.activities.fields.series"), class: "mb-1 block font-bold" %>
+      <%= fields.collection_select :series_id, Series.in_order, :id, :name, { include_blank: t("gestio.activities.fields.no_series") }, class: "field", aria: { describedby: "series-help" } %>
+      <p id="series-help" class="mt-1 text-sm text-quiet"><%= t ".takes_manual" %></p>
+    </div>
   <% end %>
   <div>
     <%= form.label :language, t("gestio.texts.language"), class: "mb-1 block font-bold" %>

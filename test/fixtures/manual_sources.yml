@@ -1,0 +1,9 @@
+kitchen_sheet:
+  manual: winter_dinner
+  file_kind: spreadsheet
+  file_id: 1InventedInvented
+  name: Full de prova
+  tabs: [{id: "0", title: Pressupost, hidden: false}]
+  state: done
+  due_at: 2026-10-01 10:00:00
+  test_data: true

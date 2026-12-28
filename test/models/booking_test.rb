@@ -87,9 +87,26 @@ class BookingTest < ActiveSupport::TestCase
     assert_equal %i[too_late], reasons(booking)
   end
 
-  test "what costs money needs a way to pay that the activity takes" do
+  test "nobody begins once a text or the way to pay is gone, also when the form was still open" do
+    left_open = booking
+    %i[contact_phone data_abroad].each do |purpose|
+      legal_texts(purpose).editions.update_all state: "draft"
+      %i[take_places wait].each do |way|
+        assert_not left_open.public_send(way)
+        assert_equal %i[closed], reasons(left_open)
+      end
+      legal_texts(purpose).editions.update_all state: "live"
+    end
     @activity.update! pay_later: []
+    assert_not left_open.take_places
+    assert_equal %i[closed], reasons(left_open)
+    @activity.update! pay_later: %w[cash]
+    assert left_open.take_places
+  end
+
+  test "what costs money needs a way to pay that the activity takes" do
     booking = held
+    @activity.update! pay_later: []
     [nil, "cash", "anything"].each do |way_to_pay|
       assert_not booking.confirm(way_to_pay:)
       assert_equal %i[way_to_pay], reasons(booking)

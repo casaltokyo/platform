@@ -25,6 +25,8 @@ class Contact::Merge
       @kept.keep_last_word
       # The main address of somebody who receives nothing can be one that no longer exists.
       @kept.update! identity_id: reader if reader && @kept.subjects.any?
+      # The kept one can have left a subject that the other one brings.
+      @kept.allow_at_postmark
     end
     @kept
   end

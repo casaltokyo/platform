@@ -42,6 +42,16 @@
   <% end %>
 </section>
 
+<section id="conversations" class="mt-10">
+  <h2 class="mb-4 text-xl font-bold"><%= t ".conversations" %></h2>
+  <% conversations = Conversation.of(@contact).for_list.order(last_message_at: :desc, id: :desc).to_a %>
+  <% if conversations.any? %>
+    <%= render "gestio/conversations/list", conversations:, show_member: true %>
+  <% else %>
+    <p><%= t ".no_conversations" %></p>
+  <% end %>
+</section>
+
 <section id="photos" class="mt-10">
   <h2 class="mb-4 text-xl font-bold"><%= t ".photos" %></h2>
   <% refusals = @contact.all_photo_refusals.includes(:lifted_by).newest_first.to_a %>

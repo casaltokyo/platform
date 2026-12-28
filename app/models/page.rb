@@ -2,13 +2,16 @@ class Page < ApplicationRecord
   include PubliclyShown
   include Editioned
   include Addressed
+  include Importable
 
   shown_as "pg"
   has_settings :path
 
-  enum :purpose, {home: "home"}
+  enum :purpose, {contact: "contact", home: "home"}
 
   def needed? = purpose.present?
+  def needed_because = "page_#{purpose}"
+  def below_text = ("open/contact_messages/invitation" if contact?)
 
   private
 
