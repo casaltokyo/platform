@@ -20,7 +20,7 @@ module Launch::Confirmations
     spam_check: "Somebody sent the form of the contact page from a browser on the live address, and it passed the check against spam.",
     without_help: "Somebody of the board who knows Wix published a post with a gallery without help."
   }.map { |name, words| Question.new(name: name.to_s, words:, part: nil) } + [
-    [:assistant_account, nil, "The account at OpenRouter says \"ZDR only\" for Google and for all other models, has a monthly limit, and has everything else off that AGENTS.md names under \"The assistant\"."],
+    [:assistant_account, nil, "The account at OpenRouter says \"ZDR only\" for Google and for all other models, has a monthly limit, and has everything else off that docs/parts/assistant.md names under \"The assistant\"."],
     [:class_prices, :classes, "The prices of the classes and how long each pack is valid are what the board decided."],
     [:discord_accounts, :discord, "The bot writes in the channel of the board, and each member linked their account."],
     [:inbox_mails, :inbox, "Trial mails to info@casal.tokyo from outside, and answers to them from Gmail, arrived in the right conversation."],
