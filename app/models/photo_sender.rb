@@ -47,6 +47,8 @@ class PhotoSender < ApplicationRecord
     end || false
   end
 
+  def accepted? = consents.any?(&:current?)
+
   def secret = generate_token_for(:sending)
   def activity = personal_link.subject
 end

@@ -126,6 +126,24 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     assert_empty Photo.held
   end
 
+  test "whoever accepted a policy that has changed since is asked again before sending more" do
+    secret = @walk.open_photo_link(by: members(:anna)).secret
+    get "/envia-fotos", params: {secret:}
+    post_guarded "/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
+    sending = PhotoSender.sole.secret
+    policy = LegalText.of("privacy")
+    policy.save_draft "ca", seen: policy.newest_edition("ca").mark, by: members(:anna), title: "Privacitat", blocks: [{kind: "text", body: "<p>Nova</p>"}]
+    policy.draft_edition("ca").publish by: members(:anna)
+
+    get "/envia-fotos/tria", params: {secret: sending}
+    assert_redirected_to photo_sender_path(secret:)
+    assert_no_difference -> { Photo.count } do
+      post "/envia-fotos/tria", params: {secret: sending, pictures: [file(draw(60, 40))]}, headers: STREAM
+    end
+    follow_redirect!
+    assert_select "input[name=consent]"
+  end
+
   test "the link of another task does not open the page, and with the part off none does" do
     other = @walk.personal_links.create!(task: "preview", person: "Pau", expires_at: 1.day.from_now, added_by: members(:anna))
     get "/envia-fotos", params: {secret: other.secret}
