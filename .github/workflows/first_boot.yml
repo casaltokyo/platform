@@ -21,6 +21,7 @@ jobs:
       cancel-in-progress: false
       # Without this, the next run that waits would cancel the one that waits already.
       queue: max
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 20
 

@@ -23,6 +23,8 @@ jobs:
       group: deploy
       cancel-in-progress: false
       queue: max
+    # The secrets are in this environment, which GitHub gives only to main.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # A run that another workflow starts may only read the cache, unless it says this. What it builds has

@@ -171,6 +171,7 @@ class DeployTest < ActiveSupport::TestCase
 
     %w[deploy first_boot].each do |name|
       workflow = YAML.load_file(Rails.root.join(".github/workflows/#{name}.yml")).dig("jobs", name)
+      assert_equal "production", workflow["environment"]
       assert_equal values.sort, workflow["env"].keys.sort
       assert_equal [*values, "SSH_PRIVATE_KEY"].sort, workflow["steps"].first["run"][/for name in (.*?);/m, 1].tr("\\", " ").split.sort
     end

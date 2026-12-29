@@ -3,7 +3,7 @@ name: CI
 # A branch is tested through its pull request, so a push to it does not start a second run.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 
@@ -78,12 +78,10 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: bin/privacy_check --commits "$BEFORE..$GITHUB_SHA"
 
-  # The tests are one job on purpose: each job is billed by the started minute and installs everything again.
+  # The tests are one job on purpose: each job installs everything again.
   ci:
     # A commit that privacy refuses has to be written again.
     needs: privacy
-    # A private repository has few free minutes, and each push to a draft would take ten of them.
-    if: github.event_name == 'push' || !github.event.pull_request.draft || !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
