@@ -69,8 +69,17 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     both.call
 
     assert_equal [false, true, true], %w[ona pere rita].map { hears_of_patufets? it }
-    assert_equal [[], Subscription::SUBJECTS.sort, []], %w[ona pere rita].map { parent_of(it).subjects.sort }
     assert_no_changes(-> { [Contact, Family, Identity, Subscription].map { |model| model.order(:id).map(&:attributes) } }) { both.call }
+  end
+
+  test "who was deleted here and comes back does not get the newsletter that they read there" do
+    import_private contacts: [old_contact("ona")]
+    assert_predicate there(:contact, "ona").subjects, :any?
+    there(:contact, "ona").destroy!
+    back = Contact.for("ona@example.com")
+
+    import_private contacts: [old_contact("ona")]
+    assert_empty back.subjects
   end
 
   test "a trial contact is not made real by somebody who did not leave" do

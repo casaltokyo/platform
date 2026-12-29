@@ -44,10 +44,11 @@ class Wix::Private::People < Wix::Private::Step
 
     addresses = Hash.new { |all, contact| all[contact] = contact.identities.map(&:email_address) }
     @people.each { |person| addresses[Contact.find(row(:contact, person.id).record_id)] |= person.addresses }
-    # What an address says counts for whoever has it by now, also when they were no contact there.
-    states.each { |address, told| known_by([address])&.then { addresses[it] } if told.any? }
+    # Whoever left with another address left too, also when it is the one of somebody else by now. Only leaving counts for
+    # somebody who is no contact there: they can have been deleted here, and have come back without asking for it.
+    states.each { |address, told| known_by([address])&.then { addresses[it] } if told.intersect?(REASONS_TO_LEAVE) }
     # Whoever decided to leave left with every address that they had there, also one that the census gave to another
-    # contact. One that reads there goes on reading, and a dead one says nothing about the others.
+    # contact, but for one that reads there. That an address is dead is not carried to another contact.
     @everybody.each do |person|
       left = person.addresses.select { states.fetch(it, []).intersect? Subscription::DECISIONS }
       next if left.empty?

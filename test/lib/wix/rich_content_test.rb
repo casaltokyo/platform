@@ -154,7 +154,7 @@ class Wix::RichContentTest < ActiveSupport::TestCase
 
   test "the words that go away with a lost picture are told, also those of one in a gallery" do
     items = [["hill.jpg", "El turó", ""], ["sun.jpg", "El sol", "Un sol"]].map { |id, title, words| {image: {media: {src: {id:}}}, title:, altText: words} }
-    text = document(picture("lost.jpg", caption("El sopar"), caption: "La nit", altText: "Una taula", title: "El sopar"), picture("sun.jpg", caption("\u200B")), node("GALLERY", galleryData: {items:}))
+    text = document(picture("lost.jpg", caption("El sopar"), caption: "La nit", altText: "Una taula", title: "El sopar"), picture("sun.jpg", caption("\u200B"), caption: "El sopar\u200B"), node("GALLERY", galleryData: {items:}))
 
     assert_equal ["El sopar", "La nit", "Una taula", "Un sol", "El sol"], Wix::RichContent.words_with(Set["lost.jpg", "sun.jpg"], text)
     assert_empty Wix::RichContent.words_with(Set["other.jpg"], text)

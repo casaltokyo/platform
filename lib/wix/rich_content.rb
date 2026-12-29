@@ -67,11 +67,12 @@ class Wix::RichContent
 
   # The words that go away with them.
   def self.words_with(gone, document)
-    nodes_in(document).select { media_of(it).to_set.intersect? gone }.flat_map do |node|
+    words = nodes_in(document).select { media_of(it).to_set.intersect? gone }.flat_map do |node|
       next node.dig("galleryData", "items").select { old_id(it.dig("image", "media")).in? gone }.flat_map { words_of it } if node["type"] == "GALLERY"
 
-      [plain(node).delete(Wix::RichText::INVISIBLE), node.dig("imageData", "caption"), node.dig("fileData", "name"), *words_of(node["imageData"].to_h)].compact_blank
-    end.uniq
+      [plain(node), node.dig("imageData", "caption"), node.dig("fileData", "name"), *words_of(node["imageData"].to_h)]
+    end
+    words.compact.map { it.delete Wix::RichText::INVISIBLE }.compact_blank.uniq
   end
 
   # A description belongs to the photo, and a gallery shows no titles.
