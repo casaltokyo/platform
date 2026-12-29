@@ -9,9 +9,11 @@ class SocialDraft::Picture
   end
 
   def to_jpeg
-    picture = framed
-    contents = QUALITIES.lazy.map { picture.jpegsave_buffer(Q: it, keep: :icc) }
-    contents.find { it.bytesize <= @network.most_bytes } || raise(ArgumentError, "Too heavy for #{@network.name}")
+    Photo::Memory.free_after do
+      picture = framed
+      contents = QUALITIES.lazy.map { picture.jpegsave_buffer(Q: it, keep: :icc) }
+      contents.find { it.bytesize <= @network.most_bytes } || raise(ArgumentError, "Too heavy for #{@network.name}")
+    end
   end
 
   private

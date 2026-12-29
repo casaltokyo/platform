@@ -27,17 +27,7 @@ class Photo::WebVersion < ApplicationRecord
     # They wait until replace_all, so that a photo that is on a page already does not go away meanwhile.
     def make_all(photo, path, mark: nil)
       waiting.where(photo:).destroy_all
-      whole = in_memory(shrink(path, WIDTHS[:full]))
-
-      WIDTHS.each do |name, width|
-        picture = (width < whole.width || whole.height > width * MOST_TIMES_AS_TALL) ? whole.thumbnail_image(width, height: width * MOST_TIMES_AS_TALL, size: :down) : whole
-        marked = mark ? mark.put_on(picture) : picture
-        keep photo, name, marked, ".webp", marked.webpsave_buffer(Q: 80, keep: :icc)
-        break if picture.equal? whole
-      end
-
-      social = for_social_networks(whole).then { mark ? mark.put_on(it) : it }
-      keep photo, :social, social, ".jpg", social.jpegsave_buffer(Q: 82, keep: :icc, interlace: true)
+      Photo::Memory.free_after { make_each photo, in_memory(shrink(path, WIDTHS[:full])), mark }
     end
 
     # Somebody can have copied the address of any of them, and asks with it for the photo to go.
@@ -51,6 +41,18 @@ class Photo::WebVersion < ApplicationRecord
     def with_former_key(key) = find_by("EXISTS (SELECT 1 FROM json_each(former_keys) WHERE value = ?)", key)
 
     private
+
+    def make_each(photo, whole, mark)
+      WIDTHS.each do |name, width|
+        picture = (width < whole.width || whole.height > width * MOST_TIMES_AS_TALL) ? whole.thumbnail_image(width, height: width * MOST_TIMES_AS_TALL, size: :down) : whole
+        marked = mark ? mark.put_on(picture) : picture
+        keep photo, name, marked, ".webp", marked.webpsave_buffer(Q: 80, keep: :icc)
+        break if picture.equal? whole
+      end
+
+      social = for_social_networks(whole).then { mark ? mark.put_on(it) : it }
+      keep photo, :social, social, ".jpg", social.jpegsave_buffer(Q: 82, keep: :icc, interlace: true)
+    end
 
     # Upright, and in the colours of a screen when the file has those of a printer.
     def shrink(path, width) = Vips::Image.thumbnail(path, width, height: width * MOST_TIMES_AS_TALL, size: :down, fail_on: :truncated)
