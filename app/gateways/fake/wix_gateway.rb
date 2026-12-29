@@ -82,7 +82,7 @@ class Fake::WixGateway < WixGateway
   end
 
   def email_subscriptions(addresses)
-    record :email_subscriptions
+    record(:email_subscriptions, addresses:)
     items = private_lists.fetch(:email_subscriptions).select { it["email"].downcase.in? addresses }
     List.new(items:, total: totals.fetch(:email_subscriptions, items.size))
   end

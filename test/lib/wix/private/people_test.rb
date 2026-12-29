@@ -42,9 +42,9 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal [3, 1], counts.values_at(:contacts_with_more_addresses, :contacts_without_name_or_address)
   end
 
-  test "one address that left is enough for somebody who has two" do
-    left = {"email" => "segona@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}
-    contact = old_contact("ona", others: ["segona@example.com"])
+  test "one address that left is enough for somebody who has two, also when it is written there in another width" do
+    left = {"email" => "ｓegona@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}
+    contact = old_contact("ona", others: [left["email"]])
     import_private contacts: [contact], email_subscriptions: [contact["primaryEmail"], left]
 
     assert_empty there(:contact, "ona").subjects
@@ -53,13 +53,22 @@ class PrivatePeopleTest < ActiveSupport::TestCase
   test "who left there and is no contact there any more receives nothing here, also when only the census has them" do
     contacts(:merce).subscribe %w[general], source: :site, **Consent.question(:newsletter).to_consent
     left = [contacts(:merce).email_address, "mare@example.com"].map { {"email" => it, "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"} }
-    answer = {when: "12/9/2024 21:14:05", email: "Mare@Example.com ", parent: "Prova Mare", photos: "Sí", child_1: "Prova Gran", birth_date_1: "2019-03-02"}
+    answer = {when: "12/9/2024 21:14:05", email: "Ｍare@Example.com ", parent: "Prova Mare", photos: "Sí", child_1: "Prova Gran", birth_date_1: "2019-03-02"}
     import_private files: census(answer), email_subscriptions: left
 
     assert_empty contacts(:merce).subjects
     mother = there(:census, answer[:when]).contacts.sole
     assert_predicate mother, :family_messages_stopped_at
     assert_not_includes Contact.hearing_of_patufets, mother
+  end
+
+  test "each address is asked about once" do
+    contacts = %w[Ona@example.com ona@example.com].map { |email| old_contact(email, email:) }
+    import_private contacts:, email_subscriptions: []
+
+    asked = Fake::WixGateway.sent.find { it[:call] == :email_subscriptions }.fetch(:addresses)
+    assert_equal ["ona@example.com", *Identity.where.not(contact: nil).where.not(email_address: "ona@example.com").pluck(:email_address)].sort, asked.sort
+    assert_not_includes asked, members(:anna).email_address
   end
 
   test "an answer that leaves out some who wrote to the site stops the import" do

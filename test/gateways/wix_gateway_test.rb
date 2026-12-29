@@ -71,6 +71,14 @@ class WixGatewayTest < ActiveSupport::TestCase
     assert_equal [%w[a b c d], 4], wix(&:files).then { [it.items.pluck("id"), it.total] }
   end
 
+  test "a list of files without a total is read in another order when one comes twice" do
+    answers = [%w[a a], %w[b a]].map { |ids| {body: {files: ids.map { {id: it, state: "OK"} }, pagingMetadata: {cursors: {}}}.to_json} }
+    stub_request(:post, /files/).to_return(*answers)
+
+    assert_equal [%w[a b], nil], wix(&:files).then { [it.items.pluck("id"), it.total] }
+    assert_requested :post, /files/, times: 2
+  end
+
   test "the folders are named with those that they are in" do
     inside = {"a" => [{id: "b", displayName: "2022"}], "b" => [], "c" => []}
     root = "https://www.wixapis.com/site-media/v1/folders?parentFolderId=media-root&paging.limit=100"

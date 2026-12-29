@@ -31,9 +31,10 @@ class WixGateway < ApplicationGateway
     found, total = {}, nil
     FILE_ORDERS.each do |order|
       pages = by_cursor { |cursor| page_of_files(cursor, order) }
-      pages.flat_map(&:items).each { found[it.fetch("id")] ||= it }
+      came = pages.flat_map(&:items)
+      came.each { found[it.fetch("id")] ||= it }
       total ||= pages.first.total
-      break if total.nil? || found.size >= total
+      break if total ? found.size >= total : came.pluck("id").uniq.size == came.size
     end
     deleted, there = found.values.partition { it["state"] == "DELETED" }
     List.new(items: there, total: total&.-(deleted.size))

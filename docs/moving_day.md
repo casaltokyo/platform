@@ -94,7 +94,7 @@ Until 21 March 2027 the old site is there, paid and unchanged. Go back only when
    | The departures | Take these people off the mailings of the old site, **before anybody sends one** |
 
 5. **The platform stays on, at its first address.** Whoever signed up here opens their place, cancels it and gets their money back there.
-6. Before the next try, begin again with step 1 of the day. An import takes nothing away from what was done here.
+6. Before the next try, begin again with step 1 of the day. An import takes nothing away from what was done here, except the newsletter of whoever left it in the old site.
 
 Delete the three files when they are used: they have names and addresses.
 

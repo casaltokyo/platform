@@ -287,7 +287,7 @@ class Wix::MediaTest < ActiveSupport::TestCase
 
   test "what the old site has lost is left out of the texts and pages that show it, and a person is told" do
     lost = node("FILE", fileData: {src: {id: "ugd/x_1.pdf"}, name: "Programa.pdf"})
-    page = {"pages/x.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: picture, photo: lost.jpg}, {kind: gallery, photos: [lost.jpg]}, {kind: columns, count: '2', columns: [[{kind: gallery, photos: [a.jpg, lost.jpg]}], []]}]}"}
+    page = {"pages/x.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: picture, photo: lost.jpg}, {kind: gallery, photos: [lost.jpg]}, {kind: columns, count: '2', columns: [[{kind: gallery, photos: [a.jpg, lost.jpg]}], []]}, {kind: band, colour: grey, photo: lost.jpg, columns: [[{kind: text, body: {ca: <p>Hola</p>}}]]}]}"}
     posts = [old_post("una", "Una", paragraph("Hola"), picture("lost.jpg", caption("El sopar")), gallery("a.jpg", "lost.jpg"), gallery("lost.jpg"), lost, media: {wixMedia: {image: {id: "lost.jpg"}}}), old_post("dues", "Dues", picture("a.jpg"))]
     counts = nil
     perform_enqueued_jobs { counts = import(posts:, files: page, originals: pictures("a.jpg")) }
@@ -298,7 +298,7 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_nil here("una").record.poster
     assert_equal [["cover_gone", "Una"], ["files_gone", "4"], ["words_of_picture", "El sopar"], ["words_of_picture", "Programa.pdf"]], here("una").notes.map { it.values_at("reason", "detail") }.sort
     assert_nil here("dues").notes
-    assert_equal [%w[columns gallery], [["files_gone", "3"]]], [here("ca /x").record.live_edition("ca").blocks.map(&:kind), here("ca /x").notes.map { it.values_at("reason", "detail") }]
+    assert_equal [%w[band columns gallery text], [["files_gone", "4"]]], [here("ca /x").record.live_edition("ca").blocks.map(&:kind).sort, here("ca /x").notes.map { it.values_at("reason", "detail") }]
 
     assert_equal 3, import(posts:, files: page, originals: pictures("a.jpg"))[:same]
 
@@ -323,14 +323,17 @@ class Wix::MediaTest < ActiveSupport::TestCase
   test "a lost picture leaves what holds it, and its cover that comes back is no change of the old site" do
     cells = node("LAYOUT", node("LAYOUT_CELL", paragraph("Hola")), node("LAYOUT_CELL", paragraph("Bon dia"), picture("lost.jpg")))
     posts = [old_post("una", "Una", cells, media: {wixMedia: {image: {id: "lost.jpg"}}})]
-    bring_all(posts:)
+    events = [old_event("sopar", "Sopar", mainImage: {id: "lost.jpg"})]
+    bring_all(posts:, events:)
     assert_equal %w[columns text text], blocks_of("una").map(&:kind).sort
     assert_equal %w[cover_gone files_gone], here("una").notes.pluck("reason").sort
+    noted = here("sopar").notes.pluck("reason")
+    assert_includes noted, "cover_gone"
 
-    import posts:, files: {"files/lost.jpg" => Fake::WixGateway.drawn("a")}
-    assert_equal %w[cover_gone], here("una").notes.pluck("reason")
+    import posts:, events:, files: {"files/lost.jpg" => Fake::WixGateway.drawn("a")}
+    assert_equal [%w[cover_gone], noted], %w[una sopar].map { |id| here(id).notes.pluck("reason") }
     # The folder of another day no longer has it, and the platform does.
-    assert_equal 1, import(posts:)[:same]
+    assert_equal 2, import(posts:, events:)[:same]
   end
 
   private

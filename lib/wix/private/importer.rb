@@ -24,10 +24,12 @@ class Wix::Private::Importer
   def read(name, *, key:) = whole(name, *, key:).tap { @say["Read #{it.size} #{name.to_s.humanize(capitalize: false)}"] }
 
   # Somebody can have left there and be no contact there any more, so everybody who can get a message from here is
-  # asked about too. Those of the contacts go as they are, also what is no address that the platform takes.
+  # asked about too. The old site does not find an address in letters of another width, so each is asked about as the
+  # platform writes it, and those of the contacts also as they are there.
   def addresses_to_ask_about(contacts)
     there = contacts.flat_map { |contact| [contact.dig("primaryEmail", "email"), *contact.dig("info", "emails", "items").to_a.pluck("email")] }
-    [*there, *@folder.census.map { it["email"].to_s.strip }, *Identity.pluck(:email_address)].compact_blank.map(&:downcase).uniq
+    ours = [*there, *@folder.census.pluck("email")].map { Identity.normalize_value_for :email_address, it }
+    [*there.compact.map(&:downcase), *ours, *Identity.where.not(contact: nil).pluck(:email_address)].compact_blank.uniq
   end
 
   def bring(contacts:, labels:, email_subscriptions:, submissions:, **sales)

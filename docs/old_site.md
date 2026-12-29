@@ -65,7 +65,7 @@ Somebody prepares these files and puts them in `FOLDER`. All of them but the fir
 | `orders_without_payment.txt` | One number of an order in each line | Paid orders that rightly have no payment in Wix. The import stops at any other |
 | `form_fields.tsv` | `field`, `meaning` | Only if the import asks for it. The meaning is `name`, `family_name`, `email`, `message` or `none` |
 
-A second address in the census gives nobody access to the children by itself. The output says `Census lines with another adult: 4, 9`: look at those lines, and add that adult in the page of the family. In the same way `Contacts with more addresses` counts the contacts of Wix of whom only the main address was taken, or none when Wix names no main one. `Tickets without age` are those whose name does not say it: they came as adults without a yes to the photos.
+A second address in the census gives nobody access to the children by itself. The output says `Census lines with another adult: 4, 9`: look at those lines, and add that adult in the page of the family. Then run this command again before anything is sent to the families: only then is the old site asked whether that adult left its newsletter. In the same way `Contacts with more addresses` counts the contacts of Wix of whom only the main address was taken, or none when Wix names no main one. `Tickets without age` are those whose name does not say it: they came as adults without a yes to the photos.
 
 Bring the census the first time already: who receives the newsletter and has a family also gets the subject of the Patufets then, and not in a later import.
 
