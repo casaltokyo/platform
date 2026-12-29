@@ -21,5 +21,12 @@ class PhotoUploadSystemTest < ApplicationSystemTestCase
     assert_field "Fotos", with: ""
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_equal 2, Photo.held.count
+
+    publish_another_policy
+    attach_file "Fotos", [draw(300, 400), draw(300, 200)], make_visible: true
+    click_on "Envia-les"
+    assert_unchecked_field "consent"
+    assert_no_selector "main [role=alert] li"
+    assert_equal 2, Photo.held.count
   end
 end

@@ -131,15 +131,13 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     get "/envia-fotos", params: {secret:}
     post_guarded "/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
     sending = PhotoSender.sole.secret
-    policy = LegalText.of("privacy")
-    policy.save_draft "ca", seen: policy.newest_edition("ca").mark, by: members(:anna), title: "Privacitat", blocks: [{kind: "text", body: "<p>Nova</p>"}]
-    policy.draft_edition("ca").publish by: members(:anna)
+    publish_another_policy
 
-    get "/envia-fotos/tria", params: {secret: sending}
-    assert_redirected_to photo_sender_path(secret:)
     assert_no_difference -> { Photo.count } do
-      post "/envia-fotos/tria", params: {secret: sending, pictures: [file(draw(60, 40))]}, headers: STREAM
+      post "/envia-fotos/tria", params: {secret: sending, pictures: [file(draw(60, 40))]}
     end
+    assert_redirected_to photo_sender_path(secret:)
+    get "/envia-fotos/tria", params: {secret: sending}
     follow_redirect!
     assert_select "input[name=consent]"
   end
