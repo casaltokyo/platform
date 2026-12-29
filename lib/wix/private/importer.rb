@@ -3,7 +3,7 @@
 class Wix::Private::Importer
   include Wix::Counted
 
-  LISTS = {contacts: "id", labels: "key", email_subscriptions: "email", events: "id", event_orders: "orderNumber", plan_orders: "id", shop_orders: "id", payments: "transactionId", submissions: "id"}
+  LISTS = {contacts: "id", labels: "key", events: "id", event_orders: "orderNumber", plan_orders: "id", shop_orders: "id", payments: "transactionId", submissions: "id"}
 
   def initialize(gateway:, folder: Wix::Folder.new, test_data: false, say: ->(_) {})
     @gateway, @folder, @test_data, @say = gateway, folder, test_data, say
@@ -11,7 +11,8 @@ class Wix::Private::Importer
   end
 
   def run
-    lists = LISTS.to_h { |name, key| [name, whole(name, key:).tap { @say["Read #{it.size} #{name.to_s.humanize(capitalize: false)}"] }] }
+    lists = LISTS.to_h { |name, key| [name, read(name, key:)] }
+    lists[:email_subscriptions] = read(:email_subscriptions, addresses_of(lists[:contacts]), key: "email")
     EdgeTags.set(importing: true) do
       ApplicationRecord.transaction { EdgePurge.once_for_everything { bring(**lists) } }
     end
@@ -19,6 +20,13 @@ class Wix::Private::Importer
   end
 
   private
+
+  def read(name, *, key:) = whole(name, *, key:).tap { @say["Read #{it.size} #{name.to_s.humanize(capitalize: false)}"] }
+
+  # As they are written there, also those that are no address that the platform takes.
+  def addresses_of(contacts)
+    contacts.flat_map { |contact| [contact.dig("primaryEmail", "email"), *contact.dig("info", "emails", "items").to_a.pluck("email")] }.compact_blank.map(&:downcase).uniq
+  end
 
   def bring(contacts:, labels:, email_subscriptions:, submissions:, **sales)
     people, families, sold, messages = [Wix::Private::People, Wix::Private::Families, Wix::Private::Sales, Wix::Private::Messages].map { it.new(rows:, counts: @counts, test_data: @test_data) }

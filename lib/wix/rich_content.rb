@@ -34,10 +34,39 @@ class Wix::RichContent
   def self.media_in(document)
     nodes = nodes_in(document).group_by { it["type"] }
     {
-      galleries: nodes.fetch("GALLERY", []).map { |gallery| gallery.dig("galleryData", "items").filter_map { old_id it.dig("image", "media") } },
-      pictures: nodes.fetch("IMAGE", []).filter_map { old_id it.dig("imageData", "image") },
-      files: [*nodes.fetch("VIDEO", []).filter_map { it.dig("videoData", "video", "src", "id") }, *nodes.fetch("FILE", []).filter_map { it.dig("fileData", "src", "id") }].map { media_id it }
+      galleries: nodes.fetch("GALLERY", []).map { media_of it },
+      pictures: nodes.fetch("IMAGE", []).flat_map { media_of it },
+      files: nodes.values_at("VIDEO", "FILE").compact.flatten.flat_map { media_of it }
     }
+  end
+
+  def self.media_of(node)
+    case node["type"]
+    when "GALLERY" then node.dig("galleryData", "items").filter_map { old_id it.dig("image", "media") }
+    when "IMAGE" then [old_id(node.dig("imageData", "image"))].compact
+    when "VIDEO" then [node.dig("videoData", "video", "src", "id")].compact.map { media_id it }
+    when "FILE" then [node.dig("fileData", "src", "id")].compact.map { media_id it }
+    else []
+    end
+  end
+
+  # The document without some of what it shows. A gallery that has nothing left goes too.
+  def self.without(gone, node)
+    return node if gone.empty? || node["nodes"].blank?
+
+    nodes = node["nodes"].filter_map do |inner|
+      next without(gone, inner) unless media_of(inner).to_set.intersect? gone
+      next unless inner["type"] == "GALLERY"
+
+      items = inner.dig("galleryData", "items").reject { old_id(it.dig("image", "media")).in? gone }
+      inner.merge("galleryData" => inner["galleryData"].merge("items" => items)) if items.any?
+    end
+    node.merge("nodes" => nodes)
+  end
+
+  # The words that go away with them.
+  def self.words_with(gone, document)
+    nodes_in(document).select { it["type"] != "GALLERY" && media_of(it).to_set.intersect?(gone) }.filter_map { plain(it).presence || it.dig("imageData", "caption").presence || it.dig("fileData", "name").presence }
   end
 
   def self.old_id(picture) = picture.to_h["src"].to_h.values_at("id", "url").compact.first&.then { media_id it }

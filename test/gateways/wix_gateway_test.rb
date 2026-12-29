@@ -46,6 +46,17 @@ class WixGatewayTest < ActiveSupport::TestCase
     [{limit: 100}, {limit: 100, cursor: "more"}].each { |paging| assert_requested :post, /files/, body: {query: {cursorPaging: paging}}.to_json }
   end
 
+  test "a file that one order of the list skips comes in another one" do
+    lists = {nil => %w[a b b], "displayName" => %w[c c b], "sizeInBytes" => %w[d a a]}
+    lists.each do |order, ids|
+      sort = ([{fieldName: order, order: "ASC"}] if order)
+      stub_request(:post, /files/).with(body: {query: {sort:, cursorPaging: {limit: 100}}.compact}.to_json).to_return(body: {files: ids.map { {id: it, state: "OK"} }, pagingMetadata: {total: 4, cursors: {}}}.to_json)
+    end
+
+    assert_equal [%w[a b c d], 4], wix(&:files).then { [it.items.pluck("id"), it.total] }
+    assert_requested :post, /files/, times: 3
+  end
+
   test "the folders are named with those that they are in" do
     inside = {"a" => [{id: "b", displayName: "2022"}], "b" => [], "c" => []}
     root = "https://www.wixapis.com/site-media/v1/folders?parentFolderId=media-root&paging.limit=100"
@@ -96,8 +107,7 @@ class WixGatewayTest < ActiveSupport::TestCase
   test "the private lists are read page after page, and nothing is changed there" do
     {
       contacts: ["contacts/v4/contacts", {contacts: [{id: "a"}], pagingMetadata: {total: 1}}, {"paging.limit" => "1000", "paging.offset" => "0", "fieldsets" => "FULL"}],
-      labels: ["contacts/v4/labels", {labels: [{key: "a"}], pagingMetadata: {total: 1}}, {"paging.limit" => "100", "paging.offset" => "0"}],
-      plan_orders: ["pricing-plans/v2/orders", {orders: [{id: "a"}], pagingMetadata: {total: 1}}, {"limit" => "50", "offset" => "0"}],
+      labels: ["contacts/v4/labels", {labels: [{key: "a"}], metadata: {total: 1}}, {"paging.limit" => "100", "paging.offset" => "0"}],
       payments: ["payments/v2/transactions", {transactions: [{transactionId: "a"}], pagination: {total: 1}}, {"limit" => "500", "offset" => "0", "includeRefunds" => "true", "order" => "date:asc"}]
     }.each do |name, (path, body, query)|
       asked = stub_request(:get, "https://www.wixapis.com/#{path}").with(query:).to_return(body: body.to_json)
@@ -112,10 +122,23 @@ class WixGatewayTest < ActiveSupport::TestCase
     assert_requested asked
   end
 
-  test "the subscriptions of all the addresses are asked for" do
-    asked = stub_request(:post, "https://www.wixapis.com/email-marketing/v1/email-subscriptions/query").with(body: {filter: {}, paging: {limit: 100, offset: 0}}).to_return(body: {subscriptions: [{email: "a@example.com"}], metadata: {total: 1}}.to_json)
-    assert_equal 1, wix(&:email_subscriptions).total
-    assert_requested asked
+  test "the subscriptions are asked for by address, as many at once as the site takes" do
+    addresses = (1..51).map { "a#{it}@example.com" }
+    asked = [addresses.first(50), addresses.last(1)].map do |some|
+      stub_request(:post, "https://www.wixapis.com/email-marketing/v1/email-subscriptions/query").with(body: {filter: {email: {"$in" => some}}, paging: {limit: 50, offset: 0}}).to_return(body: {subscriptions: [{email: some.last}], metadata: {total: 1}}.to_json)
+    end
+
+    assert_equal %w[a50@example.com a51@example.com], wix { it.email_subscriptions(addresses) }.items.pluck("email")
+    asked.each { assert_requested it }
+  end
+
+  test "the orders of the plans say if there are more, and not how many" do
+    pages = {0 => [%w[a b], true], 2 => [%w[c], false]}
+    pages.each do |offset, (ids, more)|
+      stub_request(:get, "https://www.wixapis.com/pricing-plans/v2/orders?limit=50&offset=#{offset}").to_return(body: {orders: ids.map { {id: it} }, pagingMetadata: {count: ids.size, offset:, hasNext: more}}.to_json)
+    end
+
+    assert_equal [%w[a b c], nil], wix(&:plan_orders).then { [it.items.pluck("id"), it.total] }
   end
 
   test "the orders of the shop come by cursor and have no total" do

@@ -81,7 +81,12 @@ class Fake::WixGateway < WixGateway
     self.old_folders, self.old_galleries, self.old_files, @_originals = FOLDERS, GALLERIES, nil, nil
   end
 
-  PRIVATE_LISTS.each_key do |name|
+  def email_subscriptions(addresses)
+    record :email_subscriptions
+    List.new(items: private_lists.fetch(:email_subscriptions).select { it["email"].downcase.in? addresses }, total: nil)
+  end
+
+  PRIVATE_LISTS.except(:email_subscriptions).each_key do |name|
     define_method name do
       record name
       items = private_lists.fetch(name)
@@ -92,12 +97,12 @@ class Fake::WixGateway < WixGateway
 
   def original(kind, id, file)
     record(:original, kind:, id:)
-    file.write self.class.originals.fetch(id)
+    file.write self.class.originals.fetch(id) { raise ApplicationGateway::Refused, "403" }
   end
 
   private
 
-  def page_of_files(cursor)
+  def page_of_files(cursor, _order)
     all = old_files || self.class.originals.map { |id, content| self.class.described(id, content) }
     [page(:files, all, FILES_AT_ONCE, cursor.to_i), next_after(cursor, all)]
   end

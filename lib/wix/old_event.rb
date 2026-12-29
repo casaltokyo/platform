@@ -32,7 +32,7 @@ class Wix::OldEvent < Wix::OldText
   def cancelled? = @data.fetch("status") == "CANCELED"
   def paid? = @data.dig("registration", "tickets", "highestPrice", "value").to_f.positive?
   def sign_up? = @data.dig("registration", "type") != "NONE"
-  def cover = @data.dig("mainImage", "id")
+  def whole_cover = @data.dig("mainImage", "id")
   def settings_there = [starts_at, ends_at, cancelled?, cover, place, paid?, sign_up?]
 
   def place
@@ -42,7 +42,7 @@ class Wix::OldEvent < Wix::OldText
   end
 
   # The page of the old site showed the short description above the long one.
-  def document
+  def whole_document
     {"nodes" => (short && !words_of(nodes).include?(short.squish)) ? [paragraph(short), paragraph, *nodes] : nodes}
   end
 

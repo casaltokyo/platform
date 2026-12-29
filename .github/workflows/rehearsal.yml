@@ -223,9 +223,9 @@ jobs:
       - name: A folder arrives in the container through SSH
         run: |
           mkdir folder && printf 'w1\tAnna Prova\nw2\tBerta Prova\n' > folder/authors.tsv
-          tar --create --directory folder . | bin/kamal app exec --primary --reuse --interactive "bin/rails runner 'Wix::Folder.from(STDIN) { puts it.authors.size }'" | tee said
+          tar --create --directory folder . | bin/kamal app exec --primary --interactive "bin/rails runner 'Wix::Folder.from(STDIN) { puts it.authors.size }'" | tee said
           test "$(tail -1 said | tr --delete '\r')" = 2
-          docker exec "$CONTAINER" sh -c '! ls -d /tmp/d2*'
+          test -z "$(docker ps --all --quiet --filter name=-exec-)"
           rm -r folder said
 
       # From here on, the steps of docs/first_start.md.

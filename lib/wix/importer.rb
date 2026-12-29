@@ -2,7 +2,7 @@ class Wix::Importer
   include Wix::Counted
 
   # They are about the record, and stay when the words change. The others are made again with each text.
-  NOTES_OF_RECORD = %w[address_taken cover_not_a_picture settings_changed unknown_writer]
+  NOTES_OF_RECORD = %w[address_taken cover_gone cover_not_a_picture settings_changed unknown_writer]
 
   def initialize(gateway:, folder: Wix::Folder.new, test_data: false, say: ->(_) {})
     @gateway, @folder, @test_data, @say = gateway, folder, test_data, say
@@ -14,7 +14,8 @@ class Wix::Importer
     twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
     raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
 
-    @counts.merge! Wix::Archive.new(gateway: @gateway, test_data: @test_data, say: @say).bring
+    @counts.merge! Wix::Archive.new(gateway: @gateway, test_data: @test_data, say: @say).bring(shown: not_in_folder(texts))
+    leave_out_gone texts
     EdgeTags.set(importing: true) { prepare texts }
     ApplicationRecord.transaction do
       EdgePurge.once_for_everything { bring texts }
@@ -40,6 +41,18 @@ class Wix::Importer
       picture = item.dig("image", "imageInfo") or raise Stopped, "The gallery #{gallery} has something that is not a picture"
       (picture.is_a?(Hash) ? picture.fetch("id") : Wix::RichContent.id_in(picture)) or raise Stopped, "The gallery #{gallery} names a picture in a way that nobody has seen: #{picture}"
     end
+  end
+
+  # The list of the old site does not have every file that its texts show.
+  def not_in_folder(texts) = shown_by(texts).reject { @folder.instead_of it }
+
+  def shown_by(texts) = texts.reject(&:left_out).flat_map(&:shown).uniq
+
+  def leave_out_gone(texts)
+    known = [ArchivedFile, ImportedRecord.wix].flat_map { it.where(outside_id: shown_by(texts)).pluck(:outside_id) }
+    gone = not_in_folder(texts).to_set - known
+    @counts[:files_that_nobody_has] = gone.size
+    texts.each { it.leave_out gone }
   end
 
   def prepare(texts)

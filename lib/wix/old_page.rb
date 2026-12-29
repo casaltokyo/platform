@@ -52,11 +52,29 @@ class Wix::OldPage < Wix::OldText
   def pictures = media_ids(blocks.pluck("photo").compact)
   def files = media_ids(blocks.pluck("file").compact)
 
-  def content(media) = {title:, blocks: document.map { block it, media }}
+  def content(media)
+    missing = self.class.to_enum(:each_block, whole_document).sum { |block| media_ids([*block.values_at("photo", "file").compact, *block["photos"]]).count { @gone.include? it } }
+    note({reason: :files_gone, detail: missing}) if missing > 0
+    {title:, blocks: document.map { block it, media }}
+  end
 
   private
 
-  def document = FirstContent.in_language(@data.fetch("blocks"), language)
+  def whole_document = FirstContent.in_language(@data.fetch("blocks"), language)
+  def document = @_document ||= without_gone(whole_document)
+  def whole_cover = nil
+
+  def without_gone(blocks)
+    return blocks if @gone.empty?
+
+    blocks.filter_map do |block|
+      next if media_ids(block.values_at("photo", "file").compact).any? { @gone.include? it }
+
+      photos = block["photos"]&.reject { @gone.include? Wix::RichContent.media_id(it) }
+      block.merge({"photos" => photos, "columns" => block["columns"]&.map { without_gone it }}.compact) unless block["photos"].present? && photos.empty?
+    end
+  end
+
   def settings_there = []
   def blocks = self.class.to_enum(:each_block, document).to_a
   def media_ids(old) = old.map { Wix::RichContent.media_id it }
