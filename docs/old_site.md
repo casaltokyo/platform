@@ -26,7 +26,7 @@ First come the originals of all photos and files, which takes long the first tim
 | `These originals did not arrive: …` | Run it again. It asks only for what is missing. When the same one has another size than the list says each time, `Wix::Archive` has to stop comparing it, as it does with the photos of phones (HEIC) |
 | `The old site has 150 posts and gave 149` | Somebody was writing there. Run it again. The list of the files is read in several orders already, because one alone skips some |
 | `… cannot be used` | Put a smaller or converted one in `FOLDER/files`, with the name that the message gives, and run it again. A video has to be an MP4 with H.264 of at most 95 MB, and a photo no AVIF |
-| `Not there any more: …` | The list of the old site has a file that it does not give. It goes on without it |
+| `Not there any more: …` | The old site does not give this file. When it is in its list and a text shows it, the import stops with the name of the text: run it again later, or put the file in `FOLDER/files` |
 | `Files that nobody has: 46` | Texts show them and the old site has lost them. The texts come without them, and "La web antiga" says which texts and what was written under each. To keep one, put it in `FOLDER/files` before the import, with that identifier for a name and its own ending. A number that is far from the one of the last time means that the old site refuses what it has: do not open the new site with it |
 | `Another import is going on.` | A connection that is lost does not always stop an import. Wait for it |
 | It says nothing more, and the connection is gone | Run it again |

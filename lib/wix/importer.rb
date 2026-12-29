@@ -14,8 +14,9 @@ class Wix::Importer
     twice = texts.map(&:id).tally.select { |_, times| times > 1 }.keys
     raise Stopped, "There is more than one #{twice.to_sentence}" if twice.any?
 
-    @counts.merge! Wix::Archive.new(gateway: @gateway, test_data: @test_data, say: @say).bring(shown: not_in_folder(texts))
-    leave_out_gone texts
+    archive = Wix::Archive.new(gateway: @gateway, test_data: @test_data, say: @say)
+    @counts.merge! archive.bring(shown: not_in_folder(texts))
+    leave_out archive.lost, texts
     EdgeTags.set(importing: true) { prepare texts }
     ApplicationRecord.transaction do
       EdgePurge.once_for_everything { bring texts }
@@ -44,13 +45,11 @@ class Wix::Importer
   end
 
   # The list of the old site does not have every file that its texts show.
-  def not_in_folder(texts) = shown_by(texts).reject { @folder.instead_of it }
+  def not_in_folder(texts) = texts.reject(&:left_out).map(&:kinds_shown).reduce({}, :merge).reject { |id, _| @folder.instead_of id }
 
-  def shown_by(texts) = texts.reject(&:left_out).flat_map(&:shown).uniq
-
-  def leave_out_gone(texts)
-    known = [ArchivedFile, ImportedRecord.wix].flat_map { it.where(outside_id: shown_by(texts)).pluck(:outside_id) }
-    gone = not_in_folder(texts).to_set - known
+  # One that the folder gave to an earlier import is still here.
+  def leave_out(lost, texts)
+    gone = lost.to_set - ImportedRecord.wix.where(outside_id: lost).pluck(:outside_id)
     @counts[:files_that_nobody_has] = gone.size
     texts.each { it.leave_out gone }
   end

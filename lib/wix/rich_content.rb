@@ -36,7 +36,8 @@ class Wix::RichContent
     {
       galleries: nodes.fetch("GALLERY", []).map { media_of it },
       pictures: nodes.fetch("IMAGE", []).flat_map { media_of it },
-      files: nodes.values_at("VIDEO", "FILE").compact.flatten.flat_map { media_of it }
+      videos: nodes.fetch("VIDEO", []).flat_map { media_of it },
+      documents: nodes.fetch("FILE", []).flat_map { media_of it }
     }
   end
 

@@ -50,6 +50,23 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_empty there(:contact, "ona").subjects
   end
 
+  test "who left there and is no contact there any more receives nothing here, also when only the census has them" do
+    contacts(:merce).subscribe %w[general], source: :site, **Consent.question(:newsletter).to_consent
+    left = [contacts(:merce).email_address, "mare@example.com"].map { {"email" => it, "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"} }
+    answer = {when: "12/9/2024 21:14:05", email: "Mare@Example.com ", parent: "Prova Mare", photos: "Sí", child_1: "Prova Gran", birth_date_1: "2019-03-02"}
+    import_private files: census(answer), email_subscriptions: left
+
+    assert_empty contacts(:merce).subjects
+    mother = there(:census, answer[:when]).contacts.sole
+    assert_predicate mother, :family_messages_stopped_at
+    assert_not_includes Contact.hearing_of_patufets, mother
+  end
+
+  test "an answer that leaves out some who wrote to the site stops the import" do
+    Fake::WixGateway.totals = {email_subscriptions: 2}
+    assert_stops_privately(/has 2 email subscriptions and gave 1/) { import_private contacts: [old_contact("ona")] }
+  end
+
   test "an address that nobody has proved opens nothing" do
     counts = import_private contacts: [old_contact("m", email: "nova@example.com", others: [contacts(:merce).email_address]), old_contact("ona", others: ["segona@example.com"])]
 

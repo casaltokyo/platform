@@ -12,7 +12,12 @@ class Wix::OldText
     @_document = @_in_document = nil
   end
 
-  def shown = [*pictures, *files, *galleries.flat_map(&:pictures)]
+  def shown = kinds_shown.keys
+
+  # Each file with the kind by which the old site gives it.
+  def kinds_shown
+    {"IMAGE" => [*pictures, *galleries.flat_map(&:pictures)], "VIDEO" => videos, "DOCUMENT" => documents}.flat_map { |kind, ids| ids.map { [it, kind] } }.to_h
+  end
 
   def id = @data.fetch("id")
   def title = @data.fetch("title")
@@ -24,7 +29,8 @@ class Wix::OldText
 
   def rank = id
 
-  def text_digest = digest(title, document)
+  # What is said about a lost picture changes too when the text that is left does not.
+  def text_digest = digest(title, document, *notes_about_gone)
   def settings_digest = digest(*settings_there)
 
   def counts = Wix::RichContent.counts(document)
@@ -34,7 +40,9 @@ class Wix::OldText
   # What has to be here before the text is written.
   def galleries = in_document[:galleries].map { Gallery.new(name: title, pictures: it) }
   def pictures = [*in_document[:pictures], *cover_id]
-  def files = in_document[:files]
+  def videos = in_document[:videos]
+  def documents = in_document[:documents]
+  def files = [*videos, *documents]
   def year = nil
 
   def content(media)

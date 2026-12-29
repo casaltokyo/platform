@@ -21,7 +21,7 @@ class Wix::OldPost < Wix::OldText
 
   # The rest says when it was saved, which is no change of the text.
   def whole_document = @data.fetch("richContent").slice("nodes")
-  def settings_there = [cover, @data.fetch("firstPublishedDate")]
+  def settings_there = [whole_cover, @data.fetch("firstPublishedDate")]
 
   def cover_shown? = @data.dig("media", "wixMedia").present? && @data.dig("media", "displayed") != false
 

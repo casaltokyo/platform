@@ -32,7 +32,7 @@ class WixGateway < ApplicationGateway
     FILE_ORDERS.each do |order|
       pages = by_cursor { |cursor| page_of_files(cursor, order) }
       pages.flat_map(&:items).each { found[it.fetch("id")] ||= it }
-      total = pages.first.total
+      total ||= pages.first.total
       break if total.nil? || found.size >= total
     end
     deleted, there = found.values.partition { it["state"] == "DELETED" }
@@ -61,8 +61,13 @@ class WixGateway < ApplicationGateway
   def plan_orders = by_cursor { |offset| page_of_plan_orders(offset.to_i) }.then { List.new(items: it.flat_map(&:items), total: nil) }
   def payments = whole_list(PAYMENTS_AT_ONCE) { |limit, offset| page_by_address("payments/v2/transactions", "transactions", {limit:, offset:, includeRefunds: true, order: "date:asc"}, paging: "pagination") }
   def event_orders = whole_list(EVENT_ORDERS_AT_ONCE) { |limit, offset| page_of_event_orders(limit, offset) }
+
   # Wix only answers about addresses that it is asked for. Without them it gives some, and says that those are all.
-  def email_subscriptions(addresses) = List.new(items: addresses.each_slice(SUBSCRIPTIONS_AT_ONCE).flat_map { subscriptions_of it }, total: nil)
+  def email_subscriptions(addresses)
+    answers = addresses.each_slice(SUBSCRIPTIONS_AT_ONCE).map { subscriptions_of it }
+    List.new(items: answers.flat_map(&:items), total: answers.sum(&:total))
+  end
+
   def shop_orders = by_cursor { |cursor| page_of_shop_orders(cursor) }.then { List.new(items: it.flat_map(&:items), total: nil) }
 
   def submissions
@@ -154,7 +159,7 @@ class WixGateway < ApplicationGateway
 
   def subscriptions_of(addresses)
     answer = post("email-marketing/v1/email-subscriptions/query", {filter: {email: {"$in" => addresses}}, paging: {limit: SUBSCRIPTIONS_AT_ONCE, offset: 0}})
-    answer.fetch("subscriptions")
+    List.new(items: answer.fetch("subscriptions"), total: answer.fetch("metadata").fetch("total"))
   end
 
   def page_of_shop_orders(cursor)

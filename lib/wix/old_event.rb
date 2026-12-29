@@ -33,7 +33,7 @@ class Wix::OldEvent < Wix::OldText
   def paid? = @data.dig("registration", "tickets", "highestPrice", "value").to_f.positive?
   def sign_up? = @data.dig("registration", "type") != "NONE"
   def whole_cover = @data.dig("mainImage", "id")
-  def settings_there = [starts_at, ends_at, cancelled?, cover, place, paid?, sign_up?]
+  def settings_there = [starts_at, ends_at, cancelled?, whole_cover, place, paid?, sign_up?]
 
   def place
     location = @data["location"].to_h

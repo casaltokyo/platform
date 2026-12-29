@@ -7,6 +7,9 @@ class Wix::Archive
   # What a phone saves in this format is given in another one, and the size in the list is that of before.
   CONVERTED = /\.hei[cf]\z/i
 
+  # What no list has and the old site refuses. One that is in the list and is refused can come another day.
+  attr_reader :lost
+
   # On the disk before any row says so.
   def self.store(io, filename)
     ActiveStorage::Blob.create_and_upload!(io:, filename:, content_type: Marcel::MimeType.for(io), identify: false, metadata: {analyzed: true})
@@ -16,20 +19,22 @@ class Wix::Archive
     @gateway, @test_data, @say, @pause = gateway, test_data, say, pause
   end
 
-  # shown are the files of the texts. Some are in no list, and the old site still gives a few of those.
-  def bring(shown: [])
+  # shown are the files of the texts, each with its kind. Some are in no list, and the old site still gives a few
+  # of those.
+  def bring(shown: {})
     listed = files
+    unlisted = shown.except(*listed.pluck(:id)).map { |id, kind| {id:, kind:, name: id} }
     here = ArchivedFile.pluck(:outside_id).to_set
-    missing = [*listed, *(shown - listed.pluck(:id)).map { unlisted it }].reject { it[:id].in? here }
+    missing = [*listed, *unlisted].reject { it[:id].in? here }
     # Outside of the loop, which takes a refusal for a file that is gone.
     @folders = @gateway.folders if missing.any?
-    refused, failed, in_a_row = 0, [], 0
+    refused, failed, in_a_row = [], [], 0
     missing.each.with_index(1) do |file, number|
       keep file
       in_a_row = 0
       @say.call "Originals: #{number} of #{missing.size}" if (number % TOLD_EVERY).zero?
     rescue ApplicationGateway::Refused => refusal
-      refused += 1
+      refused << file
       @say.call "Not there any more: #{file[:id]} (#{refusal.message})"
     rescue ApplicationGateway::Unavailable => failure
       failed << "#{file[:id]} (#{failure.message})"
@@ -37,7 +42,8 @@ class Wix::Archive
     end
     raise Wix::Importer::Stopped, "These originals did not arrive: #{failed.join(", ")}. What came stays: run this again" if failed.any?
 
-    {originals: listed.size, originals_copied: missing.size - refused, originals_not_there_any_more: refused, megabytes: listed.sum { it[:listed_size] } / 1.megabyte, originals_gone_from_there: (here - listed.pluck(:id)).size}
+    @lost = (refused & unlisted).pluck(:id)
+    {originals: listed.size, originals_copied: missing.size - refused.size, originals_not_there_any_more: refused.size, megabytes: listed.sum { it[:listed_size] } / 1.megabyte, originals_gone_from_there: (here - [*listed, *unlisted].pluck(:id)).size}
   end
 
   private
@@ -56,15 +62,6 @@ class Wix::Archive
     # The texts name a document with its ending, as its address does.
     id = (kind == "DOCUMENT") ? Wix::RichContent.media_id(item.fetch("url")) : item.fetch("id")
     {id:, kind:, name: item.fetch("displayName"), folder: item["parentFolderId"], byte_size: (Integer(item.fetch("sizeInBytes")) unless item.fetch("displayName").match?(CONVERTED)), listed_size: Integer(item.fetch("sizeInBytes"))}
-  end
-
-  # Only a picture has a mark in its identifier, and only a document its ending.
-  def unlisted(id)
-    kind = if id.include?("~mv2") then "IMAGE"
-    elsif File.extname(id).present? then "DOCUMENT"
-    else "VIDEO"
-    end
-    {id:, kind:, name: id}
   end
 
   def keep(file)

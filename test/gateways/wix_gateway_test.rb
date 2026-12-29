@@ -57,6 +57,20 @@ class WixGatewayTest < ActiveSupport::TestCase
     assert_requested :post, /files/, times: 3
   end
 
+  test "another order of the list also comes page after page, and one without a total does not end it" do
+    sort = [{fieldName: "displayName", order: "ASC"}]
+    {
+      {cursorPaging: {limit: 100}} => [%w[a a], {total: 4, cursors: {}}],
+      {sort:, cursorPaging: {limit: 100}} => [%w[b], {cursors: {next: "more"}}],
+      {cursorPaging: {limit: 100, cursor: "more"}} => [%w[c], {cursors: {}}],
+      {sort: [{fieldName: "sizeInBytes", order: "ASC"}], cursorPaging: {limit: 100}} => [%w[d], {total: 4, cursors: {}}]
+    }.each do |query, (ids, paging)|
+      stub_request(:post, /files/).with(body: {query:}.to_json).to_return(body: {files: ids.map { {id: it, state: "OK"} }, pagingMetadata: paging}.to_json)
+    end
+
+    assert_equal [%w[a b c d], 4], wix(&:files).then { [it.items.pluck("id"), it.total] }
+  end
+
   test "the folders are named with those that they are in" do
     inside = {"a" => [{id: "b", displayName: "2022"}], "b" => [], "c" => []}
     root = "https://www.wixapis.com/site-media/v1/folders?parentFolderId=media-root&paging.limit=100"
@@ -128,7 +142,7 @@ class WixGatewayTest < ActiveSupport::TestCase
       stub_request(:post, "https://www.wixapis.com/email-marketing/v1/email-subscriptions/query").with(body: {filter: {email: {"$in" => some}}, paging: {limit: 50, offset: 0}}).to_return(body: {subscriptions: [{email: some.last}], metadata: {total: 1}}.to_json)
     end
 
-    assert_equal %w[a50@example.com a51@example.com], wix { it.email_subscriptions(addresses) }.items.pluck("email")
+    assert_equal [%w[a50@example.com a51@example.com], 2], wix { it.email_subscriptions(addresses) }.then { [it.items.pluck("email"), it.total] }
     asked.each { assert_requested it }
   end
 

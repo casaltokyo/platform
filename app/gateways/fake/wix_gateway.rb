@@ -83,7 +83,8 @@ class Fake::WixGateway < WixGateway
 
   def email_subscriptions(addresses)
     record :email_subscriptions
-    List.new(items: private_lists.fetch(:email_subscriptions).select { it["email"].downcase.in? addresses }, total: nil)
+    items = private_lists.fetch(:email_subscriptions).select { it["email"].downcase.in? addresses }
+    List.new(items:, total: totals.fetch(:email_subscriptions, items.size))
   end
 
   PRIVATE_LISTS.except(:email_subscriptions).each_key do |name|

@@ -50,15 +50,20 @@ class Wix::OldPage < Wix::OldText
   def counts = {}
   def galleries = blocks.select { it.key? "photos" }.map { Gallery.new(name: it["album"] || title, pictures: media_ids(it["photos"])) }
   def pictures = media_ids(blocks.pluck("photo").compact)
-  def files = media_ids(blocks.pluck("file").compact)
+  def videos = files_of("video")
+  def documents = files_of("file")
 
   def content(media)
-    missing = self.class.to_enum(:each_block, whole_document).sum { |block| media_ids([*block.values_at("photo", "file").compact, *block["photos"]]).count { @gone.include? it } }
-    note({reason: :files_gone, detail: missing}) if missing > 0
+    note(*notes_about_gone)
     {title:, blocks: document.map { block it, media }}
   end
 
   private
+
+  def notes_about_gone
+    missing = self.class.to_enum(:each_block, whole_document).sum { |block| media_ids([*block.values_at("photo", "file").compact, *block["photos"]]).count { @gone.include? it } }
+    missing.zero? ? [] : [{reason: :files_gone, detail: missing}]
+  end
 
   def whole_document = FirstContent.in_language(@data.fetch("blocks"), language)
   def document = @_document ||= without_gone(whole_document)
@@ -77,6 +82,7 @@ class Wix::OldPage < Wix::OldText
 
   def settings_there = []
   def blocks = self.class.to_enum(:each_block, document).to_a
+  def files_of(kind) = media_ids(blocks.select { it["kind"] == kind }.pluck("file").compact)
   def media_ids(old) = old.map { Wix::RichContent.media_id it }
 
   def block(fields, media)
