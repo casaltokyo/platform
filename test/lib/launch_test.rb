@@ -169,7 +169,7 @@ class LaunchTest < ActiveSupport::TestCase
       answers["/small.webp"] = [200, {"content-type" => "image/webp"}, "x" * 10_000]
       picture = ->(sizes) { page %(<img src="/large.webp" srcset="/small.webp 800w, /large.webp 1480w" sizes="#{sizes}">) }
 
-      ["(min-resolution: 2.5dppx) and (min-width: 74rem) 100vw, (min-resolution: 2.5dppx) 60vw, 100vw", "(min-resolution: 2.5dppx) and (max-width: 40rem) 60vw, 100vw"].each do |sizes|
+      ["(min-resolution: 2.5dppx) and (min-width: 64rem) 100vw, (min-resolution: 2.5dppx) 60vw, 100vw", "(min-resolution: 2.5dppx) and (max-width: 40rem) 60vw, 100vw"].each do |sizes|
         answers["/"] = picture[sizes]
         assert_empty weight, sizes
       end

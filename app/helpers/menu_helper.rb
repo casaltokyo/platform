@@ -4,12 +4,13 @@ module MenuHelper
     @_menu.fetch(area.to_s, [])
   end
 
-  def menu_link(entry, **)
+  def menu_link(entry, **, &content)
+    name = content ? capture(&content) : entry.name
     # An anchor without an address is a link that leads nowhere yet.
-    return tag.a(entry.name, **) unless entry.leads_somewhere?
-    return link_to(entry.name, entry.link, **) unless entry.of_site?
+    return tag.a(name, **) unless entry.leads_somewhere?
+    return link_to(name, entry.link, **) unless entry.of_site?
 
-    link_to entry.name, address_in(I18n.locale, entry.link), aria: {current: ("page" if open_page_at?(entry.link))}, **
+    link_to name, address_in(I18n.locale, entry.link), aria: {current: ("page" if open_page_at?(entry.link))}, **
   end
 
   # For a list that a mouse opens without a click, and the keyboard and a finger with its button.

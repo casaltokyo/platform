@@ -300,7 +300,7 @@ class NavigationTest < ApplicationSystemTestCase
   test "an error page has its look, both languages and links, and asks the application for nothing" do
     visit "/404.html"
 
-    assert_equal "rgb(226, 28, 33)", evaluate_script("getComputedStyle(document.querySelector('h1'), '::before').backgroundColor")
+    assert_equal "rgb(226, 28, 33)", evaluate_script("getComputedStyle(document.querySelector('h1')).color")
     assert_link "Inici"
     assert_link "ホーム"
     assert_empty evaluate_script("performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname)") - ["/favicon.ico"]

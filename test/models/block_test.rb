@@ -88,6 +88,14 @@ class BlockTest < ActiveSupport::TestCase
     assert_not draft.says?(title: "Calçotada", blocks: [band.merge(colour: "navy")])
   end
 
+  test "the buttons that come first in a section stand beside its title, when it has one" do
+    button = {kind: "button", label: "Vine", link: "/blog"}
+    first, untitled = write([band_with(button, button.merge(hidden: true), button, @text, button), {kind: "band", columns: [[button, @text]]}]).blocks_in
+
+    assert_equal [%w[button button], %w[text button]], [first.beside_title, first.below_title].map { it.map(&:kind) }
+    assert_equal [[], %w[button text]], [untitled.beside_title, untitled.below_title].map { it.map(&:kind) }
+  end
+
   test "a photo that may not be chosen is in no text and no list" do
     draft = write([{kind: "picture", photo_id: photos(:hill).id}])
     assert_equal [photos(:hill)], draft.blocks.first.photos

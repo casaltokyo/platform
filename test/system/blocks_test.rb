@@ -1,4 +1,5 @@
 require "application_system_test_case"
+require "support/contrast"
 require "support/sample_photos"
 
 class BlocksTest < ApplicationSystemTestCase
@@ -108,7 +109,7 @@ class BlocksTest < ApplicationSystemTestCase
   end
 
   test "what is written in a coloured band can be read" do
-    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a> <mark>ara</mark></p><table><tbody><tr><th>Hora</th><td>10:00</td></tr></tbody></table>'}, {kind: "list", source: "posts", count: "4"}]]
+    inside = [[{kind: "text", body: '<p><a href="/contacte">Vine</a> <mark>ara</mark></p><table><tbody><tr><th>Hora</th><td>10:00</td></tr></tbody></table>'}, {kind: "list", source: "activities", count: "4"}]]
     draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada",
       blocks: %w[yellow navy].map { {kind: "band", title: "Avís", colour: it, columns: inside} })
     draft.publish(by: nil)
@@ -118,13 +119,39 @@ class BlocksTest < ApplicationSystemTestCase
     black, white = "rgb(0, 0, 0)", "rgb(255, 255, 255)"
     {"yellow" => black, "navy" => white}.each do |band, text|
       within(".band-#{band}") do
-        assert_equal [text, text, text, black], [find_link("Vine"), find("mark"), first("time"), find("th")].map(&colour)
+        assert_equal [text, text, black, black, black], [find_link("Vine"), find("mark"), first("li a"), first("time"), find("th")].map(&colour)
       end
     end
 
     first(".band-navy li a").send_keys %i[shift tab]
     assert_equal "Vine", evaluate_script("document.activeElement.textContent")
     assert_equal white, colour.call(evaluate_script("document.activeElement"), "outlineColor")
+  end
+
+  test "a text in a section can be read on its colour, and over a photo whatever it shows" do
+    bands = Block::Band::COLOURS.product([nil, *Block::Band::STRENGTHS])
+    words = {kind: "text", body: '<p>Porteu <a href="/contacte">roba</a> <mark>vella</mark></p>'}
+    draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada",
+      blocks: bands.map { |colour, photo_strength| {kind: "band", title: "Avís", colour:, photo_strength:, photo_id: (photos(:sun).id if photo_strength), columns: [[words]]} })
+    draft.publish(by: nil)
+    visit "/blog/calcotada"
+
+    contrasts = execute_script(Contrast::MEASURE + <<~JS)
+      return [...document.querySelectorAll('.band')].map(band => {
+        const picture = band.querySelector('.band-picture')
+        const { filter, opacity } = picture ? getComputedStyle(picture) : { filter: 'none', opacity: 0 }
+        const brightness = Number(filter.match(/^brightness\\((.+)\\)$/)?.[1] ?? 1)
+        const colour = rgba(getComputedStyle(band, '::before').backgroundColor)
+        const texts = [...band.querySelectorAll('h2, p, a, mark')].map(text => light(rgba(getComputedStyle(text).color)))
+        if (texts.length !== 4) throw new Error(`${texts.length} texts`)
+        return Math.min(...[0, 255].flatMap(photo => {
+          const behind = light(colour.map(c => photo * brightness * opacity + c * (1 - opacity)))
+          return texts.map(text => (Math.max(behind, text) + 0.05) / (Math.min(behind, text) + 0.05))
+        }))
+      })
+    JS
+    assert_equal bands.size, contrasts.size
+    assert_empty bands.zip(contrasts).select { |_, contrast| contrast < 4.5 }
   end
 
   test "a black button shows that it has the focus" do
@@ -179,7 +206,7 @@ class BlocksTest < ApplicationSystemTestCase
 
   test "a block is dragged with the mouse to another place, and only where it fits" do
     # High enough for all of them.
-    page.current_window.resize_to 1400, 2600
+    page.current_window.resize_to 1400, 2900
     open_with [{kind: "band", title: "Secció", columns: [[button("Dins")]]}, button("Fora"), {kind: "band", title: "Altra", columns: [[]]}]
     drag handle(block("Fora")), to: block("Dins"), pointer: :mouse
     wait_until { places == [["band", [["Fora", "Dins"]]], ["band", [[]]]] }

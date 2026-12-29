@@ -11,19 +11,20 @@
       header { text-align: center; }
       header a { display: inline-block; }
       .logo { display: block; height: 64px; }
-      main { flex-grow: 1; margin: 0 auto; max-width: 71.25rem; padding: 2rem 1.25rem; width: 100%; }
+      main { flex-grow: 1; margin: 0 auto; max-width: 61.25rem; padding: 2rem 1.25rem; width: 100%; }
       section + section { margin-top: 3rem; }
       h1, h2 { font-size: 1.625rem; line-height: 1.2; margin: 0; }
-      h1::before, h2::before { background: #e21c21; content: ""; display: block; height: 12px; margin-bottom: 1rem; width: 51px; }
-      h2::before { background: #f8b62d; }
+      h1 { color: #e21c21; text-transform: uppercase; }
+      h2::before { background: #f8b62d; content: ""; display: block; height: 12px; margin-bottom: 1rem; width: 51px; }
       p { margin: .75rem 0 0; }
       ul { display: flex; flex-wrap: wrap; font-weight: 700; gap: 0 1.5rem; list-style: none; margin: 1rem 0 0; padding: 0; }
       li a { color: #666; display: block; padding: .5rem 0; text-decoration: none; text-transform: uppercase; }
       li a:hover { color: #000; }
       footer { background: #2f2e2e; color: #fff; font-size: .875rem; padding: 2.5rem 1.25rem; text-align: center; }
-      @media (min-width: 74rem) {
-        header { height: 110px; margin: 0 auto; max-width: 71.25rem; text-align: left; width: 100%; }
+      @media (min-width: 64rem) {
+        header { height: 110px; margin: 0 auto; max-width: 61.25rem; text-align: left; width: 100%; }
         .logo { height: 98px; }
+        main { padding-left: 0; padding-right: 0; }
         h1, h2 { font-size: 2.25rem; }
       }
     </style>

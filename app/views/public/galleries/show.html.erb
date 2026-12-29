@@ -18,7 +18,7 @@
   <% @photos.each_with_index do |photo, index| %>
     <li>
       <%= link_to photo.address(:full), class: "block focus-visible:outline-yellow", aria: { label: (t "public.blocks.photo" unless description_language(photo)) } do %>
-        <%= photo_tag photo, sizes: "(min-width: 74rem) 25vw, (min-width: 40rem) 33vw, 50vw", eager: index.zero?, class: "h-auto w-full" %>
+        <%= photo_tag photo, sizes: "(min-width: 64rem) 25vw, (min-width: 40rem) 33vw, 50vw", eager: index.zero?, class: "h-auto w-full" %>
       <% end %>
     </li>
   <% end %>

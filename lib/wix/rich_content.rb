@@ -173,8 +173,10 @@ class Wix::RichContent
     (place == "CENTER") ? "center" : "left"
   end
 
+  # Each version of the editor of Wix wrote it in another place. One that says none has that of the old site, which is red.
   def button_colour(data)
-    colour = Wix::Colour.new(data.dig("styles", "colors", "background"))
+    background = [%w[colors background], %w[background color], %w[backgroundColor]].filter_map { data.dig("styles", *it) }.first or return "red"
+    colour = Wix::Colour.new(background)
     if colour.red? then "red"
     elsif colour.yellow? then "yellow"
     else "black"

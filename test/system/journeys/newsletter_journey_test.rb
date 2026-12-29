@@ -25,8 +25,10 @@ class NewsletterJourneyTest < ApplicationSystemTestCase
     on_a_phone
     visit root_path
     perform_enqueued_jobs do
-      fill_in "Correu electrònic", with: "lectora@example.com"
-      click_on "Enviar"
+      within "section[aria-labelledby=newsletter-title]" do
+        fill_in "Correu electrònic", with: "lectora@example.com"
+        click_on "Enviar"
+      end
       assert_selector "h1", text: "Mira el correu"
     end
     visit last_link

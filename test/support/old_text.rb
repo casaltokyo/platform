@@ -17,7 +17,7 @@ module OldText
   def link(url) = {type: "LINK", linkData: {link: {url:, target: "BLANK"}}}
 
   def picture(id, *inside, width: {size: "CONTENT"}, **data) = node("IMAGE", *inside, imageData: {containerData: {width:, alignment: "CENTER"}, image: {src: {id:}, width: 800, height: 600}, **data})
-  def button(text, background: "#000000", **data) = node("BUTTON", buttonData: {text:, type: "LINK", styles: {colors: {background:}}, **data})
+  def button(text, background: "#000000", styles: {colors: {background:}}, **data) = node("BUTTON", buttonData: {text:, type: "LINK", styles:, **data})
 
   def gallery(*ids, layout: "GRID")
     items = ids.map { {image: {media: {src: {url: "https://static.wixstatic.com/media/#{it}"}, width: 800, height: 600}}} }

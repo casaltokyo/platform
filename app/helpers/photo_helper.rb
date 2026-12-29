@@ -9,7 +9,7 @@ module PhotoHelper
   # Writes nothing until the photo is ready. Load several with Photo.with_web_versions, and in a
   # public page with Photo.listed.with_web_versions.
   #
-  #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 90vw", class: "w-full"
+  #   photo_tag photo, sizes: "(min-width: 64rem) 380px, 90vw", class: "w-full"
   def photo_tag(photo, sizes: "100vw", eager: false, detailed: false, **)
     versions = photo.page_versions
     return if versions.empty?

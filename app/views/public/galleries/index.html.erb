@@ -1,6 +1,6 @@
 <% content_for :title, t(".title") %>
 
-<h1 class="heading mb-8"><%= t ".title" %></h1>
+<h1 class="page-title mb-8"><%= t ".title" %></h1>
 
 <% if @years.empty? %>
   <p><%= t ".none" %></p>
@@ -14,7 +14,7 @@
         <% edition = gallery.activity.edition_for(I18n.locale) %>
         <li>
           <%= link_to address_in(I18n.locale, gallery.activity.gallery_path), class: "group relative block" do %>
-            <%= photo_tag gallery.cover, sizes: "(min-width: 74rem) 372px, (min-width: 40rem) 33vw, 50vw", alt: "", class: "aspect-square w-full object-cover object-right-bottom" %>
+            <%= photo_tag gallery.cover, sizes: "(min-width: 64rem) 320px, (min-width: 40rem) 33vw, 50vw", alt: "", class: "aspect-square w-full object-cover object-right-bottom" %>
             <span class="block bg-burgundy px-3 py-2 text-center font-bold text-balance text-white wrap-anywhere group-hover:underline" lang="<%= edition.language %>"><%= edition.title %></span>
           <% end %>
         </li>

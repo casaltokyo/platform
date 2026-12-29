@@ -1,5 +1,5 @@
 <header data-controller="menu" data-action="resize@window->menu#closeWhenWide turbo:before-cache@document->menu#close" class="bg-white">
-  <div class="relative mx-auto flex h-18 max-w-site items-start justify-center wide:h-27.5 wide:justify-between">
+  <div class="relative mx-auto flex h-18 max-w-site items-start justify-center wide:h-27.5 wide:justify-start">
     <%# Without an address while the public site is off: people sign in before it opens. %>
     <%= tag.a href: (address_in(I18n.locale, "/") if part_on?(:public_site)), class: "block" do %>
       <%= image_tag "logo.svg", alt: t("public.name"), width: 196, height: 98, class: "h-18 w-auto wide:h-24.5" %>
@@ -7,8 +7,8 @@
 
     <%= render "shared/menu_button", place: "absolute top-3 right-2 wide:hidden" %>
 
-    <nav aria-label="<%= t "public.header.menu" %>" class="hidden items-center gap-6 pt-1 wide:flex">
-      <ul class="flex gap-6 font-bold text-quiet uppercase">
+    <nav aria-label="<%= t "public.header.menu" %>" class="hidden grow items-center justify-between pt-1 pl-5 wide:flex">
+      <ul class="flex gap-4 text-[0.9375rem] font-bold text-quiet uppercase">
         <% menu(:menu).each do |entry| %>
           <% if entry.shown_entries.any? %>
             <%= tag.li class: "relative", data: opens_by_pointing do %>

@@ -21,8 +21,8 @@ class FirstContentTest < ActiveSupport::TestCase
     FirstContent.create
 
     outside, ours = Block::Button.all.partition { it.link.start_with?("http") }
-    assert_equal [6, 14], [outside, ours].map(&:size)
-    assert_equal [[false], ["/contacte"]], [outside.map(&:hidden).uniq, ours.reject(&:hidden).map(&:link).uniq]
+    assert_equal [6, 12], [outside, ours].map(&:size)
+    assert_equal [[false], []], [outside.map(&:hidden).uniq, ours.reject(&:hidden).map(&:link).uniq]
     texts = Page.home.sole.live_editions.flat_map(&:shown_blocks).grep(Block::Text)
     assert_equal 22, texts.size
     assert_equal ["/calendari"], texts.flat_map { Nokogiri::HTML5.fragment(it.body.to_s).css("a[href^='/']").pluck("href") }.uniq

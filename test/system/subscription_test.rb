@@ -5,6 +5,8 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
   include Subscribing
 
+  BOX = "section[aria-labelledby=newsletter-title]"
+
   # Stands for the script of Cloudflare: the test decides when the answer comes.
   CLOUDFLARE = <<~JAVASCRIPT
     window.asked = 0
@@ -50,11 +52,13 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
   test "the check of Cloudflare starts with the first touch, and whoever is quicker waits for it" do
     with_cloudflare do
       visit "/ja"
-      assert_field "メールアドレス"
+      assert_selector BOX
       assert_equal 0, evaluate_script("window.asked")
 
-      fill_in "メールアドレス", with: "nova@example.com"
-      click_on "登録"
+      in_box do
+        fill_in "メールアドレス", with: "nova@example.com"
+        click_on "登録"
+      end
       assert_equal 1, evaluate_script("window.asked")
       execute_script "window.failCheck()"
       assert_selector "form [role=alert]", text: "確認できませんでした"
@@ -73,7 +77,7 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
       fill_in "Correu electrònic", with: "nova@example.com"
       execute_script "window.failCheck()"
       assert_no_selector "form [role=alert]"
-      click_on "Enviar"
+      in_box { click_on "Enviar" }
       assert_selector "form [role=alert]", text: "comprovar que ho enviï una persona"
 
       execute_script "Turbo.visit('#{new_photo_refusal_path}')"
@@ -105,7 +109,7 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
       execute_script "document.querySelector('form[data-controller=turnstile]').dataset.turnstilePatienceValue = 300"
       fill_in "Correu electrònic", with: "nova@example.com"
       execute_script "window.beginInteraction()"
-      click_on "Enviar"
+      in_box { click_on "Enviar" }
       sleep 0.6
       assert_equal 1, evaluate_script("window.asked")
       assert_no_selector "form [role=alert]"
@@ -151,9 +155,14 @@ class SubscriptionBoxTest < ApplicationSystemTestCase
 
   private
 
+  # The home page has another form at its end.
+  def in_box(&) = within(BOX, &)
+
   def subscribe_in_box(address)
-    fill_in "Correu electrònic", with: address
-    click_on "Enviar"
+    in_box do
+      fill_in "Correu electrònic", with: address
+      click_on "Enviar"
+    end
   end
 
   def with_cloudflare(success: true)

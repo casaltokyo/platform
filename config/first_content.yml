@@ -12,6 +12,7 @@ home:
       hidden: true
       title: { ca: Trobades i diades (fotogaleria), ja: 開催イベント (フォトギャラリー) }
       colour: grey
+      bar: red
       columns:
         - - kind: columns
             count: 3
@@ -25,6 +26,7 @@ home:
     - kind: band
       title: { ca: Properes activitats, ja: 開催カレンダー }
       colour: grey
+      bar: red
       columns:
         - - kind: text
             body:
@@ -48,8 +50,12 @@ home:
     - kind: band
       title: { ca: Casal Patufet, ja: Casal Patufet (子供) }
       colour: grey
+      bar: red
       columns:
-        - - kind: text
+        - - { kind: button, colour: yellow, label: { ca: Qui som, ja: 私たちは誰ですか }, link: /patufets, hidden: true }
+          - { kind: button, colour: yellow, label: { ca: Programació, ja: プログラミング }, link: /patufets/programacio, hidden: true }
+          - { kind: button, colour: yellow, label: { ca: Fotos, ja: 写真 }, link: /patufets/arxiu, hidden: true }
+          - kind: text
             body:
               ca: |
                 <p><strong>Classes de català per a la mainada</strong></p>
@@ -57,12 +63,6 @@ home:
               ja: |
                 <p><strong>子供向けカタロニア語クラス</strong></p>
                 <p>Casalには小さなお子様用の活動もあります。月に一度集まり、子供たちにカタルーニャ語のレッスンを行っています。天気がよければ、昼食と午後の家族とのアクティビティで一日を終えます。</p>
-          - kind: columns
-            count: 3
-            columns:
-              - - { kind: button, colour: yellow, label: { ca: Qui som, ja: 私たちは誰ですか }, link: /patufets, hidden: true }
-              - - { kind: button, colour: yellow, label: { ca: Programació, ja: プログラミング }, link: /patufets/programacio, hidden: true }
-              - - { kind: button, colour: yellow, label: { ca: Fotos, ja: 写真 }, link: /patufets/arxiu, hidden: true }
     - kind: band
       title: { ca: Històries megalopolitanes, ja: メガロポリタンの物語 }
       colour: dark
@@ -75,6 +75,7 @@ home:
     - kind: band
       title: { ca: Voluntaris! Casal som tots!, ja: ボランティア募集中！ }
       colour: burgundy
+      bar: red
       columns:
         - - kind: text
             body:
@@ -88,6 +89,7 @@ home:
     - kind: band
       title: { ca: Tòquio en dades, ja: 数字で見る東京 }
       colour: yellow
+      bar: red
       columns:
         - - kind: columns
             count: 4
@@ -152,7 +154,6 @@ home:
                 <li>オフィススペースの提供: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>までお問い合わせください。</li>
                 <li>市場調査の実施: <a href="https://www.accio.gencat.cat/ca/serveis/oficines-exteriors/toquio/index.html">ACCIÓ</a>にお問い合わせください。</li>
                 </ul>
-          - { kind: button, label: { ca: Contacte, ja: 連絡先 }, link: /contacte }
 
 # Its form comes below these words.
 contact:

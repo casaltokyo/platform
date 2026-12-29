@@ -69,6 +69,9 @@ class Wix::RichContentTest < ActiveSupport::TestCase
   test "a button keeps about its colour, and one that leads nowhere is words that a person is told of" do
     link = {url: "https://example.com"}
     assert_equal %w[black red yellow], blocks(button("a", link:), button("a", link:, background: "#D91B10"), button("a", link:, background: "#F9B233")).pluck(:colour)
+    {{background: {type: "COLOR", color: "#FFDF00"}} => "yellow", {backgroundColor: "#0e0e0e"} => "black", {colors: {}} => "red", {} => "red"}.each do |styles, colour|
+      assert_equal [colour], blocks(button("a", link:, styles:)).pluck(:colour), styles
+    end
 
     content = content(*%w[CENTER LEFT RIGHT].map { button(it, link:, containerData: {alignment: it}) }, button("sense", link:))
     assert_equal %w[center left left left], content.blocks.pluck(:place)

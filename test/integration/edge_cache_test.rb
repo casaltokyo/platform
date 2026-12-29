@@ -95,7 +95,8 @@ class EdgeCacheTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal STORED, response.headers["cache-control"]
-    assert_equal ["t-site", "t-pg-#{pages(:home).id.last 12}"], response.headers["cache-tag"].split(",")
+    of_its_form = %w[data_abroad privacy].map { "t-lt-#{LegalText.of(it).id.last 12}" }
+    assert_equal ["t-site", "t-pg-#{pages(:home).id.last 12}", *of_its_form].sort, response.headers["cache-tag"].split(",").sort
   end
 
   test "of all addresses, only public pages may be stored, whoever asks" do

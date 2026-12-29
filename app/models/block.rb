@@ -86,6 +86,8 @@ class Block < ApplicationRecord
   # As Edition#write takes it, without what is inside. words are the new ones, by the names of texts.
   def with_words(words) = {kind:, hidden:, **self.class.field_names.index_with { public_send it }, **words}
 
+  def parent = parent_id && edition&.blocks&.find { it.id == parent_id }
+
   # The blocks inside. The columns are counted from 0, and a band has one.
   def inside(column = 0) = edition.blocks_in(id, column)
   def shown_inside(column = 0) = inside(column).select(&:shown?)
@@ -103,7 +105,7 @@ class Block < ApplicationRecord
   def waits_for_part? = false
 
   # Hidden, or in something that does not show it. Then it may be unfinished.
-  def left_out? = hidden || !!edition&.blocks&.find { it.id == parent_id }&.leaves_out?(self)
+  def left_out? = hidden || !!parent&.leaves_out?(self)
   def leaves_out?(_block) = left_out?
 
   # Those that exist, in order. A page leaves out one that is not ready.

@@ -15,7 +15,7 @@
   <%= tag.body class: "flex min-h-dvh flex-col overflow-x-clip bg-white text-black", data: { turbo: (false if content_for? :loads_by_itself) } do %>
     <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3"><%= t "public.header.skip" %></a>
     <%= render "shared/header" %>
-    <main id="content" class="<%= content_for(:main) || "mx-auto w-full max-w-site grow px-5 py-8 wide:px-3" %>">
+    <main id="content" class="<%= content_for(:main) || "mx-auto w-full max-w-site grow px-5 py-8 wide:px-0" %>">
       <%= yield %>
     </main>
     <%= render "shared/footer" %>
