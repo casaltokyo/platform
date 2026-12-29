@@ -7,7 +7,7 @@ class LookTest < ApplicationSystemTestCase
   teardown { page.current_window.resize_to 1280, 900 }
 
   test "a long address in a column stays inside the page of a phone" do
-    publish_columns "2", [text(%(<p>El mapa: <a href="https://example.com">https://maps.example.com/#{"abcdefgh" * 6}</a></p>))], [text("<p>Hola</p>")]
+    publish_columns "2", [paragraph(%(<p>El mapa: <a href="https://example.com">https://maps.example.com/#{"abcdefgh" * 6}</a></p>))], [paragraph("<p>Hola</p>")]
     on_a_phone
     visit posts(:calcotada).path
 
@@ -33,7 +33,7 @@ class LookTest < ApplicationSystemTestCase
   end
 
   test "a Japanese title breaks between words" do
-    posts(:calcotada).save_draft("ja", seen: editions(:calcotada_ja).mark, by: nil, title: "カタルーニャの文化と料理を楽しむ会のお知らせ", blocks: [text("<p>こんにちは</p>")]).publish(by: members(:anna))
+    posts(:calcotada).save_draft("ja", seen: editions(:calcotada_ja).mark, by: nil, title: "カタルーニャの文化と料理を楽しむ会のお知らせ", blocks: [paragraph("<p>こんにちは</p>")]).publish(by: members(:anna))
     on_a_phone
     visit "/ja#{posts(:calcotada).path}"
 
@@ -63,7 +63,7 @@ class LookTest < ApplicationSystemTestCase
 
   def on_a_phone = page.current_window.resize_to(390, 844)
   def field_height(name) = find_field(name).native.rect.height
-  def text(body) = {kind: "text", body:}
+  def paragraph(body) = {kind: "text", body:}
 
   def publish_columns(count, *columns)
     post = posts(:calcotada)

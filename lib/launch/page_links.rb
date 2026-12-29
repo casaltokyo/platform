@@ -2,6 +2,8 @@
 # its name without a link, and a text or a button keeps the link.
 class Launch::PageLinks
   MOST_STEPS = 3
+  # What a browser encodes in a link. What is encoded already stays as it is.
+  NOT_ENCODED = %r{[^-_.!~*'()a-zA-Z\d;/?:@&=+$,%]|%(?!\h\h)}
 
   def initialize(host) = @host = host
 
@@ -29,15 +31,14 @@ class Launch::PageLinks
   def texts = Edition.live.order(:id).includes(:owner).select { it.owner.has_page? && it.owner.class.on_site? && it.owner.visible? }
 
   def code_of(visitor, link)
+    address = URI.join("https://#{@host}", URI::RFC2396_PARSER.escape(link, NOT_ENCODED))
     response = nil
     MOST_STEPS.times do
-      path, query = link.split("?", 2)
-      response = visitor.get(Address.decode(path), query:)
+      response = visitor.open(address)
       break unless response.is_a?(Net::HTTPRedirection)
 
-      target = URI.join("https://#{@host}", response["location"])
-      return "200" unless target.host == @host
-      link = target.request_uri
+      address = URI.join(address, response["location"])
+      return "200" unless address.host == @host
     end
     response.code
   end

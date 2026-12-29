@@ -123,6 +123,18 @@ class LaunchTest < ActiveSupport::TestCase
     end
   end
 
+  test "a link is followed as a browser does it" do
+    ready do
+      pages(:home).save_draft("ca", seen: editions(:home_ca).mark, by: nil, title: "Inici", blocks: [{kind: "text", body: %(<p><a href="/arxiu%3Fantic">A</a> <a href="/càntir 100%">B</a> <a href="/blog/antic">C</a></p>)}]).publish(by: nil)
+      answers["/arxiu%3Fantic"] = answers["/c%C3%A0ntir%20100%25"] = page("Hola")
+      answers["/blog/antic"] = [302, {"location" => "calcotada"}, ""]
+
+      assert_empty problems
+      answers["/c%C3%A0ntir%20100%25"] = [500, {}, ""]
+      assert_equal 1, problems.size
+    end
+  end
+
   test "a home page of more than 2 MB on a phone is named with its weight and what weighs most" do
     ready do
       answers["/"] = page %(<img src="/large.webp">)
