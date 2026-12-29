@@ -54,7 +54,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     show({kind: "picture", photo_id: photos(:sun).id}, {kind: "picture", photo_id: photos(:sun).id, size: "small", caption: "El sol"},
       {kind: "picture", photo_id: photos(:sun).id, link: "https://example.com"}, {kind: "picture", photo_id: photos(:sun).id, link: "/blog", caption: "Notícies"},
       {kind: "picture", photo_id: photos(:sun).id, size: "small", link: "/activitats", caption: "Activitats"},
-      {kind: "picture", photo_id: photos(:sun).id, size: "medium"}, {kind: "picture", photo_id: photos(:hill).id, link: "/contacte"})
+      {kind: "picture", photo_id: photos(:sun).id, size: "medium", link: "/donatius", caption: "Donatius"}, {kind: "picture", photo_id: photos(:hill).id, link: "/contacte"})
 
     assert_select "main article figure", 5
     assert_select "main article figure.max-w-185", 3
@@ -62,6 +62,7 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select "main article figure.max-w-46\\.25 figcaption", "El sol"
     # The photo has no description, and the link needs a name.
     assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.object-cover)", 1
+    assert_select "main article figure.max-w-92\\.5 a[href='/donatius'][aria-label='Donatius']", 1
     assert_select "main article figure a[href='/contacte']:not([aria-label]) img[alt='Un turó verd']", 1
     assert_select "main article a[href='/blog'] img.object-cover + span.bg-red", "Notícies"
     assert_select "main article a[href='/activitats'] img.w-20 + span:not(.bg-red)", "Activitats"

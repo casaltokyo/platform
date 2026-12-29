@@ -14,7 +14,7 @@
   <% end %>
 <% else %>
   <figure class="<%= width %>">
-    <%= link_to_if link, photo_tag(photo, sizes: picture_sizes(picture), class: "h-auto max-w-full"), link, class: "block", aria: { label: (picture.link unless description_language(photo)) } %>
+    <%= link_to_if link, photo_tag(photo, sizes: picture_sizes(picture), class: "h-auto max-w-full"), link, class: "block", aria: { label: (picture.caption || picture.link unless description_language(photo)) } %>
     <% if picture.caption %>
       <figcaption class="mt-2 text-sm"><%= picture.caption %></figcaption>
     <% end %>
