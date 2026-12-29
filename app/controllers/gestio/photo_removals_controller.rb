@@ -14,7 +14,7 @@ class Gestio::PhotoRemovalsController < Gestio::BaseController
   private
 
   def find_photo
-    key = params[:address][/\A[^?#]*/].split("/").last
+    key = params[:address][/[^\/?#]+(?=[?#]|\z)/]
     photo = (Photo::WebVersion.find_by(key:) || Photo::WebVersion.with_former_key(key))&.photo
     return redirect_to(edit_gestio_album_photo_path(photo.album_id, photo, anchor: "removal")) if photo
 
