@@ -13,6 +13,7 @@ class Block::Picture < Block
 
   def columns = (parent if parent.is_a?(Block::Columns))
   def across = columns ? columns.count.to_i : 1
+  def across_phone = columns ? columns.pictures_across_phone(column) : 1
 
   def tile? = says_where?("wide")
   def sign? = says_where?("small")

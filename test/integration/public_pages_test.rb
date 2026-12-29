@@ -70,10 +70,11 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
   test "a photo asks for a file as wide as the place that it has" do
     picture = {kind: "picture", photo_id: photos(:sun).id}
     small, medium, tile = picture.merge(size: "small"), picture.merge(size: "medium"), picture.merge(link: "/blog", caption: "Notícies")
-    show(picture, small, medium, tile, {kind: "columns", count: "4", columns: [[picture], [{kind: "text", body: "<p>El sol</p>"}]]}, {kind: "columns", count: "3", columns: [[picture], [picture]]})
+    show(picture, small, medium, tile, {kind: "columns", count: "4", columns: [[picture], [{kind: "text", body: "<p>El sol</p>"}]]}, {kind: "columns", count: "3", columns: [[picture], [picture], [picture]]}, {kind: "columns", count: "3", columns: [[picture], [picture], [picture, picture]]})
 
     widths = css_select("main article img").map { |image| image["sizes"].split(", ").reject { it.include?("resolution") }.map { it.split.last } }
-    assert_equal [%w[740px 100vw 90vw], %w[185px], %w[370px 370px 90vw], %w[980px 100vw 90vw], %w[245px 50vw 90vw], *[%w[326px 50vw 50vw]] * 2], widths
+    assert_equal [%w[740px 100vw 90vw], %w[185px], %w[370px 370px 90vw], %w[980px 100vw 90vw], %w[245px 50vw 90vw],
+      *%w[50vw 50vw 90vw 50vw 50vw 50vw 50vw].map { ["326px", "50vw", it] }], widths
   end
 
   test "small pictures stand beside each other on a phone, and larger ones two in a row" do

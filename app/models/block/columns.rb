@@ -12,6 +12,14 @@ class Block::Columns < Block
   def held_and_shown = shown_columns.flatten
   def only_pictures? = held_and_shown.all? { it.kind == "picture" }
   def only_small_pictures? = only_pictures? && held_and_shown.all? { it.size == "small" }
+
+  # As the view does it: two columns in a row, and the third in a row of its own that its pictures share.
+  def pictures_across_phone(column)
+    return 1 unless only_pictures?
+
+    (count == "3" && column == 2) ? shown_inside(column).size : 2
+  end
+
   def leaves_out?(block) = super || block.column >= count.to_i
   def nothing_to_show? = shown_columns.all?(&:empty?)
   def waits_for_part? = nothing_to_show? && count.to_i.times.any? { |column| inside(column).any? { !it.hidden && it.waits_for_part? } }

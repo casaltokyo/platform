@@ -13,11 +13,10 @@ module BlocksHelper
   def picture_sizes(picture)
     widest = picture.tile? ? Block::Picture::PAGE_WIDTH : Block::Picture::WIDTHS.fetch(picture.size)
     on_page = "(min-width: 64rem) #{[widest, Block::Picture::PAGE_WIDTH / picture.across].min}px"
-    beside = picture.across > 1
     case picture.size
     when "small" then "#{widest}px"
     when "medium" then "#{on_page}, (min-width: 24rem) #{widest}px, 90vw"
-    else "#{on_page}, (min-width: 40rem) #{beside ? 50 : 100}vw, #{(beside && picture.columns.only_pictures?) ? 50 : 90}vw"
+    else "#{on_page}, (min-width: 40rem) #{(picture.across > 1) ? 50 : 100}vw, #{[100 / picture.across_phone, 90].min}vw"
     end
   end
 
