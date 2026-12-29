@@ -67,8 +67,15 @@ class Wix::RichContent
 
   # The words that go away with them.
   def self.words_with(gone, document)
-    nodes_in(document).select { it["type"] != "GALLERY" && media_of(it).to_set.intersect?(gone) }.filter_map { plain(it).presence || it.dig("imageData", "caption").presence || it.dig("fileData", "name").presence }
+    nodes_in(document).select { media_of(it).to_set.intersect? gone }.flat_map do |node|
+      next node.dig("galleryData", "items").select { old_id(it.dig("image", "media")).in? gone }.flat_map { words_of it } if node["type"] == "GALLERY"
+
+      [plain(node).presence || node.dig("imageData", "caption").presence || node.dig("fileData", "name").presence, *words_of(node["imageData"].to_h)].compact
+    end.uniq
   end
+
+  # A description belongs to the photo, and a gallery shows no titles.
+  def self.words_of(picture) = picture.values_at("altText", "title").compact_blank
 
   def self.old_id(picture) = picture.to_h["src"].to_h.values_at("id", "url").compact.first&.then { media_id it }
 
@@ -133,8 +140,7 @@ class Wix::RichContent
     {kind: "gallery", photo_ids: pictures, layout: data.dig("options", "layout", "type").in?(UNCROPPED) ? "whole" : "squares"}
   end
 
-  # A description belongs to the photo, and a gallery shows no titles.
-  def note_words_of(picture) = picture.values_at("altText", "title").compact_blank.each { @text.note :words_of_picture, it }
+  def note_words_of(picture) = self.class.words_of(picture).each { @text.note :words_of_picture, it }
 
   def video(node)
     source = node.dig("videoData", "video", "src").to_h

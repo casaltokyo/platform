@@ -42,12 +42,12 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal [3, 1], counts.values_at(:contacts_with_more_addresses, :contacts_without_name_or_address)
   end
 
-  test "one address that left is enough for somebody who has two, also when it is written there in another width" do
-    left = {"email" => "ｓegona@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}
-    contact = old_contact("ona", others: [left["email"]])
-    import_private contacts: [contact], email_subscriptions: [contact["primaryEmail"], left]
+  test "one address that left is enough for somebody who has two, also when one of the two lists has it in another width" do
+    contacts = {"ona" => "ｓegona@example.com", "pere" => "ａltra@example.com"}.map { |id, other| old_contact(id, others: [other]) }
+    left = ["ｓegona@example.com", "altra@example.com"].map { {"email" => it, "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"} }
+    import_private contacts:, email_subscriptions: [*contacts.pluck("primaryEmail"), *left]
 
-    assert_empty there(:contact, "ona").subjects
+    assert_equal [[], []], %w[ona pere].map { there(:contact, it).subjects }
   end
 
   test "who left there and is no contact there any more receives nothing here, also when only the census has them" do
@@ -60,6 +60,16 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     mother = there(:census, answer[:when]).contacts.sole
     assert_predicate mother, :family_messages_stopped_at
     assert_not_includes Contact.hearing_of_patufets, mother
+  end
+
+  test "who left there with another address receives nothing at the one of the census, unless that one reads there" do
+    contacts = %w[ona pere].map { |id| old_contact(id, state: "UNSUBSCRIBED", others: ["#{id}2@example.com"]) }
+    reads = {"email" => "pere2@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "VALID"}
+    answers = {"ona2@example.com" => "12/9/2024 21:14:05", "pere2@example.com" => "13/9/2024 21:14:05"}.map { |email, time| {when: time, email:, parent: "Prova", photos: "Sí", child_1: "Prova #{email[0]}", birth_date_1: "2019-03-02"} }
+    import_private contacts:, files: census(*answers), email_subscriptions: [*contacts.pluck("primaryEmail"), reads]
+
+    ona, pere = answers.map { there(:census, it[:when]).contacts.sole }
+    assert_equal [pere], Contact.hearing_of_patufets.where(id: [ona, pere]).to_a
   end
 
   test "each address is asked about once" do

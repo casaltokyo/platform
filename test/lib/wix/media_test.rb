@@ -287,7 +287,7 @@ class Wix::MediaTest < ActiveSupport::TestCase
 
   test "what the old site has lost is left out of the texts and pages that show it, and a person is told" do
     lost = node("FILE", fileData: {src: {id: "ugd/x_1.pdf"}, name: "Programa.pdf"})
-    page = {"pages/x.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: picture, photo: lost.jpg}, {kind: gallery, photos: [lost.jpg]}, {kind: columns, count: '2', columns: [[{kind: gallery, photos: [a.jpg, lost.jpg]}], []]}, {kind: band, colour: grey, photo: lost.jpg, columns: [[{kind: text, body: {ca: <p>Hola</p>}}]]}]}"}
+    page = {"pages/x.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: picture, photo: lost.jpg}, {kind: gallery, photos: [lost.jpg]}, {kind: columns, count: '2', columns: [[{kind: gallery, photos: [a.jpg, lost.jpg]}], []]}, {kind: band, colour: grey, photo: lost.jpg, columns: [[{kind: text, body: {ca: <p>Hola</p>}}]]}, {kind: file, file: ugd/x_1.pdf, label: PDF}, {kind: band, title: {ca: Voluntaris}, photo: lost.jpg}]}"}
     posts = [old_post("una", "Una", paragraph("Hola"), picture("lost.jpg", caption("El sopar")), gallery("a.jpg", "lost.jpg"), gallery("lost.jpg"), lost, media: {wixMedia: {image: {id: "lost.jpg"}}}), old_post("dues", "Dues", picture("a.jpg"))]
     counts = nil
     perform_enqueued_jobs { counts = import(posts:, files: page, originals: pictures("a.jpg")) }
@@ -298,7 +298,7 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_nil here("una").record.poster
     assert_equal [["cover_gone", "Una"], ["files_gone", "4"], ["words_of_picture", "El sopar"], ["words_of_picture", "Programa.pdf"]], here("una").notes.map { it.values_at("reason", "detail") }.sort
     assert_nil here("dues").notes
-    assert_equal [%w[band columns gallery text], [["files_gone", "4"]]], [here("ca /x").record.live_edition("ca").blocks.map(&:kind).sort, here("ca /x").notes.map { it.values_at("reason", "detail") }]
+    assert_equal [%w[band band columns gallery text], [["files_gone", "6"]]], [here("ca /x").record.live_edition("ca").blocks.map(&:kind).sort, here("ca /x").notes.map { it.values_at("reason", "detail") }]
 
     assert_equal 3, import(posts:, files: page, originals: pictures("a.jpg"))[:same]
 

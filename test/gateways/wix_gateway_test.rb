@@ -71,12 +71,14 @@ class WixGatewayTest < ActiveSupport::TestCase
     assert_equal [%w[a b c d], 4], wix(&:files).then { [it.items.pluck("id"), it.total] }
   end
 
-  test "a list of files without a total is read in another order when one comes twice" do
-    answers = [%w[a a], %w[b a]].map { |ids| {body: {files: ids.map { {id: it, state: "OK"} }, pagingMetadata: {cursors: {}}}.to_json} }
-    stub_request(:post, /files/).to_return(*answers)
+  test "a list of files without a total is read until an order has each of them once" do
+    lists = ->(*orders) { stub_request(:post, /files/).to_return(*orders.map { |ids| {body: {files: ids.map { {id: it, state: "OK"} }, pagingMetadata: {cursors: {}}}.to_json} }) }
 
-    assert_equal [%w[a b], nil], wix(&:files).then { [it.items.pluck("id"), it.total] }
-    assert_requested :post, /files/, times: 2
+    lists.call %w[a a], %w[b c], %w[b b a], %w[c d]
+    assert_equal [%w[a b c d], nil], wix(&:files).then { [it.items.pluck("id"), it.total] }
+
+    lists.call %w[a a], %w[b a], %w[c]
+    assert_equal %w[a b], wix(&:files).items.pluck("id")
   end
 
   test "the folders are named with those that they are in" do

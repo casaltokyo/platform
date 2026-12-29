@@ -75,7 +75,7 @@ class Wix::OldPage < Wix::OldText
     blocks.filter_map do |block|
       lost = block.slice("photo", "file").compact.select { |_, old| @gone.include? Wix::RichContent.media_id(old) }.keys
       # Without its picture a band still has what it holds.
-      next if lost.any? && !block.key?("columns")
+      next if lost.any? && block["kind"] != "band"
 
       photos = block["photos"]&.reject { @gone.include? Wix::RichContent.media_id(it) }
       block.except(*lost).merge({"photos" => photos, "columns" => block["columns"]&.map { without_gone it }}.compact) unless block["photos"].present? && photos.empty?

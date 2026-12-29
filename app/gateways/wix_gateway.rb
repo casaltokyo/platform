@@ -34,7 +34,7 @@ class WixGateway < ApplicationGateway
       came = pages.flat_map(&:items)
       came.each { found[it.fetch("id")] ||= it }
       total ||= pages.first.total
-      break if total ? found.size >= total : came.pluck("id").uniq.size == came.size
+      break if total ? found.size >= total : came.pluck("id").sort == found.keys.sort
     end
     deleted, there = found.values.partition { it["state"] == "DELETED" }
     List.new(items: there, total: total&.-(deleted.size))

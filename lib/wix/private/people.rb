@@ -46,6 +46,10 @@ class Wix::Private::People < Wix::Private::Step
     @people.each { |person| addresses[Contact.find(row(:contact, person.id).record_id)] |= person.addresses }
     # Whoever left with another address left too, also when it is the one of somebody else by now.
     states.each { |address, told| known_by([address])&.then { addresses[it] } if told.intersect?(REASONS_TO_LEAVE) }
+    # The census can have made another contact with an address of somebody who left. One that reads there goes on reading.
+    @people.each do |person|
+      person.addresses.reject { states.fetch(it, []).include? "reads" }.filter_map { known_by [it] }.each { addresses[it] |= person.addresses }
+    end
 
     rows = addresses.flat_map do |contact, all|
       reason = (REASONS_TO_LEAVE & all.flat_map { states.fetch(it, []) }).first
