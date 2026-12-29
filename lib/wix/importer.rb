@@ -51,7 +51,7 @@ class Wix::Importer
   def leave_out(lost, texts)
     gone = lost.to_set - ImportedRecord.wix.where(outside_id: lost).pluck(:outside_id)
     @counts[:files_that_nobody_has] = gone.size
-    texts.each { it.leave_out gone }
+    texts.reject(&:left_out).each { it.leave_out gone }
   end
 
   def prepare(texts)

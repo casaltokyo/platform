@@ -62,6 +62,12 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_not_includes Contact.hearing_of_patufets, mother
   end
 
+  test "an address that is dead there gets nothing here, also when only the census has it" do
+    dead = {"email" => "ona2@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "BOUNCED"}
+    import_private files: census(*%w[ona pere].map { answer_of it }), email_subscriptions: [dead]
+    assert_equal [false, true], %w[ona pere].map { hears_of_patufets? it }
+  end
+
   test "who left there with another address receives nothing at the one of the census, unless that one reads there" do
     contacts = {"ona" => "VALID", "pere" => "VALID", "rita" => "BOUNCED"}.map { |id, delivery| old_contact(id, state: (delivery == "VALID") ? "UNSUBSCRIBED" : "SUBSCRIBED", delivery:, others: ["#{id}2@example.com"]) }
     reads = {"email" => "pere2@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "VALID"}
