@@ -15,7 +15,7 @@
       </ul>
     </div>
     <% if term.poster&.ready? %>
-      <%= photo_tag term.poster, sizes: "(min-width: 40rem) 350px, 100vw", class: "mt-6 h-auto w-full sm:mt-0 sm:w-87.5" %>
+      <%= photo_tag term.poster, sizes: "(min-width: 40rem) 350px, 90vw", detailed: true, class: "mt-6 h-auto w-full sm:mt-0 sm:w-87.5" %>
     <% end %>
   </div>
 </div>

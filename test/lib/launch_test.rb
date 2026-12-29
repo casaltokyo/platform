@@ -1,8 +1,10 @@
 require "test_helper"
 require "support/live_site"
+require "support/sample_photos"
 
 class LaunchTest < ActiveSupport::TestCase
   include LiveSite
+  include SamplePhotos
 
   test "a site that does all it has to do has no problem" do
     ready { assert_empty problems }
@@ -158,6 +160,36 @@ class LaunchTest < ActiveSupport::TestCase
       answers["/"] = page(%(<img src="/large.webp"><turbo-frame src="/frame" loading="lazy"></turbo-frame>))
       answers["/frame"] = page(%(<img src="/framed.webp">))
       assert_match "weighs 3.0 MB", weight.sole
+    end
+  end
+
+  test "a phone reads what a page says for its screen, and leaves what it says for others" do
+    ready do
+      answers["/large.webp"] = [200, {"content-type" => "image/webp"}, "x" * 2_100_000]
+      answers["/small.webp"] = [200, {"content-type" => "image/webp"}, "x" * 10_000]
+      picture = ->(sizes) { page %(<img src="/large.webp" srcset="/small.webp 800w, /large.webp 1480w" sizes="#{sizes}">) }
+
+      ["(min-resolution: 2.5dppx) and (min-width: 74rem) 100vw, (min-resolution: 2.5dppx) 60vw, 100vw", "(min-resolution: 2.5dppx) and (max-width: 40rem) 60vw, 100vw"].each do |sizes|
+        answers["/"] = picture[sizes]
+        assert_empty weight, sizes
+      end
+
+      ["(min-resolution: 4dppx) 60vw, 100vw", "(max-resolution: 2dppx) 60vw, 100vw", "(min-resolution: 2.5dppx) and (orientation: landscape) 60vw, 100vw"].each do |sizes|
+        answers["/"] = picture[sizes]
+        assert_match "weighs 2.1 MB", weight.sole, sizes
+      end
+    end
+  end
+
+  test "a phone gets the picture of a card in the size made for phones" do
+    ready do
+      photo = ready_photo draw(2400, 1600)
+      answers["/"] = page(ApplicationController.render(partial: "public/posts/card_picture", locals: {photo:}))
+      photo.page_versions.each { answers[it.address] = [200, {"content-type" => "image/webp"}, "x"] }
+
+      assert_empty weight
+      assert_requested :get, "https://#{HOST}#{photo.address(:medium)}", times: 1
+      %i[thumbnail large full].each { assert_not_requested :get, "https://#{HOST}#{photo.address(it)}" }
     end
   end
 
