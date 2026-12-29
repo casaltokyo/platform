@@ -11,7 +11,7 @@ class OpenRouterGateway < ApplicationGateway
 
   # For private texts, a company that keeps neither the question nor the answer. zdr follows the account
   # on OpenRouter, which has to say "ZDR only": otherwise it also lets in those that keep texts to look
-  # for abuse. AGENTS.md lists what else the account must not have on.
+  # for abuse. docs/parts/assistant.md lists what else the account must not have on.
   KINDS = {
     private: {model: "anthropic/claude-sonnet-5.6", provider: {**ALWAYS, only: ["google-vertex"], zdr: true}},
     public: {model: "anthropic/claude-opus-5.6", provider: ALWAYS}
