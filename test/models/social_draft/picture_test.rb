@@ -48,6 +48,17 @@ class SocialDraft::PictureTest < ActiveSupport::TestCase
     end
   end
 
+  test "a page that asks twice at once, to show it and to hand it to the phone, gets the picture of one work" do
+    photo = ready_photo(draw(1200, 1700))
+    pictures = nil
+
+    assert_notifications_count "service_download.active_storage", 1 do
+      pictures = 2.times.map { Thread.new { SocialDraft::Picture.new(photo, SocialDraft::NETWORKS["instagram"]).to_jpeg } }.map(&:value)
+    end
+    assert_equal 1, pictures.uniq.size
+    assert_not_equal pictures.first, SocialDraft::Picture.new(photo, SocialDraft::NETWORKS["x"]).to_jpeg
+  end
+
   private
 
   def picture_for(photo, network) = Vips::Image.new_from_buffer(SocialDraft::Picture.new(photo, SocialDraft::NETWORKS[network]).to_jpeg, "").copy_memory
