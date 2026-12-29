@@ -7,7 +7,7 @@
       <legend class="mb-2 font-bold"><%= Donation.human_attribute_name :amount %></legend>
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
         <% [*Donation::AMOUNTS, Donation::OTHER].each do |amount| %>
-          <label class="cursor-pointer border border-red/50 bg-white px-1 py-3 text-center text-sm font-bold has-checked:border-red has-checked:bg-red has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy">
+          <label class="cursor-pointer border border-red bg-white px-1 py-3 text-center text-sm font-bold has-checked:bg-red has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy">
             <%= form.radio_button :chosen, amount, required: true, class: "sr-only" %>
             <%= amount == Donation::OTHER ? t(".other") : yen(amount) %>
           </label>
