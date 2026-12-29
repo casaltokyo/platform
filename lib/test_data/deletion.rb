@@ -17,7 +17,7 @@ class TestData::Deletion
     "booking_holds" => %w[booking_id],
     "booking_messages" => %w[booking_id],
     "changes_exports" => %w[member_id],
-    "consents" => %w[contact_id],
+    "consents" => %w[contact_id photo_sender_id],
     "corrections" => %w[owner_id],
     "course_decisions" => %w[activity_id],
     "discord_accounts" => %w[member_id],

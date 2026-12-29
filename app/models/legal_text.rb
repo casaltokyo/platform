@@ -26,6 +26,9 @@ class LegalText < ApplicationRecord
       transaction { (purposes.keys - pluck(:purpose)).each { |purpose| create!(purpose:).write_first_draft } }
     end
 
+    # Each start of the server asks for this too.
+    def follow_files = transaction { find_each(&:follow_files) }
+
     def of(purpose) = find_by!(purpose:)
 
     def published?(purpose) = of(purpose).edition_for(I18n.locale).present?
@@ -62,6 +65,18 @@ class LegalText < ApplicationRecord
   def write_first_draft
     give_address or raise ActiveRecord::RecordInvalid, self if has_page?
     %w[ja ca].each { |language| save_draft language, seen: nil, by: nil, **text_of_file(language) }
+  end
+
+  # Says what its files say now, while it is a draft in both languages and no member has saved either.
+  def follow_files
+    drafts = %w[ja ca].map { draft_edition it }
+    return if !drafts.all? || drafts.any?(&:being_written?)
+
+    drafts.each do |draft|
+      now = text_of_file(draft.language)
+      save_draft draft.language, seen: draft.mark, by: nil, **now unless draft.says?(**now)
+    end
+    newest_edition("ca").update! source_version: newest_edition("ja").version
   end
 
   def gaps(edition) = edition.in_brackets - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])

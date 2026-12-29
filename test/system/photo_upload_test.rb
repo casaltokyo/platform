@@ -11,6 +11,7 @@ class PhotoUploadSystemTest < ApplicationSystemTestCase
     page.current_window.resize_to 390, 844
     visit photo_sender_path(secret: @walk.open_photo_link(by: members(:anna)).secret)
     fill_in "El teu nom", with: "Pau Inventat"
+    check "consent"
     click_on "Continua"
     attach_file "Fotos", [draw(600, 400), with_ending(".jpg", "%PDF-1.4"), draw(400, 600)], make_visible: true
     click_on "Envia-les"

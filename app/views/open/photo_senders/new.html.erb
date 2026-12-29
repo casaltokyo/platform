@@ -13,6 +13,7 @@
     </div>
     <% question = Consent.question(:photo_sending) %>
     <div class="text-sm" lang="<%= question.edition.language %>"><%= question.html %></div>
+    <%= render "open/consents/fields", questions: @questions %>
     <%= form.submit t(".submit"), class: "button w-full sm:w-auto sm:self-start" %>
   <% end %>
 </div>

@@ -232,6 +232,7 @@ class PhotoUploadTest < ActiveSupport::TestCase
 
   test "who sent nothing is forgotten when the link has ended, and not before" do
     nobody, somebody = sender("Nil Inventat"), sender
+    [nobody, somebody].each { |person| Consent.give(person, asked = Consent.missing(:data_abroad), answer: Consent.read_in(asked), form: "photos") }
     send_photo(from: somebody)
     travel 8.days
     PhotoSender.forget_old
@@ -239,6 +240,7 @@ class PhotoUploadTest < ActiveSupport::TestCase
     @walk.photo_link.cancel by: members(:anna)
     PhotoSender.forget_old
     assert_equal [somebody], PhotoSender.all.to_a
+    assert_equal [somebody], Consent.where(form: "photos").map(&:photo_sender)
   end
 
   test "a notice that was too old to leave does not silence the next ones" do

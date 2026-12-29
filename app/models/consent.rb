@@ -2,6 +2,7 @@
 # the privacy policy when the sentence is about it. It counts while visitors read these same editions:
 # when one of them changes, the person is asked again. One that is not proven was given by somebody who typed the
 # address of the contact, so it holds for what was sent with it and never answers for the owner of the address.
+# Whoever sends photos has no contact, and gives it as a PhotoSender.
 class Consent < ApplicationRecord
   include Sensitive
 
@@ -19,11 +20,12 @@ class Consent < ApplicationRecord
 
   # Without one when it is the proof of a subscription and the person was deleted.
   belongs_to :contact, optional: true
+  belongs_to :photo_sender, optional: true
   belongs_to :sentence, class_name: "LegalText"
   belongs_to :edition
   belongs_to :policy_edition, class_name: "Edition", optional: true
 
-  validates :contact, presence: true, on: :create
+  validates :contact, presence: true, on: :create, unless: :photo_sender
   validates :form, presence: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
@@ -53,11 +55,11 @@ class Consent < ApplicationRecord
     end
 
     # False, and nothing is kept, when they were not accepted.
-    def give(contact, questions, answer:, form:, proven: true)
+    def give(giver, questions, answer:, form:, proven: true)
       transaction do
         next false unless accepted?(questions, answer)
 
-        questions.each { create! contact:, form:, proven:, **it.to_consent }
+        questions.each { giver.consents.create! form:, proven:, **it.to_consent }
         true
       end
     end

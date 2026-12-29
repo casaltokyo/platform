@@ -24,6 +24,20 @@ class LegalTextTest < ActiveSupport::TestCase
     assert_equal "Privacitat", LegalText.privacy.sole.newest_edition("ca").title
   end
 
+  test "a draft that nobody has touched says what a new file says, and what the board saved or published stays" do
+    LegalText.write_missing
+    of_before, saved, published = %w[privacy photos refunds].map { LegalText.of it }
+    [of_before, saved, published].each { |text| %w[ja ca].each { rewrite text, it, by: nil } }
+    rewrite saved, "ca", by: members(:anna)
+    published.newest_edition("ja").update_columns state: "archived", published_at: Time.current
+
+    LegalText.follow_files
+    assert_equal [["プライバシーポリシー", "Política de privacitat"], %w[Abans Abans]], [of_before, saved].map { titles_of it }
+    assert_equal "Abans", LegalText.of("refunds").newest_edition("ca").title
+    assert_not LegalText.of("privacy").newest_edition("ca").outdated?
+    assert_no_changes(-> { Edition.order(:id).pluck(:version, :updated_at) }) { LegalText.follow_files }
+  end
+
   test "a page of the board that has the address already does not stop the server" do
     pages(:about).move_to "/privacitat"
     LegalText.write_missing
@@ -38,9 +52,12 @@ class LegalTextTest < ActiveSupport::TestCase
   test "preparing the database writes them" do
     require "rake"
     Rails.application.load_tasks unless Rake::Task.task_defined?("db:prepare")
-    Rake::Task["db:prepare"].actions.last.call
-
-    assert_equal 13, LegalText.count
+    2.times do
+      Rake::Task["db:prepare"].actions.last.call
+      assert_equal 13, LegalText.count
+      assert_equal "Política de privacitat", LegalText.of("privacy").newest_edition("ca").title
+      rewrite LegalText.of("privacy"), "ca", by: nil
+    end
   end
 
   test "the tables, the lists and the links of the files reach the page" do
@@ -59,7 +76,7 @@ class LegalTextTest < ActiveSupport::TestCase
     edition = LegalText.privacy.sole.newest_edition("ja")
 
     assert_not edition.publish(by: members(:anna))
-    assert_equal ["adreça registrada", "representant legal", "països on Stripe desa les dades", "països on Square desa les dades", "països on Discord desa les dades", "mesures de l'empresa del servidor", "data d'aprovació"], edition.owner.gaps(edition)
+    assert_equal ["adreça registrada", "representant legal", "data d'aprovació"], edition.owner.gaps(edition)
     assert_predicate edition.reload, :draft?
   end
 
@@ -129,6 +146,10 @@ class LegalTextTest < ActiveSupport::TestCase
   end
 
   private
+
+  def rewrite(text, language, by:) = text.save_draft(language, seen: text.newest_edition(language).mark, by:, title: "Abans", blocks: [{kind: "text", body: "<p>Abans</p>"}])
+
+  def titles_of(text) = LegalText.find(text.id).then { |now| %w[ja ca].map { now.newest_edition(it).title } }
 
   def empty
     LegalText.connection.disable_referential_integrity do

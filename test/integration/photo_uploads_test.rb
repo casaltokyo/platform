@@ -38,7 +38,7 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
       secret = @walk.open_photo_link(by: members(:anna)).secret
       get "#{language}/envia-fotos", params: {secret:}
       assert_select "h1"
-      post_guarded "#{language}/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}}
+      post_guarded "#{language}/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
       follow_redirect!
       assert_equal "#{language}/envia-fotos/tria", request.path
       sending = css_select("input[name=secret]").sole["value"]
@@ -57,29 +57,61 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     assert_select "main li img", 1
   end
 
-  test "without the sentence that the board publishes there is no form, and the member reads why" do
-    link = @walk.open_photo_link(by: members(:anna))
-    get "/envia-fotos", params: {secret: link.secret}
+  test "without a text that the board publishes there is no form, and the member reads which" do
+    secret = @walk.open_photo_link(by: members(:anna)).secret
+    get "/envia-fotos", params: {secret:}
     assert_select "form", /acceptes que es publiquin/
+    consent = box
+    sign_in members(:anna)
 
-    LegalText.of("photo_sending").live_editions.each(&:archived!)
-    get "/envia-fotos", params: {secret: link.secret}
-    assert_select "main form", 0
-    assert_select "main a[href^='mailto:']", 1
-    post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: "Pau"}}
+    %w[photo_sending data_abroad privacy].each do |purpose|
+      texts = LegalText.of(purpose).live_editions.each(&:archived!)
+      get "/envia-fotos", params: {secret:}
+      assert_select "main form", 0
+      assert_select "main a[href^='mailto:']", 1
+      post_guarded "/envia-fotos", {secret:, photo_sender: {name: "Pau"}, consent:}
+      assert_empty PhotoSender.all
+
+      get gestio_activity_gallery_path(@walk)
+      assert_equal [gestio_legal_text_text_path(LegalText.of(purpose), "ja")], css_select("#photo-link p a").map { it["href"] }
+      texts.each(&:live!)
+    end
+
+    get gestio_activity_gallery_path(@walk)
+    assert_select "#photo-link"
+    assert_select "#photo-link p a", 0
+  end
+
+  test "whoever sends photos accepts that their data go abroad, also when they are signed in and did so before" do
+    merce = contacts(:merce)
+    Consent.give(merce, asked = Consent.missing(:data_abroad), answer: Consent.read_in(asked), form: "family")
+    sign_in merce.identity
+    secret = @walk.open_photo_link(by: members(:anna)).secret
+    get "/ja/envia-fotos", params: {secret:}
+
+    [nil, "un altre text"].each do |consent|
+      post_guarded "/ja/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent:}
+      assert_response :unprocessable_content
+      assert_select "[role=alert]", /#{I18n.t "open.consents.missing", locale: :ja}/
+      assert_select "input[value='Pau Inventat']"
+    end
     assert_empty PhotoSender.all
 
-    sign_in members(:anna)
-    get gestio_activity_gallery_path(@walk)
-    assert_select "#photo-link a[href=?]", gestio_legal_text_text_path(LegalText.of("photo_sending"), "ja")
+    assert_difference -> { Consent.count }, 1 do
+      post_guarded "/ja/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
+    end
+    given = PhotoSender.sole.consents.sole
+    assert_equal ["photos", editions(:data_abroad_ja), editions(:privacy_ja), nil], [given.form, given.edition, given.policy_edition, given.contact]
   end
 
   test "nobody sends anything without a name, a person behind it, or a link that is open" do
     link = @walk.open_photo_link(by: members(:anna))
-    post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: " "}}
+    get "/envia-fotos", params: {secret: link.secret}
+    consent = box
+    post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: " "}, consent:}
     assert_response :unprocessable_content
     assert_select "input[name=secret][value=?]", link.secret
-    post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: "Pau"}}, answer: nil
+    post_guarded "/envia-fotos", {secret: link.secret, photo_sender: {name: "Pau"}, consent:}, answer: nil
     assert_response :unprocessable_content
     assert_empty PhotoSender.all
 
@@ -118,6 +150,9 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # What the box of the page on the screen sends.
+  def box = css_select("input[name=consent]").sole["value"]
 
   def file(path) = Rack::Test::UploadedFile.new(path)
 end

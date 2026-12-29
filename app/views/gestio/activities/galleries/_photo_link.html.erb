@@ -3,9 +3,8 @@
 <section id="photo-link" aria-labelledby="photo-link-title" class="mt-12 border-t border-line pt-6">
   <h2 id="photo-link-title" class="mb-1 text-xl font-bold"><%= t "gestio.photo_links.title" %></h2>
   <p class="mb-4"><%= t "gestio.photo_links.help" %></p>
-  <% unless Consent.published?(:photo_sending) %>
-    <% sentence = LegalText.of("photo_sending") %>
-    <p class="mb-4 border-l-4 border-yellow bg-line px-4 py-3"><%= t "gestio.photo_links.no_sentence_html", link: link_to(sentence.label, gestio_legal_text_text_path(sentence, "ja"), class: "underline") %></p>
+  <% if (missing = PhotoSender.unpublished_texts).any? %>
+    <p class="mb-4 border-l-4 border-yellow bg-line px-4 py-3"><%= t "gestio.photo_links.no_sentence_html", links: to_sentence(missing.map { link_to it.label, gestio_legal_text_text_path(it, "ja"), class: "underline" }) %></p>
   <% end %>
   <% if links.load.any? %>
     <%= render "gestio/personal_links/list", links:, address: ->(open) { photo_sender_url(secret: open.secret, locale: nil) }, cancel: ->(_) { gestio_activity_photo_link_path(activity) } %>
