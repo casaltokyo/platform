@@ -11,7 +11,10 @@ class Launch::PageLinks
     Launch::Visitor.new(@host).visit do |visitor|
       links.filter_map do |link, pages|
         code = code_of(visitor, link)
-        "The link to #{link} in #{pages.map { "https://#{@host}#{it}" }.join ", "} leads to a page that visitors cannot open (#{code}). Publish that page, or take the link out." unless code == "200"
+        next if code == "200"
+
+        todo = (code == "404") ? "leads to a page that visitors cannot open (404). Publish that page, or take the link out." : "fails (#{code}). Look at the incidents of the workspace, and try again."
+        "The link to #{link} in #{pages.map { "https://#{@host}#{it}" }.join ", "} #{todo}"
       end
     end
   end
@@ -39,7 +42,7 @@ class Launch::PageLinks
   def owners = Edition.live.order(:id).includes(:owner).map(&:owner).uniq.select { it.has_page? && it.class.on_site? && it.visible? }
 
   def code_of(visitor, link)
-    address = URI.join("https://#{@host}", URI::RFC2396_PARSER.escape(link, NOT_ENCODED))
+    address = URI("https://#{@host}#{URI::RFC2396_PARSER.escape(link, NOT_ENCODED)}")
     response = nil
     MOST_STEPS.times do
       response = visitor.open(address)

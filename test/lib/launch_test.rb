@@ -113,10 +113,11 @@ class LaunchTest < ActiveSupport::TestCase
 
   test "a page with a link to one of ours that visitors cannot open is named, in the language of the page" do
     ready do
-      pages(:home).save_draft("ja", seen: editions(:home_ja).mark, by: nil, title: "ホーム", blocks: [{kind: "text", body: %(<p><a href="/blog/taller-de-cuina#res">A</a> <a href="/no-hi-es?x=1">B</a> <a href="https://example.com/no-hi-es">C</a> <a href="https://#{HOST}/tampoc">D</a> <a href="//#{HOST}/ni-aixo">E</a></p>)}]).publish(by: nil)
+      pages(:home).save_draft("ja", seen: editions(:home_ja).mark, by: nil, title: "ホーム", blocks: [{kind: "text", body: %(<p><a href="/blog/taller-de-cuina#res">A</a> <a href="/no-hi-es?x=1">B</a> <a href="https://example.com/no-hi-es">C</a> <a href="https://#{HOST}/tampoc">D</a> <a href="//#{HOST}/ni-aixo">E</a> <a href="https://#{HOST}//doble">F</a></p>)}]).publish(by: nil)
       Address.find_by!(path: "/contacte").owner.update! hidden_at: Time.current
 
       assert_equal [
+        "The link to //doble in https://#{HOST}/ja leads to a page that visitors cannot open (404). Publish that page, or take the link out.",
         "The link to /contacte in https://#{HOST}/qui-som leads to a page that visitors cannot open (404). Publish that page, or take the link out.",
         "The link to /ja/contacte in https://#{HOST}/ja/qui-som leads to a page that visitors cannot open (404). Publish that page, or take the link out.",
         "The link to /ja/no-hi-es?x=1 in https://#{HOST}/ja leads to a page that visitors cannot open (404). Publish that page, or take the link out.",
@@ -134,7 +135,7 @@ class LaunchTest < ActiveSupport::TestCase
 
       assert_empty problems
       answers["/c%C3%A0ntir%20100%25"] = [500, {}, ""]
-      assert_equal 1, problems.size
+      assert_equal ["The link to /càntir%20100% in https://#{HOST}/ fails (500). Look at the incidents of the workspace, and try again."], problems
     end
   end
 

@@ -14,7 +14,7 @@ class Block::Columns < Block
   def only_small_pictures? = only_pictures? && held_and_shown.all? { it.size == "small" }
 
   # Then those of one row end at the same height, also where a caption needs two lines.
-  def one_picture_each? = only_pictures? && shown_columns.none?(&:many?)
+  def one_tile_each? = only_pictures? && held_and_shown.all?(&:tile?) && shown_columns.none?(&:many?)
 
   # As the view does it: two columns in a row, and the third in a row of its own that its pictures share.
   def pictures_across_phone(column)

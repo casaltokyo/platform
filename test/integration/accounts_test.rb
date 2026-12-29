@@ -85,11 +85,11 @@ class AccountsTest < ActionDispatch::IntegrationTest
   test "a grant above what has to be spent is refused, and what was typed stays" do
     save_amounts rate: "0"
     assert_response :unprocessable_content
-    assert_select "#rate-errors [role=alert]"
+    assert_select "#grant_year_rate_errors [role=alert]"
     save_amounts granted_l2: "500"
 
     assert_response :unprocessable_content
-    assert_select "#granted_l2-errors", /girats/
+    assert_select "#grant_year_granted_l2_errors", /girats/
     assert_select "input[name='grant_year[granted_l2]'][value='500']"
     assert_select "#L2 dd", "150,00 €"
   end

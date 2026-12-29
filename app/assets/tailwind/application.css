@@ -40,7 +40,7 @@
   }
 
   :is(a, button, dd, dt, h1, h2, h3, h4, label, legend, summary, .season-session > ul li):lang(ja) {
-    text-wrap: balance;
+    text-wrap-style: balance;
     word-break: auto-phrase;
   }
 

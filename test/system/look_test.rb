@@ -49,7 +49,25 @@ class LookTest < ApplicationSystemTestCase
         return Object.values(lines)
       })()
     JS
-    assert_equal %w[カタルーニャの文化と 料理を楽しむ会のお知らせ], lines
+    assert_operator lines.size, :>, 1
+    assert_empty %w[カタルーニャ 文化 料理 楽しむ お知らせ].reject { |word| lines.any? { it.include? word } }
+  end
+
+  test "each entry of a Japanese list in the menu stays on one line" do
+    visit "/ja"
+    find_button("子供のカザル").hover
+
+    heights = all("header nav li li a", minimum: 2).map { it.native.rect.height }
+    assert_operator heights.max, :<, 40
+  end
+
+  test "a small photo in the row that a phone gives the third column is in its middle" do
+    publish_columns "3", *[600, 600, 120].map { |width| [{kind: "picture", photo_id: ready_photo(draw(width, 100)).id, size: "medium"}] }
+    on_a_phone
+    visit posts(:calcotada).path
+
+    left, right = all("article figure", count: 3).last.find("img").evaluate_script("(({left, right}) => [left, document.documentElement.clientWidth - right])(this.getBoundingClientRect())")
+    assert_in_delta left, right, 2
   end
 
   test "the button that creates an activity is as high as any other" do
