@@ -20,22 +20,15 @@ class DeploySettingsTest < ActiveSupport::TestCase
 
   teardown { @folder.rmtree }
 
-  test "every value goes to GitHub through standard input, and none is an argument or printed" do
+  test "every value goes to the environment through standard input, and none is an argument or printed" do
     output, status = run_script settings
 
     assert_predicate status, :success?, output
     assert_operator NAMES.size, :>, 10
-    assert_equal NAMES.map { "secret set #{it}" }.sort, @folder.join("arguments").readlines(chomp: true).sort
+    assert_equal NAMES.map { "secret set #{it} --env production" }.sort, @folder.join("arguments").readlines(chomp: true).sort
     assert_equal "ssh-ed25519 AAAA==", given("DEPLOY_HOST_KEY")
     assert_equal KEY, given("SSH_PRIVATE_KEY")
     assert_nothing_shown output
-  end
-
-  test "every value can go to an environment instead" do
-    output, status = run_script "--env", "production", settings
-
-    assert_predicate status, :success?, output
-    assert_equal NAMES.map { "secret set #{it} --env production" }.sort, @folder.join("arguments").readlines(chomp: true).sort
   end
 
   test "a check sends nothing" do

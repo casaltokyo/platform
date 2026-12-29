@@ -3,16 +3,14 @@
 # Gives GitHub the values that the deploy needs, from a file outside this repository. It never prints a
 # value. Plain Ruby without gems. The steps around it are in docs/first_start.md.
 #
-# They are secrets of the repository: GitHub Free has no secrets of an environment while the
-# repository is private. Once it is public, they move to an environment `production` that only `main` can use, as
-# docs/runbook.md says, and then the values go to GitHub with --env production.
+# They go to the environment `production`, which only `main` can use. As secrets of the repository, a
+# workflow of any branch could read them.
 
 require "open3"
 require "yaml"
 
 USAGE = <<~TEXT
   bin/deploy_settings FILE                give every value to GitHub
-  bin/deploy_settings --env NAME FILE     give them to an environment of GitHub, once the repository is public
   bin/deploy_settings --check FILE        only compare the names
   bin/deploy_settings FILE -- COMMAND...  run a command with the values, such as bin/kamal console
 
@@ -22,6 +20,7 @@ TEXT
 class DeploySettings
   ROOT = File.realpath("..", __dir__)
   WORKFLOWS = %w[deploy first_boot]
+  ENVIRONMENT = "production"
 
   def initialize(path)
     @path = File.realpath(path)
@@ -34,9 +33,9 @@ class DeploySettings
   def names = @values.keys
   def left_out = known - names
 
-  def send_to_github(environment: nil)
+  def send_to_github
     @values.each do |name, value|
-      output, status = Open3.capture2e("gh", "secret", "set", name, *(["--env", environment] if environment), stdin_data: value, chdir: ROOT)
+      output, status = Open3.capture2e("gh", "secret", "set", name, "--env", ENVIRONMENT, stdin_data: value, chdir: ROOT)
       abort "GitHub did not take #{name}. Nothing after it was sent. Run this again.\n#{output}" unless status.success?
       puts name
     end
@@ -87,7 +86,6 @@ in ["--check", path]
   puts "The #{settings.names.size} names are right."
   puts "Not there, and the deploy works without: #{settings.left_out.join ", "}" if settings.left_out.any?
 in [/\A[^-]/ => path] then DeploySettings.new(path).send_to_github
-in ["--env", /\A[^-]/ => environment, /\A[^-]/ => path] then DeploySettings.new(path).send_to_github(environment:)
 in [/\A[^-]/ => path, "--", *command] if command.any? then DeploySettings.new(path).run command
 else abort USAGE
 end

@@ -12,7 +12,7 @@ What to do with the platform once it runs, for whoever looks after it. It says n
 | Know whether everything is right | "Look after it" |
 | Begin again without the invented data | "Delete what was invented" |
 | Approve what the platform says | "Approve the wording" |
-| Show the code to everybody | "Make the repository public" |
+| Know what everybody can see, and what protects the server | "What protects the repository" |
 | Take the domain from the old site | [moving_day.md](moving_day.md) |
 
 ## Deploy
@@ -72,7 +72,7 @@ The new server gets the database and the files from their copies, so the old one
    ```
 
    **Two servers must never copy to the same place at once.**
-3. In `FILE`, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings FILE`, or `bin/deploy_settings --env production FILE` once the repository is public.
+3. In `FILE`, correct `DEPLOY_HOST`, `DEPLOY_HOST_KEY` and whatever else is different, and run `bin/deploy_settings FILE`.
 4. Run "First boot" with `restore`.
 5. Bring the files back: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails files:restore"`.
 6. Count again, with the same command, and compare it with step 2. It also says whether the key opens what is encrypted, and how many files are whole.
@@ -122,31 +122,17 @@ One person reads every sentence that the platform says to visitors, in pages, fo
 
 The legal texts and the first pages are not in it: they are read in the workspace. The pages for errors are in `public/`.
 
-## Make the repository public
+## What protects the repository
 
-Only when whoever answers for the platform says so. It cannot be undone: somebody can have copied everything in the first minute.
+Everybody can read the code, its history, the pull requests with their pictures, and the logs of the workflows. What was once there cannot be taken back: somebody can have copied it. These settings on GitHub stay as they are:
 
-**Before:**
+| Setting | What it does |
+|---|---|
+| Environments, `production` | Holds every secret that `bin/deploy_settings` knows, and `CLOUDFLARE_DEPLOY_TOKEN`. Only `main` can use it, so no other branch can read them. The repository itself has only the secret `PRIVATE_NAMES` |
+| Rules, `main` | Changes only through a pull request with the checks `privacy` and `ci` passed, no force push and no deletion, also for administrators |
+| Actions, General | The workflows of whoever is from outside wait for an approval |
+| Code security | Looks for secrets, and refuses a push that has one |
 
-1. Look at the whole history for secrets and for names. Both have to say that they found nothing:
-
-   ```sh
-   gitleaks git --redact
-   bin/privacy_check
-   bin/privacy_check --commits HEAD
-   ```
-
-2. Read the titles, texts and comments of all pull requests and issues. They become public too, and no edit removes what was there before the edit.
-3. Look at every picture in the release `assets`, one by one. Delete those with people, names or addresses, also the ones that no pull request uses.
-4. Look at the logs of the workflows, and delete the runs that show an address: Actions, the run, "Delete all logs".
-
-**The same day, in this order:**
-
-5. In GitHub, Settings, General, make it public. Until the next steps are done, merge nothing and give nobody access.
-6. **Move the secrets.** GitHub's free plan has environments with secrets only for a public repository. In Settings, Environments, make `production`, and under "Deployment branches" allow only `main`. Give it every secret that `bin/deploy_settings` knows, and `CLOUDFLARE_DEPLOY_TOKEN`. In a pull request, add `environment: production` to the job of `deploy.yml` and to that of `first_boot.yml`, and give the values with `bin/deploy_settings --env production FILE`. When a deploy with it has worked, delete those secrets of the repository. `PRIVATE_NAMES` stays where it is.
-7. **Protect `main`.** In Settings, Rules, make a ruleset for `main`, without exceptions for administrators: only through a pull request, with the checks `privacy` and `ci` passed, no force push and no deletion.
-8. In Settings, Actions, ask for approval before the workflows of everybody from outside run.
-9. In Settings, Code security, turn on the search for secrets and the refusal of a push that has one.
-10. Tell whoever looks after the server. The key of the deploy can do everything there, and its list of who can reach what has to say so.
+A picture for a pull request goes to the release `assets`, where everybody sees it: only invented people and data.
 
 **Before anybody else can write to the repository,** or it gets a second owner: the deploy moves to a private repository of whoever keeps the server, and this one keeps only the tests. Whoever can change `main` can otherwise change the server.
