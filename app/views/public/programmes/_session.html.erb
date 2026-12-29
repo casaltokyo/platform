@@ -4,7 +4,7 @@
 <article aria-labelledby="<%= dom_id session %>" class="season-session pt-8 pb-14">
   <div class="gap-10 sm:grid sm:grid-cols-[1fr_21.875rem]">
     <div class="min-w-0">
-      <h3 id="<%= dom_id session %>" class="text-[2rem] leading-tight font-bold text-balance wrap-anywhere wide:text-[2.5rem]"><%= link_to edition.title, page_of(session), class: "hover:underline" %></h3>
+      <h3 id="<%= dom_id session %>" class="text-[2rem] leading-tight font-bold text-balance wrap-anywhere wide:text-[3.25rem]"><%= link_to edition.title, page_of(session), class: "hover:underline" %></h3>
       <div class="mt-4 space-y-4"><%= render partial: "blocks/text", collection: edition.blocks_in.select(&:shown?).grep(Block::Text), as: :text %></div>
     </div>
     <% if session.poster&.ready? %>
@@ -19,8 +19,10 @@
     <%= render "public/programmes/row", icon: "hours", label: t("public.programmes.session.hours") do %>
       <%= t "public.activities.from_to", from: l(session.starts_at, format: :hour), to: l(session.ends_at, format: (session.day == session.ends_at.to_date) ? :hour : :short) %>
     <% end %>
-    <%= render "public/programmes/row", icon: "place", label: t("public.programmes.session.place") do %>
-      <%= session.venue ? session.venue.name : t("public.programmes.session.no_place") %>
+    <% if session.venue || !session.finished? %>
+      <%= render "public/programmes/row", icon: "place", label: t("public.programmes.session.place") do %>
+        <%= session.venue ? session.venue.name : t("public.programmes.session.no_place") %>
+      <% end %>
     <% end %>
     <%= render "public/programmes/row", icon: "price", label: t("public.programmes.session.price") do %>
       <% session_prices(session).each do |price| %><span class="block"><%= price %></span><% end %>

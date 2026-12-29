@@ -41,8 +41,13 @@ class ProgrammeTest < ActionDispatch::IntegrationTest
     assert_select "article a[href$=inscripcio]", 0
 
     @session.reload.take_up_again
+    @session.update! venue: nil
+    get "/patufets/programacio"
+    assert_select "article li", /El lloc es dirà més endavant/
+
     travel_to @session.ends_at
     get "/patufets/programacio"
+    assert_select "article li", 4
     assert_select "article li", /Ja s'ha fet/
     assert_select "article a[href$=inscripcio]", 0
   end
