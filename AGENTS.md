@@ -2,7 +2,7 @@
 
 ## What never goes in
 
-This repository becomes public with its whole history. Write every file, commit message, branch name and pull request as if it were public today. Never put in:
+This repository is public, with its whole history. Whatever you push, in a file, a commit message, the name of a branch or a pull request, everybody can read at once. Never put in:
 
 - personal data: a real name, email address, phone number, photo or message of anybody;
 - secrets, in any form;
@@ -36,7 +36,7 @@ The private list of names is a file outside the repository, one name per line. I
 | `bin/rails wording:page` | A page with every sentence that visitors read, in Catalan and English |
 | `bin/service_key NAME` | Asks for the key of an outside service and puts it in the credentials |
 
-`main` changes only through a pull request with green checks. The checks run on a draft too. Mark the pull request ready when it is finished. A merge is not tested again when `main` has not changed since its pull request passed, within a day.
+`main` changes only through a pull request with green checks. The checks run on a draft too. Mark the pull request ready when it is finished, then ask for a review by CodeRabbit with the comment `@coderabbitai review`: once for each round, after all its corrections are pushed. A merge is not tested again when `main` has not changed since its pull request passed, within a day.
 
 ## Decisions that bind
 

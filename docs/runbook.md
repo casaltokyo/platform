@@ -130,8 +130,10 @@ Everybody can read the code, its history, the pull requests with their pictures,
 |---|---|
 | Environments, `production` | Holds every secret that `bin/deploy_settings` knows, and `CLOUDFLARE_DEPLOY_TOKEN`. Only `main` can use it, so no other branch can read them. The repository itself has only the secret `PRIVATE_NAMES` |
 | Rules, `main` | Changes only through a pull request with the checks `privacy` and `ci` passed, no force push and no deletion, also for administrators |
+| Rules, "Only maintainers change main" | Only administrators can merge into `main`. An app that may write to the repository cannot, and neither can the token of a workflow |
 | Actions, General | The workflows of whoever is from outside wait for an approval |
-| Code security | Looks for secrets, and refuses a push that has one |
+| Code security | Looks for secrets, and refuses a push that has one. CodeQL looks for mistakes in the code, at every pull request and once a week. Whoever finds a hole can report it in private |
+| Apps, CodeRabbit | Reviews a pull request when asked, as `.coderabbit.yaml` says. It has access to this repository only. GitHub gives it the right to write, so the rule above has to stay |
 
 A picture for a pull request goes to the release `assets`, where everybody sees it: only invented people and data.
 

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+
+# CodeRabbit reviews a finished pull request when somebody asks for it there, with "@coderabbitai review".
+# It only comments. The text of a pull request stays as its author wrote it, because CI checks that text.
+reviews:
+  auto_review:
+    enabled: false
+  finishing_touches:
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    unit_tests:
+      enabled: false
+  high_level_summary: false
+  review_status: false
+  suggested_labels: false
+  suggested_reviewers: false
+
+issue_enrichment:
+  planning:
+    enabled: false
+    auto_planning:
+      enabled: false
