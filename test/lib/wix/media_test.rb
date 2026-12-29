@@ -277,6 +277,9 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_equal [%w[columns gallery], [["files_gone", "3"]]], [here("ca /x").record.live_edition("ca").blocks.map(&:kind), here("ca /x").notes.map { it.values_at("reason", "detail") }]
 
     assert_equal 3, import(posts:, files: page, originals: pictures("a.jpg"))[:same]
+
+    import posts: [old_post("una", "Una", paragraph("Hola de nou"), media: posts.first[:media]), posts.last], files: page, originals: pictures("a.jpg")
+    assert_equal [%w[cover_gone Una]], here("una").notes.map { it.values_at("reason", "detail") }
   end
 
   private
