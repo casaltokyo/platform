@@ -52,7 +52,8 @@ class Wix::ImporterTest < ActiveSupport::TestCase
     demo = "/single-post/hashtag-your-posts"
     assert_equal "/blog", LegacyAddresses.new.new_path(demo)
 
-    counts = assert_difference(-> { Post.count }, 1) { import posts: [old_post("demo", "Hashtag", path: demo), old_post("una", "Una")] }
+    # Nothing is asked about what stays there, so one without its text stops nothing.
+    counts = assert_difference(-> { Post.count }, 1) { import posts: [old_post("demo", "Hashtag", path: demo).except("richContent"), old_post("una", "Una")] }
     assert_equal [2, 1, 1], counts.values_at(:posts, :left_out_other_page, :new)
     assert_not ImportedRecord.exists?(outside_id: "demo")
   end
@@ -270,7 +271,6 @@ class Wix::ImporterTest < ActiveSupport::TestCase
 
     assert_equal [photos(:sun), photos(:sun), nil, nil, nil, photos(:sun)], %w[a b c d e f].map { here(it).record.poster }
     assert_equal [[], [], [%w[cover_not_a_picture C]], [], []], %w[a b c d e].map { reasons it }
-    assert_stops("G: lost.jpg was not brought") { import posts: [old_post("g", "G", **cover[{id: "lost.jpg"}])] }
   end
 
   test "another date in the old site is told and changes nothing here" do

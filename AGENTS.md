@@ -141,7 +141,7 @@ The notes on each part are in `docs/parts/`. Before you change or review code of
 | `Subscription`, `Consent` | Who asked for what, and when | 3 years after the last issue that they got. Without the contact only `left_address` stays |
 | `Contact`, `Identity`, passkeys, sessions | Name, addresses, phone | Once a year those of whom nothing was heard for 3 years (`ContactCleanup`), or when they ask |
 | `PhotoRefusal` | Name and address | The night after it is lifted |
-| `GuestExport`, `ChangesExport`, `TicketCode` notes, `PersonalLink`, `PhotoSender`, deliveries of mails | Who took, got or sent something | After 3 years. A `PhotoSender` without photos goes when its link ends |
+| `GuestExport`, `ChangesExport`, `TicketCode` notes, `PersonalLink`, `PhotoSender`, deliveries of mails | Who took, got or sent something | After 3 years. A `PhotoSender` without photos goes when its link ends, with what it accepted |
 | `AccessRecord` | Who read a child | With the child or the guest |
 | `DiscordReceipt`, `DiscordLinkCode`, `AccessCode`, `SubscriptionRequest`, `PasskeyChallenge` | What was needed for a moment | After minutes or days |
 

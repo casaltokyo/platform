@@ -7,7 +7,7 @@ class WixGateway < ApplicationGateway
   FILES_AT_ONCE = 100
   CONTACTS_AT_ONCE = 1000
   LABELS_AT_ONCE = 100
-  SUBSCRIPTIONS_AT_ONCE = 100
+  SUBSCRIPTIONS_AT_ONCE = 50
   EVENT_ORDERS_AT_ONCE = 200
   PLAN_ORDERS_AT_ONCE = 50
   SHOP_ORDERS_AT_ONCE = 100
@@ -15,6 +15,8 @@ class WixGateway < ApplicationGateway
   SUBMISSIONS_AT_ONCE = 100
   FORMS = "wix.form_app.form"
   ROOT_FOLDER = "media-root"
+  # Those that Wix can sort by. The first one is its own.
+  FILE_ORDERS = [nil, "displayName", "sizeInBytes", "updatedDate"]
 
   self.keys = %i[wix_api_key wix_site_id]
 
@@ -23,11 +25,19 @@ class WixGateway < ApplicationGateway
   def posts = whole_list(POSTS_AT_ONCE) { |limit, offset| page_of_posts(limit, offset) }
   def events = whole_list(EVENTS_AT_ONCE) { |limit, offset| page_of_events(limit, offset) }
 
-  # Wix may give no total for the list of the files.
+  # Wix may give no total for this list. Files that are equal in what it is sorted by change places between two
+  # pages, so that one comes twice and another one never. Those that are missing come in another order.
   def files
-    pages = by_cursor { |cursor| page_of_files(cursor) }
-    deleted, there = pages.flat_map(&:items).partition { it["state"] == "DELETED" }
-    List.new(items: there, total: pages.first.total&.-(deleted.size))
+    found, total = {}, nil
+    FILE_ORDERS.each do |order|
+      pages = by_cursor { |cursor| page_of_files(cursor, order) }
+      came = pages.flat_map(&:items)
+      came.each { found[it.fetch("id")] ||= it }
+      total ||= pages.first.total
+      break if total ? found.size >= total : came.pluck("id").sort == found.keys.sort
+    end
+    deleted, there = found.values.partition { it["state"] == "DELETED" }
+    List.new(items: there, total: total&.-(deleted.size))
   end
 
   # Each folder by its identifier, as "Calçotada / 2024".
@@ -48,11 +58,17 @@ class WixGateway < ApplicationGateway
 
   # What only the private import reads. A list without a total has nothing that it can be compared with.
   def contacts = whole_list(CONTACTS_AT_ONCE) { |limit, offset| page_by_address("contacts/v4/contacts", "contacts", {"paging.limit" => limit, "paging.offset" => offset, "fieldsets" => "FULL"}) }
-  def labels = whole_list(LABELS_AT_ONCE) { |limit, offset| page_by_address("contacts/v4/labels", "labels", {"paging.limit" => limit, "paging.offset" => offset}) }
-  def plan_orders = whole_list(PLAN_ORDERS_AT_ONCE) { |limit, offset| page_by_address("pricing-plans/v2/orders", "orders", {limit:, offset:}) }
+  def labels = whole_list(LABELS_AT_ONCE) { |limit, offset| page_by_address("contacts/v4/labels", "labels", {"paging.limit" => limit, "paging.offset" => offset}, paging: "metadata") }
+  def plan_orders = by_cursor { |offset| page_of_plan_orders(offset.to_i) }.then { List.new(items: it.flat_map(&:items), total: nil) }
   def payments = whole_list(PAYMENTS_AT_ONCE) { |limit, offset| page_by_address("payments/v2/transactions", "transactions", {limit:, offset:, includeRefunds: true, order: "date:asc"}, paging: "pagination") }
   def event_orders = whole_list(EVENT_ORDERS_AT_ONCE) { |limit, offset| page_of_event_orders(limit, offset) }
-  def email_subscriptions = whole_list(SUBSCRIPTIONS_AT_ONCE) { |limit, offset| page_of_subscriptions(limit, offset) }
+
+  # Wix only answers about addresses that it is asked for. Without them it gives some, and says that those are all.
+  def email_subscriptions(addresses)
+    answers = addresses.each_slice(SUBSCRIPTIONS_AT_ONCE).map { subscriptions_of it }
+    List.new(items: answers.flat_map(&:items), total: answers.sum(&:total))
+  end
+
   def shop_orders = by_cursor { |cursor| page_of_shop_orders(cursor) }.then { List.new(items: it.flat_map(&:items), total: nil) }
 
   def submissions
@@ -85,8 +101,10 @@ class WixGateway < ApplicationGateway
     end
   end
 
-  def page_of_files(cursor)
-    answer = post("site-media/v1/files/query", {query: {cursorPaging: {limit: FILES_AT_ONCE, cursor:}.compact}})
+  def page_of_files(cursor, order)
+    # A cursor brings its order along.
+    sort = [{fieldName: order, order: "ASC"}] if order && !cursor
+    answer = post("site-media/v1/files/query", {query: {sort:, cursorPaging: {limit: FILES_AT_ONCE, cursor:}.compact}.compact})
     paging = answer.fetch("pagingMetadata")
     [List.new(items: answer.fetch("files"), total: paging["total"]), paging.dig("cursors", "next")]
   end
@@ -134,8 +152,14 @@ class WixGateway < ApplicationGateway
     List.new(items: answer.fetch("orders"), total: answer.fetch("total"))
   end
 
-  def page_of_subscriptions(limit, offset)
-    answer = post("email-marketing/v1/email-subscriptions/query", {filter: {}, paging: {limit:, offset:}})
+  def page_of_plan_orders(offset)
+    answer = ask(Net::HTTP::Get.new(URI("#{ADDRESS}/pricing-plans/v2/orders?#{{limit: PLAN_ORDERS_AT_ONCE, offset:}.to_query}")))
+    items = answer.fetch("orders")
+    [List.new(items:, total: nil), (offset + items.size if answer.fetch("pagingMetadata").fetch("hasNext"))]
+  end
+
+  def subscriptions_of(addresses)
+    answer = post("email-marketing/v1/email-subscriptions/query", {filter: {email: {"$in" => addresses}}, paging: {limit: SUBSCRIPTIONS_AT_ONCE, offset: 0}})
     List.new(items: answer.fetch("subscriptions"), total: answer.fetch("metadata").fetch("total"))
   end
 

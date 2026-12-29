@@ -59,7 +59,7 @@ ca:
       names:
         photo_uploads: Fotos enviades pels assistents
     photo_links:
-      no_sentence_html: "Abans d'enviar l'enllaç, cal publicar la frase que diu que qui envia fotos accepta que es publiquin: %{link}. Mentrestant la pàgina dona una adreça de correu."
+      no_sentence_html: "Abans d'enviar l'enllaç, cal publicar els textos legals que accepta qui envia fotos: %{links}. Mentrestant la pàgina dona una adreça de correu."
       title: Fotos de la gent que va venir
       everybody: Tothom que va venir
       help: "Amb un enllaç, qui va venir pot enviar les seves fotos sense tenir cap compte. Cap no surt a la web fins que algú de la junta l'hagi mirat i l'hagi triat."

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_013000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   create_table "access_codes", id: :string, force: :cascade do |t|
     t.string "identity_id"
     t.integer "wrong_tries", default: 0, null: false
@@ -403,8 +403,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_013000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "proven", default: true, null: false
+    t.string "photo_sender_id"
     t.index ["contact_id"], name: "index_consents_on_contact_id"
     t.index ["edition_id"], name: "index_consents_on_edition_id"
+    t.index ["photo_sender_id"], name: "index_consents_on_photo_sender_id"
     t.index ["policy_edition_id"], name: "index_consents_on_policy_edition_id"
     t.index ["sentence_id"], name: "index_consents_on_sentence_id"
   end
@@ -1779,6 +1781,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_013000) do
   add_foreign_key "consents", "editions"
   add_foreign_key "consents", "editions", column: "policy_edition_id"
   add_foreign_key "consents", "legal_texts", column: "sentence_id"
+  add_foreign_key "consents", "photo_senders"
   add_foreign_key "contact_messages", "contacts"
   add_foreign_key "contacts", "families"
   add_foreign_key "contacts", "identities"

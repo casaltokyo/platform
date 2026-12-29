@@ -22,7 +22,7 @@ class Assistant::Document
   def to_part
     return {type: "file", file: {filename: "document.pdf", file_data: data("application/pdf", @content)}} if pdf?
 
-    {type: "image_url", image_url: {url: data("image/jpeg", jpeg)}}
+    {type: "image_url", image_url: {url: data("image/jpeg", Photo::Memory.free_after { jpeg })}}
   end
 
   private

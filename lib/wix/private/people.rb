@@ -18,7 +18,7 @@ class Wix::Private::People < Wix::Private::Step
     gone, here = people.partition { row(:contact, it.id)&.deleted? }
     @gone_ids, @gone_addresses = gone.to_set(&:id), gone.flat_map(&:addresses).to_set
     @counts[:contacts_deleted_here] = gone.size
-    @people = here
+    @people, @everybody = here, people
     each_numbered(gone, "Contact that was deleted here,") { |person| refuse_photos_of_addresses person }
     each_numbered(here, "Contact") { |person| bring_person person }
   end
@@ -44,8 +44,17 @@ class Wix::Private::People < Wix::Private::Step
 
     addresses = Hash.new { |all, contact| all[contact] = contact.identities.map(&:email_address) }
     @people.each { |person| addresses[Contact.find(row(:contact, person.id).record_id)] |= person.addresses }
-    # Whoever left with another address left too, also when it is the one of somebody else by now.
+    # Whoever left with another address left too, also when it is the one of somebody else by now. Only leaving counts for
+    # somebody who is no contact there: they can have been deleted here, and have come back without asking for it.
     states.each { |address, told| known_by([address])&.then { addresses[it] } if told.intersect?(REASONS_TO_LEAVE) }
+    # Whoever decided to leave left with every address that they had there, also one that the census gave to another
+    # contact, but for one that reads there. That an address is dead is not carried to another contact.
+    @everybody.each do |person|
+      left = person.addresses.select { states.fetch(it, []).intersect? Subscription::DECISIONS }
+      next if left.empty?
+
+      person.addresses.reject { states.fetch(it, []).include? "reads" }.filter_map { known_by [it] }.each { addresses[it] |= left }
+    end
 
     rows = addresses.flat_map do |contact, all|
       reason = (REASONS_TO_LEAVE & all.flat_map { states.fetch(it, []) }).first

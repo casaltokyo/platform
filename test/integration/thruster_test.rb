@@ -45,8 +45,7 @@ class ThrusterTest < ActionDispatch::IntegrationTest
   test "a part that is not in the file, and a file that Thruster cannot read, are not stored" do
     video = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("0123456789"), filename: "a.mp4", service_name: StoredFile::PUBLIC)
     beyond = ask(video.url, "Range" => "bytes=20-")
-    File.chmod 0o000, public_disk.path_for(video.key)
-    unreadable = ask(video.url)
+    unreadable = locking(public_disk.path_for(video.key)) { ask video.url }
 
     assert_equal %w[416 403], [beyond.code, unreadable.code]
     [beyond, unreadable].each { assert_no_match(/public/, it["cache-control"].to_s) }
@@ -77,6 +76,14 @@ class ThrusterTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # A file that stays without rights stops the backup of the machine where the tests run.
+  def locking(path)
+    File.chmod 0o000, path
+    yield
+  ensure
+    File.chmod 0o600, path
+  end
 
   # In production the middleware has this from the configuration, which it reads only at the start.
   def answer(env)

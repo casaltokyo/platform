@@ -1,6 +1,7 @@
 Rake::Task["db:prepare"].enhance do
   FirstContent.create
   LegalText.write_missing
+  LegalText.follow_files
   NewsletterIssue.write_welcome
   LegacyAddresses.new.write
   # New holidays, or events that say something else, are no repair of the night. The server

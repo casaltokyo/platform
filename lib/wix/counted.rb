@@ -4,8 +4,8 @@ module Wix::Counted
 
   private
 
-  def whole(name, key: "id")
-    list = @gateway.public_send(name)
+  def whole(name, *, key: "id")
+    list = @gateway.public_send(name, *)
     there = list.items.pluck(key).uniq.size
     again = list.items.size - there
     # Some lists have no total. What is there twice shows in all of them.

@@ -26,6 +26,9 @@ class LegalText < ApplicationRecord
       transaction { (purposes.keys - pluck(:purpose)).each { |purpose| create!(purpose:).write_first_draft } }
     end
 
+    # Each start of the server asks for this too.
+    def follow_files = transaction { find_each(&:follow_files) }
+
     def of(purpose) = find_by!(purpose:)
 
     def published?(purpose) = of(purpose).edition_for(I18n.locale).present?
@@ -64,6 +67,18 @@ class LegalText < ApplicationRecord
     %w[ja ca].each { |language| save_draft language, seen: nil, by: nil, **text_of_file(language) }
   end
 
+  # Says what its files say now, while it is a draft in both languages and no member has saved either.
+  def follow_files
+    drafts = %w[ja ca].map { draft_edition it }
+    return if !drafts.all? || drafts.any?(&:being_written?)
+
+    drafts.each do |draft|
+      now = text_of_file(draft.language)
+      save_draft draft.language, seen: draft.mark, by: nil, **now unless draft.says?(**now)
+    end
+    newest_edition("ca").update! source_version: newest_edition("ja").version
+  end
+
   def gaps(edition) = edition.in_brackets - WRITTEN_BY_THE_PROGRAM.fetch(purpose, [])
 
   private
@@ -73,14 +88,17 @@ class LegalText < ApplicationRecord
   def shown_since = (created_at if has_page?)
 
   def text_of_file(language)
-    return first_page(language) if has_page?
-
-    text = YAML.load_file(FOLDER.join("sentences.yml")).fetch(purpose)
-    {title: text["title"][language], blocks: [{kind: "text", body: text["body"][language].gsub(/(?<=href=")\/privacitat(?=")/) { LegalText.of("privacy").path }}]}
+    title, body = has_page? ? page_of_file(language) : sentence_of_file(language)
+    {title:, blocks: [{kind: "text", body: RegisteredAddress.current&.fill_in(body, language) || body}]}
   end
 
-  def first_page(language)
+  def sentence_of_file(language)
+    text = YAML.load_file(FOLDER.join("sentences.yml")).fetch(purpose)
+    [text["title"][language], text["body"][language].gsub(/(?<=href=")\/privacitat(?=")/) { LegalText.of("privacy").path }]
+  end
+
+  def page_of_file(language)
     text = Nokogiri::HTML5.fragment(FOLDER.join("#{purpose}.#{language}.html").read)
-    {title: text.at_css("h1").remove.text, blocks: [{kind: "text", body: text.to_html}]}
+    [text.at_css("h1").remove.text, text.to_html]
   end
 end

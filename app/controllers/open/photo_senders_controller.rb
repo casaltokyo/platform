@@ -5,7 +5,9 @@ class Open::PhotoSendersController < Open::BaseController
 
   opened_by_personal_link Activity::PhotoSending::LINK_TASK
   # The board has not published what whoever sends a photo agrees to.
-  before_action { render :unavailable unless Consent.published?(:photo_sending) }
+  before_action { render :unavailable if PhotoSender.unpublished_texts.any? }
+  # Also of whoever is signed in: the photos are not tied to a contact.
+  before_action { @questions = Consent.missing(:photo_sending, :data_abroad) }
   guarded_against_spam only: :create
 
   def new
@@ -13,7 +15,7 @@ class Open::PhotoSendersController < Open::BaseController
   end
 
   def create
-    return try_again unless asked.save
+    return try_again unless asked.send_in(questions: @questions, answer: params[:consent])
 
     redirect_to photo_uploads_path(secret: @photo_sender.secret), status: :see_other
   end

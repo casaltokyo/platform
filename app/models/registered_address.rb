@@ -18,6 +18,9 @@ class RegisteredAddress < ApplicationRecord
 
   def in_language(language) = {"ca" => in_latin_letters, "ja" => in_japanese}.fetch(language.to_s)
 
+  # Only what the stored HTML escapes: it has quotation marks and apostrophes as they are.
+  def fill_in(html, language, instead_of: GAP) = html.gsub(instead_of) { in_language(language).encode(xml: :text) }
+
   private
 
   # Those that are published say what people read, so the board changes them itself.
@@ -28,12 +31,12 @@ class RegisteredAddress < ApplicationRecord
       drafts = text.newest_editions.select(&:draft?)
       up_to_date = drafts.select { it.source && !it.outdated? }
       drafts.each do |draft|
-        # Only what the stored HTML escapes: it has quotation marks and apostrophes as they are.
         old = Regexp.union([GAP, before[draft.language]&.encode(xml: :text)].compact)
-        words = draft.texts.transform_values { it.gsub(old) { in_language(draft.language).encode(xml: :text) } }
+        words = draft.texts.transform_values { fill_in(it, draft.language, instead_of: old) }
         next if words == draft.texts
 
-        text.save_draft draft.language, seen: draft.mark, by: Current.member, **draft.contents_with(words)
+        # Its author stays: a draft that no member has saved goes on following its file.
+        text.save_draft draft.language, seen: draft.mark, by: draft.saved_by, **draft.contents_with(words)
       end
       up_to_date.each { text.confirm_translation it.language, seen: text.newest_edition(it.language).mark, source: text.newest_edition(it.source.language).reading }
     end

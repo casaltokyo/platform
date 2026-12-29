@@ -17,7 +17,7 @@ class TestData::Deletion
     "booking_holds" => %w[booking_id],
     "booking_messages" => %w[booking_id],
     "changes_exports" => %w[member_id],
-    "consents" => %w[contact_id],
+    "consents" => %w[contact_id photo_sender_id],
     "corrections" => %w[owner_id],
     "course_decisions" => %w[activity_id],
     "discord_accounts" => %w[member_id],
@@ -51,7 +51,8 @@ class TestData::Deletion
   KEPT = %w[active_storage_blobs assistant_calls calendar_repairs contact_cleanups edge_purges edge_requests google_calendars grant_years
     holiday_lists launch_steps menu_entries parts passkey_challenges registered_addresses stored_files webhook_events]
 
-  OF_RAILS = /\A(solid_|sqlite_|schema_migrations\z|ar_internal_metadata\z)/
+  # Those of Rails, of SQLite, and of Litestream, which makes its own where it copies the database.
+  NOT_OURS = /\A(_litestream_|solid_|sqlite_|schema_migrations\z|ar_internal_metadata\z)/
 
   # The database does not know that these columns point at another table.
   UNDECLARED = {"blocks" => {"parent_id" => "blocks"}, "identities" => {"contact_id" => "contacts"}, "photo_checks" => {"video" => "site_files"}, "tasks" => {"manual_task_id" => "manual_tasks"}}
@@ -65,7 +66,7 @@ class TestData::Deletion
 
   class << self
     # A table that nobody has said anything about.
-    def unknown_tables = connection.tables.grep_v(OF_RAILS) - TestData.tables - PIECES.keys - KEPT
+    def unknown_tables = connection.tables.grep_v(NOT_OURS) - TestData.tables - PIECES.keys - KEPT
 
     def connection = ApplicationRecord.connection
   end
@@ -108,7 +109,7 @@ class TestData::Deletion
   def find_all
     raise Refused, "Nobody has said whether these tables can hold something invented: #{self.class.unknown_tables.join ", "}." if self.class.unknown_tables.any?
 
-    @tables = connection.tables.grep_v(OF_RAILS)
+    @tables = connection.tables.grep_v(NOT_OURS)
     @marked = TestData.tables
     @links = @tables.to_h { [it, links_of(it)] }
     @rows = @tables.to_h { [it, rows_of(it)] }

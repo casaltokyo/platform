@@ -62,7 +62,6 @@ class DiscordGateway < ApplicationGateway
   def fetch(address, file)
     Timeout.timeout(LONGEST_COPY) do
       exchange(Net::HTTP::Get.new(address)) do |answer|
-        answer.ignore_eof = false
         answer.read_body do |piece|
           file.write piece
           raise Refused.because(:discord_file_too_large, megabytes: Photo::Arrival::MOST_BYTES / 1.megabyte) if file.pos > Photo::Arrival::MOST_BYTES

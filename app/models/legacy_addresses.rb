@@ -15,9 +15,9 @@ class LegacyAddresses
 
   # Gives the old addresses that lead nowhere yet.
   def write
-    @_addresses = @_known = nil
+    @_addresses = @_known = @_overtaken = nil
     changed = addresses.reject { |old, _| lines[old] == old }.values.compact.select(&:changed?)
-    EdgePurge.once_for_everything { Address.transaction { changed.each(&:save!) } } if changed.any?
+    EdgePurge.once_for_everything { Address.transaction { overtaken.each(&:destroy!) + changed.each(&:save!) } } if overtaken.any? || changed.any?
     addresses.select { |_, address| address.nil? }.keys
   end
 
@@ -41,5 +41,8 @@ class LegacyAddresses
     end
   end
 
-  def known = @_known ||= Address.where(path: lines.flatten).index_by(&:path)
+  def known = @_known ||= Address.where(path: lines.flatten).excluding(overtaken).index_by(&:path)
+
+  # Those that led to another place, and where the application has a page of its own now.
+  def overtaken = @_overtaken ||= Address.wix.where(path: lines.keys.select { lines[it] == it && Address.without_record?(it) }).to_a
 end

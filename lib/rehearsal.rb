@@ -24,7 +24,7 @@ class Rehearsal
     # A line for each table, and then what only the key of the credentials can read. No name leaves it.
     def count
       database = ApplicationRecord.connection
-      tables = database.tables.grep_v(TestData::Deletion::OF_RAILS).sort - BY_ITSELF
+      tables = database.tables.grep_v(TestData::Deletion::NOT_OURS).sort - BY_ITSELF
       [*tables.map { |table| "table #{table}: #{database.select_value "SELECT COUNT(*) FROM #{database.quote_table_name table}"}" }, "children whose name can be read: #{readable_children}"]
     end
 

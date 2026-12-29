@@ -9,6 +9,7 @@
 - **When the server's disk is lost**, first restore the database, which knows the files, and then run `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse "bin/rails files:restore"` (`docs/first_start.md`). It needs the four `r2_` keys, brings back what is missing or damaged, names what R2 does not have either, and can be run again.
 - A form chooses photos with `photo_picker form, :photo_ids, label: "Fotos"`, or one with `multiple: false`. The form sends a list of identifiers in order that starts with an empty text, or one identifier. `Photo.chosen(ids)` takes either and gives the photos in that order. Always read them through it: `Photo.choosable` is the one place that says which photos may be used. What is edited reads them with `Photo.kept(ids)`, so that saving does not take away one that waits.
 - A photo with `held_at` waits for a member to look at it: it has no sizes and nobody can choose it until `release`. A member sees its `preview`. Only a new photo can be held back: delete one that is public.
+- Whatever works with a picture through `Vips` does it inside `Photo::Memory.free_after`. Ruby frees pictures so late that an album would fill the 1 GiB of the container.
 - `test/support/sample_photos.rb` draws pictures for tests. Never add a photograph.
 
 **Galleries.** The `Album` with an `activity` is the gallery of that activity, at the address of the activity and `/fotos`. `/fotos` lists them all.
@@ -17,7 +18,7 @@
 - The picture for social networks of an earlier mark is in sent mails: its address leads to the new one through `former_keys`.
 - Never put the name of whoever sent or refused a photo in a public page: the credit is what a member wrote.
 
-**Photos that people send.** While a member keeps the link of an activity open (`activity.open_photo_link(by:)`, a `PersonalLink` of the task `photo_sending`), whoever has it says a name, which makes a `PhotoSender`, and sends photos with the secret of that one. The page needs the part `photo_uploads` and the published sentence `photo_sending`, which says what they agree to.
+**Photos that people send.** While a member keeps the link of an activity open (`activity.open_photo_link(by:)`, a `PersonalLink` of the task `photo_sending`), whoever has it says a name, which makes a `PhotoSender`, and sends photos with the secret of that one. The page needs the part `photo_uploads` and the published texts of `PhotoSender::LEGAL_TEXTS`, which say what they agree to. What they accept is kept as `Consent`s of the `PhotoSender`, because nobody there has a contact. When one no longer counts, the page for the photos sends them back to accept again.
 - `PhotoUpload.receive(file, from: sender)` gives a `Photo` that is held back, in the album of the activity, or one with the reason in its errors. A link takes 300 photos and 3 GB in all.
 - The name is for members alone, and the photo does not take the credit of its album: a member writes who took it.
 - The upload is `Claimable`: when a member has looked at the photo, a JPEG without its position goes to the folder of the activity in Drive, and it goes to the bin there when the photo is deleted. One that Drive does not find any more leaves an incident, because somebody can have moved it.

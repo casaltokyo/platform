@@ -42,12 +42,83 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_equal [3, 1], counts.values_at(:contacts_with_more_addresses, :contacts_without_name_or_address)
   end
 
-  test "one address that left is enough for somebody who has two" do
-    left = {"email" => "segona@example.com", "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"}
-    contact = old_contact("ona", others: ["segona@example.com"])
-    import_private contacts: [contact], email_subscriptions: [contact["primaryEmail"], left]
+  test "one address that left is enough for somebody who has two, also when one of the two lists has it in another width" do
+    contacts = {"ona" => "ｓegona@example.com", "pere" => "ａltra@example.com"}.map { |id, other| old_contact(id, others: [other]) }
+    left = ["ｓegona@example.com", "altra@example.com"].map { {"email" => it, "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"} }
+    import_private contacts:, email_subscriptions: [*contacts.pluck("primaryEmail"), *left]
 
-    assert_empty there(:contact, "ona").subjects
+    assert_equal [[], []], %w[ona pere].map { there(:contact, it).subjects }
+  end
+
+  test "who left there and is no contact there any more receives nothing here, also when only the census has them" do
+    contacts(:merce).subscribe %w[general], source: :site, **Consent.question(:newsletter).to_consent
+    left = [contacts(:merce).email_address, "mare@example.com"].map { {"email" => it, "subscriptionStatus" => "UNSUBSCRIBED", "deliverabilityStatus" => "VALID"} }
+    answer = {when: "12/9/2024 21:14:05", email: "Ｍare@Example.com ", parent: "Prova Mare", photos: "Sí", child_1: "Prova Gran", birth_date_1: "2019-03-02"}
+    import_private files: census(answer), email_subscriptions: left
+
+    assert_empty contacts(:merce).subjects
+    mother = there(:census, answer[:when]).contacts.sole
+    assert_predicate mother, :family_messages_stopped_at
+    assert_not_includes Contact.hearing_of_patufets, mother
+  end
+
+  test "an address that is dead there gets nothing here, also when only the census has it" do
+    dead = {"email" => "ona2@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "BOUNCED"}
+    import_private files: census(*%w[ona pere].map { answer_of it }), email_subscriptions: [dead]
+    assert_equal [false, true], %w[ona pere].map { hears_of_patufets? it }
+  end
+
+  test "who left there with another address receives nothing at the one of the census, unless that one reads there" do
+    contacts = {"ona" => "VALID", "pere" => "VALID", "rita" => "BOUNCED"}.map { |id, delivery| old_contact(id, state: (delivery == "VALID") ? "UNSUBSCRIBED" : "SUBSCRIBED", delivery:, others: ["#{id}2@example.com"]) }
+    reads = {"email" => "pere2@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "VALID"}
+    both = -> { import_private contacts:, files: census(*%w[ona pere rita].map { answer_of it }), email_subscriptions: [*contacts.pluck("primaryEmail"), reads] }
+    both.call
+
+    assert_equal [false, true, true], %w[ona pere rita].map { hears_of_patufets? it }
+    assert_no_changes(-> { [Contact, Family, Identity, Subscription].map { |model| model.order(:id).map(&:attributes) } }) { both.call }
+  end
+
+  test "who was deleted here and comes back does not get the newsletter that they read there" do
+    import_private contacts: [old_contact("ona")]
+    assert_predicate there(:contact, "ona").subjects, :any?
+    there(:contact, "ona").destroy!
+    back = Contact.for("ona@example.com")
+
+    import_private contacts: [old_contact("ona")]
+    assert_empty back.subjects
+  end
+
+  test "a trial contact is not made real by somebody who did not leave" do
+    trial = Contact.for("ona2@example.com", test_data: true)
+    import_private contacts: [old_contact("ona", others: ["ona2@example.com"])]
+    assert_predicate trial.reload, :test_data?
+  end
+
+  test "who left there counts for another address also when they are no contact here any more" do
+    contact = old_contact("ona", state: "UNSUBSCRIBED", others: ["ona2@example.com"])
+    import_private contacts: [contact]
+    there(:contact, "ona").destroy!
+    parent = Contact.for("ona2@example.com")
+    parent.update! family: Family.create!
+    parent.family.children.create! name: "Prova Gran", birth_date: "2019-03-02"
+    assert_includes Contact.hearing_of_patufets, parent
+
+    import_private contacts: [contact]
+    assert_not_includes Contact.hearing_of_patufets, parent
+  end
+
+  test "each address is asked about once" do
+    contacts = %w[Ona@example.com ona@example.com].map { |email| old_contact(email, email:) }
+    import_private contacts:, email_subscriptions: []
+
+    asked = Fake::WixGateway.sent.find { it[:call] == :email_subscriptions }.fetch(:addresses)
+    assert_equal ["ona@example.com", *Identity.where.not(contact: nil).where.not(email_address: "ona@example.com").pluck(:email_address)].sort, asked.sort
+    assert_not_includes asked, members(:anna).email_address
+  end
+
+  test "an answer that leaves out some who wrote to the site stops the import" do
+    Fake::WixGateway.totals = {email_subscriptions: 2}
+    assert_stops_privately(/has 2 email subscriptions and gave 1/) { import_private contacts: [old_contact("ona")] }
   end
 
   test "an address that nobody has proved opens nothing" do
@@ -198,4 +269,10 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_stops_privately(/\AContact number 2: Contact name too_long\z/) { import_private contacts: [old_contact("ona"), old_contact("pau", "Prova #{"a" * 100}")] }
     assert_stops_privately(/\AContact number 1 cannot be read \(NoMethodError\)\z/) { import_private contacts: [old_contact("ona").merge("info" => {"name" => "Prova"})] }
   end
+
+  private
+
+  def answer_of(id) = {when: "12/9/2024 21:14:05 #{id}", email: "#{id}2@example.com", parent: "Prova", photos: "Sí", child_1: "Prova #{id}", birth_date_1: "2019-03-02"}
+  def parent_of(id) = there(:census, answer_of(id)[:when]).contacts.sole
+  def hears_of_patufets?(id) = Contact.hearing_of_patufets.exists?(parent_of(id).id)
 end

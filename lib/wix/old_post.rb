@@ -10,7 +10,7 @@ class Wix::OldPost < Wix::OldText
   def rank = @data.fetch("firstPublishedDate")
 
   def settings(media, author:)
-    note({reason: :cover_not_a_picture, detail: title}) if cover_shown? && !cover
+    note({reason: :cover_not_a_picture, detail: title}) if cover_shown? && !whole_cover
     {published_at: @data.fetch("firstPublishedDate"), author:, poster_id: poster(media)}
   end
 
@@ -20,13 +20,13 @@ class Wix::OldPost < Wix::OldText
   private
 
   # The rest says when it was saved, which is no change of the text.
-  def document = @data.fetch("richContent").slice("nodes")
-  def settings_there = [cover, @data.fetch("firstPublishedDate")]
+  def whole_document = @data.fetch("richContent").slice("nodes")
+  def settings_there = [whole_cover, @data.fetch("firstPublishedDate")]
 
   def cover_shown? = @data.dig("media", "wixMedia").present? && @data.dig("media", "displayed") != false
 
   # The site gives a picture as an object or as one address that begins with wix:image://v1/.
-  def cover
+  def whole_cover
     return unless cover_shown?
 
     case picture = @data.dig("media", "wixMedia", "image")

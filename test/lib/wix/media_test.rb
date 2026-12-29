@@ -193,7 +193,7 @@ class Wix::MediaTest < ActiveSupport::TestCase
   test "an import whose texts stop keeps the photos, and the next one uses them" do
     originals = pictures("a.jpg", "b.jpg")
     assert_no_difference(-> { EdgePurge.count }) do
-      assert_raises(Wix::Importer::Stopped) { import posts: [old_post("una", "Una", gallery("a.jpg")), old_post("dues", "Dues", picture("lost.jpg"))], originals: }
+      assert_raises(Wix::Importer::Stopped) { import posts: [old_post("una", "Una", gallery("a.jpg")), old_post("dues", "Dues", node("POLL"))], originals: }
     end
     photo = ours("a.jpg")
     assert_not ImportedRecord.exists?(outside_id: "una")
@@ -250,14 +250,90 @@ class Wix::MediaTest < ActiveSupport::TestCase
     assert_equal [true, true], %w[a.jpg b.png].map { here(it).record.held_at? }
   end
 
-  test "what never came from the old site stops with its name, and the one of the folder takes its place" do
+  test "a file that is in no list is asked for, and the one of the folder takes the place of one that nobody has" do
     video = node("VIDEO", videoData: {video: {src: {id: "video/film/720p/mp4/file.mp4"}}})
     site = {posts: [old_post("una", "Una", video, picture("a~mv2.jpg"))]}
-    assert_equal "Una: film was not brought from the old site", assert_raises(Wix::Importer::Stopped) { import(**site) }.message
+    Fake::WixGateway.old_files = []
+    bring_all(**site, originals: pictures("a~mv2.jpg"), files: {"files/film.mp4" => FILM})
 
-    bring_all(**site, files: {"files/a~mv2.jpg" => Fake::WixGateway.drawn("a"), "files/film.mp4" => FILM})
-    assert_empty ArchivedFile.all
+    assert_equal [{kind: "IMAGE", id: "a~mv2.jpg"}], Fake::WixGateway.sent.select { it[:call] == :original }.map { it.slice(:kind, :id) }
+    assert_equal %w[a~mv2.jpg], ArchivedFile.pluck(:outside_id)
     assert_equal [ours("film"), [ours("a~mv2.jpg")]], blocks_of("una").then { [it.first.site_file_id, it.last.photo_ids] }
+  end
+
+  test "each file that is in no list is asked for as what its text says that it is, and once" do
+    video = node("VIDEO", videoData: {video: {src: {id: "video/film/720p/mp4/file.mp4"}}})
+    file = node("FILE", fileData: {name: "Programa", src: {id: "ugd/p.pdf"}})
+    page = {"pages/p.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: picture, photo: old.png}, {kind: video, file: curt}, {kind: file, file: q.pdf, label: PDF}]}"}
+    documents = {"p.pdf" => "%PDF-1.4\n%%EOF\n", "q.pdf" => "%PDF-1.4\n1\n%%EOF\n"}
+    site = {posts: [old_post("una", "Una", video, picture("old.jpg"), file)], files: page, originals: {**pictures("old.jpg", "old.png"), "film" => FILM, "curt" => "#{FILM} ", **documents}}
+    Fake::WixGateway.old_files = []
+    bring_all(**site)
+
+    asked = Fake::WixGateway.sent.select { it[:call] == :original }
+    assert_equal({"old.jpg" => "IMAGE", "old.png" => "IMAGE", "film" => "VIDEO", "curt" => "VIDEO", "p.pdf" => "DOCUMENT", "q.pdf" => "DOCUMENT"}, asked.to_h { it.values_at(:id, :kind) })
+    assert_equal [0, 0], import(**site).values_at(:originals_copied, :originals_gone_from_there)
+  end
+
+  test "a picture that is in the list and does not come stops its text, which is not published without it" do
+    Fake::WixGateway.old_files = [Fake::WixGateway.described("a.jpg", "x")]
+    site = {posts: [old_post("una", "Una", picture("a.jpg"))]}
+    assert_equal "Una: a.jpg was not brought from the old site", assert_raises(Wix::Importer::Stopped) { import(**site) }.message
+    assert_not ImportedRecord.exists?(outside_id: "una")
+
+    bring_all(**site, files: {"files/a.jpg" => Fake::WixGateway.drawn("a")})
+    assert_equal [[ours("a.jpg")]], blocks_of("una").map(&:photo_ids)
+  end
+
+  test "what the old site has lost is left out of the texts and pages that show it, and a person is told" do
+    lost = node("FILE", fileData: {src: {id: "ugd/x_1.pdf"}, name: "Programa.pdf"})
+    page = {"pages/x.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: picture, photo: lost.jpg}, {kind: gallery, photos: [lost.jpg]}, {kind: columns, count: '2', columns: [[{kind: gallery, photos: [a.jpg, lost.jpg]}], []]}, {kind: band, colour: grey, photo: lost.jpg, columns: [[{kind: text, body: {ca: <p>Hola</p>}}]]}, {kind: file, file: ugd/x_1.pdf, label: PDF}, {kind: band, title: {ca: Voluntaris}, photo: lost.jpg}]}"}
+    posts = [old_post("una", "Una", paragraph("Hola"), picture("lost.jpg", caption("El sopar")), gallery("a.jpg", "lost.jpg"), gallery("lost.jpg"), lost, media: {wixMedia: {image: {id: "lost.jpg"}}}), old_post("dues", "Dues", picture("a.jpg"))]
+    counts = nil
+    perform_enqueued_jobs { counts = import(posts:, files: page, originals: pictures("a.jpg")) }
+
+    assert_equal 2, counts[:files_that_nobody_has]
+    assert_equal %w[text gallery], blocks_of("una").map(&:kind)
+    assert_equal [ours("a.jpg")], blocks_of("una").last.photo_ids
+    assert_nil here("una").record.poster
+    assert_equal [["cover_gone", "Una"], ["files_gone", "4"], ["words_of_picture", "El sopar"], ["words_of_picture", "Programa.pdf"]], here("una").notes.map { it.values_at("reason", "detail") }.sort
+    assert_nil here("dues").notes
+    assert_equal [%w[band band columns gallery text], [["files_gone", "6"]]], [here("ca /x").record.live_edition("ca").blocks.map(&:kind).sort, here("ca /x").notes.map { it.values_at("reason", "detail") }]
+
+    assert_equal 3, import(posts:, files: page, originals: pictures("a.jpg"))[:same]
+
+    import posts: [old_post("una", "Una", paragraph("Hola de nou"), media: posts.first["media"]), posts.last], files: page, originals: pictures("a.jpg")
+    assert_equal [%w[cover_gone Una]], here("una").notes.map { it.values_at("reason", "detail") }
+  end
+
+  test "a person is told about a picture that is lost later, or lost no more, when the words stay the same" do
+    told = -> { ["una", "ca /x"].map { |id| here(id).notes.to_a.map { it.values_at("reason", "detail") } } }
+    page = ->(*blocks) { {"pages/x.yml" => "{address: /x, title: {ca: X}, blocks: [{kind: text, body: {ca: <p>Hola</p>}}, #{blocks.join(", ")}]}"} }
+    bring_all posts: [old_post("una", "Una", paragraph("Hola"))], files: page.call
+    assert_equal [[], []], told.call
+
+    import posts: [old_post("una", "Una", paragraph("Hola"), picture("lost.jpg", caption("El sopar")))], files: page.call("{kind: picture, photo: lost.jpg}")
+    assert_equal [[%w[files_gone 1], ["words_of_picture", "El sopar"]], [%w[files_gone 1]]], told.call
+
+    import posts: [old_post("una", "Una", paragraph("Hola"))], files: page.call
+    assert_equal [[], []], told.call
+    assert_equal [false, false], ["una", "ca /x"].map { here(it).record.current_editions.any?(&:draft?) }
+  end
+
+  test "a lost picture leaves what holds it, and its cover that comes back is no change of the old site" do
+    cells = node("LAYOUT", node("LAYOUT_CELL", paragraph("Hola")), node("LAYOUT_CELL", paragraph("Bon dia"), picture("lost.jpg")))
+    posts = [old_post("una", "Una", cells, media: {wixMedia: {image: {id: "lost.jpg"}}})]
+    events = [old_event("sopar", "Sopar", mainImage: {id: "lost.jpg"})]
+    bring_all(posts:, events:)
+    assert_equal %w[columns text text], blocks_of("una").map(&:kind).sort
+    assert_equal %w[cover_gone files_gone], here("una").notes.pluck("reason").sort
+    noted = here("sopar").notes.pluck("reason")
+    assert_includes noted, "cover_gone"
+
+    import posts:, events:, files: {"files/lost.jpg" => Fake::WixGateway.drawn("a")}
+    assert_equal [%w[cover_gone], noted], %w[una sopar].map { |id| here(id).notes.pluck("reason") }
+    # The folder of another day no longer has it, and the platform does.
+    assert_equal 2, import(posts:, events:)[:same]
   end
 
   private

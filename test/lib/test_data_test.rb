@@ -35,6 +35,17 @@ class TestDataTest < ActiveSupport::TestCase
     database.drop_table :new_things, if_exists: true
   end
 
+  # Tests have no Litestream, which adds these to the database of the server.
+  test "the tables of the program that copies the database stop neither the deletion nor the count of a move" do
+    database = ApplicationRecord.connection
+    %w[_litestream_lock _litestream_seq].each { |table| database.create_table(table) { it.integer :seq } }
+
+    assert_empty TestData::Deletion.new.look.last
+    assert_empty Rehearsal.count.grep(/litestream/)
+  ensure
+    %w[_litestream_lock _litestream_seq].each { database.drop_table it, if_exists: true }
+  end
+
   test "an invented family goes with its booking, its payment and its files, and what is real stays" do
     correction = corrections(:calcotada_title)
     watching_files do
@@ -275,6 +286,17 @@ class TestDataTest < ActiveSupport::TestCase
 
     assert_match "still have photos that somebody sent in a trial. Delete them there:\n- 2027.01 Passejada: 1\n", output_of("delete")
     assert Activity::Folder.exists?(folder.id)
+  end
+
+  test "whoever sent photos in a trial goes with what they accepted" do
+    sender = activities(:walk).open_photo_link(by: members(:anna)).photo_senders.create!(name: "Pau Inventat")
+    asked = Consent.missing(:data_abroad)
+    assert Consent.give(sender, asked, answer: Consent.read_in(asked), form: "photos")
+    mark sender
+
+    assert_difference -> { PhotoSender.count } => -1, -> { Consent.count } => -1 do
+      TestData::Deletion.new.run
+    end
   end
 
   test "what belongs to something invented is invented" do

@@ -15,10 +15,13 @@
   <li><strong>講座とレッスン</strong>：レベル、ご希望の曜日や時間、受けたレッスンの記録</li>
   <li><strong>お支払い</strong>：金額、日付、方法、決済の番号。オンラインでのお支払いでは、カード番号は決済会社のStripeに直接送られ、当会には届きません。</li>
   <li><strong>メッセージ</strong>：メールやフォームでいただいた内容と添付ファイル</li>
-  <li><strong>写真と動画</strong>：活動で撮影したもの、参加した方からいただいたもの</li>
+  <li><strong>写真と動画</strong>：活動で撮影したもの、参加した方からいただいたもの、送ってくださった方のお名前</li>
   <li><strong>ニュースレター</strong>：ご希望のテーマ、登録の日時、その時にご覧になった説明文</li>
   <li><strong>立て替え払いの精算</strong>：立て替えた方のお名前、領収書、返金先</li>
   <li><strong>サイトの利用記録</strong>：IPアドレス、日時、ご覧になったページ</li>
+  <li><strong>理事</strong>：現在と過去の理事の名前、メールアドレス</li>
+  <li><strong>お店や会場などの担当の方</strong>：活動の準備でお世話になっている方のお名前、電話番号、メールアドレス</li>
+  <li><strong>理事会の記録</strong>：理事が書いた作業の一覧や活動の報告に出てくる人の名前</li>
 </ul>
 <p>アレルギーは、食事やお菓子を出す活動などで、安全のために必要な場合だけおたずねします。</p>
 <h2>3. 利用の目的</h2>
@@ -31,6 +34,7 @@
   <li>掲載のご依頼をいただいたお知らせの、サイトやニュースレターへの掲載</li>
   <li>活動の様子を伝える写真の掲載（くわしくは「写真の撮影と掲載について」をご覧ください）と、撮影した方のお名前の表示</li>
   <li>会計の処理と、当会の活動を支援する公的機関への報告</li>
+  <li>理事会の仕事の分担と記録、お店や会場などとの連絡</li>
   <li>サイトの安全の確保と、不正な利用の防止</li>
   <li>個人が分からない形での、参加者数などの集計</li>
 </ul>
@@ -49,22 +53,34 @@
 <p>当会は、次の会社のサービスを使って個人情報を取り扱います。必要な範囲の情報だけを扱います。</p>
 <figure class="lexxy-content__table-wrapper"><table><tbody>
 <tr><th><p>会社</p></th><th><p>会社のある国</p></th><th><p>使う目的</p></th><th><p>データが保存される国</p></th></tr>
-<tr><td><p><a href="https://stripe.com/jp/privacy">Stripe</a></p></td><td><p>日本、米国</p></td><td><p>オンラインでのお支払いと返金</p></td><td><p>[països on Stripe desa les dades]</p></td></tr>
-<tr><td><p><a href="https://squareup.com/jp/ja/legal/general/privacy">Square</a></p></td><td><p>日本</p></td><td><p>会場でのカード払い</p></td><td><p>[països on Square desa les dades]</p></td></tr>
+<tr><td><p><a href="https://stripe.com/jp/privacy">Stripe</a></p></td><td><p>日本、アイルランド、米国</p></td><td><p>オンラインでのお支払いと返金</p></td><td><p>米国など（※1）</p></td></tr>
+<tr><td><p><a href="https://squareup.com/jp/ja/legal/general/privacy-no-account">Square</a></p></td><td><p>日本</p></td><td><p>会場でのカード払い</p></td><td><p>米国、カナダ、日本、EUなど（※2）</p></td></tr>
 <tr><td><p><a href="https://www.activecampaign.com/legal/privacy-policy">ActiveCampaign（Postmark）</a></p></td><td><p>米国</p></td><td><p>メールの送信と受信</p></td><td><p>米国</p></td></tr>
-<tr><td><p><a href="https://policies.google.com/privacy">Google</a></p></td><td><p>米国</p></td><td><p>メール、書類、写真、領収書、カレンダーの管理、AIの運用</p></td><td><p>特定できません（※）</p></td></tr>
+<tr><td><p><a href="https://policies.google.com/privacy">Google</a></p></td><td><p>米国</p></td><td><p>メール、書類、写真、領収書、カレンダーの管理、AIの運用</p></td><td><p>特定できません（※3）</p></td></tr>
 <tr><td><p><a href="https://openrouter.ai/privacy">OpenRouter</a></p></td><td><p>米国</p></td><td><p>AIへの接続</p></td><td><p>内容は保存しません（「4」に書いた例外を除く）</p></td></tr>
-<tr><td><p><a href="https://discord.com/privacy">Discord</a></p></td><td><p>米国</p></td><td><p>理事会の中での連絡、領収書の受付</p></td><td><p>[països on Discord desa les dades]</p></td></tr>
-<tr><td><p><a href="https://www.cloudflare.com/ja-jp/privacypolicy/">Cloudflare</a></p></td><td><p>米国</p></td><td><p>サイトの配信、写真や書類などのファイルの控えの保存、自動送信の防止、アクセス数の集計</p></td><td><p>特定できません（※）</p></td></tr>
+<tr><td><p><a href="https://discord.com/privacy">Discord</a></p></td><td><p>米国</p></td><td><p>理事会の中での連絡、領収書の受付</p></td><td><p>米国など（※4）</p></td></tr>
+<tr><td><p><a href="https://www.cloudflare.com/ja-jp/privacypolicy/">Cloudflare</a></p></td><td><p>米国</p></td><td><p>サイトの配信、写真や書類などのファイルの控えの保存、自動送信の防止、アクセス数の集計</p></td><td><p>特定できません（※3）</p></td></tr>
 <tr><td><p>サーバーの会社</p></td><td><p>米国</p></td><td><p>サイトと名簿の保存</p></td><td><p>日本</p></td></tr>
 </tbody></table></figure>
-<p>※ 世界の各地にある設備を使うサービスのため、国を一つに特定できません。GoogleとCloudflareの設備は、米国、ヨーロッパなどにあります。</p>
+<p>※1 Stripeは、情報を米国の会社に送ります。アイルランドの会社も、情報の取り扱いに責任を負います。Stripeは、ほかに情報を送る可能性がある国としてインドを挙げていますが、すべての国の一覧を公開していないため、国をすべて挙げることはできません。Stripeのグループは、APECの越境プライバシールール（CBPR）の認証を受けています。個人情報保護委員会は、この認証を、外国の会社に個人情報を送るための仕組みの一つとして認めています。</p>
+<p>※2 Squareは、情報を米国、カナダ、日本、EUなどに保存することがあると説明しています。安全上の理由でサーバーの場所が公開されていないため、国をすべて挙げることはできません。英国やオーストラリアなどの会社に情報を渡すこともあります。</p>
+<p>※3 世界の各地にある設備を使うサービスのため、国を一つに特定できません。GoogleとCloudflareの設備は、米国、ヨーロッパなどにあります。</p>
+<p>※4 Discordは、情報を米国に保存します。利用者や取引先のいる場所などによっては、ほかの国に保存することもありますが、その国の名前を公開していないため、挙げることができません。</p>
 <ul>
   <li>PayPay、Apple Pay、Google Payでお支払いの場合は、それぞれの会社の規約も適用されます。</li>
   <li>米国には、日本の個人情報保護法のように、すべての分野を対象とする法律がありません。くわしくは、<a href="https://www.ppc.go.jp/files/pdf/USA_report.pdf">個人情報保護委員会の資料</a>をご覧ください。</li>
-  <li>各社が行っている保護の対策は、上の表のリンク先でご覧いただけます。サーバーの会社の対策は次のとおりです：[mesures de l'empresa del servidor]</li>
+  <li>EUと英国には、日本と同じ水準の個人情報保護の制度があると、個人情報保護委員会が認めています。カナダとオーストラリアには、会社を対象とする個人情報保護の法律があります。ただし、オーストラリアの法律は、小規模な会社の一部を対象としていません。インドでは2023年に個人情報保護の法律ができ、段階的に施行されています。委員会の2022年の調査によると、インドの政府機関は会社に情報の提出を求めることができ、そのための主な法律には、独立した機関が確認する決まりがありません。くわしくは、委員会の資料（<a href="https://www.ppc.go.jp/enforcement/infoprovision/laws/offshore_report_canada/">カナダ</a>、<a href="https://www.ppc.go.jp/enforcement/infoprovision/laws/offshore_report_australia/">オーストラリア</a>、<a href="https://www.ppc.go.jp/enforcement/infoprovision/laws/offshore_report_india/">インド</a>）をご覧ください。</li>
+  <li>各社が行っている保護の対策は、上の表のリンク先でご覧いただけます。サーバーの会社の対策は次のとおりです。
+    <ul>
+      <li>契約により、サーバーに保存された情報を、契約者の指示に従ってのみ取り扱います。情報の漏えいを知った時は、48時間以内に契約者に知らせます。</li>
+      <li>通信を暗号化しています。</li>
+      <li>設備やシステムを扱えるのは、許可と研修を受けた担当者だけです。その記録も残します。</li>
+      <li>情報セキュリティの国際規格であるISO 27001の認証を受けています。</li>
+      <li>サーバーに保存した情報は、日本国内に置かれます。IPアドレスなど、会社自身の技術的な記録は米国に送られ、ほかの国にいるサポート担当者が見ることもあります。</li>
+    </ul>
+  </li>
   <li>名簿の控えは、当会の理事が管理する機器（日本国内）に保存します。</li>
-  <li>お申し込みの時、フォームでお問い合わせの時、ニュースレターを登録する時に、外国にあるこれらの会社に個人情報を送ることについて、同意をお願いしています。</li>
+  <li>お申し込みの時、フォームでお問い合わせの時、サイトから写真を送る時、ニュースレターを登録する時に、外国にあるこれらの会社に個人情報を送ることについて、同意をお願いしています。</li>
 </ul>
 <h2>6. ほかの人への提供</h2>
 <ul>
@@ -104,6 +120,10 @@
 <tr><td><p>ニュースレターの登録</p></td><td><p>配信を停止されるまで。同意の記録は、最後の配信から3年</p></td></tr>
 <tr><td><p>連絡先</p></td><td><p>ご連絡やお申し込みの管理に必要な間。3年間ご利用がなく、ニュースレターの登録もない方の連絡先は、年に1回削除します。ご希望があれば、その前に削除します</p></td></tr>
 <tr><td><p>写真の掲載を断った記録</p></td><td><p>ご本人が変更されるまで</p></td></tr>
+<tr><td><p>お子さまの情報を、だれが、いつ見たかの記録</p></td><td><p>そのお子さまの情報を保存している間</p></td></tr>
+<tr><td><p>理事の名前とメールアドレス</p></td><td><p>だれが何をしたかを確認するために必要な間（退任後を含む）</p></td></tr>
+<tr><td><p>お店や会場などの担当の方の連絡先</p></td><td><p>活動の準備に必要な間</p></td></tr>
+<tr><td><p>作業の一覧や活動の報告に書かれた名前</p></td><td><p>その一覧や報告を保存している間</p></td></tr>
 <tr><td><p>サーバーの利用記録</p></td><td><p>30日</p></td></tr>
 </tbody></table></figure>
 <p>削除した情報は、データの控えに最長で13か月残ります。控えは、故障などからの復旧のためだけに使います。</p>

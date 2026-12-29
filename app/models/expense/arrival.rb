@@ -38,8 +38,10 @@ class Expense::Arrival
   def attachable(io, filename, content_type) = {io:, filename:, content_type:, identify: false, metadata: {analyzed: true}}
 
   def jpeg_of(path)
-    picture = Vips::Image.thumbnail(path, LONGEST_SIDE, height: LONGEST_SIDE, size: :down, fail_on: :truncated)
-    picture = picture.flatten(background: 255) if picture.has_alpha?
-    picture.jpegsave_buffer(Q: 82, keep: :icc)
+    Photo::Memory.free_after do
+      picture = Vips::Image.thumbnail(path, LONGEST_SIDE, height: LONGEST_SIDE, size: :down, fail_on: :truncated)
+      picture = picture.flatten(background: 255) if picture.has_alpha?
+      picture.jpegsave_buffer(Q: 82, keep: :icc)
+    end
   end
 end

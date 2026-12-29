@@ -40,6 +40,13 @@ class Wix::ArchiveTest < ActiveSupport::TestCase
     assert_equal [:files], Fake::WixGateway.sent.pluck(:call)
   end
 
+  test "a photo of a phone comes in another format than the one that is listed, and keeps the size that it has here" do
+    Fake::WixGateway.old_files = [Fake::WixGateway.described("sun~mv2.jpg", "", displayName: "IMG_1.HEIC", sizeInBytes: "999")]
+
+    assert_equal 1, bring[:originals_copied]
+    assert_equal Fake::WixGateway.originals["sun~mv2.jpg"].bytesize, ArchivedFile.sole.byte_size
+  end
+
   test "three originals in a row that do not arrive stop the copy, and one between them does not" do
     ids = %w[a b good c d e never]
     Fake::WixGateway.originals = ids.index_with { it }

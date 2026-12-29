@@ -73,10 +73,26 @@ class LegacyAddressesTest < ActiveSupport::TestCase
     assert_no_changes(-> { rows }) { assert_empty write("/qui-som\t/blog/calcotada", "/calcotada2026\t/qui-som", "/blog\t/blog") }
   end
 
+  test "an old address that is a page of the site now leads nowhere else, with no other line to write" do
+    write "/calendari\t/activitats"
+    assert_empty write("/calendari\t/calendari")
+    assert_nil Address.leading_from("/calendari")
+  end
+
   test "a new line changes where an old address leads" do
     write "/news\t/blog"
     write "/news\t/qui-som"
     assert_equal [pages(:about), nil], Address.find_by(path: "/news").then { [it.owner, it.place] }
+  end
+
+  test "an old address that is a page of the application now leads nowhere else, and those that lead to it follow" do
+    2.times { write "/calendari\t/activitats", "/agenda\t/calendari" }
+    assert_equal %w[/activitats /activitats], %w[/calendari /agenda].map { Address.leading_from(it).place }
+
+    assert_empty write("/calendari\t/calendari", "/agenda\t/calendari")
+    assert_nil Address.leading_from("/calendari")
+    assert_equal "/calendari", Address.leading_from("/agenda").place
+    assert_no_changes(-> { rows }) { write "/calendari\t/calendari", "/agenda\t/calendari" }
   end
 
   test "all of them ask for one purge, and nothing to write asks for none" do

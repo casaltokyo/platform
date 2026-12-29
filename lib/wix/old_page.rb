@@ -50,15 +50,41 @@ class Wix::OldPage < Wix::OldText
   def counts = {}
   def galleries = blocks.select { it.key? "photos" }.map { Gallery.new(name: it["album"] || title, pictures: media_ids(it["photos"])) }
   def pictures = media_ids(blocks.pluck("photo").compact)
-  def files = media_ids(blocks.pluck("file").compact)
+  def videos = files_of("video")
+  def documents = files_of("file")
 
-  def content(media) = {title:, blocks: document.map { block it, media }}
+  def content(media)
+    note(*notes_about_gone)
+    {title:, blocks: document.map { block it, media }}
+  end
 
   private
 
-  def document = FirstContent.in_language(@data.fetch("blocks"), language)
+  def notes_about_gone
+    missing = self.class.to_enum(:each_block, whole_document).sum { |block| media_ids([*block.values_at("photo", "file").compact, *block["photos"]]).count { @gone.include? it } }
+    missing.zero? ? [] : [{reason: :files_gone, detail: missing}]
+  end
+
+  def whole_document = FirstContent.in_language(@data.fetch("blocks"), language)
+  def document = @_document ||= without_gone(whole_document)
+  def whole_cover = nil
+
+  def without_gone(blocks)
+    return blocks if @gone.empty?
+
+    blocks.filter_map do |block|
+      lost = block.slice("photo", "file").compact.select { |_, old| @gone.include? Wix::RichContent.media_id(old) }.keys
+      # Without its picture a band still has what it holds.
+      next if lost.any? && block["kind"] != "band"
+
+      photos = block["photos"]&.reject { @gone.include? Wix::RichContent.media_id(it) }
+      block.except(*lost).merge({"photos" => photos, "columns" => block["columns"]&.map { without_gone it }}.compact) unless block["photos"].present? && photos.empty?
+    end
+  end
+
   def settings_there = []
   def blocks = self.class.to_enum(:each_block, document).to_a
+  def files_of(kind) = media_ids(blocks.select { it["kind"] == kind }.pluck("file").compact)
   def media_ids(old) = old.map { Wix::RichContent.media_id it }
 
   def block(fields, media)
