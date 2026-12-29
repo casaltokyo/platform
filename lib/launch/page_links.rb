@@ -18,17 +18,25 @@ class Launch::PageLinks
 
   private
 
-  # link => the addresses of the pages that have it.
+  # link => the addresses of the pages that have it. A page with one text shows it at the address of the other language too,
+  # with the links of that language.
   def links
-    texts.each_with_object({}) do |edition, all|
-      language = edition.language.to_sym
+    I18n.available_locales.product(owners).each_with_object({}) do |(language, owner), all|
+      edition = owner.edition_for(language)
       edition.load_texts
-      ours = edition.shown_blocks.flat_map(&:links).select { Address.of_site? it }.map { Address.link_in(language, it)[/\A[^#]+/] }
-      ours.uniq.each { (all[it] ||= []) << Address.in_language(language, edition.owner.path) }
+      ours = edition.shown_blocks.flat_map(&:links).filter_map { from_here it, language }
+      ours.uniq.each { (all[it] ||= []) << Address.in_language(language, owner.path) }
     end
   end
 
-  def texts = Edition.live.order(:id).includes(:owner).select { it.owner.has_page? && it.owner.class.on_site? && it.owner.visible? }
+  # Nil when it leads to another site. A link can also have our whole address, which nothing changes to the language of
+  # the page.
+  def from_here(link, language)
+    path = link[%r{\Ahttps?://#{Regexp.escape(@host)}(/.*)}i, 1] || (Address.link_in(language, link) if Address.of_site?(link))
+    path && path[/\A[^#]+/]
+  end
+
+  def owners = Edition.live.order(:id).includes(:owner).map(&:owner).uniq.select { it.has_page? && it.class.on_site? && it.visible? }
 
   def code_of(visitor, link)
     address = URI.join("https://#{@host}", URI::RFC2396_PARSER.escape(link, NOT_ENCODED))
