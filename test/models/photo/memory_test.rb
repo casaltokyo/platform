@@ -18,7 +18,7 @@ class Photo::MemoryTest < ActiveSupport::TestCase
       copy: -> { Photo::Copy.of path },
       receipt: -> { Expense::Arrival.new(upload(path)).picture },
       document: -> { Assistant::Document.new(photo.original.blob).to_part },
-      social: -> { SocialDraft::Picture.new(ready, SocialDraft::NETWORKS["instagram"]).to_jpeg }
+      social: -> { SocialDraft::Picture::RECENT.clear && SocialDraft::Picture.new(ready, SocialDraft::NETWORKS["instagram"]).to_jpeg }
     }.each do |name, work|
       GC.start
       before = pictures

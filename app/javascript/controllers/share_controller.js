@@ -12,8 +12,8 @@ export default class extends Controller {
   #observer
   #request
 
-  // The picture is here before the click, because a phone shares only at once. It is made for each request, so
-  // only one that somebody gets to see is asked for.
+  // The picture is here before the click, because a phone shares only at once. Making one takes the server a
+  // moment, so only one that somebody gets to see is asked for.
   connect () {
     if (!navigator.canShare?.({ files: [new File([], this.filenameValue, { type: JPEG })] })) return
 
