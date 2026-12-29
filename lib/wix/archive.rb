@@ -4,6 +4,8 @@ class Wix::Archive
   TRIES = 4
   FAILURES_IN_A_ROW = 3
   TOLD_EVERY = 100
+  # What a phone saves in this format is given in another one, and the list has the size of before.
+  CONVERTED = /\.hei[cf]\z/i
 
   # On the disk before any row says so.
   def self.store(io, filename)
@@ -52,13 +54,13 @@ class Wix::Archive
 
     # The texts name a document with its ending, as its address does.
     id = (kind == "DOCUMENT") ? Wix::RichContent.media_id(item.fetch("url")) : item.fetch("id")
-    {id:, kind:, name: item.fetch("displayName"), folder: item["parentFolderId"], byte_size: Integer(item.fetch("sizeInBytes"))}
+    {id:, kind:, name: item.fetch("displayName"), folder: item["parentFolderId"], byte_size: Integer(item.fetch("sizeInBytes")), converted: item.fetch("displayName").match?(CONVERTED)}
   end
 
   def keep(file)
     Tempfile.create("old-site", binmode: true) do |arriving|
       download file, arriving
-      ArchivedFile.create!(outside_id: file[:id], name: file[:name], folder: @folders[file[:folder]], byte_size: file[:byte_size], file: self.class.store(arriving, file[:name]), test_data: @test_data)
+      ArchivedFile.create!(outside_id: file[:id], name: file[:name], folder: @folders[file[:folder]], byte_size: arriving.size, file: self.class.store(arriving, file[:name]), test_data: @test_data)
     end
   end
 
@@ -69,7 +71,7 @@ class Wix::Archive
       arriving.rewind
       @gateway.original file[:kind], file[:id], arriving
       arriving.flush
-      raise ApplicationGateway::Unavailable, "it has #{arriving.size} bytes and not #{file[:byte_size]}" unless arriving.size == file[:byte_size]
+      raise ApplicationGateway::Unavailable, "it has #{arriving.size} bytes and not #{file[:byte_size]}" unless file[:converted] || arriving.size == file[:byte_size]
       arriving.rewind
     rescue ApplicationGateway::Unavailable
       tries += 1

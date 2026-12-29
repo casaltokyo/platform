@@ -78,6 +78,21 @@ class WixGatewayTest < ActiveSupport::TestCase
     end
   end
 
+  test "an original that is cut on the way has not arrived" do
+    server = TCPServer.new("127.0.0.1", 0)
+    answering = Thread.new { server.accept.tap { it.readpartial(4096) && it.write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\ncut") }.close }
+
+    assert_raises(ApplicationGateway::Unavailable) do
+      wix do |gateway|
+        gateway.define_singleton_method(:address_of) { |*| "http://127.0.0.1:#{server.addr[1]}/" }
+        gateway.original "IMAGE", "x", StringIO.new
+      end
+    end
+  ensure
+    answering.kill
+    server.close
+  end
+
   test "the private lists are read page after page, and nothing is changed there" do
     {
       contacts: ["contacts/v4/contacts", {contacts: [{id: "a"}], pagingMetadata: {total: 1}}, {"paging.limit" => "1000", "paging.offset" => "0", "fieldsets" => "FULL"}],
