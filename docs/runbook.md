@@ -81,12 +81,12 @@ The new server gets the database and the files from their copies, so the old one
 
 ### Rehearsals
 
-The workflow "Move rehearsal" does this move with invented data, to a machine that GitHub gives and throws away. It starts only by hand: Actions, "Move rehearsal", "Run workflow". It costs about 15 minutes of GitHub's time, and says how long the move itself took. It has no key of R2, so the files stay behind: the tests of `files:restore` cover those.
+The workflow "Move rehearsal" does this move with invented data, to a machine that GitHub gives and throws away. It starts only by hand: Actions, "Move rehearsal", "Run workflow". It takes about 5 minutes, and says how long the move itself took. It has no key of R2, so the files stay behind: the tests of `files:restore` cover those.
 
 | What | Day | How long | Result |
 |---|---|---|---|
 | A restore, on the server | 27 December 2026 | Not measured | The database came back whole, with the last thing that was written |
-| A move to an empty machine, with invented data | Not done yet | | |
+| A move to an empty machine, with invented data | 29 December 2026 | 2 minutes, from stopping the old server to a database that is whole | The database came back whole |
 
 When both have a day: `bin/deploy_settings FILE -- bin/kamal app exec --primary --reuse 'bin/rails "launch:confirm[rehearsals]"'`. Repeat the move once a year, and after a change of what copies the data.
 
