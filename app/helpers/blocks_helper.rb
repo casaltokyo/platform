@@ -1,6 +1,21 @@
 module BlocksHelper
   def block_link(link) = Address.link_in(I18n.locale, link)
 
+  def band_bar(band)
+    case [band.bar, band.colour]
+    in ["none", _] then "before:hidden wide:text-4xl"
+    in ["red", _] then "uppercase before:bg-red"
+    in [_, "yellow"] then "uppercase before:bg-black"
+    else "uppercase before:bg-yellow"
+    end
+  end
+
+  def picture_sizes(picture)
+    width = [Block::Picture::WIDTHS.fetch(picture.size), Block::Picture::PAGE_WIDTH / picture.across].min
+    beside = picture.across > 1
+    ["(min-width: 64rem) #{width}px", "(min-width: 40rem) #{beside ? 50 : 100}vw", (beside && picture.columns.only_pictures?) ? "50vw" : "90vw"].join(", ")
+  end
+
   # Three figures, because the Catalan of Rails would round 117 to 100.
   def file_size(file) = number_to_human_size(file.byte_size, precision: 3, significant: true)
 

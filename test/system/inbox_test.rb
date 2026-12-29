@@ -23,7 +23,7 @@ class InboxTest < ApplicationSystemTestCase
     find("input[type=checkbox]").check
     click_on "Enviar"
     assert_selector "turbo-frame#contact_message [role=status]", text: "Et respondrem al correu"
-    assert_selector "h1", text: "Contacta amb el Casal"
+    assert_selector "h1", text: /contacta amb el casal/i
     assert_current_path "/contacte"
     perform_enqueued_jobs
 

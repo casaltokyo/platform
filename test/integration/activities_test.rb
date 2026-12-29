@@ -266,7 +266,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     FirstContent.write_home
     state = -> {
       get "/"
-      first_grid.css("li:first-child span.font-bold").last.text
+      first_grid.at_css("li:first-child a > span > span:last-child").text
     }
     assert_equal "Inscripció oberta", state.call
     {{sign_up_closes_at: 1.hour.ago} => "Inscripció tancada", {sign_up_opens_at: Time.zone.local(2126, 3, 1, 10), sign_up_closes_at: nil} => "Inscripció a partir del dia 1 de març de 2126",

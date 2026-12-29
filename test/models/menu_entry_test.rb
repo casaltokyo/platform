@@ -19,6 +19,16 @@ class MenuEntryTest < ActiveSupport::TestCase
     assert_not entry.reload.leads_somewhere?
   end
 
+  test "a network is known by its address" do
+    {"https://www.instagram.com/casal" => "instagram", "https://x.com/casal" => "x", "http://twitter.com/casal" => "x", "https://facebook.com" => "facebook", "https://example.com/x.com/" => nil, "/x.com" => nil, nil => nil}.each do |link, network|
+      assert_equal [network], [MenuEntry.new(link:).network], link
+    end
+  end
+
+  test "each network has its sign" do
+    assert_equal MenuEntry::NETWORKS.values.uniq.sort, Rails.root.glob("app/assets/images/social-*.svg").map { it.basename(".svg").to_s.delete_prefix("social-") }.sort
+  end
+
   test "an entry of an activity leads nowhere while their part is off, and one of a page does" do
     entry = MenuEntry.create!(area: "menu", name_ca: "x", name_ja: "x", link: activities(:chestnuts).path)
     assert entry.leads_somewhere?

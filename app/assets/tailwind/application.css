@@ -15,8 +15,8 @@
   --font-sans: Raleway, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo, sans-serif;
 
   /* The seven entries of the menu, the logo and the languages fit in one line from here on. */
-  --breakpoint-wide: 74rem;
-  --container-site: 71.25rem;
+  --breakpoint-wide: 64rem;
+  --container-site: 61.25rem;
 
   --color-red: #e21c21;
   --color-yellow: #f8b62d;
@@ -44,7 +44,7 @@
   }
 
   footer :focus-visible,
-  :is(.band-burgundy, .band-dark, .band-navy) :focus-visible {
+  :is(.band-black, .band-burgundy, .band-dark, .band-navy) :focus-visible {
     outline-color: white;
   }
 }
@@ -66,6 +66,21 @@
 
   @variant wide {
     font-size: 3.125rem;
+  }
+}
+
+@utility page-title {
+  @apply heading;
+
+  color: var(--color-red);
+  text-transform: uppercase;
+
+  &::before {
+    display: none;
+  }
+
+  @variant wide {
+    padding-top: 1.5rem;
   }
 }
 
@@ -130,7 +145,7 @@
 }
 
 .band-grey {
-  --band: var(--color-line);
+  --band: #e8e6e6;
 }
 
 .band-yellow {
@@ -141,12 +156,14 @@
   }
 }
 
+.band-black,
 .band-burgundy,
 .band-navy,
 .band-dark {
   color: white;
 }
 
+.band-black,
 .band-burgundy,
 .band-dark,
 .band-navy,
@@ -155,6 +172,10 @@
   & .text-quiet {
     color: inherit !important;
   }
+}
+
+.band-black {
+  --band: black;
 }
 
 .band-burgundy {
@@ -180,6 +201,18 @@
   top: 0;
   width: 100vw;
   z-index: -1;
+}
+
+/* As much of the photo as leaves a contrast of 4.5 with the text, also where it is white under white letters, or
+   black under black ones. */
+.band-picture-clear {
+  filter: brightness(0.45);
+  opacity: 1;
+
+  :is(.band-white, .band-grey, .band-yellow) > & {
+    filter: none;
+    opacity: 0.35;
+  }
 }
 
 /* The programme of the Patufets: a dark colour for the name of each term and a light one for its sessions, both from
@@ -266,7 +299,7 @@
   }
 
   a {
-    color: var(--color-burgundy);
+    color: var(--link, inherit);
     text-decoration: underline;
   }
 

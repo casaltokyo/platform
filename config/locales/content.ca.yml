@@ -203,7 +203,13 @@ ca:
         text: Afegeix un text
         video: Afegeix un vídeo
       band:
+        bar:
+          none: "Cap: el títol, més petit, i el text van al mig"
+          red: Vermella
+          yellow: Groga
+        beside_title: "Els botons que poses primer surten al costat del títol."
         colour:
+          black: Negre
           burgundy: Granat
           dark: Gris fosc
           grey: Gris clar
@@ -211,6 +217,9 @@ ca:
           white: Blanc
           yellow: Groc
         photo: "Foto de fons (no cal)"
+        photo_strength:
+          clear: "Es veu bé"
+          faint: "Fluixa, darrere del color"
       button:
         colour:
           black: Negre
@@ -232,6 +241,7 @@ ca:
       down: Baixa el bloc
       drag: Arrossega'l per moure'l
       fields:
+        bar: Ratlla de sobre el títol
         caption: "Peu (no cal)"
         colour: Color
         count: Quants
@@ -239,6 +249,7 @@ ca:
         layout: Com es veuen
         link: Enllaç
         photo: Foto
+        photo_strength: Com es veu la foto
         photos: Fotos
         place: Lloc
         site_file: Fitxer
@@ -272,7 +283,7 @@ ca:
           activities_and_posts: Les properes activitats i, després, les notícies més noves
           posts: Les notícies més noves
       picture:
-        link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella."
+        link_help: "Si hi poses un enllaç, la foto hi porta, i el peu surt en una franja vermella si la foto és ampla, o a sota d'una icona si és petita."
         size:
           medium: Mitjana
           small: Petita

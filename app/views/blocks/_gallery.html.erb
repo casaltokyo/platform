@@ -4,7 +4,7 @@
   <% gallery.ready_photos.each do |photo| %>
     <li>
       <%= link_to photo.address(:full), class: "block", aria: { label: (t "public.blocks.photo" unless description_language(photo)) } do %>
-        <%= photo_tag photo, sizes: "(min-width: 74rem) #{whole ? 380 : 280}px, (min-width: 40rem) 33vw, 50vw", class: class_names("w-full", whole ? "h-auto" : "aspect-square object-cover") %>
+        <%= photo_tag photo, sizes: "(min-width: 64rem) #{whole ? 325 : 245}px, (min-width: 40rem) 33vw, 50vw", class: class_names("w-full", whole ? "h-auto" : "aspect-square object-cover") %>
       <% end %>
     </li>
   <% end %>

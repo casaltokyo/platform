@@ -41,7 +41,7 @@ class PhotoUploadSystemTest < ApplicationSystemTestCase
     requests = requests_with_a_photo do
       click_on "Envia-les"
       within("footer") { click_on "Qui som" }
-      assert_selector "h1", text: "Qui som"
+      assert_selector "h1", text: /qui som/i
       publish_another "privacy"
       let_all_through
       assert_selector "main > [role=alert] li", text: "no ha arribat", count: 2

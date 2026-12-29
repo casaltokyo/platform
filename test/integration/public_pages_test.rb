@@ -50,9 +50,10 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select ".band a[href='/ja/blog']"
   end
 
-  test "a picture has the size that was chosen, and is a tile only with a link and a caption" do
+  test "a picture has the size that was chosen, and is a tile only when it is wide and has a link and a caption" do
     show({kind: "picture", photo_id: photos(:sun).id}, {kind: "picture", photo_id: photos(:sun).id, size: "small", caption: "El sol"},
       {kind: "picture", photo_id: photos(:sun).id, link: "https://example.com"}, {kind: "picture", photo_id: photos(:sun).id, link: "/blog", caption: "Notícies"},
+      {kind: "picture", photo_id: photos(:sun).id, size: "small", link: "/activitats", caption: "Activitats"},
       {kind: "picture", photo_id: photos(:sun).id, size: "medium"}, {kind: "picture", photo_id: photos(:hill).id, link: "/contacte"})
 
     assert_select "main article figure", 5
@@ -60,9 +61,56 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select "main article figure.max-w-92\\.5", 1
     assert_select "main article figure.max-w-46\\.25 figcaption", "El sol"
     # The photo has no description, and the link needs a name.
-    assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.aspect-square)", 1
+    assert_select "main article figure a[href='https://example.com'][aria-label='https://example.com'] img:not(.object-cover)", 1
     assert_select "main article figure a[href='/contacte']:not([aria-label]) img[alt='Un turó verd']", 1
-    assert_select "main article a[href='/blog'] img.aspect-square + span", "Notícies"
+    assert_select "main article a[href='/blog'] img.object-cover + span.bg-red", "Notícies"
+    assert_select "main article a[href='/activitats'] img.w-20 + span:not(.bg-red)", "Activitats"
+  end
+
+  test "a photo asks for a file as wide as the place that it has" do
+    picture = {kind: "picture", photo_id: photos(:sun).id}
+    show(picture, {kind: "columns", count: "4", columns: [[picture], [{kind: "text", body: "<p>El sol</p>"}]]}, {kind: "columns", count: "3", columns: [[picture], [picture]]})
+
+    assert_equal [%w[740px 100vw 90vw], %w[245px 50vw 90vw], *[%w[326px 50vw 50vw]] * 2], css_select("main article img").map { |image| image["sizes"].split(", ").last(3).map { it.split.last } }
+  end
+
+  test "small pictures stand beside each other on a phone, and larger ones two in a row" do
+    picture = {kind: "picture", photo_id: photos(:sun).id, link: "/blog", caption: "Notícies"}
+    show({kind: "columns", count: "2", columns: [[picture.merge(size: "small")], [picture.merge(size: "small")]]}, {kind: "columns", count: "2", columns: [[picture], [picture]]})
+
+    assert_select "main article div.flex.flex-wrap img.w-20", 2
+    assert_select "main article div.grid.grid-cols-2 img.object-cover", 2
+  end
+
+  test "a section has the bar and the photo as they were chosen, and its first buttons beside the title" do
+    button, text = {kind: "button", label: "Vine", link: "/blog"}, {kind: "text", body: "<p>Hola</p>"}
+    show({kind: "band", title: "Un", colour: "navy", photo_id: photos(:sun).id, columns: [[button, text]]}, {kind: "band", title: "Dos", bar: "red", photo_id: photos(:sun).id, photo_strength: "clear"},
+      {kind: "band", title: "Tres", colour: "yellow"}, {kind: "band", title: "Quatre", colour: "black", bar: "none"})
+
+    assert_equal %w[bg-yellow bg-red bg-black hidden], css_select("main article h2").map { it["class"][/before:(\S+)/, 1] }
+    assert_equal [nil, "band-picture-clear"], css_select("main article .band-picture").map { it["class"][/band-picture-\w+/] }
+    assert_select "main article h2 + div a", "Vine"
+    assert_select "main article .band.text-center h2", "Quatre"
+  end
+
+  test "the home page ends with the form for writing to the Casal, once the text about data is published" do
+    get "/"
+    assert_select "main turbo-frame#contact_message[src='/contacte/missatge']"
+    get "/ja"
+    assert_select "main turbo-frame#contact_message[src='/ja/contacte/missatge']"
+
+    editions(:data_abroad_ca, :data_abroad_ja).each(&:withdraw)
+    get "/"
+    assert_select "main h1"
+    assert_select "turbo-frame#contact_message", count: 0
+  end
+
+  test "the end of every page is in both languages, with the signs of the networks" do
+    %w[/ /ja].each do |path|
+      get path
+      assert_equal [["ca", "Qui som?"], ["ja", "私たちについて"]], css_select("footer ul:first-child a span").map { [it["lang"], it.text] }
+      assert_equal %w[Instagram X Facebook], css_select("footer a img[src*='social-']").pluck("alt")
+    end
   end
 
   test "a button has the colour that was chosen" do

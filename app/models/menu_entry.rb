@@ -8,6 +8,8 @@ class MenuEntry < ApplicationRecord
   has_many :entries, -> { in_order }, class_name: "MenuEntry", foreign_key: :parent_id, dependent: :destroy, inverse_of: :parent
   has_many :shown_entries, -> { shown.in_order }, class_name: "MenuEntry", foreign_key: :parent_id
 
+  NETWORKS = {"facebook.com" => "facebook", "instagram.com" => "instagram", "twitter.com" => "x", "x.com" => "x"}
+
   # The footer has three places: next to the name of the Casal, the line below, and the social networks.
   enum :area, %w[menu footer legal social].index_by(&:itself)
 
@@ -42,6 +44,8 @@ class MenuEntry < ApplicationRecord
   end
 
   def name(locale = I18n.locale) = {ca: name_ca, ja: name_ja}.fetch(locale.to_sym)
+
+  def network = NETWORKS[link.to_s[%r{\Ahttps?://(?:www\.)?([^/]+)}, 1]]
 
   # What opens below it. Its own page comes first, because its name only opens the list.
   def list = link ? [self, *shown_entries] : shown_entries
