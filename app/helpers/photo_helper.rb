@@ -1,19 +1,33 @@
 module PhotoHelper
+  # Phones with a fine screen have from about 2.6 points per pixel to 4. Some computers have 2.25, and two thirds of the
+  # width would be too little for them.
+  FINE_SCREEN = "(min-resolution: 2.5dppx)"
+
   # A photo for visitors. sizes says how wide the page shows it, as in the attribute of <img>: the
   # browser needs it to pick a file. eager is for the first picture of a page, which should not wait.
   # Writes nothing until the photo is ready. Load several with Photo.with_web_versions, and in a
   # public page with Photo.listed.with_web_versions.
   #
-  #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 100vw", class: "w-full"
+  #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 90vw", class: "w-full"
   def photo_tag(photo, sizes: "100vw", eager: false, **)
     versions = photo.page_versions
     return if versions.empty?
 
     largest = versions.last
     language = description_language(photo)
-    tag.img(src: (versions.find(&:medium?) || largest).address, srcset: versions.map { "#{it.address} #{it.width}w" }.join(", "), sizes:,
+    tag.img(src: (versions.find(&:medium?) || largest).address, srcset: versions.map { "#{it.address} #{it.width}w" }.join(", "), sizes: with_fine_screens(sizes),
       width: largest.width, height: largest.height, alt: photo.description(language || I18n.locale).to_s, lang: (language unless language == I18n.locale),
       loading: ("lazy" unless eager), fetchpriority: ("high" if eager), decoding: "async", **)
+  end
+
+  # A picture needs about twice the width that the page gives to it, and a phone with three points per pixel takes three
+  # times. It takes twice when the page says two thirds of the width.
+  def with_fine_screens(sizes)
+    fine = sizes.split(", ").map do |size|
+      condition, _, width = size.rpartition(" ")
+      "#{[FINE_SCREEN, condition.presence].compact.join(" and ")} #{width.sub(/[\d.]+/) { "%g" % (it.to_f * 2 / 3) }}"
+    end
+    [*fine, sizes].join(", ")
   end
 
   # Without a Japanese description a reader gets the Catalan one, said in Catalan. Nil when there is none.

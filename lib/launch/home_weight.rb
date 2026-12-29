@@ -81,17 +81,20 @@ class Launch::HomeWeight
 
   def width_of(sizes)
     chosen = sizes.split(/,(?![^(]*\))/).map(&:strip).find { |size| !size.start_with?("(") || holds?(size) }
-    amount, unit = chosen.sub(/\A\(.*?\)\s*/, "").match(/([\d.]+)(vw|px|rem)/)&.captures
+    amount, unit = chosen.sub(/\A\(.*\)\s*/, "").match(/([\d.]+)(vw|px|rem)/)&.captures
     {"vw" => WIDTH / 100.0, "px" => 1, "rem" => ROOT_FONT}.fetch(unit, WIDTH / 100.0) * (amount || 100).to_f
   end
 
-  # (min-width: 64rem) or (max-width: 640px), on a phone.
+  # (min-width: 64rem), or (min-resolution: 2.5dppx) and (max-width: 640px), on a phone.
   def holds?(size)
-    kind, amount, unit = size.match(/\((min|max)-width:\s*([\d.]+)(px|rem|em)\)/)&.captures
-    return false unless kind
+    size.scan(/\(([^()]*)\)/).flatten.all? do |condition|
+      kind, feature, amount, unit = condition.match(/\A(min|max)-(width|resolution):\s*([\d.]+)(px|rem|em|dppx)\z/)&.captures
+      next false unless kind
 
-    limit = amount.to_f * ((unit == "px") ? 1 : ROOT_FONT)
-    (kind == "min") ? limit <= WIDTH : limit >= WIDTH
+      limit = amount.to_f * (%w[rem em].include?(unit) ? ROOT_FONT : 1)
+      phone = (feature == "width") ? WIDTH : DENSITY
+      (kind == "min") ? limit <= phone : limit >= phone
+    end
   end
 
   def own_path(address)

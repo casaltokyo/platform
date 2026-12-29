@@ -4,11 +4,11 @@
 <%# With a link and a caption it is a tile: the caption is a bar that says where it leads. %>
 <% if link && picture.caption %>
   <%= link_to link, class: "group block w-full" do %>
-    <%= photo_tag photo, sizes: "(min-width: 74rem) 740px, 100vw", class: "aspect-square w-full object-cover" %>
+    <%= photo_tag photo, sizes: "(min-width: 74rem) 740px, (min-width: 40rem) 100vw, 90vw", class: "aspect-square w-full object-cover" %>
     <span class="block bg-red px-4 py-3 text-center font-bold text-white group-hover:underline"><%= picture.caption %></span>
   <% end %>
 <% else %>
-  <% width, sizes = { "wide" => ["max-w-185", "(min-width: 74rem) 740px, 100vw"], "medium" => ["max-w-92.5 mx-auto", "(min-width: 24rem) 370px, 100vw"], "small" => ["max-w-46.25 mx-auto", "185px"] }.fetch(picture.size) %>
+  <% width, sizes = { "wide" => ["max-w-185", "(min-width: 74rem) 740px, (min-width: 40rem) 100vw, 90vw"], "medium" => ["max-w-92.5 mx-auto", "(min-width: 24rem) 370px, 90vw"], "small" => ["max-w-46.25 mx-auto", "185px"] }.fetch(picture.size) %>
   <figure class="<%= width %>">
     <%= link_to_if link, photo_tag(photo, sizes:, class: "h-auto max-w-full"), link, class: "block", aria: { label: (picture.link unless description_language(photo)) } %>
     <% if picture.caption %>

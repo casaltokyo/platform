@@ -10,10 +10,17 @@ class PhotoHelperTest < ActionView::TestCase
 
     image = image_of photo_tag(photo, sizes: "50vw", class: "w-full")
 
-    assert_equal [medium, "50vw", "1000", "500", "Un pessebre", "lazy", "async", "w-full"], image.to_h.values_at("src", "sizes", "width", "height", "alt", "loading", "decoding", "class")
+    assert_equal [medium, "1000", "500", "Un pessebre", "lazy", "async", "w-full"], image.to_h.values_at("src", "width", "height", "alt", "loading", "decoding", "class")
     assert_equal ["#{photo.address(:thumbnail)} 400w", "#{medium} 800w", "#{large} 1000w"], image["srcset"].split(", ")
     assert_nil image["lang"]
     assert_equal "馬小屋の模型", I18n.with_locale(:ja) { image_of(photo_tag(photo))["alt"] }
+  end
+
+  test "a screen with three points per pixel is asked for what one with two gets, at each width of the page" do
+    photo = ready_photo
+
+    assert_equal "(min-resolution: 2.5dppx) and (min-width: 74rem) 246.667px, (min-resolution: 2.5dppx) 60vw, (min-width: 74rem) 370px, 90vw", image_of(photo_tag(photo, sizes: "(min-width: 74rem) 370px, 90vw"))["sizes"]
+    assert_equal "(min-resolution: 2.5dppx) 66.6667vw, 100vw", image_of(photo_tag(photo))["sizes"]
   end
 
   test "the first picture of a page does not wait" do
