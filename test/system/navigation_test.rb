@@ -162,7 +162,7 @@ class NavigationTest < ApplicationSystemTestCase
 
     find_link("JA").send_keys :escape
     assert_no_link "JA"
-    assert_equal "CA", page.active_element.text
+    assert_equal find_button("Idioma: Català"), page.active_element
     assert_selector "dialog[open]"
   end
 

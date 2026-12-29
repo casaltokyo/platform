@@ -34,7 +34,7 @@ class Launch::Check
     [rows, *members.map { "#{it.name} is an invented member who can enter the workspace. Remove them under \"Membres\"." }].compact
   end
 
-  def live = [*Launch::OldAddresses.new(@host, others: @other_addresses).problems, *Launch::HomeWeight.new(@host).problems, *stored]
+  def live = [*Launch::OldAddresses.new(@host, others: @other_addresses).problems, *Launch::PageLinks.new(@host).problems, *Launch::HomeWeight.new(@host).problems, *stored]
 
   def stored
     EdgeCheck.new(@host).problems.map { "Cloudflare does not treat this page as it has to: #{it}. Repeat the last deploy, which sends Cloudflare its rules. If it says the same again, tell whoever maintains the platform." }

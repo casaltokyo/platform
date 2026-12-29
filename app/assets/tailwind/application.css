@@ -33,6 +33,17 @@
     font-variant-numeric: lining-nums;
   }
 
+  /* Japanese has no spaces. A long text breaks anywhere but before a small letter, and a short one between words where
+     the browser knows them. */
+  :lang(ja) {
+    line-break: strict;
+  }
+
+  :is(a, button, dd, dt, h1, h2, h3, h4, label, legend, summary, .season-session > ul li):lang(ja) {
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+
   /* The page behind the open menu stays where it is. */
   html:has(dialog[open]) {
     overflow: hidden;
@@ -123,6 +134,13 @@
   display: block;
   padding: 0.625rem 0.75rem;
   width: 100%;
+
+  /* A browser draws its own lower than the other fields, and can cut the letters below the line. */
+  &:is(select) {
+    appearance: none;
+    background: white url("/arrow.svg") right 0.75rem center / 1rem no-repeat;
+    padding-right: 2.25rem;
+  }
 }
 
 /* A section of a page, with its colour from side to side. What is written in a dark one is white. */

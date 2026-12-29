@@ -111,6 +111,18 @@ class LaunchTest < ActiveSupport::TestCase
     end
   end
 
+  test "a page with a link to one of ours that visitors cannot open is named, in the language of the page" do
+    ready do
+      pages(:home).save_draft("ja", seen: editions(:home_ja).mark, by: nil, title: "ホーム", blocks: [{kind: "text", body: %(<p><a href="/blog/taller-de-cuina#res">A</a> <a href="/no-hi-es?x=1">B</a> <a href="https://example.com/no-hi-es">C</a></p>)}]).publish(by: nil)
+      Address.find_by!(path: "/contacte").owner.update! hidden_at: Time.current
+
+      assert_equal [
+        "The link to /contacte in https://#{HOST}/qui-som leads to a page that visitors cannot open (404). Publish that page, or take the link out.",
+        "The link to /ja/no-hi-es?x=1 in https://#{HOST}/ja leads to a page that visitors cannot open (404). Publish that page, or take the link out."
+      ], problems.sort
+    end
+  end
+
   test "a home page of more than 2 MB on a phone is named with its weight and what weighs most" do
     ready do
       answers["/"] = page %(<img src="/large.webp">)

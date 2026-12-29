@@ -35,7 +35,7 @@ module LiveSite
   def on_the_live_site(old: OLD)
     before, Rails.configuration.x.site_hosts = Rails.configuration.x.site_hosts, [HOST]
     LegalText.write_missing
-    ["/rekishi", "/patufets/arxiu"].each { page_at it }
+    ["/rekishi", "/patufets/arxiu", "/contacte"].each { page_at it }
     stub_request(:any, %r{\Ahttps://#{HOST}/}o).to_return { |request| answer(request) }
     Tempfile.create do |file|
       file.write old.map { |line| line.join("\t") + "\n" }.join

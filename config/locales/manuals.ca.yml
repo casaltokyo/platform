@@ -196,7 +196,7 @@ ca:
           one: "Demà, %{day}"
           other: "D'aquí a %{count} dies, %{day}"
       finish: Fet
-      finish_name: "Marca com a feta: %{name}"
+      finish_name: "Fet: %{name}"
       groups:
         done: Fetes
         late: Fora de termini
@@ -207,7 +207,7 @@ ca:
       take: Me la quedo
       take_name: "Me la quedo: %{name}"
       undo: Desfés
-      undo_name: "Encara no està feta: %{name}"
+      undo_name: "Desfés: %{name}"
       assignments:
         create:
           somebody_has_it: Algú altre ja se l'ha quedada.

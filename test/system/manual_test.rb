@@ -19,11 +19,11 @@ class ManualSystemTest < ApplicationSystemTestCase
       click_on "Crea l'activitat"
       assert_text "Ja tens l'activitat, amb les seves tasques"
 
-      click_on "Marca com a feta: Fer el brou"
+      click_on "Fet: Fer el brou"
       assert_text "Feta: «Fer el brou»."
       assert_no_selector "main section li", text: "Fer el brou"
       find("summary", text: "Fetes (1)").click
-      click_on "Encara no està feta: Fer el brou"
+      click_on "Desfés: Fer el brou"
       assert_selector "main section li", text: "Fer el brou"
 
       click_on "Me la quedo: Donar les gràcies"
@@ -38,7 +38,7 @@ class ManualSystemTest < ApplicationSystemTestCase
     visit gestio_activity_tasks_path(activity)
     scroll_to find("li", text: "Tasca 25")
     before = evaluate_script("window.scrollY")
-    click_on "Marca com a feta: Tasca 25"
+    click_on "Fet: Tasca 25"
     assert_no_selector "main section li", text: "Tasca 25"
 
     assert_operator before, :>, 500
