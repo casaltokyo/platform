@@ -17,7 +17,8 @@ class LookTest < ApplicationSystemTestCase
 
   test "the photos of a row that lead somewhere end at the same height, also when one has a longer name" do
     photo = ready_photo(draw(600, 400))
-    publish_columns "2", *["Sant Jordi", "La festa de la castanyada i els panellets de tardor"].map { |caption| [{kind: "picture", photo_id: photo.id, caption:, link: "/blog"}] }
+    tiles = ["Sant Jordi", "La festa de la castanyada i els panellets de tardor"].map { |caption| [{kind: "picture", photo_id: photo.id, caption:, link: "/blog"}] }
+    publish_columns "3", *tiles, [{kind: "picture", photo_id: photo.id}]
     on_a_phone
     visit posts(:calcotada).path
 

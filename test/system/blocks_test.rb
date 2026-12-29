@@ -321,17 +321,23 @@ class BlocksTest < ApplicationSystemTestCase
     execute_script <<~JS
       const { fetch } = window
       window.fetch = async (...request) => {
-        const isBlock = String(request[0]).includes('/blocs/nou/')
         const response = await fetch(...request)
-        if (isBlock) await new Promise(resolve => document.addEventListener('turbo:submit-start', () => setTimeout(resolve), { once: true }))
+        if (!String(request[0]).includes('/blocs/nou/')) return response
+
+        window.block = 'waits'
+        await new Promise(resolve => document.addEventListener('turbo:submit-start', () => setTimeout(resolve), { once: true }))
+        setTimeout(() => { window.block = 'came' }, 100)
         return response
       }
     JS
-    within_language("Català") do
-      click_on "Afegeix una llista"
-      page.driver.browser.network_conditions = {offline: false, latency: 600, throughput: -1}
-      click_on "Publica"
-    end
+    within_language("Català") { click_on "Afegeix una llista" }
+    wait_until { evaluate_script("window.block") == "waits" }
+    # The answer to the publication comes after the block, and the next page as fast as any.
+    page.driver.browser.network_conditions = {offline: false, latency: 10_000, throughput: -1}
+    within_language("Català") { click_on "Publica" }
+    wait_until { evaluate_script("window.block") == "came" }
+    page.driver.browser.network_conditions = {offline: false, latency: 0, throughput: -1}
+
     assert_text "Publicat. A la web es veurà d'aquí a uns segons."
     assert_equal %w[button], saved.live_edition("ca").blocks.map(&:kind)
   ensure
