@@ -21,6 +21,7 @@ class PhotoHelperTest < ActionView::TestCase
 
     assert_equal "(min-resolution: 2.5dppx) and (min-width: 74rem) 246.667px, (min-resolution: 2.5dppx) 60vw, (min-width: 74rem) 370px, 90vw", image_of(photo_tag(photo, sizes: "(min-width: 74rem) 370px, 90vw"))["sizes"]
     assert_equal "(min-resolution: 2.5dppx) 66.6667vw, 100vw", image_of(photo_tag(photo))["sizes"]
+    assert_equal "90vw", image_of(photo_tag(photo, sizes: "90vw", detailed: true))["sizes"]
   end
 
   test "the first picture of a page does not wait" do

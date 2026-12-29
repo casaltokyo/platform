@@ -18,7 +18,7 @@
       <% end %>
     </header>
     <% if @record.poster&.ready? %>
-      <%= photo_tag @record.poster, sizes: "(min-width: 60rem) 844px, 100vw", eager: true, class: "order-1 mx-auto h-auto w-full sm:order-2 sm:-mt-24 sm:w-4/5" %>
+      <%= photo_tag @record.poster, sizes: "(min-width: 60rem) 844px, 100vw", eager: true, detailed: true, class: "order-1 mx-auto h-auto w-full sm:order-2 sm:-mt-24 sm:w-4/5" %>
     <% end %>
   </div>
 

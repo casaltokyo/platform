@@ -8,7 +8,7 @@
       <div class="mt-4 space-y-4"><%= render partial: "blocks/text", collection: edition.blocks_in.select(&:shown?).grep(Block::Text), as: :text %></div>
     </div>
     <% if session.poster&.ready? %>
-      <%= photo_tag session.poster, sizes: "(min-width: 40rem) 350px, 90vw", class: "mt-6 h-auto w-full self-start sm:mt-0" %>
+      <%= photo_tag session.poster, sizes: "(min-width: 40rem) 350px, 90vw", detailed: true, class: "mt-6 h-auto w-full self-start sm:mt-0" %>
     <% end %>
   </div>
 

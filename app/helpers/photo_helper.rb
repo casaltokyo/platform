@@ -4,18 +4,19 @@ module PhotoHelper
   FINE_SCREEN = "(min-resolution: 2.5dppx)"
 
   # A photo for visitors. sizes says how wide the page shows it, as in the attribute of <img>: the
-  # browser needs it to pick a file. eager is for the first picture of a page, which should not wait.
+  # browser needs it to pick a file. eager is for the first picture of a page, which should not wait. detailed
+  # is for a poster, because people enlarge its small letters with two fingers.
   # Writes nothing until the photo is ready. Load several with Photo.with_web_versions, and in a
   # public page with Photo.listed.with_web_versions.
   #
   #   photo_tag photo, sizes: "(min-width: 74rem) 380px, 90vw", class: "w-full"
-  def photo_tag(photo, sizes: "100vw", eager: false, **)
+  def photo_tag(photo, sizes: "100vw", eager: false, detailed: false, **)
     versions = photo.page_versions
     return if versions.empty?
 
     largest = versions.last
     language = description_language(photo)
-    tag.img(src: (versions.find(&:medium?) || largest).address, srcset: versions.map { "#{it.address} #{it.width}w" }.join(", "), sizes: with_fine_screens(sizes),
+    tag.img(src: (versions.find(&:medium?) || largest).address, srcset: versions.map { "#{it.address} #{it.width}w" }.join(", "), sizes: detailed ? sizes : with_fine_screens(sizes),
       width: largest.width, height: largest.height, alt: photo.description(language || I18n.locale).to_s, lang: (language unless language == I18n.locale),
       loading: ("lazy" unless eager), fetchpriority: ("high" if eager), decoding: "async", **)
   end
