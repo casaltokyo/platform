@@ -23,7 +23,9 @@ export default class extends Controller {
       for (const [index, picture] of pictures.entries()) {
         this.progressTarget.textContent = this.progressTextValue.replace('%1', index + 1).replace('%2', pictures.length)
         body.set(this.fieldTarget.name, picture)
-        this.#show(await this.#answerTo(body), picture)
+        const { answer, refusesAll } = await this.#answerTo(body)
+        if (refusesAll) return this.#stop(answer, pictures.slice(index))
+        this.#show(answer, picture)
       }
     } finally {
       this.progressTarget.textContent = this.fieldTarget.value = ''
@@ -38,17 +40,24 @@ export default class extends Controller {
     else window.removeEventListener('beforeunload', this.#warn)
   }
 
-  // Null when the picture did not arrive.
+  // Without an answer when the picture did not arrive.
   async #answerTo (body) {
     try {
       const response = await fetch(this.element.action, { method: 'POST', body, headers: { Accept: STREAM } })
       // An error is a page, and so is the form for signing in.
-      return response.headers.get('Content-Type')?.startsWith(STREAM) ? await response.text() : null
+      if (!response.headers.get('Content-Type')?.startsWith(STREAM)) return {}
+      return { answer: await response.text(), refusesAll: response.status === 403 }
     } catch (error) {
       // What the browser throws without a connection.
-      if (error instanceof TypeError) return null
+      if (error instanceof TypeError) return {}
       throw error
     }
+  }
+
+  // The answer leads to what whoever sends them has to do first, which nobody sees once the page is left.
+  #stop (answer, unsent) {
+    if (this.element.isConnected) window.Turbo.renderStreamMessage(answer)
+    else unsent.forEach(picture => this.#show(null, picture))
   }
 
   #show (answer, picture) {

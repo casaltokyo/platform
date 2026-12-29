@@ -29,8 +29,8 @@ class Open::PhotoUploadsController < Open::BaseController
   def ask_again
     respond_to do |format|
       format.html { redirect_to photo_sender_path(secret: @photo_sender.personal_link.secret), status: :see_other }
-      # The script that sends the photos would take a redirection for a photo that did not arrive.
-      format.turbo_stream { render turbo_stream: turbo_stream.refresh }
+      # The script that sends the photos stops at this status.
+      format.turbo_stream { render turbo_stream: turbo_stream.refresh, status: :forbidden }
     end
   end
 end
