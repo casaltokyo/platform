@@ -11,9 +11,14 @@ module BlocksHelper
   end
 
   def picture_sizes(picture)
-    width = [Block::Picture::WIDTHS.fetch(picture.size), Block::Picture::PAGE_WIDTH / picture.across].min
+    widest = picture.tile? ? Block::Picture::PAGE_WIDTH : Block::Picture::WIDTHS.fetch(picture.size)
+    on_page = "(min-width: 64rem) #{[widest, Block::Picture::PAGE_WIDTH / picture.across].min}px"
     beside = picture.across > 1
-    ["(min-width: 64rem) #{width}px", "(min-width: 40rem) #{beside ? 50 : 100}vw", (beside && picture.columns.only_pictures?) ? "50vw" : "90vw"].join(", ")
+    case picture.size
+    when "small" then "#{widest}px"
+    when "medium" then "#{on_page}, (min-width: 24rem) #{widest}px, 90vw"
+    else "#{on_page}, (min-width: 40rem) #{beside ? 50 : 100}vw, #{(beside && picture.columns.only_pictures?) ? 50 : 90}vw"
+    end
   end
 
   # Three figures, because the Catalan of Rails would round 117 to 100.
