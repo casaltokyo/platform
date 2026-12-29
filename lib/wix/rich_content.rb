@@ -70,7 +70,7 @@ class Wix::RichContent
     nodes_in(document).select { media_of(it).to_set.intersect? gone }.flat_map do |node|
       next node.dig("galleryData", "items").select { old_id(it.dig("image", "media")).in? gone }.flat_map { words_of it } if node["type"] == "GALLERY"
 
-      [plain(node).presence || node.dig("imageData", "caption").presence || node.dig("fileData", "name").presence, *words_of(node["imageData"].to_h)].compact
+      [plain(node).delete(Wix::RichText::INVISIBLE), node.dig("imageData", "caption"), node.dig("fileData", "name"), *words_of(node["imageData"].to_h)].compact_blank
     end.uniq
   end
 

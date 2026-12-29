@@ -63,13 +63,33 @@ class PrivatePeopleTest < ActiveSupport::TestCase
   end
 
   test "who left there with another address receives nothing at the one of the census, unless that one reads there" do
-    contacts = %w[ona pere].map { |id| old_contact(id, state: "UNSUBSCRIBED", others: ["#{id}2@example.com"]) }
+    contacts = {"ona" => "VALID", "pere" => "VALID", "rita" => "BOUNCED"}.map { |id, delivery| old_contact(id, state: (delivery == "VALID") ? "UNSUBSCRIBED" : "SUBSCRIBED", delivery:, others: ["#{id}2@example.com"]) }
     reads = {"email" => "pere2@example.com", "subscriptionStatus" => "SUBSCRIBED", "deliverabilityStatus" => "VALID"}
-    answers = {"ona2@example.com" => "12/9/2024 21:14:05", "pere2@example.com" => "13/9/2024 21:14:05"}.map { |email, time| {when: time, email:, parent: "Prova", photos: "Sí", child_1: "Prova #{email[0]}", birth_date_1: "2019-03-02"} }
-    import_private contacts:, files: census(*answers), email_subscriptions: [*contacts.pluck("primaryEmail"), reads]
+    both = -> { import_private contacts:, files: census(*%w[ona pere rita].map { answer_of it }), email_subscriptions: [*contacts.pluck("primaryEmail"), reads] }
+    both.call
 
-    ona, pere = answers.map { there(:census, it[:when]).contacts.sole }
-    assert_equal [pere], Contact.hearing_of_patufets.where(id: [ona, pere]).to_a
+    assert_equal [false, true, true], %w[ona pere rita].map { hears_of_patufets? it }
+    assert_equal [[], Subscription::SUBJECTS.sort, []], %w[ona pere rita].map { parent_of(it).subjects.sort }
+    assert_no_changes(-> { [Contact, Family, Identity, Subscription].map { |model| model.order(:id).map(&:attributes) } }) { both.call }
+  end
+
+  test "a trial contact is not made real by somebody who did not leave" do
+    trial = Contact.for("ona2@example.com", test_data: true)
+    import_private contacts: [old_contact("ona", others: ["ona2@example.com"])]
+    assert_predicate trial.reload, :test_data?
+  end
+
+  test "who left there counts for another address also when they are no contact here any more" do
+    contact = old_contact("ona", state: "UNSUBSCRIBED", others: ["ona2@example.com"])
+    import_private contacts: [contact]
+    there(:contact, "ona").destroy!
+    parent = Contact.for("ona2@example.com")
+    parent.update! family: Family.create!
+    parent.family.children.create! name: "Prova Gran", birth_date: "2019-03-02"
+    assert_includes Contact.hearing_of_patufets, parent
+
+    import_private contacts: [contact]
+    assert_not_includes Contact.hearing_of_patufets, parent
   end
 
   test "each address is asked about once" do
@@ -234,4 +254,10 @@ class PrivatePeopleTest < ActiveSupport::TestCase
     assert_stops_privately(/\AContact number 2: Contact name too_long\z/) { import_private contacts: [old_contact("ona"), old_contact("pau", "Prova #{"a" * 100}")] }
     assert_stops_privately(/\AContact number 1 cannot be read \(NoMethodError\)\z/) { import_private contacts: [old_contact("ona").merge("info" => {"name" => "Prova"})] }
   end
+
+  private
+
+  def answer_of(id) = {when: "12/9/2024 21:14:05 #{id}", email: "#{id}2@example.com", parent: "Prova", photos: "Sí", child_1: "Prova #{id}", birth_date_1: "2019-03-02"}
+  def parent_of(id) = there(:census, answer_of(id)[:when]).contacts.sole
+  def hears_of_patufets?(id) = Contact.hearing_of_patufets.exists?(parent_of(id).id)
 end

@@ -18,7 +18,7 @@ class Wix::Private::People < Wix::Private::Step
     gone, here = people.partition { row(:contact, it.id)&.deleted? }
     @gone_ids, @gone_addresses = gone.to_set(&:id), gone.flat_map(&:addresses).to_set
     @counts[:contacts_deleted_here] = gone.size
-    @people = here
+    @people, @everybody = here, people
     each_numbered(gone, "Contact that was deleted here,") { |person| refuse_photos_of_addresses person }
     each_numbered(here, "Contact") { |person| bring_person person }
   end
@@ -44,11 +44,15 @@ class Wix::Private::People < Wix::Private::Step
 
     addresses = Hash.new { |all, contact| all[contact] = contact.identities.map(&:email_address) }
     @people.each { |person| addresses[Contact.find(row(:contact, person.id).record_id)] |= person.addresses }
-    # Whoever left with another address left too, also when it is the one of somebody else by now.
-    states.each { |address, told| known_by([address])&.then { addresses[it] } if told.intersect?(REASONS_TO_LEAVE) }
-    # The census can have made another contact with an address of somebody who left. One that reads there goes on reading.
-    @people.each do |person|
-      person.addresses.reject { states.fetch(it, []).include? "reads" }.filter_map { known_by [it] }.each { addresses[it] |= person.addresses }
+    # What an address says counts for whoever has it by now, also when they were no contact there.
+    states.each { |address, told| known_by([address])&.then { addresses[it] } if told.any? }
+    # Whoever decided to leave left with every address that they had there, also one that the census gave to another
+    # contact. One that reads there goes on reading, and a dead one says nothing about the others.
+    @everybody.each do |person|
+      left = person.addresses.select { states.fetch(it, []).intersect? Subscription::DECISIONS }
+      next if left.empty?
+
+      person.addresses.reject { states.fetch(it, []).include? "reads" }.filter_map { known_by [it] }.each { addresses[it] |= left }
     end
 
     rows = addresses.flat_map do |contact, all|
