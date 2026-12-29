@@ -128,21 +128,25 @@ class BlocksTest < ApplicationSystemTestCase
     assert_equal white, colour.call(evaluate_script("document.activeElement"), "outlineColor")
   end
 
-  test "a text over a photo can be read, whatever the photo shows" do
-    bands = Block::Band::COLOURS.product(Block::Band::STRENGTHS)
+  test "a text in a section can be read on its colour, and over a photo whatever it shows" do
+    bands = Block::Band::COLOURS.product([nil, *Block::Band::STRENGTHS])
+    words = {kind: "text", body: '<p>Porteu <a href="/contacte">roba</a> <mark>vella</mark></p>'}
     draft = @post.save_draft("ca", seen: @post.newest_edition("ca").mark, by: nil, title: "Calçotada",
-      blocks: bands.map { |colour, photo_strength| {kind: "band", title: "Avís", colour:, photo_strength:, photo_id: photos(:sun).id} })
+      blocks: bands.map { |colour, photo_strength| {kind: "band", title: "Avís", colour:, photo_strength:, photo_id: (photos(:sun).id if photo_strength), columns: [[words]]} })
     draft.publish(by: nil)
     visit "/blog/calcotada"
 
     contrasts = execute_script(Contrast::MEASURE + <<~JS)
       return [...document.querySelectorAll('.band')].map(band => {
-        const style = getComputedStyle(band.querySelector('.band-picture'))
-        const [colour, text] = [getComputedStyle(band, '::before').backgroundColor, getComputedStyle(band.querySelector('h2')).color].map(rgba)
-        const brightness = Number(style.filter.match(/^brightness\\((.+)\\)$/)?.[1] ?? 1)
-        return Math.min(...[0, 255].map(photo => {
-          const [behind, front] = [colour.map(c => photo * brightness * style.opacity + c * (1 - style.opacity)), text].map(light)
-          return (Math.max(behind, front) + 0.05) / (Math.min(behind, front) + 0.05)
+        const picture = band.querySelector('.band-picture')
+        const { filter, opacity } = picture ? getComputedStyle(picture) : { filter: 'none', opacity: 0 }
+        const brightness = Number(filter.match(/^brightness\\((.+)\\)$/)?.[1] ?? 1)
+        const colour = rgba(getComputedStyle(band, '::before').backgroundColor)
+        const texts = [...band.querySelectorAll('h2, p, a, mark')].map(text => light(rgba(getComputedStyle(text).color)))
+        if (texts.length !== 4) throw new Error(`${texts.length} texts`)
+        return Math.min(...[0, 255].flatMap(photo => {
+          const behind = light(colour.map(c => photo * brightness * opacity + c * (1 - opacity)))
+          return texts.map(text => (Math.max(behind, text) + 0.05) / (Math.min(behind, text) + 0.05))
         }))
       })
     JS

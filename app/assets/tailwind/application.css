@@ -163,11 +163,8 @@
   color: white;
 }
 
-.band-black,
-.band-burgundy,
-.band-dark,
-.band-navy,
-.band-yellow {
+/* The red of a highlighted word can only be read on white, with nothing behind it. */
+.band:is(:not(.band-white), :has(> .band-picture)) {
   & .rich-text :is(a, mark),
   & .text-quiet {
     color: inherit !important;
