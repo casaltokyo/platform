@@ -21,12 +21,14 @@ class DeploySettings
   ROOT = File.realpath("..", __dir__)
   WORKFLOWS = %w[deploy first_boot]
   ENVIRONMENT = "production"
+  SERVER_KEY = "SSH_PRIVATE_KEY"
 
-  def initialize(path)
+  def initialize(path, without: [])
     @path = File.realpath(path)
     abort "Keep the file outside the repository." if @path.start_with? "#{ROOT}/"
 
-    @values = read
+    @without = without
+    @values = read.except(*without).transform_values { content_of it }
     check
   end
 
@@ -42,7 +44,6 @@ class DeploySettings
     puts "GitHub has the #{@values.size} values."
   end
 
-  # The key of the server stays out: whoever is at this machine has a login of their own.
   def run(command)
     exec @values.slice(*jobs.flat_map { it.fetch("env").keys }), *command, chdir: ROOT
   end
@@ -55,7 +56,7 @@ class DeploySettings
       name, value = line.split("=", 2)
       abort "Line #{number} is not NAME=value." unless value && name.match?(/\A[A-Z][A-Z0-9_]*\z/)
       abort "Line #{number}: the quotes around the value of #{name} would become part of it." if value.match?(/\A\s*(["']).*\1\s*\z/)
-      [name, content_of(value.strip)]
+      [name, value.strip]
     end
     repeated = pairs.map(&:first).tally.select { |_, times| times > 1 }.keys
     abort "More than once: #{repeated.join ", "}" if repeated.any?
@@ -66,7 +67,7 @@ class DeploySettings
 
   def check
     problems = {
-      "Missing" => needed - names,
+      "Missing" => needed - names - @without,
       "Empty" => names.select { @values[it].empty? },
       "Unknown to the workflows" => names - known
     }.reject { |_, wrong| wrong.empty? }
@@ -86,6 +87,8 @@ in ["--check", path]
   puts "The #{settings.names.size} names are right."
   puts "Not there, and the deploy works without: #{settings.left_out.join ", "}" if settings.left_out.any?
 in [/\A[^-]/ => path] then DeploySettings.new(path).send_to_github
-in [/\A[^-]/ => path, "--", *command] if command.any? then DeploySettings.new(path).run command
+in [/\A[^-]/ => path, "--", *command] if command.any?
+  # Whoever is at this machine has a login of their own, so the key of the server may be gone from here.
+  DeploySettings.new(path, without: [DeploySettings::SERVER_KEY]).run command
 else abort USAGE
 end

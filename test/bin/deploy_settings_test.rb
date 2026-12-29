@@ -84,6 +84,17 @@ class DeploySettingsTest < ActiveSupport::TestCase
     assert_nothing_sent
   end
 
+  test "a command runs also when the key of the server is not here any more" do
+    [@values.except("SSH_PRIVATE_KEY"), @values.merge("SSH_PRIVATE_KEY" => "file:#{@folder}/gone")].each do |values|
+      output, status = run_script settings(values), "--", "ruby", "-e", "puts ENV['DEPLOY_HOST']"
+
+      assert_predicate status, :success?, output
+      assert_equal "value-of-DEPLOY_HOST\n", output
+    end
+
+    assert_refused "Missing: SSH_PRIVATE_KEY", settings(@values.except("SSH_PRIVATE_KEY"))
+  end
+
   test "anything else shows how it is used" do
     [[], ["--check"], ["--send", settings], [settings, "x"], [settings, "--"]].each do |arguments|
       output, status = run_script(*arguments)
