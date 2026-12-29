@@ -88,14 +88,17 @@ class LegalText < ApplicationRecord
   def shown_since = (created_at if has_page?)
 
   def text_of_file(language)
-    return first_page(language) if has_page?
-
-    text = YAML.load_file(FOLDER.join("sentences.yml")).fetch(purpose)
-    {title: text["title"][language], blocks: [{kind: "text", body: text["body"][language].gsub(/(?<=href=")\/privacitat(?=")/) { LegalText.of("privacy").path }}]}
+    title, body = has_page? ? page_of_file(language) : sentence_of_file(language)
+    {title:, blocks: [{kind: "text", body: RegisteredAddress.current&.fill_in(body, language) || body}]}
   end
 
-  def first_page(language)
+  def sentence_of_file(language)
+    text = YAML.load_file(FOLDER.join("sentences.yml")).fetch(purpose)
+    [text["title"][language], text["body"][language].gsub(/(?<=href=")\/privacitat(?=")/) { LegalText.of("privacy").path }]
+  end
+
+  def page_of_file(language)
     text = Nokogiri::HTML5.fragment(FOLDER.join("#{purpose}.#{language}.html").read)
-    {title: text.at_css("h1").remove.text, blocks: [{kind: "text", body: text.to_html}]}
+    [text.at_css("h1").remove.text, text.to_html]
   end
 end

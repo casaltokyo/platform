@@ -73,6 +73,12 @@ class LegacyAddressesTest < ActiveSupport::TestCase
     assert_no_changes(-> { rows }) { assert_empty write("/qui-som\t/blog/calcotada", "/calcotada2026\t/qui-som", "/blog\t/blog") }
   end
 
+  test "an old address that is a page of the site now leads nowhere else, with no other line to write" do
+    write "/calendari\t/activitats"
+    assert_empty write("/calendari\t/calendari")
+    assert_nil Address.leading_from("/calendari")
+  end
+
   test "a new line changes where an old address leads" do
     write "/news\t/blog"
     write "/news\t/qui-som"

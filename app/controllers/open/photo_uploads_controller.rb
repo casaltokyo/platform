@@ -2,7 +2,7 @@ class Open::PhotoUploadsController < Open::BaseController
   # The browser sends each photo by itself.
   rate_limit to: 120, within: 1.minute, only: :create, with: -> { head :too_many_requests }
   before_action -> { @photo_sender = PhotoSender.open(params[:secret]) or not_found }
-  # The board has published another text since.
+  # The board has published another text since, or taken one back.
   before_action :ask_again, unless: -> { @photo_sender.accepted? }
 
   def new

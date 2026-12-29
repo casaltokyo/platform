@@ -288,6 +288,17 @@ class TestDataTest < ActiveSupport::TestCase
     assert Activity::Folder.exists?(folder.id)
   end
 
+  test "whoever sent photos in a trial goes with what they accepted" do
+    sender = activities(:walk).open_photo_link(by: members(:anna)).photo_senders.create!(name: "Pau Inventat")
+    asked = Consent.missing(:data_abroad)
+    assert Consent.give(sender, asked, answer: Consent.read_in(asked), form: "photos")
+    mark sender
+
+    assert_difference -> { PhotoSender.count } => -1, -> { Consent.count } => -1 do
+      TestData::Deletion.new.run
+    end
+  end
+
   test "what belongs to something invented is invented" do
     album = Album.create!(name: "Prova", test_data: true)
     activity = Activity.create!(kind_name: "free", starts_at: 1.day.from_now, ends_at: 2.days.from_now, test_data: true)

@@ -152,6 +152,7 @@ class LegalTextTest < ActiveSupport::TestCase
   def titles_of(text) = LegalText.find(text.id).then { |now| %w[ja ca].map { now.newest_edition(it).title } }
 
   def empty
+    RegisteredAddress.delete_all
     LegalText.connection.disable_referential_integrity do
       owned = Edition.where(owner_type: "LegalText")
       Block.where(edition: owned).delete_all

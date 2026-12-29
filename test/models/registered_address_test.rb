@@ -2,6 +2,7 @@ require "test_helper"
 
 class RegisteredAddressTest < ActiveSupport::TestCase
   setup do
+    RegisteredAddress.delete_all
     LegalText.write_missing
     # The fixtures have it published, and only a draft takes the address.
     LegalText.of("places_full").then do |text|
@@ -9,7 +10,7 @@ class RegisteredAddressTest < ActiveSupport::TestCase
       text.editions.delete_all
       text.reload.write_first_draft
     end
-    @address = registered_addresses(:association)
+    @address = RegisteredAddress.new(in_japanese: "東京都見本区例町3", in_latin_letters: "3 Reimachi")
   end
 
   test "it fills the gap in the drafts of the legal texts, each in its writing, and corrects itself there" do
@@ -27,6 +28,18 @@ class RegisteredAddressTest < ActiveSupport::TestCase
     assert_includes words("legal_notice", "ca"), "5 Reimachi & Co"
     assert_not_includes words("legal_notice", "ca"), "4 Reimachi"
     assert_includes words("legal_notice", "ja"), "東京都見本区例町4"
+  end
+
+  test "a draft that nobody has touched has the address and still follows its file, and what a member saved is theirs" do
+    touched = LegalText.of("places_full")
+    touched.save_draft "ca", seen: touched.newest_edition("ca").mark, by: members(:anna), title: "Llista", blocks: [{kind: "text", body: "<p>[adreça registrada]</p>"}]
+    save in_latin_letters: "4 Reimachi & Co"
+    LegalText.of("legal_notice").then { it.save_draft "ca", seen: it.newest_edition("ca").mark, by: it.newest_edition("ca").saved_by, title: "Abans", blocks: [] }
+
+    LegalText.follow_files
+    assert_match(/\AAvís legal .*4 Reimachi & Co/, words("legal_notice", "ca"))
+    assert_equal "Llista 4 Reimachi & Co", words("places_full", "ca")
+    assert_no_changes(-> { LegalText.all.flat_map { |text| text.newest_editions.map(&:version) } }) { LegalText.follow_files }
   end
 
   test "a translation that was up to date stays so, and one that was behind stays behind" do

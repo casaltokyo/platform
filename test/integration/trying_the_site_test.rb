@@ -59,7 +59,7 @@ class TryingTheSiteTest < ActionDispatch::IntegrationTest
     [[:switch_off, true], [:switch_on, false]].each do |switch, mark|
       Part[:mail_to_everybody].public_send switch
       link = activities(:walk).open_photo_link(by: members(:anna))
-      leaves(PhotoSender) { post_guarded photo_sender_path, {secret: link.secret, photo_sender: {name: "Pau Inventat"}, consent: Consent.read_in(Consent.missing(:data_abroad))} }
+      leaves(PhotoSender) { post_guarded photo_sender_path, {secret: link.secret, photo_sender: {name: "Pau Inventat"}, consent: Consent.read_in(Consent.missing(:photo_sending, :data_abroad))} }
       photo = PhotoUpload.receive(Rack::Test::UploadedFile.new(draw(60, 40), "image/jpeg"), from: PhotoSender.order(:id).last)
       leaves(Expense) { post outside_expenses_path, params: {secret: outside_link.secret, expense: {receipt: Rack::Test::UploadedFile.new(draw(60, 40), "image/jpeg"), total: "1100"}} }
 

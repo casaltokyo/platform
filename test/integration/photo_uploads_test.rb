@@ -97,11 +97,11 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     end
     assert_empty PhotoSender.all
 
-    assert_difference -> { Consent.count }, 1 do
+    assert_difference -> { Consent.count }, 2 do
       post_guarded "/ja/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
     end
-    given = PhotoSender.sole.consents.sole
-    assert_equal ["photos", editions(:data_abroad_ja), editions(:privacy_ja), nil], [given.form, given.edition, given.policy_edition, given.contact]
+    assert_equal [["photos", editions(:photo_sending_ja), nil, nil], ["photos", editions(:data_abroad_ja), editions(:privacy_ja), nil]],
+      PhotoSender.sole.consents.order(:id).map { [it.form, it.edition, it.policy_edition, it.contact] }
   end
 
   test "nobody sends anything without a name, a person behind it, or a link that is open" do
@@ -126,20 +126,36 @@ class PhotoUploadsTest < ActionDispatch::IntegrationTest
     assert_empty Photo.held
   end
 
-  test "whoever accepted a policy that has changed since is asked again before sending more" do
+  test "whoever accepted a text that has changed since is asked again before sending more" do
+    secret = @walk.open_photo_link(by: members(:anna)).secret
+    %w[privacy photo_sending].each do |purpose|
+      get "/envia-fotos", params: {secret:}
+      post_guarded "/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
+      sending = PhotoSender.order(:id).last.secret
+      publish_another purpose
+
+      assert_no_difference -> { Photo.count } do
+        post "/envia-fotos/tria", params: {secret: sending, pictures: [file(draw(60, 40))]}
+      end
+      assert_redirected_to photo_sender_path(secret:)
+      get "/envia-fotos/tria", params: {secret: sending}
+      follow_redirect!
+      assert_select "input[name=consent]"
+    end
+  end
+
+  test "nobody sends more once the board takes back the sentence about publishing them" do
     secret = @walk.open_photo_link(by: members(:anna)).secret
     get "/envia-fotos", params: {secret:}
     post_guarded "/envia-fotos", {secret:, photo_sender: {name: "Pau Inventat"}, consent: box}
-    sending = PhotoSender.sole.secret
-    publish_another_policy
+    LegalText.of("photo_sending").live_editions.each(&:withdraw)
 
     assert_no_difference -> { Photo.count } do
-      post "/envia-fotos/tria", params: {secret: sending, pictures: [file(draw(60, 40))]}
+      post "/envia-fotos/tria", params: {secret: PhotoSender.sole.secret, pictures: [file(draw(60, 40))]}
     end
-    assert_redirected_to photo_sender_path(secret:)
-    get "/envia-fotos/tria", params: {secret: sending}
     follow_redirect!
-    assert_select "input[name=consent]"
+    assert_select "main form", 0
+    assert_select "main a[href^='mailto:']", 1
   end
 
   test "the link of another task does not open the page, and with the part off none does" do

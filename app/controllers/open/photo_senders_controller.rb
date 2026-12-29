@@ -7,7 +7,7 @@ class Open::PhotoSendersController < Open::BaseController
   # The board has not published what whoever sends a photo agrees to.
   before_action { render :unavailable if PhotoSender.unpublished_texts.any? }
   # Also of whoever is signed in: the photos are not tied to a contact.
-  before_action { @questions = Consent.missing(:data_abroad) }
+  before_action { @questions = Consent.missing(:photo_sending, :data_abroad) }
   guarded_against_spam only: :create
 
   def new

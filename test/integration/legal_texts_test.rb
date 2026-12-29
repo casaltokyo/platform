@@ -39,6 +39,8 @@ class LegalTextsTest < ActionDispatch::IntegrationTest
   end
 
   test "the list says what is missing in each text" do
+    RegisteredAddress.delete_all
+    LegalText.follow_files
     get gestio_legal_texts_path
 
     assert_equal 13, css_select("main li h3").size

@@ -47,7 +47,8 @@ class PhotoSender < ApplicationRecord
     end || false
   end
 
-  def accepted? = consents.any?(&:current?)
+  # What was accepted is still what the board publishes.
+  def accepted? = consents.any? && consents.all?(&:current?)
 
   def secret = generate_token_for(:sending)
   def activity = personal_link.subject
