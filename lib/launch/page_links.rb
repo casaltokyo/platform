@@ -32,7 +32,7 @@ class Launch::PageLinks
   # Nil when it leads to another site. A link can also have our whole address, which nothing changes to the language of
   # the page.
   def from_here(link, language)
-    path = link[%r{\Ahttps?://#{Regexp.escape(@host)}(/.*)}i, 1] || (Address.link_in(language, link) if Address.of_site?(link))
+    path = link[%r{\A(?:https?:)?//#{Regexp.escape(@host)}(/.*)}i, 1] || (Address.link_in(language, link) if Address.of_site?(link))
     path && path[/\A[^#]+/]
   end
 
