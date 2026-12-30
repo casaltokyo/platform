@@ -3,7 +3,7 @@
 **Activities.** An `Activity` is a record with texts, a date and a kind. Its page, its place in the lists and its phases all come from it.
 - `activity.kind` answers what depends on the kind (`page?`, `payment?`, `sign_up`, `newsletter`, `social_drafts`, `calendar`, `grant_line`). No other code asks which kind it is: a new question is a new column of the table in `Activity::Kind`.
 - Only the phase is stored: `tentative`, `save_the_date`, `details`, `recap`. `activity.enter("details", by:)` moves it on and publishes its `first_text`, the one that is not a translation. `cancel(by:)` keeps the page, and `take_up_again` undoes it. `finished?` and `sign_up_state` come from the dates, each time they are asked.
-- Nothing runs when a sign-up opens or closes. Saving the dates writes the purges of those moments, so a new moment that changes a page goes in `times_that_show`.
+- Nothing runs when a sign-up opens or closes, or when an activity begins or ends. Saving the dates writes the purges of those moments, so a new moment that changes a page goes in `times_that_show`.
 - `Activity.dated` leaves out the standing ones: each `GrantYear` has two, without a date, for what belongs to no other activity. In a public page use `Activity.listed.shown_in(language)`.
 - The form to sign up goes into the section `inscripcio` of `public/activities/_sign_up`, which gives an email address instead while `Booking.open_for?` is false or the part `sign_ups` is off.
 - The list at `/activitats` begins with the first activity that has not started and is not cancelled, as the leaf of a calendar (`public/activities/_next`). A course that goes on is among the small cards. The day is red on a Sunday and blue on a Saturday, as on a Japanese calendar.

@@ -78,8 +78,8 @@ class Activity < ApplicationRecord
   # Whoever signed up before gets everything back if they can no longer come.
   before_update -> { self.moved_at = Time.current }, if: -> { announced_at && (starts_at_changed? || ends_at_changed? || venue_id_changed?) }
   after_update :follow_kind, if: :saved_change_to_kind_name?
-  # The clock opens and closes the sign-up and ends the activity: nothing is saved then, and the pages
-  # still have to be purged.
+  # The clock opens and closes the sign-up, and begins and ends the activity: nothing is saved then, and
+  # the pages still have to be purged.
   after_save -> { times_that_show.each { EdgePurge.ask_at it, purge_tags } }, if: -> { has_page? && saved_changes.keys.intersect?(%w[kind_name starts_at ends_at sign_up_opens_at sign_up_closes_at]) }
 
   scope :dated, -> { where(kind_name: Kind.names(&:dated?)) }
