@@ -130,7 +130,7 @@ class Activity < ApplicationRecord
   # A dinner of every year has the same name each time.
   def address_word = super.then { it.match?(/\b20\d\d\b/) ? it : "#{it}-#{starts_at.year}" }
 
-  def times_that_show = [sign_up_opens_at, sign_up_ends_at, ends_at].compact.uniq.select(&:future?)
+  def times_that_show = [sign_up_opens_at, sign_up_closes_at, starts_at, ends_at].compact.uniq.select(&:future?)
 
   def follow_kind
     if !has_page?

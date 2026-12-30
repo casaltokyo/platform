@@ -160,6 +160,21 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal ["El cos i els castells", "Castanyada", "Sopar de germanor"], titles("upcoming")
   end
 
+  test "an activity that has begun leaves the first place to the next one, and is among the others until it ends" do
+    @activity.update! kind_name: "course", starts_at: 1.week.from_now, ends_at: 10.weeks.from_now, sign_up_closes_at: 1.day.from_now
+    get "/activitats"
+    assert_equal "Castanyada", titles("upcoming").first
+
+    travel_to @activity.starts_at
+    get "/activitats"
+    assert_equal ["El cos i els castells", "Castanyada", "Sopar de germanor"], titles("upcoming")
+
+    Activity.where.not(id: @activity).update_all hidden_at: Time.current
+    get "/activitats"
+    assert_equal ["Castanyada"], titles("upcoming")
+    assert_select "#upcoming + ul .col-span-full", count: 0
+  end
+
   test "a cancelled activity stays among the next ones and says so, and is not among the past ones" do
     @activity.cancel(by: members(:anna))
     get "/activitats"

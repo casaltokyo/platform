@@ -4,7 +4,7 @@
   <%= tag.a href: (page_of(activity) if part_on?(:public_site)), class: "group grid border-[6px] border-burgundy sm:grid-cols-2 sm:grid-rows-[1fr_auto_auto_1fr] wide:grid-cols-[29rem_1fr]" do %>
     <%= tag.time datetime: date.iso8601, class: ["@container px-5 py-6 font-bold sm:col-start-2 sm:row-start-2 sm:pb-7 wide:px-12 wide:pb-11", {0 => "text-red", 6 => "text-navy"}[date.wday]] do %>
       <span class="sr-only"><%= l date, format: :day %></span>
-      <%# The widest date, 20 de desembre, still fits beside its month. %>
+      <%# The widest date, a Sunday the 20th, still fits beside its month. %>
       <span aria-hidden="true" class="flex items-end gap-[0.11em] text-[min(45cqi,11.5rem)] leading-[0.72]">
         <span class="-ml-[0.04em] font-extrabold tracking-[-0.03em]"><%= date.day %></span>
         <span class="text-[0.18em] leading-[1.15]"><%= l date, format: "%B" %><br><%= l date, format: "%A" %></span>
