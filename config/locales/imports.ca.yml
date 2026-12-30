@@ -6,7 +6,7 @@ ca:
       changed: "Mentrestant això ha canviat. Torna-ho a mirar."
       index:
         compare: Compara'ls i tria
-        compare_name: "Compara els dos textos de «%{name}» i tria"
+        compare_name: "Compara'ls i tria: %{name}"
         intro: "El que ha arribat de la web antiga i algú ha de mirar."
         looked_at: Ja està mirat
         looked_at_name: "Ja està mirat: %{name}"

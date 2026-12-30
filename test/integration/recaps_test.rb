@@ -24,7 +24,7 @@ class RecapsTest < ActionDispatch::IntegrationTest
 
     save_recap report: "Massa curt"
     assert_response :unprocessable_content
-    assert_select "#report-errors", /entre 400 i 3\.000 caràcters, i en té 10/
+    assert_select "#recap_report_errors", /entre 400 i 3\.000 caràcters, i en té 10/
     assert_select "textarea", /Massa curt/
     assert_select "fieldset", /Quanta gent hi va haver/
     assert_select "fieldset", {text: /tenien plaça/, count: 0}

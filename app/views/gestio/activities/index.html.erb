@@ -23,7 +23,7 @@
     <%= form.label :language, t("gestio.texts.language"), class: "mb-1 block font-bold" %>
     <%= form.select :language, Edition::LANGUAGES.map { [language_name(it), it] }, {}, class: "field" %>
   </div>
-  <%= form.submit t(".create"), class: "button justify-self-start" %>
+  <%= form.submit t(".create"), class: "button self-end justify-self-start" %>
 <% end %>
 
 <nav aria-label="<%= t ".title" %>" class="mb-4">

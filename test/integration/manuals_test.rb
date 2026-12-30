@@ -37,6 +37,16 @@ class ManualsTest < ActionDispatch::IntegrationTest
     assert_select "#new-activity a", "Crea la primera"
   end
 
+  test "each form of a manual names its own errors and hints" do
+    get gestio_manual_path(@manual)
+
+    ids = css_select("[id]").pluck("id")
+    described = css_select("form [aria-describedby]").flat_map { it["aria-describedby"].split }
+    assert_empty ids.tally.select { |_, times| times > 1 }
+    assert_operator described.size, :>, 10
+    assert_empty described - ids
+  end
+
   test "each piece is added, changed and deleted, and a wrong one is said next to its field" do
     post gestio_manual_manual_tasks_path(@manual), params: {manual_task: {name: "Escombrar", days: "2", side: "after", responsible_id: "", role: ""}}
     assert_redirected_to gestio_manual_path(@manual, anchor: "manual_tasks")
@@ -48,13 +58,13 @@ class ManualsTest < ActionDispatch::IntegrationTest
     assert_select "option[value=after][selected]"
     patch gestio_manual_manual_task_path(@manual, task), params: {settings_read:, manual_task: {name: "Escombrar", days: "", side: "after"}}
     assert_response :unprocessable_content
-    assert_select "#days_before-errors [role=alert]", "no pot estar en blanc"
+    assert_select "#manual_task_days_before_errors [role=alert]", "no pot estar en blanc"
     patch gestio_manual_manual_task_path(@manual, task), params: {settings_read:, manual_task: {name: "Escombrar bé", days: "0", side: "after"}}
     assert_equal ["Escombrar bé", 0], task.reload.values_at(:name, :days_before)
 
     post gestio_manual_budget_lines_path(@manual), params: {budget_line: {name: "menjar", price: "", quantity: "1"}}
     assert_response :unprocessable_content
-    assert_select "#name-errors [role=alert]", "no està disponible"
+    assert_select "#budget_line_name_errors [role=alert]", "no està disponible"
     post gestio_manual_shopping_items_path(@manual), params: {shopping_item: {name: "Pa", quantity: "7", unit: "barres", people: ""}}
     post gestio_manual_suppliers_path(@manual), params: {supplier: {name: "Forn", link: "javascript:alert(1)"}}
     assert_response :unprocessable_content
