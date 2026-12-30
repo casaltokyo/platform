@@ -71,6 +71,32 @@ class LookTest < ApplicationSystemTestCase
     assert_in_delta left, right, 2
   end
 
+  test "the day of the next activity is above its poster on a phone, beside it on a computer, and always in one piece" do
+    activities(:chestnuts).update! starts_at: "2126-10-20T16:00", ends_at: "2126-10-20T22:00", sign_up_closes_at: nil, poster: ready_photo(draw(600, 400))
+    Activity.where.not(id: activities(:chestnuts)).update_all hidden_at: Time.current
+    visit activities_path
+
+    {320 => ["top", "bottom"], 640 => ["left", "right"], 1280 => ["left", "right"]}.each do |width, (start, finish)|
+      page.current_window.resize_to width, 900
+      day, poster = place_of("time"), place_of("img")
+      first, second = (width == 320) ? [day, poster] : [poster, day]
+      assert_operator first[finish], :<=, second[start], width
+      assert_operator place_of("time span", text: /\A20\z/)["right"], :<=, place_of("time span", text: /\Aoctubre/)["left"], width
+      assert_operator place_of("time span", text: /\Aoctubre/)["right"], :<=, day["right"], width
+    end
+  end
+
+  test "the day of the next activity is red on a Sunday and blue on a Saturday" do
+    Activity.where.not(id: activities(:chestnuts)).update_all hidden_at: Time.current
+    colours = {"01" => "rgba(0, 0, 0, 1)", "02" => "rgba(0, 46, 93, 1)", "03" => "rgba(226, 28, 33, 1)"}.map do |day, colour|
+      activities(:chestnuts).update! starts_at: "2126-11-#{day}T16:00", ends_at: "2126-11-#{day}T22:00"
+      visit activities_path
+      assert_selector "#upcoming + ul time", text: day.to_i
+      [colour, find("#upcoming + ul time").native.css_value("color")]
+    end
+    colours.each { |expected, seen| assert_equal expected, seen }
+  end
+
   test "the button that creates an activity is as high as any other" do
     sign_in members(:anna)
     visit gestio_activities_path
@@ -81,6 +107,7 @@ class LookTest < ApplicationSystemTestCase
   private
 
   def on_a_phone = page.current_window.resize_to(390, 844)
+  def place_of(element, **) = find("#upcoming + ul li:first-child #{element}", **).evaluate_script("this.getBoundingClientRect().toJSON()")
   def field_height(name) = find_field(name).native.rect.height
   def paragraph(body) = {kind: "text", body:}
 

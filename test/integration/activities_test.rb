@@ -146,6 +146,35 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal ["焼き栗の会", "体と人間の塔"], titles("upcoming")
   end
 
+  test "the next activity that goes ahead comes first, with its day and how its sign-up is" do
+    {"" => ["divendres, 1 de novembre", "16:00 – 22:00", "Inscripció oberta"], "/ja" => ["11月1日(金)", "16:00〜22:00", "お申し込み受付中"]}.each do |language, (day, hours, state)|
+      get "#{language}/activitats"
+      assert_select "[aria-labelledby=upcoming] li:first-child" do
+        assert_select "time[datetime='2126-11-01']", /#{Regexp.escape day}/
+        [hours, state].each { |words| assert_select "span", words }
+      end
+    end
+
+    @activity.cancel(by: members(:anna))
+    get "/activitats"
+    assert_equal ["El cos i els castells", "Castanyada", "Sopar de germanor"], titles("upcoming")
+  end
+
+  test "an activity that has begun leaves the first place to the next one, and is among the others until it ends" do
+    @activity.update! kind_name: "course", starts_at: 1.week.from_now, ends_at: 10.weeks.from_now, sign_up_closes_at: 1.day.from_now
+    get "/activitats"
+    assert_equal "Castanyada", titles("upcoming").first
+
+    travel_to @activity.starts_at
+    get "/activitats"
+    assert_equal ["El cos i els castells", "Castanyada", "Sopar de germanor"], titles("upcoming")
+
+    Activity.where.not(id: @activity).update_all hidden_at: Time.current
+    get "/activitats"
+    assert_equal ["Castanyada"], titles("upcoming")
+    assert_select "#upcoming + ul .col-span-full", count: 0
+  end
+
   test "a cancelled activity stays among the next ones and says so, and is not among the past ones" do
     @activity.cancel(by: members(:anna))
     get "/activitats"
@@ -262,7 +291,7 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [@activity, *copies.first(7)].map(&:path), first_grid.css("a").pluck("href")
   end
 
-  test "a poster says in a few words how far its activity is, and only among the posts" do
+  test "a poster says in a few words how far its activity is, and only among the posts or for the next one" do
     FirstContent.write_home
     state = -> {
       get "/"
@@ -281,8 +310,9 @@ class ActivitiesTest < ActionDispatch::IntegrationTest
     assert_select ".band li a[href='/activitats/castanyada-2126']"
     assert_select ".band li", {text: /No cal inscripció/, count: 0}
     get "/activitats"
-    assert_select "#upcoming + ul a[href='/activitats/castanyada-2126']"
-    assert_not_includes response.body, "No cal inscripció"
+    assert_select "#upcoming + ul li:first-child a[href='/activitats/castanyada-2126']", /No cal inscripció/
+    assert_select "#upcoming + ul li:not(:first-child)", 2
+    assert_select "#upcoming + ul li:not(:first-child)", {text: /Data anunciada/, count: 0}
   end
 
   test "a new home page has the section of the next activities, and not while their part is off" do

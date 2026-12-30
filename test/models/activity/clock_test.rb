@@ -1,7 +1,7 @@
 require "test_helper"
 require "support/edge_purges"
 
-# Nothing is saved when a sign-up opens or closes, or when an activity finishes. The purges of those
+# Nothing is saved when a sign-up opens or closes, or when an activity begins or finishes. The purges of those
 # moments are written when the dates are.
 class Activity::ClockTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
@@ -17,11 +17,8 @@ class Activity::ClockTest < ActiveSupport::TestCase
   end
 
   test "each moment that changes the page has its purge, of the page and of the lists" do
-    assert_equal [@opens, @closes, @ends], EdgePurge.clock.distinct.pluck(:due_at).sort
+    assert_equal [@opens, @closes, @starts, @ends], EdgePurge.clock.distinct.pluck(:due_at).sort
     assert_equal @activity.purge_tags.sort, EdgePurge.clock.where(due_at: @closes).pluck(:tag).sort
-
-    @activity.update! sign_up_closes_at: nil
-    assert EdgePurge.clock.exists?(due_at: @starts)
   end
 
   test "an internal activity purges nothing, until it gets a page" do
@@ -57,7 +54,7 @@ class Activity::ClockTest < ActiveSupport::TestCase
       run_due_jobs
     end
     assert_equal 1, purges.size
-    assert_equal [@ends], EdgePurge.clock.distinct.pluck(:due_at)
+    assert_equal [@starts, @ends], EdgePurge.clock.distinct.pluck(:due_at)
   end
 
   private
