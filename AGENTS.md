@@ -53,6 +53,7 @@ The private list of names is a file outside the repository, one name per line. I
 - **AI writes proposals.** Nothing it writes is content until a person accepts it.
 - **There are no passwords.** People sign in by email or with a passkey.
 - **The site speaks Catalan and Japanese**, and every text a visitor sees exists in both. The workspace is in Catalan.
+- **Only evergreen browsers have to work**: the current Chrome, Edge, Firefox and Safari. Write nothing for older ones.
 - **The server refuses to start without a database.** An empty one would replace the good copies. Only the workflow `first_boot.yml` creates it.
 - **`config/deploy.yml` names no host, port or path of the server.** They come from the environment of the deploy.
 

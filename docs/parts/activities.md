@@ -6,6 +6,7 @@
 - Nothing runs when a sign-up opens or closes. Saving the dates writes the purges of those moments, so a new moment that changes a page goes in `times_that_show`.
 - `Activity.dated` leaves out the standing ones: each `GrantYear` has two, without a date, for what belongs to no other activity. In a public page use `Activity.listed.shown_in(language)`.
 - The form to sign up goes into the section `inscripcio` of `public/activities/_sign_up`, which gives an email address instead while `Booking.open_for?` is false or the part `sign_ups` is off.
+- The list at `/activitats` begins with the next activity that goes ahead, as the leaf of a calendar (`public/activities/_next`). Its day is red on a Sunday and blue on a Saturday, as on a Japanese calendar.
 - The block of a list shows posts, activities, or both in one grid (`activities_and_posts`): the next activities first, each with its state in a few words, and the newest posts in the places that are left. While the part is off it shows posts alone.
 - The part `activities` needs no key. What writes to Google Calendar belongs to the part `calendars`.
 - `activity.duplicate(by:, starts_at:)` copies what `Activity::Duplication::COPIED` names. A part adds its association there, and its record defines `copy_to(activity, days:)`.
