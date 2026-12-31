@@ -85,7 +85,7 @@ class Payment::OrderDetailsTest < ActiveSupport::TestCase
       @activity.reload.update! places: 1
       stripe_says "payment_intent.succeeded", payment
 
-      text = text_of(mails.rfind { it.attachments.any? }.attachments.sole)
+      text = text_of(mails.rfind { it.attachments.any? }.attachments.sole).squish
       [*words, "× 2", number(payment.amount, language), "03-0000-0000"].each { assert_includes text, it }
       assert_no_match(/16:00|Hem acceptat|お受けし、/, text)
       @activity.update! places: 25
