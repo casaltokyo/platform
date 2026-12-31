@@ -50,7 +50,9 @@ jobs:
           export RAILS_MASTER_KEY=$(openssl rand -hex 16)
           echo "RAILS_MASTER_KEY=$RAILS_MASTER_KEY" >> "$GITHUB_ENV"
           rm config/credentials.yml.enc
-          bundle exec ruby -ryaml -ractive_support -ractive_support/encrypted_configuration -e '
+          bundle exec ruby -ryaml -e '
+            require "active_support"
+            require "active_support/encrypted_configuration"
             ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials.yml.enc", key_path: "none",
               env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true).write({
                 "secret_key_base" => SecureRandom.hex(64),
