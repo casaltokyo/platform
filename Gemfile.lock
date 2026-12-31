@@ -149,15 +149,15 @@ GEM
       activesupport (>= 6.1)
     hashdiff (2.0.1)
     hashery (2.2.2)
-    herb (0.11.3)
-    herb (0.11.3-aarch64-linux-gnu)
-    herb (0.11.3-aarch64-linux-musl)
-    herb (0.11.3-arm-linux-gnu)
-    herb (0.11.3-arm-linux-musl)
-    herb (0.11.3-x86-linux-gnu)
-    herb (0.11.3-x86-linux-musl)
-    herb (0.11.3-x86_64-linux-gnu)
-    herb (0.11.3-x86_64-linux-musl)
+    herb (0.12.0)
+    herb (0.12.0-aarch64-linux-gnu)
+    herb (0.12.0-aarch64-linux-musl)
+    herb (0.12.0-arm-linux-gnu)
+    herb (0.12.0-arm-linux-musl)
+    herb (0.12.0-x86-linux-gnu)
+    herb (0.12.0-x86-linux-musl)
+    herb (0.12.0-x86_64-linux-gnu)
+    herb (0.12.0-x86_64-linux-musl)
     htmlentities (4.4.2)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
@@ -566,7 +566,6 @@ CHECKSUMS
   bootsnap (1.27.1) sha256=edb8a9b07cec3f0ae9471035a2ec9309abddaa2cbe68d65bf6f2a9701bce4676
   brakeman (8.1.1) sha256=a038d25ef911be910171222d2355e11ff5b5048cc4e2f08e7a4c11eccd4f418a
   builder (3.3.0) sha256=497918d2f9dca528fdca4b88d84e4ef4387256d984b8154e9d5d3fe5a9c8835f
-  bundler (4.1.2) sha256=00d5414102213caaae7b4ab058d4b921a27351ac3b87acdb261817f6dccbb667
   bundler-audit (0.9.3) sha256=81c8766c71e47d0d28a0f98c7eed028539f21a6ea3cd8f685eb6f42333c9b4e9
   capybara (3.40.0) sha256=42dba720578ea1ca65fd7a41d163dd368502c191804558f6e0f71b391054aeef
   caxlsx (4.5.0) sha256=e3d98d859f148df05d5462086b5079b523f29c1766b569535f1d68629ce743ff
@@ -598,15 +597,15 @@ CHECKSUMS
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   hashdiff (2.0.1) sha256=3c87c4ab7991b7481de66616081821f4785246c49bc3e40e7aed014e041cf55d
   hashery (2.2.2) sha256=786b64d98ecb889caa854c7dc916ee016a87c817a7af0dd8d0df66bb585f19e5
-  herb (0.11.3) sha256=9a7e18732354a44fb40e009522243fb24b882346f184c9df411a56cc44e91cd1
-  herb (0.11.3-aarch64-linux-gnu) sha256=cf0ff5ea95df4709c4afe6f5f0c574c5943a7c3eff1b4eee745af77359d2d8b0
-  herb (0.11.3-aarch64-linux-musl) sha256=f0b2cdb5be9f444a55978ac5cf5769da18b6c3ff093c4d43e02d9b0286dc0ea7
-  herb (0.11.3-arm-linux-gnu) sha256=fcbd9c6d38d733d8f57f691c807358fa9bafe9d0d46bdac644ad5502f6ff408a
-  herb (0.11.3-arm-linux-musl) sha256=db0fe7ec45d88c2f3e865b1216ba248edce6a107c5d400252d14d73ddf1190e9
-  herb (0.11.3-x86-linux-gnu) sha256=4d828aa93c7c48a2c91bf5eb4e655768a8657543098db1c14b50f4b20dbb26bd
-  herb (0.11.3-x86-linux-musl) sha256=7b2cf36c37e61dc0f01ee8eb2d176aa0420d58640c96083f503c25aa245a285d
-  herb (0.11.3-x86_64-linux-gnu) sha256=a1f5d4b26cb097ce1d6785c7dd24f4551c43cf3d5713d1aa1898f440b86d2799
-  herb (0.11.3-x86_64-linux-musl) sha256=af5634e0402d8e552bd5d0b332016852d34967d5d48aa9c432572608fe3070fe
+  herb (0.12.0) sha256=d342f7c26d4cb09c1a498236f44b480de7549e0b33820a66ce9095360c821bc6
+  herb (0.12.0-aarch64-linux-gnu) sha256=098aa7d0ca1880a9333efde375ac885c448fb7f0776af239d9389bb6c24ec69f
+  herb (0.12.0-aarch64-linux-musl) sha256=9272e06b18b9f2897811ee720d2825bb9a7b8813d8fc157179fa78785bac607a
+  herb (0.12.0-arm-linux-gnu) sha256=abdafcd32c86d14624c2c0acace7e429c94551bc812f8c54ce60de3aecfbd91a
+  herb (0.12.0-arm-linux-musl) sha256=9dad5096d0236c7b0339921c37fe90a7c9ceff92273a28e0dbb03aa17e5341b0
+  herb (0.12.0-x86-linux-gnu) sha256=0d93598febce72e5f02ea367c069ccd47eaf5a99536e2a1ce372061a767b3774
+  herb (0.12.0-x86-linux-musl) sha256=da1a0e515627ca0bea557f78dab7a8a01791a719bb1d51b789d7f4ac3da9ad8f
+  herb (0.12.0-x86_64-linux-gnu) sha256=c036c80cce9bfcb38917cc23ce774ac52fbdb5e97426d10d5c11407b51318b2a
+  herb (0.12.0-x86_64-linux-musl) sha256=e8afecb7b45b54e41b480d66fc9ddf2ede2791d80e5ac6ae16ae93f62fc90c1f
   htmlentities (4.4.2) sha256=bbafbdf69f2eca9262be4efef7e43e6a1de54c95eb600f26984f71d2fe96c5c3
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   icalendar (2.14.0) sha256=e1eec38259d66b9461c702f33d405b35258a49785e59068e7c26e987bccf68b5
@@ -744,4 +743,4 @@ CHECKSUMS
   zeitwerk (2.8.3) sha256=2c85125a8467ce069e20123d1e709a08955c9d29c118c25b46b7b7fafdbb92e5
 
 BUNDLED WITH
-  4.1.2
+  4.1.4

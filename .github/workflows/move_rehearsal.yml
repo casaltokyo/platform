@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
@@ -50,7 +50,9 @@ jobs:
           export RAILS_MASTER_KEY=$(openssl rand -hex 16)
           echo "RAILS_MASTER_KEY=$RAILS_MASTER_KEY" >> "$GITHUB_ENV"
           rm config/credentials.yml.enc
-          bundle exec ruby -ryaml -ractive_support -ractive_support/encrypted_configuration -e '
+          bundle exec ruby -ryaml -e '
+            require "active_support"
+            require "active_support/encrypted_configuration"
             ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials.yml.enc", key_path: "none",
               env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true).write({
                 "secret_key_base" => SecureRandom.hex(64),

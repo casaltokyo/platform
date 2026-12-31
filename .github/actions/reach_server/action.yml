@@ -23,7 +23,9 @@ runs:
     - name: Check that the key opens the credentials
       shell: bash
       run: |
-        if ! bundle exec ruby -ractive_support -ractive_support/encrypted_configuration -e '
+        if ! bundle exec ruby -e '
+          require "active_support"
+          require "active_support/encrypted_configuration"
           exit ActiveSupport::EncryptedConfiguration.new(config_path: "config/credentials.yml.enc", key_path: "none",
             env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true).secret_key_base.present?' 2> /dev/null; then
           echo "::error::RAILS_MASTER_KEY does not open config/credentials.yml.enc, or secret_key_base is not in it"
